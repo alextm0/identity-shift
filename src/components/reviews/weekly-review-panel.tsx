@@ -6,6 +6,8 @@ import { GlassPanel } from "@/components/dashboard/glass-panel";
 import { WeeklyEntriesTable } from "./weekly-entries-table";
 import { PromisesByGoalTable } from "./promises-by-goal-table";
 import { WeeklyProgressChart } from "./weekly-progress-chart";
+import { WeeklyReviewForm } from "./weekly-review-form";
+import { WeeklyHistory } from "./weekly-history";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { Calendar, Zap as ZapIcon, Target } from "lucide-react";
 import { DailyLog, SprintWithDetails, WeeklyReview, PromiseLog } from "@/lib/types";
@@ -19,11 +21,12 @@ interface WeeklyReviewPanelProps {
   allReviews?: WeeklyReview[];
 }
 
-export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs }: WeeklyReviewPanelProps) {
+export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews = [] }: WeeklyReviewPanelProps) {
   const summary = useMemo(() => activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : {
     prioritySummary: {},
     goalSummaries: [],
     avgEnergy: weeklyLogs.length > 0 ? weeklyLogs.reduce((sum, log) => sum + log.energy, 0) / weeklyLogs.length : 0,
+    totalActualUnits: 0,
     motionUnits: 0,
     actionUnits: 0,
     logsCount: weeklyLogs.length,
@@ -98,6 +101,18 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs }: Wee
       {activeSprint && summary.goalSummaries.length > 0 && (
         <PromisesByGoalTable goalSummaries={summary.goalSummaries} />
       )}
+
+      {/* The one decision of the week */}
+      {activeSprint ? (
+        <WeeklyReviewForm
+          activeSprint={activeSprint}
+          weeklyLogs={weeklyLogs}
+          summary={summary}
+          allReviews={allReviews}
+        />
+      ) : (<p className="text-sm text-white/40 italic">Start a sprint to save a weekly review.</p>)}
+
+      <WeeklyHistory reviews={allReviews} />
 
       {/* Daily Entries Table - Full Width */}
       <div className="space-y-5 pt-4 lg:pt-6">
