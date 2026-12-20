@@ -7,6 +7,7 @@ import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
 import { NotFoundError, AuthorizationError } from "@/lib/errors";
 
+import { appNow } from "@/lib/date-utils";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DbInstance = any; // Can be PgTransaction or typeof db
 
@@ -138,7 +139,7 @@ export const getPromiseLogsForSprint = unstable_cache(
  */
 export async function deleteTodayPromiseLog(promiseId: string, userId: string, tx: DbInstance) {
     const database = tx;
-    const normalizedDate = normalizeDate(new Date());
+    const normalizedDate = normalizeDate(appNow());
     return await database.delete(promiseLog)
         .where(
             and(

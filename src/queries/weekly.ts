@@ -8,12 +8,13 @@ import { eq, and, gte, lte } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
 
+import { appNow } from "@/lib/date-utils";
 export async function getWeeklyData() {
     const session = await getRequiredSession();
     const userId = session.user.id;
 
     // Calculate current week boundaries (Monday to Sunday)
-    const today = new Date();
+    const today = appNow();
     const weekStartDate = startOfWeek(today, { weekStartsOn: 1 });
     const weekEndDate = endOfWeek(today, { weekStartsOn: 1 });
     const weekStart = normalizeDate(weekStartDate);

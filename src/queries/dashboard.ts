@@ -11,12 +11,12 @@ import { eq, and, gte } from "drizzle-orm";
 import { SprintWithDetails } from "@/lib/types";
 import { normalizeDate } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
-import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getCurrentReviewAndPlanningYears, appNow } from "@/lib/date-utils";
 
 function calculateSprintMetrics(sprint: SprintWithDetails) {
     const startDate = new Date(sprint.startDate);
     const endDate = new Date(sprint.endDate);
-    const today = new Date();
+    const today = appNow();
     today.setHours(0, 0, 0, 0);
 
     const daysLeft = Math.max(0, differenceInDays(endDate, today));
@@ -54,13 +54,13 @@ const fetchDashboardData = async (userId: string) => {
     const { reviewYear: CURRENT_YEAR, planningYear } = getCurrentReviewAndPlanningYears();
 
     // Fetch all dashboard data in parallel for better performance with graceful degradation
-    const sevenDaysAgo = normalizeDate(subDays(new Date(), 7));
+    const sevenDaysAgo = normalizeDate(subDays(appNow(), 7));
 
     const results = await Promise.allSettled([
         getPlanningByUserIdAndYear(userId, planningYear), // Now cached with 'planning' tag
         activeSprintsPromise,
         getSprints(userId).then(sprints => sprints.slice(0, 3)), // Last 3 sprints
-        getTodayLogForUser(userId, new Date()),
+        getTodayLogForUser(userId, appNow()),
         getDailyLogs(userId, 14), // Get more logs for consistency grid (14 days)
         getWeeklyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest weekly review
         getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
@@ -123,7 +123,7 @@ const fetchDashboardData = async (userId: string) => {
 
     // Calculate consistency data (Last 14 days)
     const historyDays = 14;
-    const dashboardNow = new Date();
+    const dashboardNow = appNow();
     const consistencyData = Array.from({ length: historyDays }).map((_, i) => {
         const d = subDays(dashboardNow, (historyDays - 1) - i);
         const dStr = format(d, 'yyyy-MM-dd');
@@ -168,7 +168,7 @@ const fetchDashboardData = async (userId: string) => {
     });
 
     // Calculate time metrics (year, quarter, sprint)
-    const now = new Date();
+    const now = appNow();
     const yearStart = startOfYear(now);
     const yearEnd = endOfYear(now);
     const yearTotal = differenceInDays(yearEnd, yearStart) + 1;
@@ -235,7 +235,7 @@ const fetchDashboardData = async (userId: string) => {
 const getCachedDashboardData = unstable_cache(
     fetchDashboardData,
     ['dashboard-data'],
-    { tags: ['dashboard'] }
+    { tags: ['dashboard'], revalidate: 60 }
 );
 
 export async function getDashboardData() {

@@ -7,6 +7,7 @@ import { normalizeDate, getDayRange, createOwnershipCondition, createOwnershipAn
 import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
 
+import { appNow } from "@/lib/date-utils";
 /**
  * Data Access Layer for Daily Logs
  * 
@@ -28,7 +29,7 @@ export const getDailyLogs = unstable_cache(
         );
     },
     ['daily-logs-list'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 export const getDailyLogByDate = unstable_cache(
@@ -50,7 +51,7 @@ export const getDailyLogByDate = unstable_cache(
         );
     },
     ['daily-log-by-date'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 export const getDailyLogById = unstable_cache(
@@ -68,7 +69,7 @@ export const getDailyLogById = unstable_cache(
         );
     },
     ['daily-log-by-id'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 export const getTodayLogForUser = unstable_cache(
@@ -90,7 +91,7 @@ export const getTodayLogForUser = unstable_cache(
         );
     },
     ['today-log'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 
@@ -109,7 +110,7 @@ export const getLast7DaysLogs = unstable_cache(
     async (userId: string): Promise<DailyLog[]> => {
         return await withDatabaseErrorHandling(
             async () => {
-                const { end: today } = getDayRange(new Date());
+                const { end: today } = getDayRange(appNow());
                 const sevenDaysAgo = new Date(today);
                 sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
                 const { start: startDate } = getDayRange(sevenDaysAgo);
@@ -128,7 +129,7 @@ export const getLast7DaysLogs = unstable_cache(
         );
     },
     ['last-7-days-logs'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 export const getCurrentWeekLogs = unstable_cache(
@@ -136,7 +137,7 @@ export const getCurrentWeekLogs = unstable_cache(
         return await withDatabaseErrorHandling(
             async () => {
                 // Get current week boundaries (Monday to Sunday)
-                const today = new Date();
+                const today = appNow();
                 const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
                 const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // If Sunday, go back 6 days; otherwise, calculate diff to Monday
 
@@ -164,7 +165,7 @@ export const getCurrentWeekLogs = unstable_cache(
         );
     },
     ['current-week-logs'],
-    { tags: ['daily-logs'] }
+    { tags: ['daily-logs'], revalidate: 60 }
 );
 
 export async function saveDailyAudit(

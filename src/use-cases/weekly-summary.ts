@@ -1,6 +1,7 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { startOfWeek, differenceInDays } from "date-fns";
 
+import { appNow } from "@/lib/date-utils";
 export interface PromiseSummary {
   promiseId: string;
   label: string;
@@ -65,7 +66,7 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
   ) || []).filter(p => p && p.id && p.text); // Filter out null/undefined promises
 
   // Calculate week progress (0-1)
-  const now = new Date();
+  const now = appNow();
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
   const daysSinceWeekStart = differenceInDays(now, weekStart);
   const weekProgress = Math.min(1, daysSinceWeekStart / 7);
