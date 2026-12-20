@@ -125,7 +125,9 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
         set({
             reviewId: data.id,
             currentStep: data.currentStep,
-            wheelRatings: data.wheelRatings || { ...initialWheelRatings },
+            // Merge over defaults: a fresh draft is saved with an empty object, and the wheel
+            // shows every spoke at 5, so every dimension must count as rated.
+            wheelRatings: { ...initialWheelRatings, ...(data.wheelRatings || {}) },
             wheelWins: data.wheelWins || { ...initialWheelAudit },
             wheelGaps: data.wheelGaps || { ...initialWheelAudit },
             wins: wins.length > 0 ? wins : [""],
