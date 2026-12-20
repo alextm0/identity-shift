@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { startSprintAction, closeSprintAction } from '@/actions/sprints';
 import { getRequiredSession } from '@/lib/auth/server';
-import { createSprint, getSprintById, closeSprintById } from '@/data-access/sprints';
+import { createSprint, getSprintById, closeSprintById, getActiveSprints } from '@/data-access/sprints';
 import { createMockSprint, createMockSprintWithPriorities } from '@/__tests__/mocks/db';
 import { NotFoundError } from '@/lib/errors';
 import { SprintWithDetails } from '@/lib/types';
@@ -35,6 +35,42 @@ describe('startSprintAction', () => {
     vi.mocked(getRequiredSession).mockResolvedValue({
       user: { id: 'user-1' },
     } as unknown as { user: { id: string } });
+    vi.mocked(getActiveSprints).mockResolvedValue([]);
+  });
+
+  const validForm = {
+    name: 'Second Sprint',
+    startDate: '2024-01-01',
+    endDate: '2024-01-14',
+    goals: [
+      {
+        goalId: '550e8400-e29b-41d4-a716-446655440000',
+        goalText: 'Health Goal',
+        promises: [{ text: 'Gym', type: 'daily' as const, scheduleDays: [1, 3, 5] }],
+      },
+    ],
+  };
+
+  it('refuses a second sprint while one is still running', async () => {
+    const future = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    vi.mocked(getActiveSprints).mockResolvedValue([
+      createMockSprintWithPriorities({ id: 'running', name: 'Current', endDate: future }),
+    ]);
+
+    await expect(startSprintAction(validForm)).rejects.toThrow(/already have a sprint running/);
+    expect(createSprint).not.toHaveBeenCalled();
+  });
+
+  it('ignores an active sprint whose end date has passed', async () => {
+    const past = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+    vi.mocked(getActiveSprints).mockResolvedValue([
+      createMockSprintWithPriorities({ id: 'stale', endDate: past }),
+    ]);
+    vi.mocked(createSprint).mockResolvedValue(createMockSprintWithPriorities({ id: 'new' }));
+
+    const result = await startSprintAction(validForm);
+
+    expect(result.success).toBe(true);
   });
 
   it('should create a new sprint successfully', async () => {

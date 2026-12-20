@@ -12,7 +12,8 @@
  * - All data is filtered by authenticated userId
  */
 import { revalidateDashboard } from "@/lib/revalidate";
-import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById } from "@/data-access/sprints";
+import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, getActiveSprints } from "@/data-access/sprints";
+import { appNow } from "@/lib/date-utils";
 import { SprintFormSchema, BaseSprintFormSchema } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
@@ -33,6 +34,17 @@ export const startSprintAction = createAction(
             throw new BusinessRuleError("At least one goal is required");
         }
 
+        // One sprint at a time: the daily audit logs against a single sprint, so a
+        // second running sprint would silently drop its promises from the daily form.
+        // Sprints whose end date has passed don't count (they are just waiting to be closed).
+        const today = appNow();
+        today.setHours(0, 0, 0, 0);
+        const running = (await getActiveSprints(userId)).find(sp => new Date(sp.endDate) >= today);
+        if (running) {
+            throw new BusinessRuleError(
+                `You already have a sprint running ("${running.name}"). Close it first, or change it with Edit.`
+            );
+        }
 
         // 2 & 3. Create new sprint with goals and promises
         const sprintId = randomUUID();
