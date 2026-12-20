@@ -148,6 +148,12 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
     const isLastStep = currentStep === PLANNING_STEPS.length;
 
+    // Why Continue is disabled (step 7 already explains itself in-page)
+    const disabledHint =
+        currentStep === 4 ? "Add at least one goal to continue"
+        : currentStep === 5 ? "Select at least one goal to continue"
+        : undefined;
+
     // Render step using registry pattern with lazy loading
     // Render step using registry pattern with lazy loading
     const StepComponent = STEP_COMPONENTS[currentStep];
@@ -207,6 +213,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
                     canGoBack={canGoBack()}
                     canGoNext={canGoNext()}
                     isSaving={isSaving}
+                    disabledHint={disabledHint}
                 />
             </div>
         </div>

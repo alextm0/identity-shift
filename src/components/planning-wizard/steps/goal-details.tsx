@@ -46,9 +46,9 @@ export function GoalDetailsStep() {
             </div>
 
             {/* Pagination / Goal Counter */}
-            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-widest text-white/40 border-b border-white/10 pb-4">
-                <span>Goal {currentGoalIndex + 1} of {annualGoals.length}</span>
-                <div className="flex gap-4">
+            <div className="flex items-center justify-between gap-3 text-[10px] md:text-xs font-mono uppercase tracking-wider md:tracking-widest text-white/40 border-b border-white/10 pb-4">
+                <span className="whitespace-nowrap">Goal {currentGoalIndex + 1} of {annualGoals.length}</span>
+                <div className="flex shrink-0 gap-2 md:gap-4">
                     <button
                         onClick={handlePrev}
                         disabled={isFirstGoal}
