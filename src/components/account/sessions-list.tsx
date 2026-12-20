@@ -19,10 +19,6 @@ export function SessionsList() {
     const [loading, setLoading] = useState(true);
     const [isPending, startTransition] = useTransition();
 
-    useEffect(() => {
-        loadSessions();
-    }, []);
-
     const loadSessions = async () => {
         setLoading(true);
         const result = await getUserSessionsAction();
@@ -33,6 +29,11 @@ export function SessionsList() {
         }
         setLoading(false);
     };
+
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
+        loadSessions();
+    }, []);
 
     const handleRevokeSession = async (sessionId: string) => {
         startTransition(async () => {
