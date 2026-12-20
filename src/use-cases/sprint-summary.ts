@@ -1,5 +1,6 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { differenceInDays, startOfDay } from "date-fns";
+import { appNow } from "@/lib/date-utils";
 
 export interface SprintPromiseSummary {
     promiseId: string;
@@ -32,10 +33,16 @@ export interface SprintSummary {
     velocity: number; // promises per day
 }
 
-export function calculateSprintSummary(logs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[]): SprintSummary {
+const isoDay = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
+
+export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[]): SprintSummary {
+    // A log saved for a day before the sprint started (or after it ended) is not part of the sprint
+    const first = isoDay(sprint.startDate);
+    const last = isoDay(sprint.endDate);
+    const logs = allLogs.filter(l => isoDay(l.date) >= first && isoDay(l.date) <= last);
     const sprintStart = startOfDay(new Date(sprint.startDate));
     const sprintEnd = startOfDay(new Date(sprint.endDate));
-    const today = startOfDay(new Date());
+    const today = startOfDay(appNow());
 
     const sprintDurationDays = differenceInDays(sprintEnd, sprintStart) + 1;
     const elapsedDays = Math.min(sprintDurationDays, Math.max(0, differenceInDays(today, sprintStart) + 1));

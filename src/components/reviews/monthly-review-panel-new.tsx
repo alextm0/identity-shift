@@ -51,7 +51,8 @@ export function MonthlyReviewPanelNew({
       setWhoWereYou(latestReview.whoWereYou || "");
       setDesiredIdentity((latestReview.desiredIdentity as DesiredIdentityStatus) || DesiredIdentityStatus.PARTIALLY);
       setOneChange(latestReview.oneChange || "");
-      // Note: selfRating could be loaded from perceivedProgress if needed
+      const saved = (latestReview.perceivedProgress as { overall?: number } | null | undefined)?.overall;
+      setSelfRating(typeof saved === "number" && saved >= 1 && saved <= 10 ? saved : 5);
     } else {
       setWhoWereYou("");
       setDesiredIdentity(DesiredIdentityStatus.PARTIALLY);
@@ -68,6 +69,16 @@ export function MonthlyReviewPanelNew({
     const currentMonth = format(new Date(), "yyyy-MM");
     months.add(currentMonth);
 
+    // Add every month since the running sprint began, so months with logs but no review can be opened
+    if (activeSprint?.startDate) {
+      const cursor = startOfMonth(new Date(activeSprint.startDate));
+      const end = startOfMonth(new Date());
+      while (cursor <= end) {
+        months.add(format(cursor, "yyyy-MM"));
+        cursor.setMonth(cursor.getMonth() + 1);
+      }
+    }
+
     // Add all months from existing reviews
     allReviews.forEach(review => {
       if (review.month) {
@@ -77,7 +88,7 @@ export function MonthlyReviewPanelNew({
 
     // Convert to sorted array (newest first)
     return Array.from(months).sort((a, b) => b.localeCompare(a));
-  }, [allReviews]);
+  }, [allReviews, activeSprint]);
 
   const handleMonthChange = (newMonth: string) => {
     router.push(`/dashboard/monthly?month=${newMonth}`);
