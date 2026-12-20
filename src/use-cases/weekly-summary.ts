@@ -1,5 +1,6 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
-import { startOfWeek, differenceInDays } from "date-fns";
+import { startOfWeek, endOfWeek, differenceInDays } from "date-fns";
+import { commitmentInWindow } from "./commitments";
 
 import { appNow } from "@/lib/date-utils";
 export interface PromiseSummary {
@@ -42,6 +43,7 @@ function calculatePromiseStatus(
   _promiseType: 'daily' | 'weekly',
   weekProgress: number // 0-1 (how much of the week has passed)
 ): 'on-track' | 'at-risk' | 'missed' {
+  if (target <= 0) return 'on-track';
   const ratio = actual / target;
 
   // If we've already hit the target, we're on track
@@ -76,10 +78,14 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
       log.promiseId === promise.id && log.completed
     ).length;
 
-    const weeklyTarget = promise.type === 'weekly'
-      ? (promise.weeklyTarget || 3)
-      : (promise.scheduleDays?.length || 7);
-    const ratio = Math.min(1, completionsThisWeek / weeklyTarget);
+    // Only count the days of this week that fall inside the sprint
+    const weeklyTarget = commitmentInWindow(
+      promise,
+      weekStart,
+      endOfWeek(now, { weekStartsOn: 1 }),
+      sprint
+    );
+    const ratio = weeklyTarget > 0 ? Math.min(1, completionsThisWeek / weeklyTarget) : 0;
 
     const status = calculatePromiseStatus(
       completionsThisWeek,

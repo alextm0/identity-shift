@@ -1,6 +1,7 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays } from "date-fns";
 import { GoalSummary } from "./weekly-summary";
+import { commitmentInWindow, commitmentOverRange } from "./commitments";
 
 export interface WeeklySummaryForMonth {
   weekNumber: number;
@@ -65,26 +66,10 @@ function calculateWeeklySummaries(
 
     const keptThisWeek = weekPromiseLogs.filter(p => p.completed).length;
 
-    const committedThisWeek = allPromises.reduce((sum, p) => {
-      if (p.type === 'weekly') {
-        return sum + (p.weeklyTarget || 3);
-      }
-
-      // Daily promise: count days in the week window that match the schedule
-      let dailyCount = 0;
-      if (!p.scheduleDays || p.scheduleDays.length === 0) {
-        dailyCount = 7;
-      } else {
-        const current = new Date(weekStart);
-        while (current <= weekEnd) {
-          if (p.scheduleDays.includes(current.getDay())) {
-            dailyCount++;
-          }
-          current.setDate(current.getDate() + 1);
-        }
-      }
-      return sum + dailyCount;
-    }, 0);
+    const committedThisWeek = allPromises.reduce(
+      (sum, p) => sum + commitmentInWindow(p, weekStart, weekEnd, sprint),
+      0
+    );
 
     return {
       weekNumber: index + 1,
@@ -105,7 +90,7 @@ function calculateCalendarData(
   monthEnd: Date
 ): CalendarDayData[] {
   const days: CalendarDayData[] = [];
-  const totalPromisesPerDay = (sprint.goals?.flatMap(g => g.promises || []) || []).length;
+  const allPromises = sprint.goals?.flatMap(g => g.promises || []) || [];
 
   const currentDate = new Date(monthStart);
   while (currentDate <= monthEnd) {
@@ -113,14 +98,18 @@ function calculateCalendarData(
     const dayPromises = promiseLogs.filter(log => isSameDay(new Date(log.date), currentDate));
 
     const kept = dayPromises.filter(p => p.completed).length;
-    const committed = totalPromisesPerDay;
+    // Daily promises scheduled for this day, only while the sprint runs.
+    // Weekly-target promises are judged per week, not per day.
+    const committed = allPromises
+      .filter(p => p.type !== 'weekly')
+      .reduce((sum, p) => sum + commitmentInWindow(p, currentDate, currentDate, sprint), 0);
 
     days.push({
       date: new Date(currentDate),
       hasLog: dayLogs.length > 0,
       kept,
       committed,
-      ratio: committed > 0 ? kept / committed : 0
+      ratio: committed > 0 ? Math.min(1, kept / committed) : (kept > 0 ? 1 : 0)
     });
 
     currentDate.setDate(currentDate.getDate() + 1);
@@ -131,7 +120,9 @@ function calculateCalendarData(
 
 function calculateGoalSummaries(
   promiseLogs: PromiseLog[],
-  sprint: SprintWithDetails
+  sprint: SprintWithDetails,
+  monthStart: Date,
+  monthEnd: Date
 ): MonthlyGoalSummary[] {
   const goalMap = new Map<string, MonthlyGoalSummary>();
 
@@ -159,9 +150,7 @@ function calculateGoalSummaries(
       log.promiseId === promise.id && log.completed
     ).length;
 
-    const monthlyTarget = promise.type === 'weekly'
-      ? (promise.weeklyTarget || 3) * 4
-      : (promise.scheduleDays?.length || 7) * 4;
+    const monthlyTarget = commitmentOverRange(promise, monthStart, monthEnd, sprint);
 
     goal.totalKept += completionsThisMonth;
     goal.totalTarget += monthlyTarget;
@@ -187,12 +176,14 @@ export function calculateMonthlySummary(
   const daysLogged = logs.length;
   const totalDaysInMonth = differenceInCalendarDays(monthEnd, monthStart) + 1;
 
-  const promisesCount = (sprint.goals?.flatMap(g => g.promises || []) || []).length;
-  const totalPromisesTarget = promisesCount * totalDaysInMonth;
+  const totalPromisesTarget = (sprint.goals?.flatMap(g => g.promises || []) || []).reduce(
+    (sum, p) => sum + commitmentOverRange(p, monthStart, monthEnd, sprint),
+    0
+  );
 
   const weeklySummaries = calculateWeeklySummaries(promiseLogs, sprint, monthStart, monthEnd);
   const calendarData = calculateCalendarData(logs, promiseLogs, sprint, monthStart, monthEnd);
-  const goalSummaries = calculateGoalSummaries(promiseLogs, sprint);
+  const goalSummaries = calculateGoalSummaries(promiseLogs, sprint, monthStart, monthEnd);
 
   const longestStreak = calculateLongestStreak(logs);
 
