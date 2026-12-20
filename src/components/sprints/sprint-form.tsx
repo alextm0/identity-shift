@@ -349,7 +349,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                   </div>
                 </div>
 
-                {(isEditMode || annualGoals.length > 0) && (
+                {(
                   <div className="space-y-4">
                     <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">
                       {isEditMode ? "Goals in this Sprint" : "Select Focus Goals (Max 3)"}
@@ -384,7 +384,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                       })}
                       {annualGoals.length === 0 && !isEditMode && (
                         <p className="text-sm text-white/40 italic p-4 text-center border border-dashed border-white/10 rounded-xl">
-                          No annual goals found. Please verify your annual plan.
+                          No goals found. Add goals in Planning first, then come back to launch a sprint.
                         </p>
                       )}
                     </div>
