@@ -89,7 +89,7 @@ export function WeeklyProgressChart({ weeklyLogs, promiseLogs, totalTarget }: We
                     {/* Tooltip on hover */}
                     {day.hasLog && (
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-[10px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                        {day.kept}/{day.committed}
+                        {day.kept}/{Math.round(day.committed * 10) / 10}
                       </div>
                     )}
                   </div>
