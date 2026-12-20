@@ -42,8 +42,8 @@ export const createWeeklyReviewAction = createAction(
             createdAt: new Date(),
         });
 
-        revalidateTag("reviews", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("reviews", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { id: reviewId },
@@ -70,8 +70,8 @@ export const updateWeeklyReviewAction = createActionWithParam(
 
         await updateWeeklyReview(reviewId, userId, validated);
 
-        revalidateTag("reviews", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("reviews", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { id: reviewId },
@@ -113,8 +113,8 @@ export const createMonthlyReviewAction = createAction(
             createdAt: new Date(),
         });
 
-        revalidateTag("reviews", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("reviews", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { id: reviewId },
@@ -141,8 +141,8 @@ export const updateMonthlyReviewAction = createActionWithParam(
 
         await updateMonthlyReview(reviewId, userId, validated);
 
-        revalidateTag("reviews", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("reviews", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { id: reviewId },

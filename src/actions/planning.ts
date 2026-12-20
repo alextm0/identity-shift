@@ -57,7 +57,7 @@ export const savePlanningProgressAction = createActionWithParam(
         await updatePlanning(planningId, userId, updateData);
 
         // Tags-based revalidation (Standard Next.js API)
-        revalidateTag("planning", "max");
+        revalidateTag("planning", { expire: 0 });
 
         return success(
             { planningId },
@@ -87,10 +87,10 @@ export const completePlanningAction = createActionWithParam(
         await updatePlanning(planningId, userId, updateData);
 
         // Tags-based revalidation (Standard Next.js API)
-        revalidateTag("planning", "max");
+        revalidateTag("planning", { expire: 0 });
 
         // Also revalidate dashboard if needed
-        revalidateTag("dashboard", "max");
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { planningId },
@@ -168,7 +168,7 @@ export const updateGoalDetailsAction = createActionWithParam(
             updatedAt: new Date(),
         });
 
-        revalidateTag("planning", "max");
+        revalidateTag("planning", { expire: 0 });
 
         return success(
             { planningId },

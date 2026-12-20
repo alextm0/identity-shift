@@ -190,7 +190,7 @@ function revalidateSprintPaths() {
     revalidateDashboard();
     // Also revalidate the specialized sprint cache
     import('next/cache').then(({ revalidateTag }) => {
-        revalidateTag('sprints', 'max');
-        revalidateTag('active-sprint', 'max');
+        revalidateTag('sprints', { expire: 0 });
+        revalidateTag('active-sprint', { expire: 0 });
     });
 }
