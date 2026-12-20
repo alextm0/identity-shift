@@ -4,7 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, Loader2, User, Shield } from 'lucide-react';
+import { Mail, Lock, Loader2, User } from 'lucide-react';
 import { authClient } from '@/lib/auth/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,6 @@ export function AuthForm({ type }: AuthFormProps) {
     const router = useRouter();
     const [isLoading, setIsLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
-    const [isEmailSent, setIsEmailSent] = React.useState(false);
 
     const isSignIn = type === 'sign-in';
 
@@ -67,63 +66,6 @@ export function AuthForm({ type }: AuthFormProps) {
             setIsLoading(false);
         }
     };
-
-    const handleMagicLink = async () => {
-        const email = (document.getElementById('email') as HTMLInputElement)?.value;
-        if (!email) {
-            setError("Input identifier required.");
-            return;
-        }
-
-        setIsLoading(true);
-        setError(null);
-
-        try {
-            // @ts-expect-error magicLink is not in the type definition yet but exists on authClient.signIn
-            await authClient.signIn.magicLink({
-                email,
-                callbackURL: '/dashboard',
-            }, {
-                onSuccess: () => {
-                    setIsEmailSent(true);
-                },
-                onError: (ctx: { error: { message?: string } }) => {
-                    setError(ctx.error.message || "Telemetry transmission failed.");
-                }
-            });
-        } catch {
-            setError("Unexpected system error.");
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    if (isEmailSent) {
-        return (
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="text-center space-y-6 py-10"
-            >
-                <div className="mx-auto w-20 h-20 glass-icon-box rounded-3xl flex items-center justify-center mb-6 shadow-[0_0_30px_rgba(16,185,129,0.1)]">
-                    <Mail className="w-10 h-10 text-action-emerald" />
-                </div>
-                <div className="space-y-2">
-                    <h2 className="text-2xl font-bold text-white tracking-tight">Identity Token Sent</h2>
-                    <p className="text-telemetry-slate text-sm max-w-xs mx-auto leading-relaxed">
-                        Verify your inbox to proceed with the 2026 Progress Audit.
-                    </p>
-                </div>
-                <Button
-                    variant="glass"
-                    className="mt-6 px-8 rounded-xl border-white/5 font-mono text-[10px] tracking-widest"
-                    onClick={() => setIsEmailSent(false)}
-                >
-                    Return to Verification
-                </Button>
-            </motion.div>
-        );
-    }
 
     return (
         <div className="space-y-8">
@@ -201,21 +143,16 @@ export function AuthForm({ type }: AuthFormProps) {
                 </Button>
             </form>
 
-            <div className="relative flex items-center">
-                <div className="flex-grow border-t border-white/5" />
-                <span className="flex-shrink mx-4 text-[10px] uppercase tracking-[0.3em] text-telemetry-slate opacity-30">Alternative</span>
-                <div className="flex-grow border-t border-white/5" />
-            </div>
-
-            <Button
-                variant="outline"
-                className="w-full h-14 rounded-xl border-white/5 text-telemetry-slate hover:text-white transition-colors text-[10px] uppercase tracking-widest"
-                onClick={handleMagicLink}
-                disabled={isLoading}
-            >
-                <Shield className="mr-3 h-5 w-5 opacity-70" />
-                Dynamic Access Code
-            </Button>
+            {isSignIn && (
+                <div className="text-center">
+                    <Link
+                        href="/auth/forgot-password"
+                        className="text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors"
+                    >
+                        Forgot access key?
+                    </Link>
+                </div>
+            )}
 
             <div className="text-center">
                 <Link
