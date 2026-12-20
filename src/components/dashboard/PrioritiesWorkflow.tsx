@@ -282,7 +282,7 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
           </div>
           <div className="space-y-0.5">
             <h4 className="text-xl font-black text-white tracking-tighter lowercase">Commitments</h4>
-            <p className="text-[12px] text-white/50 lowercase">promises to your future self</p>
+            <p className="text-[12px] text-white/50 lowercase">targets met in the last 7 days</p>
           </div>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -290,6 +290,7 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
             <span className="text-sm font-mono font-bold text-white">{completedCount}</span>
             <span className="text-xs font-mono text-white/20">/</span>
             <span className="text-xs font-mono text-white/40">{totalCount}</span>
+            <span className="text-[10px] font-mono uppercase text-white/30 ml-1">met</span>
           </div>
         </div>
       </div>
@@ -311,7 +312,7 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
           <div className="py-20 text-center bg-white/[0.01] border border-dashed border-white/5 rounded-3xl">
             <Sparkles className="h-8 w-8 text-white/10 mx-auto mb-4" />
             <p className="text-white/30 font-medium">No commitments for this sprint yet.</p>
-            <p className="text-[10px] uppercase tracking-widest text-white/10 mt-2">Go to planning to add goals</p>
+            <p className="text-[10px] uppercase tracking-widest text-white/10 mt-2">Launch a sprint to add promises</p>
           </div>
         )}
       </div>
