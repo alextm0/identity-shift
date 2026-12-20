@@ -24,14 +24,14 @@ Run on a phone-size window (390x844) first, then desktop (1280x800).
 | B2 | Step through every step | Next/Back work, nothing lost | Pass after #16 (finishing failed if step 3 wheel untouched) |
 | B3 | Leave mid-way and return | Resumes at the same step with your text | Pass (resumed at step 4/9 and 9/9 with text kept) |
 | B4 | Complete and sign | Plan marked completed, view page shows it | Pass after #16 |
-| B5 | Edit a goal afterwards | Change is saved | Not tested |
+| B5 | Edit a goal afterwards | Change is saved | Pass |
 
 ## C. Yearly review
 | ID | Case | Expected | Result |
 |---|---|---|---|
 | C1 | Open /review | Wizard or completed review | Pass |
 | C2 | Rate wheel of life, add wins, complete | Review shows at /review/YEAR | Pass after #15 (Continue was dead on step 1) |
-| C3 | Edit a completed review | Change is saved | Not tested |
+| C3 | Edit a completed review | Change is saved | Pass |
 
 ## D. Sprint and promises (pacts)
 | ID | Case | Expected | Result |
@@ -44,7 +44,7 @@ Run on a phone-size window (390x844) first, then desktop (1280x800).
 | D6 | Edit a running sprint (rename, add promise) | Changes saved | Pass |
 | D7 | Close sprint | No longer active; promises leave the daily audit | Pass (confirm shown; closing after confirm checked once) |
 | D8 | Delete sprint | Removed, confirm dialog shown first | Pass (confirm dialog, then removed) |
-| D9 | Sprint metrics page | Loads with numbers or empty state | Page loads, numbers not checked in depth |
+| D9 | Sprint metrics page | Loads with numbers or empty state | Pass after #21 (counted a log from before the sprint) |
 | D10 | Two sprints running | Both listed; daily audit shows both sets of promises | Fixed in #14: second sprint is now refused (its promises used to vanish from the daily audit) |
 
 ## E. Daily audit
@@ -67,18 +67,18 @@ Run on a phone-size window (390x844) first, then desktop (1280x800).
 | F1 | Numbers match the logs | Promises kept, days logged, avg energy correct | Pass after #13 (counted days before the sprint) |
 | F2 | Pick one change and save | Saved choice shown, form gone | Pass |
 | F3 | Reload | Saved choice persists | Pass |
-| F4 | Review history | Past reviews listed | Not tested in depth |
+| F4 | Review history | Past reviews listed | Pass (no way to change the saved choice, by design) |
 | F5 | No active sprint | Message, no form | Pass |
-| F6 | Alerts | Shown when fewer than 5 days logged | Not tested |
+| F6 | Alerts | Shown when fewer than 5 days logged | Pass |
 
 ## G. Monthly mirror
 | ID | Case | Expected | Result |
 |---|---|---|---|
 | G1 | Stats match logs | Promises kept, days logged, streak, energy | Pass after #13 (said 2/62, now 2/19) |
-| G2 | Heatmap | Logged days coloured | Not tested |
+| G2 | Heatmap | Logged days coloured | Pass |
 | G3 | Save reflection with alignment and one change | Saved; reload shows the same | Pass |
-| G4 | Switch to a past month | Data for that month | Only the current month is offered for the test user; no earlier data to switch to |
-| G5 | Integrity mirror slider | Moves and saves with the reflection | Not tested |
+| G4 | Switch to a past month | Data for that month | Pass after #21 (month list only had current month) |
+| G5 | Integrity mirror slider | Moves and saves with the reflection | Pass after #21 (rating was lost on reload) |
 
 ## H. Dashboard and navigation
 | ID | Case | Expected | Result |
@@ -103,4 +103,5 @@ Run on a phone-size window (390x844) first, then desktop (1280x800).
 
 ## Summary of the 20 Dec 2026 run
 - 5 real bugs found and fixed after the baseline: #13 honest weekly/monthly numbers, #14 one running sprint, #15 yearly review wheel step, #16 planning completion, #17 hydration errors.
-- Not yet covered: B5, C3, G2, G5, F4, F6, D9 in depth. Known and left alone: the old February sprint in real data still shows as active until you close it.
+- Second round (3 parallel test agents): B5, C3, D9, F4, F6, G2, G4, G5 now covered. Fixed: #19 phone layout and disabled-button hints, #20 dashboard crash (my regression from #17, caught by a test agent), #21 monthly and metrics fixes.
+- Open, not fixed: no password reset; 'Dynamic Access Code' sign-in probably fails (magic-link endpoint returns 404); heatmap cell can read above 100% when a weekly promise is ticked; weekly alerts show raw tokens like VISIBILITY_GAP; old February sprint still shows active in real data.
