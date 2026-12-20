@@ -11,6 +11,9 @@ describe('calculateWeeklySummary', () => {
   it('should calculate priority summary correctly', () => {
     const sprint = {
       ...createMockSprint(),
+      // Sprint covers the whole current week, so targets are the full week's
+      startDate: new Date(2000, 0, 1),
+      endDate: new Date(2100, 0, 1),
       goals: [
         {
           id: 'goal-1',

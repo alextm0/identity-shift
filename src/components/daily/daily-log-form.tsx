@@ -18,6 +18,7 @@ import { useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
 import { CheckCircle2, Trophy, AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { APP_TIMEZONE } from "@/lib/date-utils";
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
@@ -241,7 +242,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
                 lastSaved ? "bg-action-emerald shadow-[0_0_8px_rgba(16,185,129,0.4)] animate-pulse" : "bg-white/10"
               )} />
               <p className="label-sm text-white/30">
-                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : "Draft"}
+                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: APP_TIMEZONE })}` : "Draft"}
               </p>
               <span className="text-white/20">•</span>
               <p className="label-sm text-white/40">

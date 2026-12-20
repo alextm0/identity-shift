@@ -5,6 +5,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, getDay,
 import { CheckCircle2, Zap, Flame } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { useRouter } from 'next/navigation';
+import { appNow } from '@/lib/date-utils';
 
 interface MiniCalendarProps {
   highlightedDates?: Date[];
@@ -13,9 +14,19 @@ interface MiniCalendarProps {
   className?: string;
 }
 
-export function MiniCalendar({ highlightedDates = [], sprintStart, sprintEnd, className }: MiniCalendarProps) {
+/**
+ * Stored dates are midnight UTC on the server. Read them as calendar days
+ * (not as instants) so the server and the browser agree whatever their time zone.
+ */
+const asCalendarDay = (d: Date) => new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+
+export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStart: rawStart, sprintEnd: rawEnd, className }: MiniCalendarProps) {
   const router = useRouter();
-  const today = new Date();
+  const highlightedDates = rawHighlighted.map(asCalendarDay);
+  const sprintStart = rawStart ? asCalendarDay(rawStart) : undefined;
+  const sprintEnd = rawEnd ? asCalendarDay(rawEnd) : undefined;
+  // Same wall clock on server and browser, so the first paint matches
+  const today = appNow();
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
