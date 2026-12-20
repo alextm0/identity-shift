@@ -63,7 +63,7 @@ export default async function SprintControlPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <Link href="/dashboard/sprint/metrics">
             <Button variant="outline" className="text-white/40 hover:text-white border-white/10">
               <BarChart3 className="h-4 w-4 mr-2 text-action-emerald" />
