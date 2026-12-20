@@ -420,8 +420,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
           />
         </GlassPanel>
 
-        {/* Submit Button - Sticky on mobile, aligned on desktop */}
-        <div className="flex justify-end pt-8 md:relative fixed bottom-0 left-0 right-0 md:p-0 p-4 bg-transparent z-10">
+        {/* Submit Button - in normal flow so the fixed mobile nav never covers it */}
+        <div className="flex justify-end pt-8">
           <Button
             type="submit"
             disabled={isPending}

@@ -17,7 +17,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
       <LiquidSidebar />
 
       {/* Main Content Area */}
-      <div className="pb-24 md:pb-0 md:pl-20 min-h-screen flex flex-col">
+      <div className="pb-40 md:pb-0 md:pl-20 min-h-screen flex flex-col">
         <main className="flex-1 p-8 overflow-x-hidden">
           {children}
         </main>
