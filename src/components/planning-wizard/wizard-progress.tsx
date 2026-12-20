@@ -23,8 +23,8 @@ export function WizardProgress({
 
     return (
         <div className={cn("w-full space-y-3", className)}>
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-xs font-mono text-white/60 uppercase tracking-widest truncate max-w-[120px] md:max-w-none">
                         {currentStepName || `Step ${currentStep}`}
                     </span>

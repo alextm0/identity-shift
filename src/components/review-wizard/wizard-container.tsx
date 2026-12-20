@@ -139,6 +139,7 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false 
                     canGoBack={canGoBack()}
                     canGoNext={canGoNext()}
                     isSaving={isSaving}
+                    disabledHint={currentStep === 1 ? "Rate every life area to continue" : undefined}
                     isEditMode={isEditMode}
                 />
             </div>

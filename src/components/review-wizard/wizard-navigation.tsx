@@ -16,6 +16,8 @@ interface WizardNavigationProps {
     canGoNext: boolean;
     isSaving?: boolean;
     isEditMode?: boolean;
+    /** Short reason shown under the buttons while Continue is disabled */
+    disabledHint?: string;
     className?: string;
 }
 
@@ -28,6 +30,7 @@ export function WizardNavigation({
     canGoBack,
     canGoNext,
     isSaving,
+    disabledHint,
     isEditMode = false,
     className,
 }: WizardNavigationProps) {
@@ -76,6 +79,12 @@ export function WizardNavigation({
                     </Button>
                 </div>
             </div>
+
+            {disabledHint && !canGoNext && (
+                <p className="mt-3 text-right text-xs font-mono uppercase tracking-widest text-white/40">
+                    {disabledHint}
+                </p>
+            )}
 
             <ConfirmDialog
                 open={showExitDialog}
