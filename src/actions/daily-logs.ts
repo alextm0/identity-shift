@@ -36,8 +36,8 @@ export const deleteDailyLogAction = createActionWithoutValidation(
 
         await deleteDailyLog(logId, userId);
 
-        revalidateTag("daily-logs", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("daily-logs", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { deleted: true },
@@ -87,8 +87,8 @@ export const saveDailyAuditAction = createAction(
         );
 
         revalidateDashboard();
-        revalidateTag("daily-logs", "max");
-        revalidateTag("active-sprint", "max");
+        revalidateTag("daily-logs", { expire: 0 });
+        revalidateTag("active-sprint", { expire: 0 });
 
         return success(
             { id: logId },
@@ -162,8 +162,8 @@ export const updateDailyLogByIdAction = createAction(
                 eq(dailyLog.userId, userId)
             ));
 
-        revalidateTag("daily-logs", "max");
-        revalidateTag("dashboard", "max");
+        revalidateTag("daily-logs", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 });
 
         return success(
             { updated: true },
