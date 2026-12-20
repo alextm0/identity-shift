@@ -1,5 +1,6 @@
 "use client";
 
+import { LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
@@ -27,15 +28,9 @@ export function usePlanningCompletion({
   const markSaving = usePlanningStore(state => state.markSaving);
   const setSignedAt = usePlanningStore(state => state.setSignedAt);
 
-  const targetWheelOfLife = usePlanningStore(state => state.targetWheelOfLife);
-
   const validateCompletion = useCallback((): string | null => {
     if (!futureIdentity || futureIdentity.trim().length === 0) {
       return "Please complete your future identity in Step 2.";
-    }
-
-    if (!targetWheelOfLife || Object.keys(targetWheelOfLife).length === 0) {
-      return "Please set your Wheel of Life targets in Step 3.";
     }
 
     if (!annualGoalIds || annualGoalIds.length === 0) {
@@ -51,7 +46,7 @@ export function usePlanningCompletion({
     }
 
     return null;
-  }, [futureIdentity, targetWheelOfLife, annualGoalIds, antiGoals, signatureImage]);
+  }, [futureIdentity, annualGoalIds, antiGoals, signatureImage]);
 
   const complete = useCallback(async (): Promise<boolean> => {
     const activeId = planningId || initialPlanningId;
@@ -59,6 +54,17 @@ export function usePlanningCompletion({
     if (!activeId) {
       setError("No planning session found. Please refresh the page.");
       return false;
+    }
+
+    // Step 3 shows a target for every dimension (defaulting to the current rating, or 5).
+    // If the user never touched it, save exactly what they saw instead of blocking completion.
+    const { targetWheelOfLife: savedTargets, wheelOfLife } = usePlanningStore.getState();
+    if (!savedTargets || Object.keys(savedTargets).length < LIFE_DIMENSIONS.length) {
+      const filled: Record<string, number> = {};
+      LIFE_DIMENSIONS.forEach(dim => {
+        filled[dim] = savedTargets?.[dim] ?? wheelOfLife?.[dim] ?? 5;
+      });
+      usePlanningStore.setState({ targetWheelOfLife: filled, isDirty: true });
     }
 
     // Validate required fields
