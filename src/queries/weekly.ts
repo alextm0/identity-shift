@@ -23,7 +23,7 @@ export async function getWeeklyData() {
     const results = await Promise.allSettled([
         getActiveSprintCached(userId),
         getWeeklyReviews(userId),
-        getCurrentWeekLogs(userId),
+        getCurrentWeekLogs(userId, appNow().toDateString()),
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),

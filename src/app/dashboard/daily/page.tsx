@@ -14,7 +14,8 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
   let targetDate = new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), 12));
   if (dateParam) {
     const parsed = new Date(dateParam + 'T00:00:00');
-    if (!isNaN(parsed.getTime())) {
+    // Future days cannot be logged: proof of what was done, not what is planned.
+    if (!isNaN(parsed.getTime()) && parsed <= targetDate) {
       targetDate = parsed;
     }
   }

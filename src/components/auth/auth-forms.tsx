@@ -33,7 +33,7 @@ export function AuthForm({ type }: AuthFormProps) {
 
         try {
             if (isSignIn) {
-                await authClient.signIn.email({
+const result = await authClient.signIn.email({
                     email,
                     password,
                 }, {
@@ -45,6 +45,9 @@ export function AuthForm({ type }: AuthFormProps) {
                         setError(ctx.error.message || "Identity verification failed.");
                     }
                 });
+                if (result?.error) {
+                    setError(result.error.message || "Invalid email or password.");
+                }
             } else {
                 await authClient.signUp.email({
                     email,
