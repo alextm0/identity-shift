@@ -1,6 +1,6 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { differenceInDays, startOfDay } from "date-fns";
-import { appNow } from "@/lib/date-utils";
+import { averageEnergy } from "./energy";
 
 export interface SprintPromiseSummary {
     promiseId: string;
@@ -24,7 +24,7 @@ export interface SprintGoalSummary {
 
 export interface SprintSummary {
     goalSummaries: SprintGoalSummary[];
-    avgEnergy: number;
+    avgEnergy: number | null;
     logsCount: number;
     totalPromisesKept: number;
     totalPromisesTarget: number;
@@ -35,14 +35,14 @@ export interface SprintSummary {
 
 const isoDay = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
 
-export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[]): SprintSummary {
+export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[], now: Date = new Date()): SprintSummary {
     // A log saved for a day before the sprint started (or after it ended) is not part of the sprint
     const first = isoDay(sprint.startDate);
     const last = isoDay(sprint.endDate);
     const logs = allLogs.filter(l => isoDay(l.date) >= first && isoDay(l.date) <= last);
     const sprintStart = startOfDay(new Date(sprint.startDate));
     const sprintEnd = startOfDay(new Date(sprint.endDate));
-    const today = startOfDay(appNow());
+    const today = startOfDay(now);
 
     const sprintDurationDays = differenceInDays(sprintEnd, sprintStart) + 1;
     const elapsedDays = Math.min(sprintDurationDays, Math.max(0, differenceInDays(today, sprintStart) + 1));
@@ -125,9 +125,7 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     const totalPromisesKept = goalSummaries.reduce((sum, g) => sum + g.totalKept, 0);
     const totalPromisesTarget = goalSummaries.reduce((sum, g) => sum + g.totalTarget, 0);
 
-    const avgEnergy = logs.length > 0
-        ? logs.reduce((sum, l) => sum + l.energy, 0) / logs.length
-        : 0;
+    const avgEnergy = averageEnergy(logs);
 
     return {
         goalSummaries,

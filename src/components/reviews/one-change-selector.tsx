@@ -27,9 +27,9 @@ export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
-        <p className="text-[10px] font-mono text-white/40 uppercase tracking-widest">Required Selection</p>
+        <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">Choose one</p>
         {!value && (
-          <span className="text-[8px] font-mono text-bullshit-crimson uppercase">*</span>
+          <span className="text-[11px] font-mono text-bullshit-crimson uppercase">*</span>
         )}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-1 gap-3">
@@ -42,7 +42,7 @@ export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
               "flex items-center gap-4 p-4 rounded-2xl border transition-all duration-300 text-left group",
               value === opt.id 
                 ? "bg-focus-violet/10 border-focus-violet/40 text-focus-violet shadow-[0_0_20px_rgba(139,92,246,0.15)]" 
-                : "bg-white/5 border-white/10 text-white/40 hover:bg-white/10"
+                : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10"
             )}
           >
             <div className={cn(
@@ -53,7 +53,7 @@ export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
             </div>
             <div className="flex-1">
               <p className="text-xs font-bold uppercase tracking-tight">{opt.label}</p>
-              <p className="text-[10px] opacity-60 font-mono tracking-tighter mt-0.5">{opt.desc}</p>
+              <p className="text-[11px] opacity-60 font-mono tracking-tighter mt-0.5">{opt.desc}</p>
             </div>
             {value === opt.id && (
               <div className="h-2 w-2 rounded-full bg-focus-violet" />

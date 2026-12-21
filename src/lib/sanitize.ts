@@ -25,7 +25,9 @@ export function escapeHtml(input: string | null | undefined): string {
 }
 
 /**
- * Sanitizes a text input by trimming whitespace and escaping HTML.
+ * Cleans a text input: trims it, caps its length and drops control characters.
+ * It does not escape HTML: React does that when showing the text, and escaping
+ * here would store "don't" as "don&#039;t" and show it that way.
  * 
  * @param input - The text to sanitize
  * @param maxLength - Optional maximum length (default: 10000)
@@ -42,8 +44,7 @@ export function sanitizeText(input: string | null | undefined, maxLength: number
     sanitized = sanitized.substring(0, maxLength);
   }
   
-  // Escape HTML entities
-  return escapeHtml(sanitized);
+  return sanitized.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
 }
 
 /**

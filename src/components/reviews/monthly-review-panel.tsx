@@ -158,7 +158,7 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
                 >
                   {getMonthLabel(month)}
                   {allReviews.some(r => r.month === month) && (
-                    <span className="ml-2 text-[10px] text-action-emerald">✓</span>
+                    <span className="ml-2 text-[11px] text-action-emerald">✓</span>
                   )}
                 </SelectItem>
               ))}
@@ -215,19 +215,19 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
                 <Target className="h-5 w-5 text-action-emerald" />
                 <h3 className="text-xl font-bold text-white uppercase tracking-tight">Integrity Mirror</h3>
               </div>
-              <p className="text-[10px] font-mono text-white/20 uppercase tracking-widest">Self-Perception vs Reality (1-10)</p>
+              <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">Self-Perception vs Reality (1-10)</p>
             </div>
 
             <PerceivedVsActual data={actualData} />
 
             <div className="mt-12 space-y-6">
-              <p className="text-[10px] font-mono text-white/20 uppercase tracking-widest border-b border-white/5 pb-4">Calibration Inputs</p>
+              <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest border-b border-white/5 pb-4">Calibration Inputs</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {priorities.map((p) => (
                   <div key={p.key} className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <Label className="text-[8px] font-mono uppercase tracking-widest text-white/40">{p.label}</Label>
-                      <span className="text-[10px] font-mono font-bold text-focus-violet">{perceivedProgress[p.key] || 0}</span>
+                      <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">{p.label}</Label>
+                      <span className="text-[11px] font-mono font-bold text-focus-violet">{perceivedProgress[p.key] || 0}</span>
                     </div>
                     <input
                       type="range"

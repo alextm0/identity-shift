@@ -11,6 +11,7 @@ interface MiniCalendarProps {
   highlightedDates?: (Date | string)[];
   sprintStart?: Date | string;
   sprintEnd?: Date | string;
+  timeZone: string;
   className?: string;
 }
 
@@ -24,13 +25,13 @@ export const asCalendarDay = (value: Date | string) => {
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 };
 
-export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStart: rawStart, sprintEnd: rawEnd, className }: MiniCalendarProps) {
+export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStart: rawStart, sprintEnd: rawEnd, timeZone, className }: MiniCalendarProps) {
   const router = useRouter();
   const highlightedDates = rawHighlighted.map(asCalendarDay);
   const sprintStart = rawStart ? asCalendarDay(rawStart) : undefined;
   const sprintEnd = rawEnd ? asCalendarDay(rawEnd) : undefined;
   // Same wall clock on server and browser, so the first paint matches
-  const today = appNow();
+  const today = appNow(timeZone);
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
@@ -87,7 +88,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
             <div className="flex flex-col items-end">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.03] border border-white/5 shadow-sm">
                 <CheckCircle2 className="h-3.5 w-3.5 text-action-emerald" />
-                <span className="text-[12px] font-mono font-bold text-white/90">{daysWithLogs} <span className="text-white/20">/ {daysPassed}</span></span>
+                <span className="text-[12px] font-mono font-bold text-white/90">{daysWithLogs} <span className="text-white/60">/ {daysPassed}</span></span>
               </div>
             </div>
           </div>
@@ -99,7 +100,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
           {/* Week Headers */}
           <div className="grid grid-cols-7 gap-1">
             {weekDays.map((day, i) => (
-              <div key={i} className="text-center text-[9px] font-black text-white/20 uppercase tracking-widest pb-1">
+              <div key={i} className="text-center text-[11px] font-black text-white/60 uppercase tracking-widest pb-1">
                 {day}
               </div>
             ))}
@@ -149,7 +150,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
                       {/* Corner Bracket */}
                       <div className="absolute inset-0 border-l-[3px] border-t-[3px] border-focus-violet/60 rounded-tl-xl pointer-events-none z-10 shadow-[inset_2px_2px_10px_rgba(139,92,246,0.3)]" />
                       {/* Sub-label */}
-                      <span className="absolute -top-4 left-0 text-[7px] font-black text-focus-violet uppercase tracking-widest opacity-0 group-hover/calendar:opacity-100 transition-opacity">Launch</span>
+                      <span className="absolute -top-4 left-0 text-[11px] font-black text-focus-violet uppercase tracking-widest opacity-0 group-hover/calendar:opacity-100 transition-opacity">Launch</span>
                     </>
                   )}
                   {sprintEnd && isSameDay(date, sprintEnd) && (
@@ -157,7 +158,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
                       {/* Corner Bracket */}
                       <div className="absolute inset-0 border-r-[3px] border-b-[3px] border-focus-violet/60 rounded-br-xl pointer-events-none z-10 shadow-[inset_-2px_-2px_10px_rgba(139,92,246,0.3)]" />
                       {/* Sub-label */}
-                      <span className="absolute -bottom-4 right-0 text-[7px] font-black text-focus-violet uppercase tracking-widest opacity-0 group-hover/calendar:opacity-100 transition-opacity">Target</span>
+                      <span className="absolute -bottom-4 right-0 text-[11px] font-black text-focus-violet uppercase tracking-widest opacity-0 group-hover/calendar:opacity-100 transition-opacity">Target</span>
                     </>
                   )}
 
@@ -190,7 +191,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
                       <span className="text-sm font-black text-white/80 leading-none tabular-nums">
                         {Math.max(0, differenceInDays(sprintEnd, today) + 1)} Days
                       </span>
-                      <span className="text-[8px] font-mono font-black text-white/20 uppercase tracking-[0.2em] mt-1">
+                      <span className="text-[11px] font-mono font-black text-white/60 uppercase tracking-[0.2em] mt-1">
                         {differenceInDays(sprintEnd, today) + 1 <= 0 ? "Completed" : "Remaining"}
                       </span>
                     </div>
@@ -201,7 +202,7 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
                       "w-1.5 h-1.5 rounded-full",
                       differenceInDays(sprintEnd, today) + 1 <= 0 ? "bg-white/20" : "bg-focus-violet animate-pulse"
                     )} />
-                    <span className="text-[9px] font-bold text-white/40 uppercase tracking-tighter">
+                    <span className="text-[11px] font-bold text-white/60 uppercase tracking-tighter">
                       {differenceInDays(sprintEnd, today) + 1 <= 0 ? "Ended" : "Active"}
                     </span>
                   </div>
@@ -211,12 +212,12 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
                 <div className="relative group/timeline px-0.5">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex flex-col">
-                      <span className="text-[7px] font-black text-white/20 uppercase tracking-[0.3em] mb-0.5">Start</span>
-                      <span className="text-[10px] font-mono font-bold text-white/60 lowercase">{format(sprintStart, 'dd MMM')}</span>
+                      <span className="text-[11px] font-black text-white/60 uppercase tracking-[0.3em] mb-0.5">Start</span>
+                      <span className="text-[11px] font-mono font-bold text-white/60 lowercase">{format(sprintStart, 'dd MMM')}</span>
                     </div>
                     <div className="flex flex-col items-end text-right">
-                      <span className="text-[7px] font-black text-white/20 uppercase tracking-[0.3em] mb-0.5">End</span>
-                      <span className="text-[10px] font-mono font-bold text-white/60 lowercase">{format(sprintEnd, 'dd MMM')}</span>
+                      <span className="text-[11px] font-black text-white/60 uppercase tracking-[0.3em] mb-0.5">End</span>
+                      <span className="text-[11px] font-mono font-bold text-white/60 lowercase">{format(sprintEnd, 'dd MMM')}</span>
                     </div>
                   </div>
                   <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden p-[1px]">
@@ -231,11 +232,10 @@ export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStar
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="p-1.5 rounded-lg bg-white/5 border border-white/5 flex items-center justify-center">
-                    <Zap className="h-3.5 w-3.5 text-white/20" />
+                    <Zap className="h-3.5 w-3.5 text-white/60" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-xs font-black text-white/20 tracking-tighter lowercase">System Idle</span>
-                    <span className="text-[8px] font-mono font-black text-white/10 uppercase tracking-[0.2em] mt-0.5">Status: Standby</span>
+                    <span className="text-xs font-black text-white/60 tracking-tighter lowercase">No experiment running</span>
                   </div>
                 </div>
                 <div className="h-1.5 w-24 bg-white/5 rounded-full overflow-hidden" />

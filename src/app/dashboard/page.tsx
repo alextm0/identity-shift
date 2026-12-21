@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getDashboardData } from '@/queries/dashboard';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { ConsistencyGrid } from '@/components/dashboard/ConsistencyGrid';
@@ -7,8 +9,11 @@ import { DailyLogCTA } from '@/components/dashboard/DailyLogCTA';
 import { PrioritiesWorkflow } from '@/components/dashboard/PrioritiesWorkflow';
 import { QuickActions } from '@/components/dashboard/QuickActions';
 import { MiniCalendar } from '@/components/dashboard/MiniCalendar';
-import { Sparkles } from 'lucide-react';
+import { appNow } from '@/lib/date-utils';
 import { GlassPanel } from '@/components/dashboard/glass-panel';
+import { Button } from '@/components/ui/button';
+import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
+import { PRINCIPLES } from '@/lib/content/manifesto';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -29,16 +34,25 @@ async function DashboardContent() {
     consistencyData,
     prioritiesWithProgress,
     datesWithLogs,
+    timeZone,
+    endedSprint,
+    hasAnySprint,
   } = await getDashboardData();
+
+  // A new person starts with one experiment, not with an empty dashboard
+  if (!hasAnySprint) redirect('/dashboard/start');
+
+  // One idea from the manifesto, the same one all day
+  const principle = PRINCIPLES[appNow(timeZone).getDay() % PRINCIPLES.length];
 
   const hasCompletedPlanning = planning?.status === 'completed';
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-10 space-y-10">
-      <DashboardHeader sprintName={
+    <div className="max-w-[1400px] mx-auto md:px-4 lg:px-8 py-2 md:py-10 space-y-8 md:space-y-10">
+      <DashboardHeader timeZone={timeZone} sprintName={
         activeSprintsWithMetrics.length > 1
-          ? `${activeSprintsWithMetrics.length} Active Sprints`
-          : activeSprint?.name ?? "No Active Sprint"
+          ? `${activeSprintsWithMetrics.length} experiments`
+          : activeSprint?.name ?? "No experiment running"
       } />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -53,9 +67,30 @@ async function DashboardContent() {
 
         {/* Column 2: Active Protocol & Flow (Center) */}
         <div className="lg:col-span-6 space-y-8 order-1 lg:order-2">
-          <DailyLogCTA todayStatus={todayStatus} />
+          {endedSprint && (
+            <GlassPanel className="p-6 border-action-emerald/30">
+              <h2 className="text-xl font-bold text-white">“{endedSprint.name}” is finished</h2>
+              <p className="mt-2 mb-5 text-white/70">What did you learn? Decide what happens next.</p>
+              <CloseSprintButton
+                sprintId={endedSprint.id}
+                label="Persist, pause or pivot"
+                className="h-12 w-full border-transparent bg-action-emerald text-sm text-[#09090b] hover:bg-action-emerald/90 sm:w-auto"
+              />
+            </GlassPanel>
+          )}
+          {activeSprintsWithMetrics.length > 0 ? (
+            <DailyLogCTA todayStatus={todayStatus} />
+          ) : (
+            <GlassPanel className="p-6">
+              <h2 className="text-xl font-bold text-white">Nothing is running</h2>
+              <p className="mt-2 mb-5 text-white/70">When you are ready, pick one small thing to try.</p>
+              <Button asChild className="h-12 bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
+                <Link href="/dashboard/start">Start an experiment</Link>
+              </Button>
+            </GlassPanel>
+          )}
 
-          <PrioritiesWorkflow priorities={prioritiesWithProgress} />
+          {prioritiesWithProgress.length > 0 && <PrioritiesWorkflow priorities={prioritiesWithProgress} />}
         </div>
 
         {/* Column 3: Context & Blueprint (Right) */}
@@ -64,33 +99,18 @@ async function DashboardContent() {
 
             <MiniCalendar
               highlightedDates={datesWithLogs}
+              timeZone={timeZone}
               sprintStart={activeSprint?.startDate ? new Date(activeSprint.startDate) : undefined}
               sprintEnd={activeSprint?.endDate ? new Date(activeSprint.endDate) : undefined}
             />
           </div>
 
-          <div className="group">
-            <GlassPanel className="p-6 border-white/5 bg-white/[0.01] hover:border-focus-violet/20 transition-all duration-700 relative overflow-hidden">
-              <div className="relative z-10 space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="p-1.5 rounded-lg bg-focus-violet/10 border border-focus-violet/20 flex items-center justify-center">
-                      <Sparkles className="h-4 w-4 text-focus-violet" />
-                    </div>
-                    <div className="flex flex-col">
-                      <h4 className="text-[11px] font-black text-white/90 tracking-tighter lowercase">Identity Protocol</h4>
-                      <span className="text-[8px] font-mono font-black text-focus-violet/40 uppercase tracking-[0.2em] mt-0.5">Core Principle</span>
-                    </div>
-                  </div>
-                  <div className="w-1.5 h-1.5 rounded-full bg-focus-violet/40 animate-pulse" />
-                </div>
-
-                <p className="text-[17px] font-bold text-white/60 tracking-tight leading-snug">
-                  A tiny experiment is a small action repeated for a set number of trials, designed to learn about yourself.
-                </p>
-              </div>
+          <Link href="/docs" className="block">
+            <GlassPanel className="p-6 border-white/5 hover:border-focus-violet/20 transition-colors">
+              <p className="font-bold text-white">{principle.title}</p>
+              <p className="mt-1 leading-relaxed text-white/60">{principle.text}</p>
             </GlassPanel>
-          </div>
+          </Link>
         </div>
       </div >
     </div >

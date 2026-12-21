@@ -1,13 +1,17 @@
 import { db } from "@/lib/db";
 import { dailyLog, promiseLog } from "@/lib/db/schema";
-import { eq, and, desc, gte, lte } from "drizzle-orm";
+import { eq, and, desc, gte, lt } from "drizzle-orm";
 import { DailyLog, DailyLogWithRelations } from "@/lib/types";
 import { ProofOfWork } from "@/lib/validators";
-import { normalizeDate, getDayRange, createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
+import { normalizeDate, createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
+import { stableDay } from "@/lib/date-utils";
 
-import { appNow } from "@/lib/date-utils";
+function withStableDate<T extends { date: Date }>(log: T): T {
+    return { ...log, date: stableDay(log.date) };
+}
+
 /**
  * Data Access Layer for Daily Logs
  * 
@@ -19,11 +23,12 @@ export const getDailyLogs = unstable_cache(
     async (userId: string, limit = 30): Promise<DailyLog[]> => {
         return await withDatabaseErrorHandling(
             async () => {
-                return await db.select()
+                const rows = await db.select()
                     .from(dailyLog)
                     .where(createOwnershipCondition(dailyLog.userId, userId))
                     .orderBy(desc(dailyLog.date))
                     .limit(limit);
+                return rows.map(withStableDate);
             },
             "Failed to fetch daily logs"
         );
@@ -37,7 +42,7 @@ export const getDailyLogByDate = unstable_cache(
         return await withDatabaseErrorHandling(
             async () => {
                 const normalizedDate = normalizeDate(date);
-                return await db.query.dailyLog.findFirst({
+                const row = await db.query.dailyLog.findFirst({
                     where: and(
                         createOwnershipCondition(dailyLog.userId, userId),
                         eq(dailyLog.date, normalizedDate)
@@ -46,6 +51,7 @@ export const getDailyLogByDate = unstable_cache(
                         promiseLogs: true
                     }
                 });
+                return row ? withStableDate(row) : undefined;
             },
             "Failed to fetch daily log by date"
         );
@@ -58,12 +64,13 @@ export const getDailyLogById = unstable_cache(
     async (id: string, userId: string): Promise<DailyLogWithRelations | undefined> => {
         return await withDatabaseErrorHandling(
             async () => {
-                return await db.query.dailyLog.findFirst({
+                const row = await db.query.dailyLog.findFirst({
                     where: createOwnershipAndIdCondition(dailyLog.id, id, dailyLog.userId, userId),
                     with: {
                         promiseLogs: true
                     }
                 });
+                return row ? withStableDate(row) : undefined;
             },
             "Failed to fetch daily log by ID"
         );
@@ -77,7 +84,7 @@ export const getTodayLogForUser = unstable_cache(
         return await withDatabaseErrorHandling(
             async () => {
                 const normalizedDate = normalizeDate(date);
-                return await db.query.dailyLog.findFirst({
+                const row = await db.query.dailyLog.findFirst({
                     where: and(
                         eq(dailyLog.userId, userId),
                         eq(dailyLog.date, normalizedDate)
@@ -86,6 +93,7 @@ export const getTodayLogForUser = unstable_cache(
                         promiseLogs: true
                     }
                 });
+                return row ? withStableDate(row) : undefined;
             },
             "Failed to fetch daily log by user ID and date"
         );
@@ -106,66 +114,29 @@ export async function deleteDailyLog(id: string, userId: string) {
     );
 }
 
-export const getLast7DaysLogs = unstable_cache(
-    async (userId: string): Promise<DailyLog[]> => {
+/** Logs from `weekStart` (a Monday, normalized) up to and including the Sunday after it. */
+export const getWeekLogs = unstable_cache(
+    async (userId: string, weekStart: Date): Promise<DailyLog[]> => {
         return await withDatabaseErrorHandling(
             async () => {
-                const { end: today } = getDayRange(appNow());
-                const sevenDaysAgo = new Date(today);
-                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-                const { start: startDate } = getDayRange(sevenDaysAgo);
+                const start = new Date(weekStart);
+                const nextMonday = new Date(start);
+                nextMonday.setDate(start.getDate() + 7);
 
-                return await db.select()
+                const rows = await db.select()
                     .from(dailyLog)
                     .where(and(
                         eq(dailyLog.userId, userId),
-                        gte(dailyLog.date, startDate),
-                        lte(dailyLog.date, today)
-                    ))
-                    .orderBy(desc(dailyLog.date))
-                    .limit(7);
-            },
-            "Failed to fetch last 7 days logs"
-        );
-    },
-    ['last-7-days-logs'],
-    { tags: ['daily-logs'], revalidate: 60 }
-);
-
-// _dayKey only varies the cache key so a new day never serves yesterday's week.
-export const getCurrentWeekLogs = unstable_cache(
-    async (userId: string, _dayKey?: string): Promise<DailyLog[]> => {
-        return await withDatabaseErrorHandling(
-            async () => {
-                // Get current week boundaries (Monday to Sunday)
-                const today = appNow();
-                const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
-                const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // If Sunday, go back 6 days; otherwise, calculate diff to Monday
-
-                const monday = new Date(today);
-                monday.setDate(today.getDate() + diffToMonday);
-                monday.setHours(0, 0, 0, 0);
-
-                const sunday = new Date(monday);
-                sunday.setDate(monday.getDate() + 6);
-                sunday.setHours(23, 59, 59, 999);
-
-                const weekStart = normalizeDate(monday);
-                const weekEnd = sunday; // Keep end-of-day timestamp to include full Sunday range
-
-                return await db.select()
-                    .from(dailyLog)
-                    .where(and(
-                        eq(dailyLog.userId, userId),
-                        gte(dailyLog.date, weekStart),
-                        lte(dailyLog.date, weekEnd)
+                        gte(dailyLog.date, start),
+                        lt(dailyLog.date, nextMonday)
                     ))
                     .orderBy(desc(dailyLog.date));
+                return rows.map(withStableDate);
             },
-            "Failed to fetch current week logs"
+            "Failed to fetch week logs"
         );
     },
-    ['current-week-logs'],
+    ['week-logs'],
     { tags: ['daily-logs'], revalidate: 60 }
 );
 
@@ -175,8 +146,10 @@ export async function saveDailyAudit(
     data: {
         date: Date;
         mainGoalId: string;
-        energy?: number;
-        blockerTag?: string;
+        energy?: number | null;
+        blockerTag?: string | null;
+        proof?: string;
+        noticed?: string;
         note?: string;
         promiseCompletions: Record<string, boolean>;
         proofOfWork?: ProofOfWork[];
@@ -201,9 +174,11 @@ export async function saveDailyAudit(
                     dailyLogId = existing.id;
                     await tx.update(dailyLog).set({
                         mainGoalId: data.mainGoalId,
-                        energy: data.energy !== undefined ? data.energy : 3,
-                        blockerTag: data.blockerTag,
-                        note: data.note,
+                        energy: data.energy ?? null,
+                        blockerTag: data.blockerTag ?? null,
+                        proof: data.proof || null,
+                        noticed: data.noticed || null,
+                        note: data.note || null,
                         proofOfWork: data.proofOfWork,
                         updatedAt: new Date(),
                     }).where(eq(dailyLog.id, dailyLogId));
@@ -214,9 +189,11 @@ export async function saveDailyAudit(
                         sprintId,
                         date: normalizedDate,
                         mainGoalId: data.mainGoalId,
-                        energy: data.energy !== undefined ? data.energy : 3,
-                        blockerTag: data.blockerTag,
-                        note: data.note,
+                        energy: data.energy ?? null,
+                        blockerTag: data.blockerTag ?? null,
+                        proof: data.proof || null,
+                        noticed: data.noticed || null,
+                        note: data.note || null,
                         proofOfWork: data.proofOfWork,
                     }).returning();
 

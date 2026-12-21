@@ -10,13 +10,15 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import { SprintPromise } from "@/lib/types";
+import { appNow, dayKey } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
 import { SprintHistory } from "./sprint-history";
 
 export const metadata: Metadata = {
-  title: 'Sprint Management',
-  description: 'Start, manage, and close your sprints',
+  title: 'Experiment',
+  description: 'Your running experiment and the ones before it',
   robots: {
     index: false,
     follow: false,
@@ -26,6 +28,7 @@ export const metadata: Metadata = {
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
   const { planning } = await getPlanningData();
+  const today = format(appNow(await getUserTimeZone()), 'yyyy-MM-dd');
   // Combine all goal sources to ensure legacy data is available
   let annualGoals = parseAnnualGoals(planning);
 
@@ -56,41 +59,36 @@ export default async function SprintControlPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className="text-5xl md:text-6xl font-bold tracking-tighter text-white uppercase">
-            Sprint <span className="text-white/20 font-light">{" // "}</span> <span className="text-action-emerald">Control</span>
+            Your <span className="text-action-emerald">experiment</span>
           </h1>
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/40 mt-4">
-            Time-boxed focus units. Max 3 priorities. No distractions.
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/60 mt-4">
+            One at a time. Three promises at most.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/dashboard/sprint/metrics">
-            <Button variant="outline" className="text-white/40 hover:text-white border-white/10">
+            <Button variant="outline" className="text-white/60 hover:text-white border-white/10">
               <BarChart3 className="h-4 w-4 mr-2 text-action-emerald" />
-              View Metrics
+              Numbers
             </Button>
           </Link>
 
           <Link href="/dashboard">
-            <Button variant="ghost" className="text-white/40 hover:text-white">
+            <Button variant="ghost" className="text-white/60 hover:text-white">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Identity Shift
+              Home
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="flex justify-end mb-8">
-        <SprintForm annualGoals={annualGoals} />
-      </div>
-
       {activeSprints && activeSprints.length > 0 ? (
         <div className="space-y-8">
           {activeSprints.map((sprint) => {
-            const now = new Date();
             const startDate = new Date(sprint.startDate);
             const endDate = new Date(sprint.endDate);
-            const isUpcoming = startDate > now;
+            const isUpcoming = dayKey(startDate) > today;
 
             return (
               <GlassPanel key={sprint.id} className="p-6 border-white/5">
@@ -102,12 +100,12 @@ export default async function SprintControlPage() {
                         <h2 className="text-xl font-bold text-white tracking-tight uppercase">
                           {sprint.name}
                         </h2>
-                        <p className="font-mono text-[10px] text-telemetry-slate uppercase tracking-widest mt-1">
+                        <p className="font-mono text-[11px] text-telemetry-slate uppercase tracking-widest mt-1">
                           {format(startDate, "MMM d")} — {format(endDate, "MMM d, yyyy")}
                         </p>
                       </div>
                       <span className="px-2 py-1 rounded bg-white/5 border border-white/10">
-                        <p className={`text-[8px] font-mono font-bold uppercase tracking-tighter ${isUpcoming ? "text-focus-violet" : "text-white/60"}`}>
+                        <p className={`text-[11px] font-mono font-bold uppercase tracking-tighter ${isUpcoming ? "text-focus-violet" : "text-white/60"}`}>
                           {isUpcoming ? "UPCOMING" : "ACTIVE"}
                         </p>
                       </span>
@@ -121,8 +119,8 @@ export default async function SprintControlPage() {
 
                   {/* ... goals section ... */}
                   <div className="pt-6 border-t border-white/5">
-                    <h3 className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
-                      Commitment Goals & Promises
+                    <h3 className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
+                      What you promised
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {sprint.goals?.map((goal) => (
@@ -139,11 +137,11 @@ export default async function SprintControlPage() {
                                   {promise.text}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-[8px] font-mono uppercase tracking-tighter px-1.5 py-0.5 rounded bg-white/[0.03] text-white/40">
+                                  <span className="text-[11px] font-mono uppercase tracking-tighter px-1.5 py-0.5 rounded bg-white/[0.03] text-white/60">
                                     {promise.type}
                                   </span>
                                   {promise.type === 'weekly' && promise.weeklyTarget && (
-                                    <span className="text-[8px] font-mono text-action-emerald uppercase tracking-tighter">
+                                    <span className="text-[11px] font-mono text-action-emerald uppercase tracking-tighter">
                                       Target: {promise.weeklyTarget}x
                                     </span>
                                   )}
@@ -163,15 +161,20 @@ export default async function SprintControlPage() {
       ) : (
         <GlassPanel className="p-12 border-dashed border-white/10 text-center">
           <div className="space-y-6 max-w-2xl mx-auto">
-            <Target className="h-16 w-16 text-white/20 mx-auto" />
+            <Target className="h-16 w-16 text-white/60 mx-auto" />
             <div>
               <h2 className="text-2xl font-bold text-white uppercase tracking-tight mb-2">
-                No Active Sprint
+                Nothing is running
               </h2>
               <p className="text-sm text-telemetry-slate mb-8">
-                Initialize a sprint to begin tracking your progress. You need an active sprint to log daily progress.
+                Pick one small thing to try, for a set number of weeks.
               </p>
-              <SprintForm annualGoals={annualGoals} />
+              <div className="flex flex-col items-center gap-4">
+                <Button asChild className="h-12 bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
+                  <Link href="/dashboard/start">Start an experiment</Link>
+                </Button>
+                {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} />}
+              </div>
             </div>
           </div>
         </GlassPanel>

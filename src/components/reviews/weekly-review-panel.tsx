@@ -8,6 +8,7 @@ import { PromisesByGoalTable } from "./promises-by-goal-table";
 import { WeeklyProgressChart } from "./weekly-progress-chart";
 import { WeeklyReviewForm } from "./weekly-review-form";
 import { WeeklyHistory } from "./weekly-history";
+import { averageEnergy } from "@/use-cases/energy";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { Calendar, Zap as ZapIcon, Target } from "lucide-react";
 import { DailyLog, SprintWithDetails, WeeklyReview, PromiseLog } from "@/lib/types";
@@ -25,7 +26,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
   const summary = useMemo(() => activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : {
     prioritySummary: {},
     goalSummaries: [],
-    avgEnergy: weeklyLogs.length > 0 ? weeklyLogs.reduce((sum, log) => sum + log.energy, 0) / weeklyLogs.length : 0,
+    avgEnergy: averageEnergy(weeklyLogs),
     totalActualUnits: 0,
     motionUnits: 0,
     actionUnits: 0,
@@ -45,7 +46,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
   return (
     <div className="space-y-10 md:space-y-12 lg:space-y-16">
       {/* Week Date Range */}
-      <div className="flex items-center gap-3 text-white/40">
+      <div className="flex items-center gap-3 text-white/60">
         <Calendar className="h-4 w-4" />
         <p className="font-mono text-xs uppercase tracking-widest">{weekRange}</p>
       </div>
@@ -54,7 +55,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
         <GlassPanel className="p-6 lg:p-7 hover:border-action-emerald/20 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Promises Kept</p>
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Promises Kept</p>
             <Target className="h-4 w-4 text-action-emerald/40 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold leading-tight">
@@ -65,27 +66,27 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
             )}>
               {summary.totalPromisesKept}
             </span>
-            <span className="text-lg lg:text-xl text-white/40"> / {summary.totalPromisesTarget}</span>
+            <span className="text-lg lg:text-xl text-white/60"> / {summary.totalPromisesTarget}</span>
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Days Logged</p>
-            <Calendar className="h-4 w-4 text-white/20 flex-shrink-0" />
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Days Logged</p>
+            <Calendar className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {weeklyLogs.length}<span className="text-lg lg:text-xl text-white/40"> / 7</span>
+            {weeklyLogs.length}<span className="text-lg lg:text-xl text-white/60"> / 7</span>
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Avg Energy</p>
-            <ZapIcon className="h-4 w-4 text-white/20 flex-shrink-0" />
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Avg Energy</p>
+            <ZapIcon className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy.toFixed(1)}<span className="text-lg lg:text-xl text-white/40">/5</span>
+            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/60">/5</span>
           </p>
         </GlassPanel>
       </div>
@@ -110,17 +111,17 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
           summary={summary}
           allReviews={allReviews}
         />
-      ) : (<p className="text-sm text-white/40 italic">Start a sprint to save a weekly review.</p>)}
+      ) : (<p className="text-sm text-white/60 italic">Start an experiment to save a weekly review.</p>)}
 
       <WeeklyHistory reviews={allReviews} />
 
       {/* Daily Entries Table - Full Width */}
       <div className="space-y-5 pt-4 lg:pt-6">
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-white/20" />
-          <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">Daily Entries</h3>
+          <Calendar className="h-4 w-4 text-white/60" />
+          <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Daily Entries</h3>
         </div>
-        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} activeSprint={activeSprint} />
+        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} />
       </div>
     </div>
   );

@@ -110,7 +110,7 @@ export function MonthlyReviewPanelNew({
     const monthStart = startOfMonth(parsedDate);
     const monthEnd = endOfMonth(parsedDate);
 
-    return calculateMonthlySummary(monthlyLogs, activeSprint, promiseLogs, monthStart, monthEnd);
+    return calculateMonthlySummary(monthlyLogs, activeSprint, promiseLogs, monthStart, monthEnd, new Date());
   }, [monthlyLogs, activeSprint, promiseLogs, monthStr]);
 
   // Calculate reality rating from data
@@ -118,7 +118,7 @@ export function MonthlyReviewPanelNew({
     if (!summary) return 5;
 
     const promisesKeptWeight = summary.promisesKeptRatio * 10 * 0.5;
-    const daysLoggedWeight = (summary.daysLogged / summary.totalDaysInMonth) * 10 * 0.3;
+    const daysLoggedWeight = (summary.daysLogged / (summary.daysToLog || 1)) * 10 * 0.3;
     const goalsWeight = summary.goalSummaries.length > 0
       ? (summary.goalSummaries.reduce((sum, g) => sum + g.ratio, 0) / summary.goalSummaries.length) * 10 * 0.2
       : 0;
@@ -139,11 +139,11 @@ export function MonthlyReviewPanelNew({
         perceivedProgress: { overall: selfRating },
         actualProgress: {
           progressRatio: realityRating / 10,
-          evidenceRatio: (summary?.daysLogged || 0) / (summary?.totalDaysInMonth || 1) * 100
+          evidenceRatio: (summary?.daysLogged || 0) / (summary?.daysToLog || 1) * 100
         },
         oneChange
       });
-      toast.success("Monthly Reflection Logged");
+      toast.success("Month saved");
     } catch (error) {
       toast.error("Failed to save review");
       console.error(error);
@@ -154,8 +154,8 @@ export function MonthlyReviewPanelNew({
 
   if (!activeSprint || !summary) {
     return (
-      <div className="text-center text-white/40 py-12">
-        No active sprint found. Start a sprint to see monthly insights.
+      <div className="text-center text-white/60 py-12">
+        Start an experiment to see your month.
       </div>
     );
   }
@@ -182,7 +182,7 @@ export function MonthlyReviewPanelNew({
                 >
                   {getMonthLabel(month)}
                   {allReviews.some(r => r.month === month) && (
-                    <span className="ml-2 text-[10px] text-action-emerald">✓</span>
+                    <span className="ml-2 text-[11px] text-action-emerald">✓</span>
                   )}
                 </SelectItem>
               ))}
@@ -195,7 +195,7 @@ export function MonthlyReviewPanelNew({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
         <GlassPanel className="p-6 lg:p-7 hover:border-action-emerald/20 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Promises Kept</p>
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Promises Kept</p>
             <Target className="h-4 w-4 text-action-emerald/40 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold leading-tight">
@@ -204,29 +204,29 @@ export function MonthlyReviewPanelNew({
             )}>
               {summary.totalPromisesKept}
             </span>
-            <span className="text-lg lg:text-xl text-white/40"> / {summary.totalPromisesTarget}</span>
+            <span className="text-lg lg:text-xl text-white/60"> / {summary.totalPromisesTarget}</span>
           </p>
-          <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider mt-2">
+          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider mt-2">
             {(summary.promisesKeptRatio * 100).toFixed(0)}% completion
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Days Logged</p>
-            <Calendar className="h-4 w-4 text-white/20 flex-shrink-0" />
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Days Logged</p>
+            <Calendar className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.daysLogged}<span className="text-lg lg:text-xl text-white/40"> / {summary.totalDaysInMonth}</span>
+            {summary.daysLogged}<span className="text-lg lg:text-xl text-white/60"> / {summary.daysToLog}</span>
           </p>
-          <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider mt-2">
-            {((summary.daysLogged / summary.totalDaysInMonth) * 100).toFixed(0)}% consistency
+          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider mt-2">
+            {((summary.daysLogged / (summary.daysToLog || 1)) * 100).toFixed(0)}% consistency
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-motion-amber/20 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Longest Streak</p>
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Longest Streak</p>
             <Flame className="h-4 w-4 text-motion-amber/40 flex-shrink-0" />
           </div>
           <p className={cn(
@@ -234,17 +234,17 @@ export function MonthlyReviewPanelNew({
             summary.longestStreak >= 7 ? "text-motion-amber" : "text-white"
           )}>
             {summary.longestStreak}
-            <span className="text-lg lg:text-xl text-white/40"> days</span>
+            <span className="text-lg lg:text-xl text-white/60"> days</span>
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[8px] font-mono text-white/20 uppercase tracking-widest leading-tight">Avg Energy</p>
-            <TrendingUp className="h-4 w-4 text-white/20 flex-shrink-0" />
+            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Avg Energy</p>
+            <TrendingUp className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy.toFixed(1)}<span className="text-lg lg:text-xl text-white/40">/5</span>
+            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/60">/5</span>
           </p>
         </GlassPanel>
       </div>
@@ -262,11 +262,11 @@ export function MonthlyReviewPanelNew({
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <User className="h-4 w-4 text-focus-violet" />
-              <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">Identity Audit</h3>
+              <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Looking back</h3>
             </div>
 
             <div className="space-y-4">
-              <Label className="text-[10px] font-mono uppercase tracking-widest text-white/60">Who were you this month?</Label>
+              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Who were you this month?</Label>
               <Textarea
                 value={whoWereYou}
                 onChange={(e) => setWhoWereYou(e.target.value)}
@@ -276,7 +276,7 @@ export function MonthlyReviewPanelNew({
             </div>
 
             <div className="space-y-4 pt-4 border-t border-white/5">
-              <Label className="text-[10px] font-mono uppercase tracking-widest text-white/60">Alignment</Label>
+              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Alignment</Label>
               <IdentityCheck value={desiredIdentity} onChange={setDesiredIdentity} />
             </div>
           </div>
@@ -284,10 +284,10 @@ export function MonthlyReviewPanelNew({
           <div className="space-y-6 pt-6 border-t border-white/5">
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 text-action-emerald" />
-              <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">Evolution</h3>
+              <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Looking ahead</h3>
             </div>
             <div className="space-y-4">
-              <Label className="text-[10px] font-mono uppercase tracking-widest text-white/60">One change for next month</Label>
+              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">One change for next month</Label>
               <Input
                 value={oneChange}
                 onChange={(e) => setOneChange(e.target.value)}
@@ -317,7 +317,7 @@ export function MonthlyReviewPanelNew({
               ) : (
                 <span className="flex items-center gap-3">
                   <Save className="h-4 w-4" />
-                  Log Reflection
+                  Save month
                 </span>
               )}
             </Button>

@@ -1,59 +1,21 @@
 'use server';
 
 /**
- * Server Actions for Data Export
- * 
- * Allows users to export all their data as JSON for backup or migration purposes.
+ * Full backup of a person's own data as JSON. For the file meant for an AI,
+ * see /dashboard/export.
  */
 
 import { getRequiredSession } from "@/lib/auth/server";
-import { getPlanningByUserIdAndYear } from "@/data-access/planning";
-import { getSprints } from "@/data-access/sprints";
-import { getDailyLogs } from "@/data-access/daily-logs";
-import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
-import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getFullRecord } from "@/queries/export";
 
 export async function exportUserDataAction() {
-    const session = await getRequiredSession();
-    const userId = session.user.id;
-    const { planningYear } = getCurrentReviewAndPlanningYears();
+    const { user } = await getRequiredSession();
+    const { experiments, ...record } = await getFullRecord();
 
-    // Fetch all user data
-    const [planning, sprints, dailyLogs, weeklyReviews, monthlyReviews] = await Promise.all([
-        getPlanningByUserIdAndYear(userId, planningYear),
-        getSprints(userId),
-        getDailyLogs(userId, 10000), // Get all logs (large limit)
-        getWeeklyReviews(userId),
-        getMonthlyReviews(userId),
-    ]);
-
-    // Compile export data
-    const exportData = {
+    return {
         exportDate: new Date().toISOString(),
-        userId: session.user.id,
-        user: {
-            id: session.user.id,
-            name: session.user.name,
-            email: session.user.email,
-        },
-        data: {
-            planning: planning || null,
-            sprints,
-            dailyLogs,
-            weeklyReviews,
-            monthlyReviews,
-        },
-        metadata: {
-            version: "1.0",
-            totalRecords: {
-                sprints: sprints.length,
-                dailyLogs: dailyLogs.length,
-                weeklyReviews: weeklyReviews.length,
-                monthlyReviews: monthlyReviews.length,
-            },
-        },
+        user: { id: user.id, name: user.name, email: user.email },
+        data: { sprints: experiments, ...record },
+        metadata: { version: "2.0" },
     };
-
-    return exportData;
 }
-

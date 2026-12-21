@@ -17,13 +17,11 @@ import { revalidateDashboard } from "@/lib/revalidate";
 import { getDailyLogById, deleteDailyLog, saveDailyAudit } from "@/data-access/daily-logs";
 import { logPromiseCompletion } from "@/data-access/promises";
 import { getActiveSprint } from "@/data-access/sprints";
-import { DailyAuditSchema, QuickPromiseLogSchema, UpdateDailyLogSchema } from "@/lib/validators";
+import { DailyAuditSchema, QuickPromiseLogSchema } from "@/lib/validators";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
+import { sanitizeText } from "@/lib/sanitize";
 import { success } from "@/lib/actions/result";
 import { createAction, createActionWithoutValidation } from "@/lib/actions/middleware";
-import { db } from "@/lib/db";
-import { dailyLog } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
 
 
 export const deleteDailyLogAction = createActionWithoutValidation(
@@ -56,22 +54,20 @@ export const saveDailyAuditAction = createAction(
     async (userId, validated) => {
         const activeSprint = await getActiveSprint(userId);
         if (!activeSprint) {
-            // Plan says "Without Active Sprint ... Allow logging energy, blocker, note only, no promise tracking"
-            // But DailyAuditSchema requires mainGoalId, which comes from sprint.
-            // If freestyling, mainGoalId might be optional or handled differently?
-            // Plan says "Freestyle Day ... No promise tracking, no scoring".
-            // The simplified schema has mainGoalId required.
-            // Maybe for freestyle day we use a different action or handle mainGoalId as optional?
-            // Or allow null mainGoalId? UUID schema forbids null.
-            // If no sprint, we should probably throw basic error for now as v1 focuses on sprint.
-            throw new BusinessRuleError("No active sprint found. Please start a sprint to log an audit.");
+            throw new BusinessRuleError("Start an experiment first, then log your day.");
         }
 
         // Validate that mainGoalId belongs to the active sprint
         const goalExists = activeSprint.goals.some(goal => goal.id === validated.mainGoalId);
         if (!goalExists) {
-            throw new BusinessRuleError("Selected goal does not belong to the active sprint.");
+            throw new BusinessRuleError("That goal is not part of your current experiment.");
         }
+
+        // Only this person's own promises: ids come from the browser
+        const ownIds = new Set(activeSprint.goals.flatMap(goal => goal.promises.map(p => p.id)));
+        const promiseCompletions = Object.fromEntries(
+            Object.entries(validated.promiseCompletions).filter(([id]) => ownIds.has(id))
+        );
 
         const logId = await saveDailyAudit(
             userId,
@@ -80,9 +76,11 @@ export const saveDailyAuditAction = createAction(
                 date: validated.date,
                 mainGoalId: validated.mainGoalId,
                 energy: validated.energy,
-                blockerTag: validated.blockerTag ?? undefined,
+                blockerTag: validated.blockerTag,
+                proof: sanitizeText(validated.proof?.trim(), 280),
+                noticed: sanitizeText(validated.noticed?.trim(), 280),
                 note: validated.note,
-                promiseCompletions: validated.promiseCompletions
+                promiseCompletions
             }
         );
 
@@ -100,7 +98,8 @@ export const saveDailyAuditAction = createAction(
     },
     {
         rateLimit: { key: 'save-daily-audit', limit: 20, windowMs: 60000 },
-        errorMessage: "Failed to save daily audit"
+        errorMessage: "Could not save your day. Please try again.",
+        returnErrors: true
     }
 );
 
@@ -132,47 +131,3 @@ export const logPromiseCompletionAction = createAction(
         errorMessage: "Failed to log promise"
     }
 );
-
-export const updateDailyLogByIdAction = createAction(
-    UpdateDailyLogSchema,
-    async (userId, validated) => {
-        // Verify ownership
-        const log = await getDailyLogById(validated.logId, userId);
-        if (!log) {
-            throw new NotFoundError("Daily log not found");
-        }
-
-        // Update the daily log with validated fields
-        await db.update(dailyLog)
-            .set({
-                energy: validated.energy,
-                sleepHours: validated.sleepHours,
-                mainFocusCompleted: validated.mainFocusCompleted,
-                morningGapMin: validated.morningGapMin,
-                distractionMin: validated.distractionMin,
-                priorities: validated.priorities,
-                proofOfWork: validated.proofOfWork,
-                win: validated.win,
-                drain: validated.drain,
-                note: validated.note,
-                updatedAt: new Date(),
-            })
-            .where(and(
-                eq(dailyLog.id, validated.logId),
-                eq(dailyLog.userId, userId)
-            ));
-
-        revalidateTag("daily-logs", { expire: 0 });
-        revalidateTag("dashboard", { expire: 0 });
-
-        return success(
-            { updated: true },
-            { message: "Daily log updated successfully" }
-        );
-    },
-    {
-        rateLimit: { key: 'update-log', limit: 20, windowMs: 60000 },
-        errorMessage: "Failed to update daily log. Please try again."
-    }
-);
-

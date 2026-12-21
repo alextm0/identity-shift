@@ -43,6 +43,8 @@ export function createMockDailyLog(overrides?: Partial<DailyLog>): DailyLog {
     win: 'Test win',
     drain: null,
     note: null,
+    proof: null,
+    noticed: null,
     createdAt: new Date('2024-01-15'),
     updatedAt: new Date('2024-01-15'),
     ...overrides,
@@ -65,6 +67,8 @@ export function createMockSprint(overrides?: Partial<SprintWithDetails>): Sprint
       },
     ],
     active: true,
+    decision: null,
+    decisionNote: null,
     goals: [
       {
         id: 'goal-1',

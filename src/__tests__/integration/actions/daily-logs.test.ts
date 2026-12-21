@@ -8,7 +8,7 @@ import { getRequiredSession } from '@/lib/auth/server';
 import { getActiveSprint } from '@/data-access/sprints';
 import { saveDailyAudit, getDailyLogById, deleteDailyLog } from '@/data-access/daily-logs';
 import { createMockDailyLog, createMockSprint } from '@/__tests__/mocks/db';
-import { BusinessRuleError, NotFoundError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
 import { SprintWithDetails } from '@/lib/types';
 
 // Mock dependencies
@@ -83,7 +83,32 @@ describe('saveDailyAuditAction', () => {
     expect(saveDailyAudit).toHaveBeenCalled();
   });
 
-  it('should throw error when no active sprint exists', async () => {
+  it('saves proof and noticed, keeps an unchosen energy empty, and drops promises of other people', async () => {
+    const promises = [{ id: 'mine' }];
+    vi.mocked(getActiveSprint).mockResolvedValue(createMockSprint({
+      id: VALID_UUID,
+      goals: [{ id: VALID_UUID, promises } as unknown as SprintWithDetails['goals'][number]],
+    }));
+    vi.mocked(saveDailyAudit).mockResolvedValue('log-1');
+
+    await saveDailyAuditAction({
+      date: new Date('2024-01-15'),
+      energy: null,
+      mainGoalId: VALID_UUID,
+      proof: ' wrote page 1 ',
+      noticed: "phone wasn't near",
+      promiseCompletions: { mine: true, theirs: true },
+    });
+
+    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', VALID_UUID, expect.objectContaining({
+      energy: null,
+      proof: 'wrote page 1',
+      noticed: "phone wasn't near",
+      promiseCompletions: { mine: true },
+    }));
+  });
+
+  it('explains what to do when no experiment is running', async () => {
     vi.mocked(getActiveSprint).mockResolvedValue(undefined);
 
     const formData = {
@@ -93,7 +118,8 @@ describe('saveDailyAuditAction', () => {
       promiseCompletions: {},
     };
 
-    await expect(saveDailyAuditAction(formData)).rejects.toThrow(BusinessRuleError);
+    const result = await saveDailyAuditAction(formData);
+    expect(result).toMatchObject({ success: false, error: 'Start an experiment first, then log your day.' });
   });
 });
 

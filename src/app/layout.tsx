@@ -1,8 +1,9 @@
 import { authClient } from '@/lib/auth/client';
 import { NeonAuthUIProvider } from '@neondatabase/neon-js/auth/react/ui';
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
 import { Toaster } from "sonner";
+import { TimeZoneSync } from "@/components/layout/time-zone-sync";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,12 +23,20 @@ const instrumentSerif = Instrument_Serif({
   style: "italic",
 });
 
+// The security policy in src/proxy.ts puts a fresh nonce on every request, and a
+// page built ahead of time can't carry it: the browser then blocks its scripts.
+export const dynamic = 'force-dynamic';
+
+export const viewport: Viewport = {
+  themeColor: '#14141F',
+};
+
 export const metadata: Metadata = {
   title: {
-    default: 'Identity Shifter - Anti-Bullshit Progress Tracker',
+    default: 'Identity Shifter',
     template: '%s | Identity Shifter',
   },
-  description: 'Track daily evidence. Measure your real impact. Shift your identity from planning to doing.',
+  description: 'Do less. Record it. Learn from it. Tiny experiments, kept or not kept.',
   keywords: ['habit tracking', 'progress tracker', 'accountability', 'goals', 'identity shift', 'productivity'],
   authors: [{ name: 'Identity Shifter' }],
   creator: 'Identity Shifter',
@@ -55,8 +64,10 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  icons: {
-    icon: '/favicon.ico',
+  appleWebApp: {
+    capable: true,
+    title: 'Identity',
+    statusBarStyle: 'black-translucent',
   },
 };
 
@@ -73,13 +84,15 @@ export default async function RootLayout({
           redirectTo="/account/settings"
           emailOTP
         >
+          <TimeZoneSync />
           <div className="min-h-screen">
             <main>
               {children}
             </main>
           </div>
           <Toaster
-            position="bottom-right"
+            className="app-toaster"
+            position="top-center"
             theme="dark"
             richColors
             closeButton

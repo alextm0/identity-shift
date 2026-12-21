@@ -33,7 +33,7 @@ export function ProofInput({ value, url, onChange, onUrlChange, isActive }: Proo
       <div className="space-y-4 pt-4 border-t border-white/5">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-3 w-3 text-action-emerald" />
-          <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">Proof_of_Work</Label>
+          <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Proof_of_Work</Label>
         </div>
 
         <Textarea
@@ -45,7 +45,7 @@ export function ProofInput({ value, url, onChange, onUrlChange, isActive }: Proo
         />
 
         <div className="flex items-center gap-3 p-3 bg-white/[0.02] border border-white/5 rounded-xl group focus-within:border-white/20 transition-all">
-          <Link2 className="h-4 w-4 text-white/20 group-focus-within:text-white/40" />
+          <Link2 className="h-4 w-4 text-white/60 group-focus-within:text-white/40" />
           <input
             value={url}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => onUrlChange(e.target.value)}

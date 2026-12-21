@@ -42,7 +42,7 @@ const result = await authClient.signIn.email({
                         router.refresh();
                     },
                     onError: (ctx) => {
-                        setError(ctx.error.message || "Identity verification failed.");
+                        setError(ctx.error.message || "Could not sign in. Please try again.");
                     }
                 });
                 if (result?.error) {
@@ -59,7 +59,7 @@ const result = await authClient.signIn.email({
                         router.refresh();
                     },
                     onError: (ctx) => {
-                        setError(ctx.error.message || "Failed to establish identity.");
+                        setError(ctx.error.message || "Could not create the account. Please try again.");
                     }
                 });
             }
@@ -70,7 +70,7 @@ const result = await authClient.signIn.email({
             if (code === "INVALID_EMAIL_OR_PASSWORD" || /invalid email or password/i.test(message ?? "")) {
                 setError("Invalid email or password.");
             } else {
-                setError(message || "Unexpected system error.");
+                setError(message || "Something went wrong. Please try again.");
             }
         } finally {
             setIsLoading(false);
@@ -79,7 +79,7 @@ const result = await authClient.signIn.email({
 
     return (
         <div className="space-y-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 <AnimatePresence mode="wait">
                     {error && (
                         <motion.div
@@ -88,20 +88,20 @@ const result = await authClient.signIn.email({
                             exit={{ opacity: 0, y: -10 }}
                             className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono uppercase tracking-wider mb-6"
                         >
-                            [ERROR]: {error}
+                            {error}
                         </motion.div>
                     )}
                 </AnimatePresence>
 
                 {type === 'sign-up' && (
                     <div className="space-y-2">
-                        <Label htmlFor="name" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Descriptor</Label>
+                        <Label htmlFor="name" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Your name</Label>
                         <div className="relative group">
                             <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
                             <Input
                                 id="name"
                                 name="name"
-                                placeholder="Enter legal or chosen name"
+                                placeholder="What should we call you?"
                                 className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-action-emerald/30"
                                 required
                             />
@@ -110,13 +110,14 @@ const result = await authClient.signIn.email({
                 )}
 
                 <div className="space-y-2">
-                    <Label htmlFor="email" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Identity Identifier</Label>
+                    <Label htmlFor="email" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Email</Label>
                     <div className="relative group">
                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
                         <Input
                             id="email"
                             name="email"
                             type="email"
+                            autoComplete="email"
                             placeholder="m@example.com"
                             className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-action-emerald/30"
                             required
@@ -125,14 +126,16 @@ const result = await authClient.signIn.email({
                 </div>
 
                 <div className="space-y-2">
-                    <Label htmlFor="password" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Access Key</Label>
+                    <Label htmlFor="password" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Password</Label>
                     <div className="relative group">
                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
                         <Input
                             id="password"
                             name="password"
                             type="password"
-                            placeholder="••••••••"
+                            placeholder={isSignIn ? "Your password" : "At least 8 characters"}
+                            minLength={isSignIn ? undefined : 8}
+                            autoComplete={isSignIn ? "current-password" : "new-password"}
                             className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-focus-violet/30"
                             required
                         />
@@ -148,7 +151,7 @@ const result = await authClient.signIn.email({
                     {isLoading ? (
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     ) : (
-                        isSignIn ? 'Establish Connection' : 'Register Identity'
+                        isSignIn ? 'Sign in' : 'Create account'
                     )}
                 </Button>
             </form>
@@ -159,7 +162,7 @@ const result = await authClient.signIn.email({
                         href="/auth/forgot-password"
                         className="text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors"
                     >
-                        Forgot access key?
+                        Forgot your password?
                     </Link>
                 </div>
             )}
@@ -169,7 +172,7 @@ const result = await authClient.signIn.email({
                     href={isSignIn ? '/auth/sign-up' : '/auth/sign-in'}
                     className="text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors"
                 >
-                    {isSignIn ? "New Identity Registration" : "Existing Identity Verification"}
+                    {isSignIn ? "New here? Create an account" : "Already have an account? Sign in"}
                 </Link>
             </div>
         </div>

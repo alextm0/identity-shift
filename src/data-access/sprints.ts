@@ -1,12 +1,13 @@
 
 import { db } from "@/lib/db";
-import { sprint, sprintPriority, sprintGoal, promise } from "@/lib/db/schema";
+import { sprint, sprintPriority, sprintGoal, promise, dailyLog, weeklyReview, monthlyReview } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
 import { NewSprint, SprintWithPriorities, SprintWithDetails } from "@/lib/types";
-import { SprintPriority, SprintPriorityType, CreateSprintGoalData } from "@/lib/validators";
+import { SprintPriority, SprintPriorityType, CreateSprintGoalData, ExperimentDecision } from "@/lib/validators";
 import { createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { randomUUID } from "crypto";
 import { unstable_cache } from 'next/cache';
+import { stableDay } from "@/lib/date-utils";
 import { syncSprintGoalsWithPromises, createSprintGoalWithPromises } from "./sprint-goals";
 
 /**
@@ -55,6 +56,8 @@ function mapToSprintWithPriorities(row: SprintRow): SprintWithPriorities {
 
     return {
         ...row,
+        startDate: stableDay(row.startDate),
+        endDate: stableDay(row.endDate),
         priorities
     } as SprintWithPriorities;
 }
@@ -350,19 +353,27 @@ export async function updateSprint(id: string, userId: string, data: Partial<New
 export async function deleteSprint(id: string, userId: string) {
     return await withDatabaseErrorHandling(
         async () => {
-            return await db.delete(sprint)
-                .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
-                .returning();
+            return await db.transaction(async (tx) => {
+                // Logged days and reviews point at the sprint. Keep them, without the link,
+                // otherwise the database refuses to delete a sprint that was ever used.
+                const unlink = { sprintId: null };
+                await tx.update(dailyLog).set(unlink).where(and(eq(dailyLog.sprintId, id), eq(dailyLog.userId, userId)));
+                await tx.update(weeklyReview).set(unlink).where(and(eq(weeklyReview.sprintId, id), eq(weeklyReview.userId, userId)));
+                await tx.update(monthlyReview).set(unlink).where(and(eq(monthlyReview.sprintId, id), eq(monthlyReview.userId, userId)));
+                return await tx.delete(sprint)
+                    .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
+                    .returning();
+            });
         },
         "Failed to delete sprint"
     );
 }
 
-export async function closeSprintById(id: string, userId: string) {
+export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null) {
     return await withDatabaseErrorHandling(
         async () => {
             return await db.update(sprint)
-                .set({ active: false, updatedAt: new Date() })
+                .set({ active: false, decision, decisionNote: note, updatedAt: new Date() })
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
                 .returning();
         },

@@ -177,6 +177,11 @@ body {
   min-height: 100vh;
 }
 
+/* NeonAuthUIProvider mounts a second toaster, so every notice showed twice. */
+[data-sonner-toaster]:not(.app-toaster) {
+  display: none;
+}
+
 /* Atmospheric Background Blooms */
 .bg-blooms {
   position: fixed;
@@ -193,7 +198,6 @@ body {
   width: 800px;
   height: 800px;
   background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
-  filter: blur(100px);
 }
 
 .bloom-emerald {
@@ -203,7 +207,6 @@ body {
   width: 600px;
   height: 600px;
   background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
-  filter: blur(80px);
 }
 
 /* Glassmorphism Refined: The Forensic Mirror */

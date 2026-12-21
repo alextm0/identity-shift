@@ -18,13 +18,13 @@ export function SprintStatus({ sprintProgress, currentDay, sprintDuration, title
         <h3 className="metric-label mb-2">{title}</h3>
         <div className="flex items-baseline gap-2">
           <span className="metric-value">{Math.round(sprintProgress)}%</span>
-          <span className="label text-white/40">Complete</span>
+          <span className="label text-white/60">Complete</span>
         </div>
       </div>
       <div className="space-y-2 mt-4 relative z-10">
         <div className="flex justify-between label-sm">
           <span className="text-white/60">Day {currentDay}</span>
-          <span className="text-white/20">Target {sprintDuration}</span>
+          <span className="text-white/60">Target {sprintDuration}</span>
         </div>
         <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
           <div

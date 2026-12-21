@@ -17,16 +17,19 @@ import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
 import { CheckCircle2, Trophy, AlertTriangle, Loader2, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { APP_TIMEZONE } from "@/lib/date-utils";
+
+const LINE_FIELD = "bg-white/5 border-white/10 min-h-[60px] text-base md:text-sm text-white resize-none focus:ring-0 focus:border-white/20 rounded-xl py-3 px-4";
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
+  timeZone: string;
 }
 
-export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -54,25 +57,18 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
     defaultValues: {
       date: today,
       mainGoalId: initialData?.mainGoalId || (goals.length > 0 ? goals[0].id : undefined),
-      energy: initialData?.energy ?? 3,
+      energy: initialData?.energy ?? null,
+      proof: initialData?.proof || "",
+      noticed: initialData?.noticed || "",
       blockerTag: (initialData?.blockerTag as BlockerTag) || null,
       note: initialData?.note || "",
-      promiseCompletions: initialData?.promiseLogs?.reduce((acc, log) => ({
-        ...acc,
-        [log.promiseId]: log.completed
-      }), {}) || scheduledPromises.reduce((acc, p) => ({ ...acc, [p.id]: false }), {}) as Record<string, boolean>,
+      // Every promise due today starts as not kept; saved answers win
+      promiseCompletions: Object.fromEntries([
+        ...scheduledPromises.map((p) => [p.id, false]),
+        ...(initialData?.promiseLogs ?? []).map((log) => [log.promiseId, log.completed]),
+      ]) as Record<string, boolean>,
     },
   });
-
-  // Note: initializing promiseCompletions from initialData.promiseLogs if available 
-  // (though initialData type might need check, assuming it joins logs or we just default)
-  // Actually DailyLog type usually doesn't nest promiseLogs deeply in 'getDailyLogByDate'?
-  // Let's assume the previous default logic was fine for new, but for edit we might ideally load them.
-  // The current code used: `promiseCompletions: scheduledPromises.reduce...` which ignores existing checks!
-  // I must fix this if we want "Edit" to work properly.
-  // However, for this specific task (Delete/Create), I'll stick close to original but try to respect initialData if it had completions.
-  // Since `initialData` structure in `getDailyLogByDate` might not include promiseLogs joined, the user might rely on refetching?
-  // Let's assume standard defaultValues logic for now to avoid scope creep, but fixed the prop usage.
 
   const saveLockRef = useRef<boolean>(false);
   // Initialize previousDataRef with the CURRENT default values to prevent on-mount auto-save
@@ -129,7 +125,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
 
       setIsSaving(true);
       try {
-        await saveDailyAuditAction(watchedData as DailyAuditData);
+        const result = await saveDailyAuditAction(watchedData as DailyAuditData);
+        if (!result.success) throw new Error(result.error);
 
         // Only update state if component is still mounted
         if (isMountedRef.current) {
@@ -158,7 +155,10 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
   if (!activeSprint) {
     return (
       <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="text-white/40">No active sprint found. Start a sprint to track progress.</p>
+        <p className="text-white/60 mb-6">There is nothing to log yet. Start an experiment first.</p>
+        <Button asChild className="bg-action-emerald text-[#09090b] hover:bg-action-emerald/90 font-bold">
+          <Link href="/dashboard/start">Start an experiment</Link>
+        </Button>
       </GlassPanel>
     );
   }
@@ -166,7 +166,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
   if (goals.length === 0) {
     return (
       <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="text-white/40">No goals found in active sprint. Please add goals to your sprint before creating a daily audit.</p>
+        <p className="text-white/60">This experiment has no promises yet. Add one with Edit on the Experiment page.</p>
       </GlassPanel>
     );
   }
@@ -186,14 +186,14 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
         setLastSaved(new Date());
         // Update reference to prevent immediate auto-save trigger on state change
         previousDataRef.current = JSON.stringify(data);
-        toast.success("Daily audit saved successfully");
+        toast.success("Day saved");
         router.refresh();
         router.push("/dashboard");
       } else {
-        toast.error(result.error || "Failed to save audit");
+        toast.error(result.error || "Could not save your day");
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to save audit");
+      toast.error(error instanceof Error ? error.message : "Could not save your day");
       console.error(error);
     } finally {
       setIsPending(false);
@@ -209,22 +209,22 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
       const result = await deleteDailyLogAction(currentLogId);
       if (result.success) {
         setSavedLogId(undefined); // Clear ID
-        toast.success("Daily audit deleted");
+        toast.success("Day deleted");
         router.push("/dashboard");
         router.refresh();
       } else {
-        toast.error(result.error || "Failed to delete audit");
+        toast.error(result.error || "Could not delete this day");
         setIsDeleting(false);
       }
     } catch (error) {
-      toast.error("Failed to delete audit");
+      toast.error("Could not delete this day");
       console.error(error);
       setIsDeleting(false);
     }
   }
 
   const completions = form.watch("promiseCompletions") || {};
-  const keptCount = Object.values(completions).filter(Boolean).length;
+  const keptCount = scheduledPromises.filter((p) => completions[p.id]).length;
   const totalCount = scheduledPromises.length;
 
   return (
@@ -234,19 +234,19 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
         <div className="flex items-center justify-between mb-8">
           <div className="space-y-1">
             <h1 className="heading-2 uppercase">
-              Daily <span className="text-white/20 font-light">{" // "}</span> <span className="text-action-emerald">Audit</span>
+              Daily <span className="text-action-emerald">audit</span>
             </h1>
             <div className="flex items-center gap-3 mt-3">
               <div className={cn(
                 "h-1.5 w-1.5 rounded-full transition-all duration-500",
                 lastSaved ? "bg-action-emerald shadow-[0_0_8px_rgba(16,185,129,0.4)] animate-pulse" : "bg-white/10"
               )} />
-              <p className="label-sm text-white/30">
-                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: APP_TIMEZONE })}` : "Draft"}
+              <p className="label-sm text-white/60">
+                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
               </p>
-              <span className="text-white/20">•</span>
-              <p className="label-sm text-white/40">
-                {today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              <span className="text-white/60">•</span>
+              <p className="label-sm text-white/60">
+                {today.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
               </p>
             </div>
           </div>
@@ -257,7 +257,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
               type="button"
               variant="ghost"
               size="icon"
-              className="text-white/20 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10 transition-colors"
+              className="text-white/60 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10 transition-colors"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isPending || isSaving || isDeleting}
             >
@@ -266,9 +266,66 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
           )}
         </div>
 
-        {/* Top Row: Main Focus + Promises */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* 1. Main Focus Goal */}
+          {/* Promises kept */}
+          <GlassPanel className="p-6 space-y-5 border-white/10 ring-1 ring-white/5 hover:border-white/[0.15] transition-all duration-300">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                Did you keep it? <span className="text-action-emerald font-mono text-xs">({keptCount}/{totalCount})</span>
+              </h3>
+            </div>
+
+            <div className="grid gap-2 ">
+              {scheduledPromises.length > 0 ? scheduledPromises.map((promise: SprintPromise) => (
+                <Controller
+                  key={promise.id}
+                  control={form.control}
+                  name={`promiseCompletions.${promise.id}`}
+                  render={({ field }) => (
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={!!field.value}
+                      onClick={() => field.onChange(!field.value)}
+                      className={cn(
+                        "w-full text-left min-h-12 p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 active:scale-[0.98]",
+                        field.value
+                          ? "bg-action-emerald/[0.08] border-action-emerald/30 shadow-[0_0_15px_rgba(16,185,129,0.05)]"
+                          : "bg-white/[0.03] border-white/5 hover:border-white/10 hover:bg-white/[0.05]"
+                      )}
+                    >
+                      <div className={cn(
+                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-all duration-200",
+                        field.value ? "bg-action-emerald border-action-emerald text-[#09090b] scale-110" : "border-white/20 bg-white/5"
+                      )}>
+                        {field.value && <CheckCircle2 className="h-3 w-3 fill-current" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className={cn("text-sm font-medium transition-colors", field.value ? "text-white" : "text-white/70")}>{promise.text}</p>
+                      </div>
+                    </button>
+                  )}
+                />
+              )) : (
+                <div className="p-8 text-center border border-dashed border-white/5 rounded-2xl">
+                  <p className="text-xs text-white/60 italic">Nothing planned for this day</p>
+                </div>
+              )}
+            </div>
+          </GlassPanel>
+          {/* Proof and noticing */}
+        <GlassPanel className="p-6 space-y-6 bg-white/[0.02] border-white/5">
+          <div className="space-y-2">
+            <Label htmlFor="proof" className="text-sm font-bold text-white">What is the proof?</Label>
+            <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={LINE_FIELD} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="noticed" className="text-sm font-bold text-white">What did you notice?</Label>
+            <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={LINE_FIELD} />
+          </div>
+        </GlassPanel>
+
+          {/* Main focus: only a question when there is more than one goal */}
+        {goals.length > 1 && (
           <GlassPanel className="p-6 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
@@ -295,58 +352,14 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
               />
             </div>
           </GlassPanel>
-
-          {/* 2. Promises Kept */}
-          <GlassPanel className="p-6 space-y-5 border-white/10 ring-1 ring-white/5 hover:border-white/[0.15] transition-all duration-300">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Promises <span className="text-action-emerald font-mono text-xs">({keptCount}/{totalCount})</span>
-              </h3>
-            </div>
-
-            <div className="grid gap-2 max-h-[200px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-              {scheduledPromises.length > 0 ? scheduledPromises.map((promise: SprintPromise) => (
-                <Controller
-                  key={promise.id}
-                  control={form.control}
-                  name={`promiseCompletions.${promise.id}`}
-                  render={({ field }) => (
-                    <div
-                      onClick={() => field.onChange(!field.value)}
-                      className={cn(
-                        "p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 active:scale-[0.98]",
-                        field.value
-                          ? "bg-action-emerald/[0.08] border-action-emerald/30 shadow-[0_0_15px_rgba(16,185,129,0.05)]"
-                          : "bg-white/[0.03] border-white/5 hover:border-white/10 hover:bg-white/[0.05]"
-                      )}
-                    >
-                      <div className={cn(
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-all duration-200",
-                        field.value ? "bg-action-emerald border-action-emerald text-[#09090b] scale-110" : "border-white/20 bg-white/5"
-                      )}>
-                        {field.value && <CheckCircle2 className="h-3 w-3 fill-current" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={cn("text-xs font-medium truncate transition-colors", field.value ? "text-white" : "text-zinc-500")}>{promise.text}</p>
-                      </div>
-                    </div>
-                  )}
-                />
-              )) : (
-                <div className="p-8 text-center border border-dashed border-white/5 rounded-2xl">
-                  <p className="text-xs text-white/20 italic">No protocols scheduled</p>
-                </div>
-              )}
-            </div>
-          </GlassPanel>
-        </div>
+        )}
 
         {/* 3. Energy & Blocker Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Energy */}
           <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-            <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors block">
-              Energy Level <span className="text-white/20">· Optional</span>
+            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors block">
+              Energy today <span className="text-white/60">· Optional</span>
             </Label>
             <Controller
               control={form.control}
@@ -357,12 +370,14 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
                     <button
                       key={i}
                       type="button"
-                      onClick={() => field.onChange(i)}
+                      aria-label={`Energy ${i} of 5`}
+                      aria-pressed={field.value === i}
+                      onClick={() => field.onChange(field.value === i ? null : i)}
                       className={cn(
-                        "h-9 w-9 rounded-full border transition-all duration-200 flex items-center justify-center font-mono text-xs hover:scale-110",
+                        "h-11 w-11 rounded-full border transition-all duration-200 flex items-center justify-center font-mono text-xs hover:scale-110",
                         field.value === i
                           ? "bg-white border-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] scale-110"
-                          : "border-white/10 bg-white/5 text-white/30 hover:border-white/20 hover:bg-white/10"
+                          : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:bg-white/10"
                       )}
                     >
                       {i}
@@ -376,8 +391,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
           {/* Blocker */}
           <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
             <div className="flex items-center justify-between">
-              <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors">
-                Primary Blocker <span className="text-white/20">· Optional</span>
+              <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
+                What got in the way? <span className="text-white/60">· Optional</span>
               </Label>
               <AlertTriangle className="h-4 w-4 text-bullshit-crimson/30 group-hover:text-bullshit-crimson/40 transition-colors" />
             </div>
@@ -390,10 +405,10 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
                   value={field.value || "NONE"}
                 >
                   <SelectTrigger className="w-full bg-white/5 border-white/5 h-12 text-sm text-white hover:bg-white/[0.07] transition-colors">
-                    <SelectValue placeholder="No Blocker" />
+                    <SelectValue placeholder="Nothing" />
                   </SelectTrigger>
                   <SelectContent className="bg-[#0c0c0e] border-white/10">
-                    <SelectItem value="NONE" className="text-sm">No Blocker</SelectItem>
+                    <SelectItem value="NONE" className="text-sm">Nothing</SelectItem>
                     <SelectItem value={BlockerTag.ENERGY} className="text-sm">Energy</SelectItem>
                     <SelectItem value={BlockerTag.TIME} className="text-sm">Time</SelectItem>
                     <SelectItem value={BlockerTag.MOTIVATION} className="text-sm">Motivation</SelectItem>
@@ -405,13 +420,13 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
           </GlassPanel>
         </div>
 
-        {/* 4. Field Notes */}
+        {/* Notes: replaced by proof and noticed, still editable on older days */}
+        {initialData?.note && (
         <GlassPanel className="p-6 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
           <div className="flex justify-between items-center mb-4">
-            <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors">
-              Field Notes <span className="text-white/20">· Optional</span>
+            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
+              Notes <span className="text-white/60">· Optional</span>
             </Label>
-            <span className="label-sm text-white/20 italic">Progression Log</span>
           </div>
           <Textarea
             {...form.register("note")}
@@ -420,6 +435,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
             className="bg-white/5 border-white/5 min-h-[60px] focus:min-h-[120px] transition-all duration-300 text-sm text-white resize-none focus:ring-0 focus:border-white/10 focus:bg-white/[0.07] rounded-xl py-3 px-4"
           />
         </GlassPanel>
+        )}
 
         {/* Submit Button - in normal flow so the fixed mobile nav never covers it */}
         <div className="flex justify-end pt-8">
@@ -436,12 +452,12 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                Processing...
+                Saving...
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-4 w-4 mr-2" />
-                Log Entry
+                Save my day
               </>
             )}
           </Button>
@@ -451,9 +467,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate }: DailyLog
       <ConfirmDialog
         open={showDeleteConfirm}
         onOpenChange={setShowDeleteConfirm}
-        title="Delete Daily Audit?"
-        description="This action cannot be undone. This daily log will be permanently removed."
-        confirmText="Delete Audit"
+        title="Delete this day?"
+        description="This cannot be undone."
+        confirmText="Delete"
         variant="destructive"
         onConfirm={handleDelete}
         isLoading={isDeleting}

@@ -15,6 +15,8 @@ import {
   Settings,
   MoreVertical,
   Activity,
+  Bot,
+  BookOpen,
   X,
   ChevronRight
 } from "lucide-react";
@@ -38,12 +40,14 @@ const isItemActive = (href: string, pathname: string) => {
 };
 
 const navItems: NavItem[] = [
-  { icon: LayoutDashboard, label: "Identity Shift", shortLabel: "Home", href: "/dashboard" },
-  { icon: Sparkles, label: "Planning", shortLabel: "Plan", href: "/dashboard/planning" },
-  { icon: Target, label: "Sprint", shortLabel: "Sprint", href: "/dashboard/sprint" },
-  { icon: Calendar, label: "Daily Audit", shortLabel: "Daily", href: "/dashboard/daily" },
-  { icon: CalendarDays, label: "Weekly Review", shortLabel: "Weekly", href: "/dashboard/weekly" },
-  { icon: CalendarRange, label: "Monthly Review", shortLabel: "Monthly", href: "/dashboard/monthly" },
+  { icon: LayoutDashboard, label: "Home", href: "/dashboard" },
+  { icon: Calendar, label: "Daily audit", shortLabel: "Today", href: "/dashboard/daily" },
+  { icon: CalendarDays, label: "Weekly review", shortLabel: "Week", href: "/dashboard/weekly" },
+  { icon: Target, label: "Experiment", href: "/dashboard/sprint" },
+  { icon: CalendarRange, label: "Monthly mirror", href: "/dashboard/monthly" },
+  { icon: Sparkles, label: "Yearly plan (optional)", href: "/dashboard/planning" },
+  { icon: Bot, label: "Export for AI", href: "/dashboard/export" },
+  { icon: BookOpen, label: "Manifesto", href: "/docs" },
 ];
 
 function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: NavItem[] }) {
@@ -96,8 +100,7 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
           <DialogHeader className="p-8 pb-5 border-b border-white/[0.05] bg-gradient-to-br from-white/[0.03] to-transparent">
             <DialogTitle className="flex items-center justify-between">
               <div className="flex flex-col gap-1">
-                <span className="label text-white/90">Navigation Matrix</span>
-                <span className="caption text-white/40">Select destination</span>
+                <span className="label text-white/90">More</span>
               </div>
               <button
                 onClick={() => setOpen(false)}
@@ -149,9 +152,6 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
                     )}>
                       {item.label}
                     </span>
-                    <span className="caption text-[10px] uppercase tracking-widest opacity-40">
-                      {isActive ? "Currently Active" : "Access Module"}
-                    </span>
                   </div>
 
                   {/* Enhanced chevron indicator */}
@@ -197,10 +197,10 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
                   "label text-sm tracking-normal transition-all duration-300",
                   isItemActive("/account/settings", pathname) ? "text-white font-semibold" : "text-white/80 group-hover/item:text-white"
                 )}>
-                  System Settings
+                  Settings
                 </span>
                 <span className="caption text-[10px] uppercase tracking-widest opacity-40">
-                  Profile & Configuration
+                  Account and sign out
                 </span>
               </div>
 
@@ -347,8 +347,8 @@ export function LiquidSidebar() {
 
             <div className="absolute left-full ml-5 px-5 py-3.5 bg-[#0C0C12]/95 backdrop-blur-2xl border border-white/[0.1] rounded-2xl opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none whitespace-nowrap z-[100] shadow-[0_15px_45px_rgba(0,0,0,0.7)] group-hover:translate-x-0 -translate-x-4">
               <div className="flex flex-col gap-0.5">
-                <div className="label text-[13px] text-white tracking-wider font-semibold">Account Core</div>
-                <div className="caption text-[10px] text-white/40 uppercase tracking-[0.2em]">Identity Management</div>
+                <div className="label text-[13px] text-white tracking-wider font-semibold">Settings</div>
+                <div className="caption text-[10px] text-white/40 uppercase tracking-[0.2em]">Account and sign out</div>
               </div>
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-focus-violet/10 to-transparent opacity-40" />
             </div>
@@ -358,7 +358,7 @@ export function LiquidSidebar() {
 
       {/* Mobile Bottom Navigation Bar - Organic Float */}
       <nav
-        className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-lg h-18 z-50 flex items-center justify-around px-2 bg-[#0C0C12]/80 backdrop-blur-3xl border border-white/[0.12] rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+        className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-lg h-18 z-50 flex items-center justify-around px-2 bg-[#0C0C12]/95 backdrop-blur-3xl border border-white/[0.12] rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
         role="navigation"
         aria-label="Mobile navigation"
       >
