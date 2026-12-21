@@ -59,45 +59,40 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
       <button
         onClick={() => setOpen(true)}
         className={cn(
-          "relative flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 group py-2",
+          "relative flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 transition-colors duration-200 group py-1.5",
           "active:scale-95"
         )}
         aria-label="More navigation options"
       >
-        {/* Active background glow */}
-        {hasActiveItem && (
-          <div className="absolute inset-2 rounded-2xl bg-focus-violet/10 blur-md animate-pulse" />
-        )}
-
         {/* Icon */}
         <div className={cn(
-          "relative transition-all duration-500 mb-0.5",
+          "relative transition-colors duration-200",
           hasActiveItem
-            ? "text-focus-violet -translate-y-1 scale-110 drop-shadow-[0_0_10px_rgba(139,92,246,0.4)]"
-            : "text-white/40 group-hover:text-white/70 group-active:scale-90"
+            ? "text-focus-violet"
+            : "text-white/55 group-active:scale-90"
         )}>
-          <MoreVertical className="h-5.5 w-5.5" />
+          <MoreVertical className="h-6 w-6" />
         </div>
 
         {/* Label */}
         <span className={cn(
-          "caption transition-all duration-300 font-medium",
+          "caption font-semibold tracking-wide text-[11px] leading-none",
           hasActiveItem
-            ? "text-focus-violet opacity-100"
-            : "text-white/30 opacity-0 group-hover:opacity-100"
+            ? "text-white"
+            : "text-white/60"
         )}>
           More
         </span>
 
         {/* Active indicator bar - Organic Pill */}
         {hasActiveItem && (
-          <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-12 bg-gradient-to-r from-transparent via-focus-violet to-transparent rounded-full shadow-[0_0_12px_rgba(139,92,246,0.8)]" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-10 bg-focus-violet rounded-full" />
         )}
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[380px] p-0 overflow-hidden bg-[#0C0C12]/95 backdrop-blur-3xl border border-white/10 shadow-[0_32px_80px_rgba(0,0,0,0.8)] rounded-[32px]">
-          <DialogHeader className="p-8 pb-5 border-b border-white/[0.05] bg-gradient-to-br from-white/[0.03] to-transparent">
+          <DialogHeader className="p-5 pb-4 border-b border-white/[0.05] bg-gradient-to-br from-white/[0.03] to-transparent">
             <DialogTitle className="flex items-center justify-between">
               <div className="flex flex-col gap-1">
                 <span className="label text-white/90">More</span>
@@ -112,7 +107,7 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
             </DialogTitle>
           </DialogHeader>
 
-          <div className="p-5 space-y-2 max-h-[65vh] overflow-y-auto custom-scrollbar">
+          <div className="p-3 space-y-1.5 max-h-[70vh] overflow-y-auto custom-scrollbar">
             {navItems.map((item) => {
               const isActive = isItemActive(item.href, pathname);
               return (
@@ -121,7 +116,7 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    "flex items-center gap-4 p-4.5 rounded-2xl transition-all duration-500 group/item relative overflow-hidden",
+                    "flex items-center gap-3 p-3 rounded-2xl transition-all duration-500 group/item relative overflow-hidden",
                     isActive
                       ? "bg-gradient-to-br from-focus-violet/20 to-focus-violet/5 border border-focus-violet/40 text-focus-violet shadow-[0_12px_24px_rgba(139,92,246,0.15)]"
                       : "bg-white/[0.03] border border-white/[0.06] text-white/60 hover:bg-white/[0.08] hover:border-white/15 hover:text-white/90 active:scale-[0.97]"
@@ -134,7 +129,7 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
 
                   {/* Icon with refined background */}
                   <div className={cn(
-                    "p-3 rounded-xl transition-all duration-500 relative flex items-center justify-center",
+                    "p-2.5 rounded-xl transition-all duration-500 relative flex items-center justify-center",
                     isActive
                       ? "bg-focus-violet/30 text-focus-violet shadow-[inset_0_0_15px_rgba(139,92,246,0.3)]"
                       : "bg-white/[0.05] text-white/50 group-hover/item:bg-white/[0.1] group-hover/item:text-white/70 border border-white/[0.08] group-hover/item:border-white/20"
@@ -166,7 +161,7 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
             })}
 
             {/* Separator */}
-            <div className="relative h-px my-6 px-4">
+            <div className="relative h-px my-3 px-4">
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.15] to-transparent" />
             </div>
 
@@ -174,14 +169,14 @@ function MobileMoreMenu({ pathname, navItems }: { pathname: string; navItems: Na
               href="/account/settings"
               onClick={() => setOpen(false)}
               className={cn(
-                "flex items-center gap-4 p-4.5 rounded-2xl transition-all duration-500 group/item relative overflow-hidden",
+                "flex items-center gap-3 p-3 rounded-2xl transition-all duration-500 group/item relative overflow-hidden",
                 isItemActive("/account/settings", pathname)
                   ? "bg-gradient-to-br from-focus-violet/20 to-focus-violet/5 border border-focus-violet/40 text-focus-violet shadow-[0_12px_24px_rgba(139,92,246,0.15)]"
                   : "bg-white/[0.03] border border-white/[0.06] text-white/60 hover:bg-white/[0.08] hover:border-white/15 hover:text-white/90 active:scale-[0.97]"
               )}
             >
               <div className={cn(
-                "p-3 rounded-xl transition-all duration-500 relative flex items-center justify-center",
+                "p-2.5 rounded-xl transition-all duration-500 relative flex items-center justify-center",
                 isItemActive("/account/settings", pathname)
                   ? "bg-focus-violet/30 text-focus-violet shadow-[inset_0_0_15px_rgba(139,92,246,0.3)]"
                   : "bg-white/[0.05] text-white/50 group-hover/item:bg-white/[0.1] group-hover/item:text-white/70 border border-white/[0.08] group-hover/item:border-white/20"
@@ -358,7 +353,7 @@ export function LiquidSidebar() {
 
       {/* Mobile Bottom Navigation Bar - Organic Float */}
       <nav
-        className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-lg h-18 z-50 flex items-center justify-around px-2 bg-[#0C0C12]/95 backdrop-blur-3xl border border-white/[0.12] rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+        className="md:hidden fixed bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] z-50 flex items-stretch px-1 bg-[#0C0C12]/95 backdrop-blur-xl border-t border-white/[0.12] shadow-[0_-8px_30px_rgba(0,0,0,0.5)]"
         role="navigation"
         aria-label="Mobile navigation"
       >
@@ -372,23 +367,18 @@ export function LiquidSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className="relative flex flex-col items-center justify-center flex-1 h-full group py-1.5"
+              className="relative flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 group py-1.5"
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
             >
-              {/* Magnetic active glow */}
-              {isActive && (
-                <div className="absolute inset-2 rounded-2xl bg-focus-violet/20 blur-xl scale-110 -z-10 animate-pulse" />
-              )}
-
               {/* Icon Matrix */}
               <div className={cn(
-                "relative transition-all duration-500 mb-1 z-10 flex items-center justify-center",
+                "relative z-10 flex items-center justify-center transition-colors duration-200",
                 isActive
-                  ? "text-focus-violet -translate-y-1.5 scale-125 drop-shadow-[0_0_12px_rgba(139,92,246,0.6)]"
-                  : "text-white/40 group-active:scale-95"
+                  ? "text-focus-violet"
+                  : "text-white/55 group-active:scale-95"
               )}>
-                <item.icon className="h-5.5 w-5.5" />
+                <item.icon className="h-6 w-6" />
 
                 {isActive && (
                   <div className="absolute inset-0 bg-white/10 blur-[4px] rounded-full scale-150 -z-10" />
@@ -397,17 +387,17 @@ export function LiquidSidebar() {
 
               {/* Dynamic Label */}
               <span className={cn(
-                "caption transition-all duration-500 font-bold uppercase tracking-widest text-[9px]",
+                "caption font-semibold tracking-wide text-[11px] leading-none truncate max-w-full",
                 isActive
-                  ? "text-white opacity-100"
-                  : "text-white/30 opacity-60 group-hover:opacity-80"
+                  ? "text-white"
+                  : "text-white/60"
               )}>
                 {item.shortLabel || item.label}
               </span>
 
               {/* Organic Indicator Bar */}
               {isActive && (
-                <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-8 bg-focus-violet rounded-full shadow-[0_0_15px_rgba(139,92,246,1)] z-20" />
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-10 bg-focus-violet rounded-full z-20" />
               )}
             </Link>
           );
