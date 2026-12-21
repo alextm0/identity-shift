@@ -122,13 +122,13 @@ export function ItemListInput({
                             initial={{ opacity: 0, y: 5 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0 }}
-                            className="group flex items-center gap-4 p-3 bg-white/[0.03] border border-white/5 rounded-xl hover:bg-white/[0.05] transition-colors"
+                            className="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 p-3 bg-white/[0.03] border border-white/5 rounded-xl hover:bg-white/[0.05] transition-colors"
                         >
                             <span className="text-[10px] font-mono text-white/10 w-6 shrink-0 text-center">
                                 {String(index + 1).padStart(2, '0')}
                             </span>
 
-                            <div className="flex-1">
+                            <div className="flex-1 min-w-0 basis-[calc(100%-2.5rem)] sm:basis-auto">
                                 <textarea
                                     rows={1}
                                     value={item.text}
@@ -147,7 +147,7 @@ export function ItemListInput({
                                 />
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                                 {renderRightAction && (
                                     <div className="shrink-0 scale-90">
                                         {renderRightAction(item)}

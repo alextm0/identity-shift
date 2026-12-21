@@ -55,7 +55,7 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
 
             <div className="max-w-4xl mx-auto p-8 space-y-8">
                 {/* Header */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-4xl md:text-5xl font-bold text-white uppercase tracking-tight mb-2">
                             {year} Review
@@ -66,7 +66,7 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
                             </p>
                         )}
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         <Button
                             onClick={() => setShowDeleteDialog(true)}
                             variant="outline"
