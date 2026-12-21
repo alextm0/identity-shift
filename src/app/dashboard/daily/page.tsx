@@ -2,18 +2,17 @@
 import { getDailyData } from "@/queries/daily";
 import { DailyLogForm } from "@/components/daily/daily-log-form";
 import { getDashboardData } from "@/queries/dashboard";
-import { appNow } from "@/lib/date-utils";
+import { appNow, toStoredDay } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 
 export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const params = await searchParams;
   const dateParam = params?.date;
 
-  // Today in the app timezone, as noon UTC of that calendar day so any browser
-  // timezone shows the same date and the server normalizes it to the same day.
-  const t = appNow();
-  let targetDate = new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), 12));
-  if (dateParam) {
-    const parsed = new Date(dateParam + 'T00:00:00');
+  const timeZone = await getUserTimeZone();
+  let targetDate = toStoredDay(appNow(timeZone));
+  if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
+    const parsed = new Date(`${dateParam}T10:00:00Z`);
     // Future days cannot be logged: proof of what was done, not what is planned.
     if (!isNaN(parsed.getTime()) && parsed <= targetDate) {
       targetDate = parsed;
@@ -26,8 +25,8 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
   ]);
 
   return (
-    <div className="max-w-5xl mx-auto py-12 px-4 md:px-6">
-      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} />
+    <div className="max-w-2xl mx-auto py-4 md:py-12">
+      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} />
     </div>
   );
 }

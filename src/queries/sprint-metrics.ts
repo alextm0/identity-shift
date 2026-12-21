@@ -5,6 +5,7 @@ import { dailyLog, promiseLog } from "@/lib/db/schema";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { normalizeDate } from "@/lib/data-access/base";
 import { SprintWithDetails } from "@/lib/types";
+import { stableDay } from "@/lib/date-utils";
 
 export async function getSprintMetricsData(sprintId?: string) {
     const session = await getRequiredSession();
@@ -60,8 +61,8 @@ export async function getSprintMetricsData(sprintId?: string) {
 
     return {
         sprint,
-        dailyLogs,
-        promiseLogs: filteredPromiseLogs,
+        dailyLogs: dailyLogs.map(l => ({ ...l, date: stableDay(l.date) })),
+        promiseLogs: filteredPromiseLogs.map(l => ({ ...l, date: stableDay(l.date) })),
         allSprints,
         userId
     };

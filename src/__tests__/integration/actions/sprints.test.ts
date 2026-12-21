@@ -3,11 +3,10 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { startSprintAction, closeSprintAction } from '@/actions/sprints';
+import { startSprintAction, startExperimentAction, closeSprintAction } from '@/actions/sprints';
 import { getRequiredSession } from '@/lib/auth/server';
 import { createSprint, getSprintById, closeSprintById, getActiveSprints } from '@/data-access/sprints';
 import { createMockSprint, createMockSprintWithPriorities } from '@/__tests__/mocks/db';
-import { NotFoundError } from '@/lib/errors';
 import { SprintWithDetails } from '@/lib/types';
 
 // Mock dependencies
@@ -57,20 +56,36 @@ describe('startSprintAction', () => {
       createMockSprintWithPriorities({ id: 'running', name: 'Current', endDate: future }),
     ]);
 
-    await expect(startSprintAction(validForm)).rejects.toThrow(/already have a sprint running/);
+    const result = await startSprintAction(validForm);
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining('"Current" is still open') });
     expect(createSprint).not.toHaveBeenCalled();
   });
 
-  it('ignores an active sprint whose end date has passed', async () => {
+  it('also waits for a decision on a sprint whose end date has passed', async () => {
     const past = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
     vi.mocked(getActiveSprints).mockResolvedValue([
       createMockSprintWithPriorities({ id: 'stale', endDate: past }),
     ]);
-    vi.mocked(createSprint).mockResolvedValue(createMockSprintWithPriorities({ id: 'new' }));
 
-    const result = await startSprintAction(validForm);
+    expect((await startSprintAction(validForm)).success).toBe(false);
+    expect((await startExperimentAction({ promises: [{ text: 'read', timesPerWeek: 7 }], weeks: 4 })).success).toBe(false);
+    expect(createSprint).not.toHaveBeenCalled();
+  });
+
+  it('refuses more than three promises across goals', async () => {
+    const promises = [1, 2].map((n) => ({ text: `Promise ${n}`, type: 'daily' as const, scheduleDays: [1] }));
+    const goals = [validForm.goals[0], validForm.goals[0]].map((g) => ({ ...g, promises }));
+
+    const result = await startSprintAction({ ...validForm, goals });
+
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining('You have 4') });
+  });
+
+  it('starts an experiment without any yearly plan, text kept as typed', async () => {
+    const result = await startExperimentAction({ promises: [{ text: " don't snooze ", timesPerWeek: 7 }], weeks: 4 });
 
     expect(result.success).toBe(true);
+    expect(createSprint).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', name: "don't snooze" }));
   });
 
   it('should create a new sprint successfully', async () => {
@@ -116,15 +131,23 @@ describe('closeSprintAction', () => {
     vi.mocked(getSprintById).mockResolvedValue(sprint as SprintWithDetails);
     vi.mocked(closeSprintById).mockResolvedValue([{ ...sprint, active: false }]);
 
-    await closeSprintAction('sprint-1');
+    await closeSprintAction({ sprintId: 'sprint-1', decision: 'pivot', note: ' mornings work ' });
 
-    expect(closeSprintById).toHaveBeenCalledWith('sprint-1', 'user-1');
+    expect(closeSprintById).toHaveBeenCalledWith('sprint-1', 'user-1', 'pivot', 'mornings work');
   });
 
-  it('should throw NotFoundError when sprint does not exist', async () => {
+  it('refuses to close without a real decision', async () => {
+    const result = await closeSprintAction({ sprintId: 'sprint-1', decision: 'maybe' });
+
+    expect(result.success).toBe(false);
+    expect(closeSprintById).not.toHaveBeenCalled();
+  });
+
+  it('should report when the sprint does not exist', async () => {
     vi.mocked(getSprintById).mockResolvedValue(undefined);
 
-    await expect(closeSprintAction('non-existent')).rejects.toThrow(NotFoundError);
+    const result = await closeSprintAction({ sprintId: 'non-existent', decision: 'pause' });
+    expect(result).toMatchObject({ success: false, error: 'Sprint not found' });
   });
 });
 

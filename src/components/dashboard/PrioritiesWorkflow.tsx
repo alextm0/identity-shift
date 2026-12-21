@@ -204,7 +204,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                       <div className="p-3 rounded-lg bg-white/[0.01] border border-white/5">
                         <div className="flex items-center gap-2 mb-2">
                           <Flag className="h-3 w-3 text-focus-violet/60" />
-                          <span className="text-[9px] font-mono uppercase tracking-widest text-white/20">Sprint</span>
+                          <span className="text-[9px] font-mono uppercase tracking-widest text-white/20">Experiment</span>
                         </div>
                         <p className="text-xs font-medium text-white/60">{priority.sprintName || DEFAULT_SPRINT_NAME}</p>
                       </div>
@@ -311,8 +311,8 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
         {priorities.length === 0 && (
           <div className="py-20 text-center bg-white/[0.01] border border-dashed border-white/5 rounded-3xl">
             <Sparkles className="h-8 w-8 text-white/10 mx-auto mb-4" />
-            <p className="text-white/30 font-medium">No commitments for this sprint yet.</p>
-            <p className="text-[10px] uppercase tracking-widest text-white/10 mt-2">Launch a sprint to add promises</p>
+            <p className="text-white/30 font-medium">No promises yet.</p>
+            <p className="text-[10px] uppercase tracking-widest text-white/10 mt-2">Start an experiment to add one</p>
           </div>
         )}
       </div>

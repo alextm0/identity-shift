@@ -497,7 +497,7 @@ export default function Home() {
               </h1>
 
               <p className="text-base md:text-lg text-white/40 max-w-lg leading-relaxed font-medium">
-                Plan your first sprint to expose the gap between intention and action. <br className="hidden md:block" />
+                Pick one small thing, do it for a few weeks, and see what you actually did. <br className="hidden md:block" />
                 Track promises kept—not streaks.
               </p>
             </motion.div>
@@ -511,8 +511,8 @@ export default function Home() {
               <div className="space-y-4 w-full">
                 <div className="flex flex-col sm:flex-row gap-4 w-full">
                   <Button size="lg" variant="violet" className="h-14 px-10 text-base md:text-lg rounded-2xl shadow-2xl shadow-violet-500/40 font-bold scale-105 hover:scale-110 transition-transform" asChild>
-                    <Link href={isAuthenticated ? "/dashboard" : "/auth/sign-in"}>
-                      Plan your first sprint
+                    <Link href={isAuthenticated ? "/dashboard" : "/auth/sign-up"}>
+                      Start one experiment
                     </Link>
                   </Button>
                   <Button size="lg" variant="outline" className="h-14 px-8 text-sm md:text-base rounded-2xl border-white/10 bg-transparent text-white/30 hover:text-white hover:bg-white/5 font-medium" asChild>
@@ -523,7 +523,7 @@ export default function Home() {
                 </div>
 
                 <p className="text-xs text-white/30 font-medium tracking-tight pl-1">
-                  You’ll leave with 3 priorities + your next sprint.
+                  Two minutes a day. No plan needed.
                 </p>
               </div>
             </motion.div>
@@ -644,7 +644,7 @@ export default function Home() {
               <div className="space-y-2 flex-1">
                 <h3 className="text-xl font-bold text-white">Identity Check</h3>
                 <p className="text-white/60 text-sm leading-relaxed">
-                  Who are you becoming based on evidence? Adjust one thing for the next sprint.
+                  Who are you becoming based on evidence? Adjust one thing for the next week.
                 </p>
                 <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-0.5">
                   One change. Then move.
@@ -667,7 +667,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold text-white">Private by default</h3>
                 <p className="text-white/60 text-base leading-relaxed">
-                  Your reflections stay yours. The system only needs minimal signals to show the gap.
+                  Other people using the app cannot see your record. You can export all of it at any time.
                 </p>
                 <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-0.5">
                   Control stays with you.
@@ -781,10 +781,10 @@ export default function Home() {
                     We don't optimize for retention; we optimize for <span className="text-white underline decoration-violet-500/30 underline-offset-4">integrity</span>.
                   </p>
                   <Link
-                    href={isAuthenticated ? "/dashboard" : "/auth/sign-in"}
+                    href={isAuthenticated ? "/dashboard" : "/auth/sign-up"}
                     className="group flex items-center gap-2 text-sm font-bold text-violet-400/80 hover:text-violet-400 transition-colors"
                   >
-                    Start your first sprint
+                    Start one experiment
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </motion.div>
@@ -951,7 +951,7 @@ export default function Home() {
                   <span className="text-white/20 italic font-medium">the truth?</span>
                 </h2>
                 <p className="text-lg text-white/40 font-medium leading-relaxed">
-                  Plan your first sprint and see the gap between intention and action.
+                  Pick one small thing and see what you actually did.
                 </p>
               </div>
 
@@ -962,7 +962,7 @@ export default function Home() {
                   className="h-14 px-10 text-lg rounded-2xl shadow-xl shadow-violet-500/20 font-bold transition-all duration-300 hover:scale-[1.02] hover:-translate-y-1 hover:shadow-violet-500/30"
                   asChild
                 >
-                  <Link href={isAuthenticated ? "/dashboard" : "/auth/sign-up"}>Start your first sprint</Link>
+                  <Link href={isAuthenticated ? "/dashboard" : "/auth/sign-up"}>Start one experiment</Link>
                 </Button>
                 <p className="text-xs text-white/10 font-bold tracking-[0.2em] uppercase">
                   No streaks. Just proof you can trust.

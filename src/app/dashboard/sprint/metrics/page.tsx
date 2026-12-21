@@ -8,7 +8,7 @@ import { Metadata } from "next";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-    title: 'Sprint Metrics',
+    title: 'Numbers',
     description: 'Track your sprint performance and commitment consistency',
 };
 
@@ -28,13 +28,13 @@ export default async function SprintMetricsPage({
                         <BarChart3 className="h-10 w-10 text-white/20" />
                     </div>
                     <div className="space-y-2">
-                        <h2 className="text-3xl font-bold text-white uppercase tracking-tight">No Sprint Data Found</h2>
+                        <h2 className="text-3xl font-bold text-white uppercase tracking-tight">No numbers yet</h2>
                         <p className="text-white/40 max-w-sm mx-auto">
-                            Initialize a sprint to begin collecting performance metrics.
+                            Start an experiment and log a few days.
                         </p>
                     </div>
                     <Link href="/dashboard/sprint" className="inline-block px-10 py-4 bg-focus-violet border border-focus-violet/40 text-white font-mono uppercase tracking-[0.2em] text-xs rounded-2xl hover:bg-focus-violet/80 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)]">
-                        Go to Sprint Control
+                        Go to Experiment
                     </Link>
                 </GlassPanel>
             </div>
@@ -49,16 +49,16 @@ export default async function SprintMetricsPage({
                     <Link href="/dashboard/sprint">
                         <Button variant="ghost" className="text-white/40 hover:text-white -ml-4">
                             <ArrowLeft className="h-4 w-4 mr-2" />
-                            Sprint Control
+                            Experiment
                         </Button>
                     </Link>
 
                     <div>
                         <h1 className="text-5xl md:text-7xl font-bold tracking-tighter text-white uppercase leading-none">
-                            Sprint <span className="text-white/10 font-light">{" // "}</span> <span className="text-focus-violet">Metrics</span>
+                            The <span className="text-focus-violet">numbers</span>
                         </h1>
                         <p className="font-mono text-[10px] md:text-xs uppercase tracking-[0.4em] text-white/30 mt-6 flex items-center gap-3">
-                            <span className="text-focus-violet">Performance Analysis</span>
+                            <span className="text-focus-violet">Experiment</span>
                             <span className="h-px w-12 bg-white/10" />
                             <span>{sprint.name}</span>
                         </p>
@@ -68,7 +68,7 @@ export default async function SprintMetricsPage({
                 {/* Sprint Selector (Simple dropdown or list) */}
                 {allSprints.length > 1 && (
                     <div className="flex flex-col items-end gap-3">
-                        <span className="text-[10px] font-mono uppercase tracking-widest text-white/20">Switch Sprint Context</span>
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-white/20">Show another experiment</span>
                         <div className="flex gap-2 flex-wrap justify-end">
                             {allSprints.slice(0, 3).map(s => (
                                 <Link

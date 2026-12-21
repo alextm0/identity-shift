@@ -7,12 +7,14 @@ import { startOfMonth, endOfMonth, format, parse, isValid } from "date-fns";
 import { toMonthlyReviewWithTypedFields } from "@/lib/type-helpers";
 
 import { appNow } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
+
 export async function getMonthlyData(selectedMonth?: string) {
     const session = await getRequiredSession();
     const userId = session.user.id;
 
     // Use selected month or default to current month
-    let targetDate = appNow();
+    let targetDate = appNow(await getUserTimeZone());
     if (selectedMonth) {
         const parsedDate = parse(selectedMonth, "yyyy-MM", new Date());
         if (isValid(parsedDate)) {

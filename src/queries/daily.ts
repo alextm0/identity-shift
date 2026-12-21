@@ -1,8 +1,7 @@
 import { getRequiredSession } from "@/lib/auth/server";
 import { getDailyLogByDate } from "@/data-access/daily-logs";
 
-import { appNow } from "@/lib/date-utils";
-export async function getDailyData(date: Date = appNow()) {
+export async function getDailyData(date: Date) {
     const session = await getRequiredSession();
     const userId = session.user.id;
 

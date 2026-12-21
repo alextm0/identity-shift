@@ -1,8 +1,8 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { startOfWeek, endOfWeek, differenceInDays } from "date-fns";
 import { commitmentInWindow } from "./commitments";
+import { averageEnergy } from "./energy";
 
-import { appNow } from "@/lib/date-utils";
 export interface PromiseSummary {
   promiseId: string;
   label: string;
@@ -27,7 +27,7 @@ export interface GoalSummary {
 export interface WeeklySummary {
   prioritySummary: Record<string, PromiseSummary>;
   goalSummaries: GoalSummary[];
-  avgEnergy: number;
+  avgEnergy: number | null;
   totalActualUnits: number;
   actionUnits: number;
   motionUnits: number;
@@ -62,13 +62,12 @@ function calculatePromiseStatus(
   return 'at-risk';
 }
 
-function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithDetails): Record<string, PromiseSummary> {
+function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithDetails, now: Date): Record<string, PromiseSummary> {
   const allPromises = (sprint.goals?.flatMap((goal) =>
     goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
   ) || []).filter(p => p && p.id && p.text); // Filter out null/undefined promises
 
   // Calculate week progress (0-1)
-  const now = appNow();
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
   const daysSinceWeekStart = differenceInDays(now, weekStart);
   const weekProgress = Math.min(1, daysSinceWeekStart / 7);
@@ -140,13 +139,6 @@ function groupPromisesByGoal(promiseSummary: Record<string, PromiseSummary>): Go
   return Array.from(goalMap.values());
 }
 
-function calculateAverageEnergy(logs: DailyLog[]): number {
-  // Note: Returns 0 for empty logs. UI should check logsCount to distinguish "no data" from "0 average"
-  return logs.length > 0
-    ? logs.reduce((acc, log) => acc + log.energy, 0) / logs.length
-    : 0;
-}
-
 function calculateUnitMetrics(promiseLogs: PromiseLog[]): { totalActualUnits: number; actionUnits: number; motionUnits: number } {
   const totalCompleted = promiseLogs.filter(l => l.completed).length;
 
@@ -159,10 +151,10 @@ function calculateUnitMetrics(promiseLogs: PromiseLog[]): { totalActualUnits: nu
   };
 }
 
-export function calculateWeeklySummary(logs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[]) {
-  const prioritySummary = calculatePrioritySummary(promiseLogs, sprint);
+export function calculateWeeklySummary(logs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[], now: Date = new Date()) {
+  const prioritySummary = calculatePrioritySummary(promiseLogs, sprint, now);
   const goalSummaries = groupPromisesByGoal(prioritySummary);
-  const avgEnergy = calculateAverageEnergy(logs);
+  const avgEnergy = averageEnergy(logs);
   const { totalActualUnits, actionUnits, motionUnits } = calculateUnitMetrics(promiseLogs);
 
   // Calculate total promises kept and total target across all goals

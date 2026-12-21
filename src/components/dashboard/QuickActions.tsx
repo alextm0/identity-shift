@@ -17,7 +17,7 @@ export function QuickActions({ completedYearlyReview, hasCompletedPlanning }: Om
     <div className="space-y-6">
       <div className="flex items-center gap-2 mb-2">
         <Layout className="h-4 w-4 text-white/40" />
-        <h3 className="body-sm font-bold text-white uppercase tracking-wider">System Controls</h3>
+        <h3 className="body-sm font-bold text-white uppercase tracking-wider">Look back</h3>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -43,7 +43,7 @@ export function QuickActions({ completedYearlyReview, hasCompletedPlanning }: Om
             <div className="p-2.5 rounded-xl bg-action-emerald/10 text-action-emerald group-hover:scale-110 transition-all">
               <BarChart3 className="h-4 w-4" />
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 group-hover:text-white transition-colors">Sprints</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 group-hover:text-white transition-colors">Experiment</span>
           </Button>
         </Link>
 

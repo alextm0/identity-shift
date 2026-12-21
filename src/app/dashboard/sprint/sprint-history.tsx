@@ -26,7 +26,7 @@ export function SprintHistory({ sprints }: SprintHistoryProps) {
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-white/5" />
         <h3 className="text-sm font-mono text-white/20 uppercase tracking-[0.3em]">
-          Archived Sprints
+          Earlier experiments
         </h3>
         <div className="h-px flex-1 bg-white/5" />
       </div>

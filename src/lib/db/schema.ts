@@ -175,6 +175,8 @@ export const sprint = pgTable('sprint', {
     startDate: timestamp('startDate').notNull(),
     endDate: timestamp('endDate').notNull(),
     active: boolean('active').notNull().default(true),
+    decision: text('decision'), // set when it ends: 'persist' | 'pause' | 'pivot'
+    decisionNote: text('decisionNote'), // optional: what was learned
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => ({
@@ -225,7 +227,7 @@ export const dailyLog = pgTable('dailyLog', {
     userId: text('userId').notNull().references(() => users.id),
     sprintId: text('sprintId').references(() => sprint.id),
     date: timestamp('date').notNull(), // format: YYYY-MM-DD
-    energy: integer('energy').notNull(), // 1-5
+    energy: integer('energy'), // 1-5, null when not chosen
     sleepHours: integer('sleepHours'), // optional: hours or null
 
     // New columns
@@ -242,6 +244,8 @@ export const dailyLog = pgTable('dailyLog', {
     win: text('win'), // optional: one-liner
     drain: text('drain'), // optional: one-liner
     note: text('note'), // optional: general note
+    proof: text('proof'), // optional: one line of evidence
+    noticed: text('noticed'), // optional: one thing noticed
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => ({

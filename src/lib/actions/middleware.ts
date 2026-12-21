@@ -12,8 +12,8 @@ import { headers } from "next/headers";
 import { getRequiredSession } from "@/lib/auth/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { validateAndParse } from "@/lib/validators/utils";
-import { AppError, getErrorMessage, getErrorCode } from "@/lib/errors";
-import { ActionResult } from "./result";
+import { AppError, DatabaseError, getErrorMessage, getErrorCode } from "@/lib/errors";
+import { ActionResult, failure } from "./result";
 
 /**
  * Rate limit configuration
@@ -36,6 +36,12 @@ export interface AuthOptions {
  */
 export interface CreateActionOptions extends AuthOptions {
     errorMessage?: string;
+    /**
+     * Return expected errors as { success: false, error } instead of throwing.
+     * Next.js hides the message of a thrown error in production, so the person
+     * would otherwise see a generic text instead of what to do.
+     */
+    returnErrors?: boolean;
 }
 
 /**
@@ -212,7 +218,7 @@ export function createAction<TInput, TOutput>(
     action: (userId: string, data: TInput) => Promise<ActionResult<TOutput>>,
     options?: CreateActionOptions
 ) {
-    return withErrorHandling(
+    const run = withErrorHandling(
         withValidation(
             schema,
             withAuth(
@@ -222,6 +228,19 @@ export function createAction<TInput, TOutput>(
         ),
         options?.errorMessage || "Action failed"
     );
+    if (!options?.returnErrors) return run;
+
+    return async (data: unknown): Promise<ActionResult<TOutput>> => {
+        try {
+            return await run(data);
+        } catch (error) {
+            if (error instanceof DatabaseError || !(error instanceof AppError)) {
+                console.error(error);
+                return failure(options.errorMessage || "Action failed", "UNKNOWN_ERROR");
+            }
+            return failure(error.message, error.code ?? "ERROR");
+        }
+    };
 }
 
 /**

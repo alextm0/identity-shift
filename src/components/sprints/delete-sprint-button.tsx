@@ -29,11 +29,11 @@ export function DeleteSprintButton({
         setIsDeleting(true);
         try {
             await deleteSprintAction(sprintId);
-            toast.success("Sprint deleted permanently");
+            toast.success("Experiment deleted");
             router.refresh();
             setShowConfirm(false);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to delete sprint");
+            toast.error(error instanceof Error ? error.message : "Could not delete it");
         } finally {
             setIsDeleting(false);
         }
@@ -53,15 +53,15 @@ export function DeleteSprintButton({
                 ) : (
                     <Trash2 className="h-4 w-4 mr-2" />
                 )}
-                {showLabel && (isDeleting ? "Deleting..." : "Delete Sprint")}
+                {showLabel && (isDeleting ? "Deleting..." : "Delete")}
             </Button>
 
             <ConfirmDialog
                 open={showConfirm}
                 onOpenChange={setShowConfirm}
-                title="Delete Sprint Permanently"
-                description={`Are you sure you want to delete "${sprintName}"? This will permanently remove all associated metrics and data. This action cannot be undone.`}
-                confirmText="Delete Permanently"
+                title="Delete this experiment?"
+                description={`Are you sure you want to delete "${sprintName}"? Its promises and what you kept are removed for good. To keep the record, end the experiment instead.`}
+                confirmText="Delete"
                 cancelText="Cancel"
                 onConfirm={handleDelete}
                 variant="destructive"

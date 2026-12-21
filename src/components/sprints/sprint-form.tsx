@@ -231,7 +231,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
       removeGoal(existsIndex);
     } else {
       if (goalFields.length >= 3) {
-        toast.error("Focus on max 3 goals per sprint");
+        toast.error("Focus on 3 goals at most");
         return;
       }
       appendGoal({
@@ -249,24 +249,24 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
         const result = await updateSprintAction(sprintToEdit.id, data);
 
         if (result.success) {
-          toast.success("Sprint updated successfully");
+          toast.success("Saved");
           setOpen(false);
           onSuccess?.();
         } else {
-          toast.error(result.error || "Failed to update sprint");
+          toast.error(result.error || "Could not save");
         }
       } else {
         const result = await startSprintAction(data);
 
         if (result.success) {
-          toast.success("Sprint started successfully");
+          toast.success("Experiment started");
           setOpen(false);
           form.reset();
           setStep(1);
           router.refresh();
           onSuccess?.();
         } else {
-          toast.error(result.error || "Failed to start sprint");
+          toast.error(result.error || "Could not start");
         }
       }
     } catch (error) {
@@ -297,7 +297,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
             className="bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 h-10 px-4 rounded-xl emerald-glow text-xs uppercase tracking-widest font-semibold"
           >
             <Plus className="h-3 w-3 mr-2" />
-            Launch Sprint
+            From my yearly plan
           </Button>
         </DialogTrigger>
       )}
@@ -317,7 +317,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
         <div className="px-6 py-4 border-b border-white/5 bg-white/[0.02]">
           <DialogTitle className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Target className="h-5 w-5 text-action-emerald" />
-            SPRINT INITIALIZATION
+            {isEditMode ? "Edit experiment" : "Start from my yearly plan"}
           </DialogTitle>
           <div className="flex items-center gap-1 mt-2">
             {[1, 2, 3].map(s => (
@@ -333,8 +333,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
               <div className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">Sprint Codename</Label>
-                    <Input {...form.register("name")} placeholder="Operation North Star" className="bg-white/5 border-white/10 text-sm" />
+                    <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">Name</Label>
+                    <Input {...form.register("name")} placeholder="Evening reading" className="bg-white/5 border-white/10 text-sm" />
                     {form.formState.errors.name && <p className="text-bullshit-crimson text-xs">{form.formState.errors.name.message}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -352,7 +352,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                 {(
                   <div className="space-y-4">
                     <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">
-                      {isEditMode ? "Goals in this Sprint" : "Select Focus Goals (Max 3)"}
+                      {isEditMode ? "Goals in this experiment" : "Select Focus Goals (Max 3)"}
                     </Label>
                     <div className="grid gap-3">
                       {annualGoals.map(goal => {
@@ -384,7 +384,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                       })}
                       {annualGoals.length === 0 && !isEditMode && (
                         <p className="text-sm text-white/40 italic p-4 text-center border border-dashed border-white/10 rounded-xl">
-                          No goals found. Add goals in Planning first, then come back to launch a sprint.
+                          No goals found. Add goals in Planning first, then come back.
                         </p>
                       )}
                     </div>
@@ -398,8 +398,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
             {step === 2 && (
               <div className="space-y-8">
                 <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-white">Define Your Protocols</h3>
-                  <p className="text-sm text-white/60">For each goal, define binary promises (protocols) you will keep.</p>
+                  <h3 className="text-lg font-bold text-white">What will you do?</h3>
+                  <p className="text-sm text-white/60">Add one or more promises per goal, three in total. Each is either kept or not.</p>
                 </div>
 
                 <div className="space-y-8">
@@ -420,7 +420,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
             {step === 3 && (
               <div className="space-y-6">
                 <div className="bg-action-emerald/10 border border-action-emerald/20 p-4 rounded-xl">
-                  <h3 className="text-action-emerald font-bold uppercase tracking-widest text-xs mb-2">Manifesto</h3>
+                  <h3 className="text-action-emerald font-bold uppercase tracking-widest text-xs mb-2">Your experiment</h3>
                   <p className="text-xl font-bold text-white">"{form.getValues("name")}"</p>
                   <p className="text-sm text-white/60 mt-1">
                     {new Date(form.getValues("startDate")).toLocaleDateString()} — {new Date(form.getValues("endDate")).toLocaleDateString()}
@@ -448,7 +448,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
 
                 <div className="bg-white/5 p-4 rounded-xl">
                   <p className="text-xs text-white/40 text-center uppercase tracking-widest">
-                    Review your sprint commitment.
+                    Check it once, then start.
                   </p>
                 </div>
               </div>
@@ -524,7 +524,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                 disabled={isPending}
                 className="bg-action-emerald text-white hover:bg-action-emerald/90 rounded-xl emerald-glow px-8"
               >
-                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Commit to Sprint"}
+                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : isEditMode ? "Save" : "Start the experiment"}
               </Button>
             )}
           </DialogFooter>

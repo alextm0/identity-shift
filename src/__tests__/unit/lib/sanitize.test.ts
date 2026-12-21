@@ -37,10 +37,12 @@ describe('sanitize utilities', () => {
       expect(sanitizeText(longText, 10)).toBe('a'.repeat(10));
     });
 
-    it('should escape HTML entities', () => {
-      expect(sanitizeText('<script>alert("xss")</script>')).toBe(
-        '&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;'
-      );
+    it('keeps apostrophes and symbols as typed', () => {
+      expect(sanitizeText(`I don't "plan" & <do>`)).toBe(`I don't "plan" & <do>`);
+    });
+
+    it('drops control characters but keeps new lines', () => {
+      expect(sanitizeText('a\u0000b\nc')).toBe('ab\nc');
     });
 
     it('should return empty string for null/undefined', () => {

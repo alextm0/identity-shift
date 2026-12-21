@@ -66,7 +66,7 @@ export function ForgotPasswordForm() {
             <form onSubmit={handleSubmit} className="space-y-5">
                 <ErrorBox message={error} />
                 <div className="space-y-2">
-                    <Label htmlFor="email" className={fieldLabel}>Identity Identifier</Label>
+                    <Label htmlFor="email" className={fieldLabel}>Email</Label>
                     <div className="relative group">
                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
                         <Input id="email" name="email" type="email" placeholder="m@example.com"
@@ -144,7 +144,7 @@ export function ResetPasswordForm() {
     if (done) {
         return (
             <div className="text-center space-y-6 py-6">
-                <p className="text-white text-sm leading-relaxed">Access key updated. Sign in with your new key.</p>
+                <p className="text-white text-sm leading-relaxed">Password updated. Sign in with the new one.</p>
                 <Button variant="glass" className={submitClass} onClick={() => router.push('/auth/sign-in')}>
                     Establish Connection
                 </Button>
@@ -165,7 +165,7 @@ export function ResetPasswordForm() {
         <form onSubmit={handleSubmit} className="space-y-5">
             <ErrorBox message={error} />
             <div className="space-y-2">
-                <Label htmlFor="password" className={fieldLabel}>New Access Key</Label>
+                <Label htmlFor="password" className={fieldLabel}>New password</Label>
                 <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
                     <Input id="password" name="password" type="password" placeholder="At least 8 characters"
@@ -174,7 +174,7 @@ export function ResetPasswordForm() {
                 </div>
             </div>
             <div className="space-y-2">
-                <Label htmlFor="confirm" className={fieldLabel}>Repeat New Access Key</Label>
+                <Label htmlFor="confirm" className={fieldLabel}>Repeat new password</Label>
                 <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
                     <Input id="confirm" name="confirm" type="password" placeholder="••••••••"

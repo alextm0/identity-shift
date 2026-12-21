@@ -1,6 +1,6 @@
 import { getRequiredSession } from "@/lib/auth/server";
 import { getActiveSprintCached } from "@/data-access/sprints";
-import { getCurrentWeekLogs } from "@/data-access/daily-logs";
+import { getWeekLogs } from "@/data-access/daily-logs";
 import { getWeeklyReviews } from "@/data-access/reviews";
 import { db } from "@/lib/db";
 import { promiseLog } from "@/lib/db/schema";
@@ -8,13 +8,15 @@ import { eq, and, gte, lte } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
 
-import { appNow } from "@/lib/date-utils";
+import { appNow, stableDay } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
+
 export async function getWeeklyData() {
     const session = await getRequiredSession();
     const userId = session.user.id;
 
     // Calculate current week boundaries (Monday to Sunday)
-    const today = appNow();
+    const today = appNow(await getUserTimeZone());
     const weekStartDate = startOfWeek(today, { weekStartsOn: 1 });
     const weekEndDate = endOfWeek(today, { weekStartsOn: 1 });
     const weekStart = normalizeDate(weekStartDate);
@@ -23,7 +25,7 @@ export async function getWeeklyData() {
     const results = await Promise.allSettled([
         getActiveSprintCached(userId),
         getWeeklyReviews(userId),
-        getCurrentWeekLogs(userId, appNow().toDateString()),
+        getWeekLogs(userId, weekStart),
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
@@ -37,7 +39,9 @@ export async function getWeeklyData() {
     const activeSprint = results[0].status === 'fulfilled' ? results[0].value : null;
     const allReviews = results[1].status === 'fulfilled' ? results[1].value : [];
     const weeklyLogs = results[2].status === 'fulfilled' ? results[2].value : [];
-    const promiseLogs = results[3].status === 'fulfilled' ? results[3].value : [];
+    const promiseLogs = results[3].status === 'fulfilled'
+        ? results[3].value.map(l => ({ ...l, date: stableDay(l.date) }))
+        : [];
 
     return {
         activeSprint,

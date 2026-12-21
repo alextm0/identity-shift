@@ -48,12 +48,12 @@ export function DailyLogCTA({ todayStatus }: DailyLogCTAProps) {
                             "text-xl font-black lowercase tracking-tighter transition-colors duration-500 leading-tight",
                             todayStatus === 'completed' ? "text-white/20" : "text-white"
                         )}>
-                            {todayStatus === 'completed' ? "Log Secured" : "Log the Day"}
+                            {todayStatus === 'completed' ? "Today is logged" : "Log today"}
                         </h2>
                         <p className="text-[12px] text-white/50 font-normal leading-none transition-colors group-hover/panel:text-white/70">
                             {todayStatus === 'completed'
-                                ? "Neural trajectories stabilized."
-                                : "Document the process. Shift the identity."}
+                                ? "Tap to change something."
+                                : "Kept or not kept, proof, one thing you noticed."}
                         </p>
                     </div>
                 </div>

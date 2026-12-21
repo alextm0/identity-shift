@@ -112,7 +112,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
                     </div>
                     <div className="space-y-1">
                         <p className="text-4xl font-bold tracking-tight text-white">
-                            {summary.avgEnergy.toFixed(1)}
+                            {summary.avgEnergy?.toFixed(1) ?? "–"}
                             <span className="text-xl text-white/20 font-light"> / 5.0</span>
                         </p>
                         <p className="text-xs text-white/40 font-mono uppercase tracking-widest">State Management</p>
@@ -187,7 +187,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
             {summary.goalSummaries.length === 0 && (
                 <GlassPanel className="p-20 text-center border-dashed border-white/10">
                     <Activity className="h-12 w-12 text-white/10 mx-auto mb-6" />
-                    <p className="text-white/40 font-medium">No sprint data found for analysis.</p>
+                    <p className="text-white/40 font-medium">No numbers yet.</p>
                 </GlassPanel>
             )}
         </div>

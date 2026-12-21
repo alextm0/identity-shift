@@ -150,7 +150,7 @@ describe('saveYearlyReviewProgressAction', () => {
     })).rejects.toThrow(NotFoundError);
   });
 
-  it('should sanitize text inputs', async () => {
+  it('keeps text as typed (React escapes it on screen)', async () => {
     const existingReview = createMockYearlyReview({ id: 'review-1' });
     vi.mocked(getYearlyReviewById).mockResolvedValue(existingReview);
     vi.mocked(updateYearlyReview).mockResolvedValue(existingReview);
@@ -163,7 +163,7 @@ describe('saveYearlyReviewProgressAction', () => {
 
     expect(updateYearlyReview).toHaveBeenCalled();
     const updateCall = vi.mocked(updateYearlyReview).mock.calls[0];
-    expect(updateCall[2].otherDetails).not.toContain('<script>');
+    expect(updateCall[2].otherDetails).toContain('<script>alert("xss")</script>');
   });
 });
 

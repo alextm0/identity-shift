@@ -80,7 +80,7 @@ describe('createWeeklyReviewAction', () => {
     expect(createWeeklyReview).toHaveBeenCalled();
   });
 
-  it('should sanitize alert messages', async () => {
+  it('keeps alert text as typed (React escapes it on screen)', async () => {
     const sprint = createMockSprint({ id: TEST_SPRINT_ID, userId: TEST_USER_ID });
     vi.mocked(getSprintById).mockResolvedValue(sprint);
     vi.mocked(createWeeklyReview).mockResolvedValue([]);
@@ -98,7 +98,7 @@ describe('createWeeklyReviewAction', () => {
     await createWeeklyReviewAction(formData);
 
     const createCall = vi.mocked(createWeeklyReview).mock.calls[0][0];
-    expect((createCall.alerts as string[])[0]).not.toContain('<script>');
+    expect((createCall.alerts as string[])[0]).toBe('<script>alert("xss")</script>Valid alert');
   });
 });
 

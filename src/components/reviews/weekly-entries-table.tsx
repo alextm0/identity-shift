@@ -1,24 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { format, startOfWeek } from "date-fns";
 import { GlassPanel } from "@/components/dashboard/glass-panel";
 import { Button } from "@/components/ui/button";
 import { Edit2, Calendar, Zap, Trophy } from "lucide-react";
-import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
+import { DailyLog, PromiseLog } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { getTotalUnits } from "@/lib/type-helpers";
-import { DailyLogEditModal } from "./daily-log-edit-modal";
 
 interface WeeklyEntriesTableProps {
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
-  activeSprint?: SprintWithDetails;
 }
 
-export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: WeeklyEntriesTableProps) {
-  const [editingLog, setEditingLog] = useState<DailyLog | null>(null);
-
+export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTableProps) {
   // Create a map of logs by date for quick lookup
   const logsByDate = new Map<string, DailyLog>();
   weeklyLogs.forEach(log => {
@@ -42,7 +38,7 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: We
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 mb-5 sm:mb-6">
           <div className="flex items-center gap-2 sm:gap-3">
             <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-focus-violet flex-shrink-0" />
-            <h3 className="text-lg sm:text-xl font-bold text-white uppercase tracking-tight">Daily_Entries</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-white uppercase tracking-tight">This week, day by day</h3>
           </div>
           <p className="text-[9px] sm:text-[10px] font-mono text-white/20 uppercase tracking-widest">
             {weeklyLogs.length} / 7 Days Logged
@@ -92,13 +88,13 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: We
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <Zap className="h-3 w-3 text-white/40 flex-shrink-0" />
                         <span className="text-[10px] sm:text-xs font-mono text-white/60">
-                          Energy: {log.energy}/5
+                          Energy: {log.energy === null ? "–" : `${log.energy}/5`}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <Trophy className="h-3 w-3 text-action-emerald/60 flex-shrink-0" />
                         <span className="text-[10px] sm:text-xs font-mono text-action-emerald/80">
-                          Units: {totalUnits}
+                          Kept: {totalUnits}
                         </span>
                       </div>
                       {log.mainFocusCompleted && (
@@ -106,10 +102,10 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: We
                           Focus ✓
                         </span>
                       )}
-                      {log.win && (
+                      {(log.proof || log.win) && (
                         <div className="flex items-center gap-1 text-[9px] sm:text-[10px] text-white/50 truncate max-w-full sm:max-w-[200px]">
                           <Trophy className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-action-emerald/60 flex-shrink-0" />
-                          <span className="truncate">{log.win}</span>
+                          <span className="truncate">{log.proof || log.win}</span>
                         </div>
                       )}
                     </div>
@@ -120,15 +116,17 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: We
                   )}
                 </div>
 
-                {log && (
+                {date <= today && (
                   <Button
+                    asChild
                     variant="ghost"
                     size="sm"
-                    onClick={() => setEditingLog(log)}
-                    className="h-9 sm:h-8 px-3 sm:px-3 text-white/60 hover:text-white hover:bg-white/10 w-full sm:w-auto justify-center sm:justify-start"
+                    className="h-9 sm:h-8 px-3 text-white/60 hover:text-white hover:bg-white/10 w-full sm:w-auto justify-center sm:justify-start"
                   >
-                    <Edit2 className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-2" />
-                    Edit
+                    <Link href={`/dashboard/daily?date=${dateKey}`}>
+                      <Edit2 className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-2" />
+                      {log ? "Edit" : "Add"}
+                    </Link>
                   </Button>
                 )}
               </div>
@@ -136,15 +134,6 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, activeSprint }: We
           })}
         </div>
       </GlassPanel>
-
-      {editingLog && (
-        <DailyLogEditModal
-          log={editingLog}
-          activeSprint={activeSprint}
-          open={!!editingLog}
-          onOpenChange={(open) => !open && setEditingLog(null)}
-        />
-      )}
     </>
   );
 }

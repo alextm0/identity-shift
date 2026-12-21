@@ -23,8 +23,8 @@ export default async function AuthPage({
     const isSignUp = path === 'sign-up';
     const isForgot = path === 'forgot-password';
     const isReset = path === 'reset-password';
-    const heading = isSignIn ? 'Verify Identity' : isSignUp ? 'Establish Identity' : isForgot ? 'Recover Access' : isReset ? 'New Access Key' : '';
-    const subtitle = isSignIn ? 'Resuming 2026 Progress Audit' : isSignUp ? 'Commencing 2026 Progress Baseline' : isForgot ? 'We will email you a link to set a new key' : isReset ? 'Choose a key you will remember' : '';
+    const heading = isSignIn ? 'Welcome back' : isSignUp ? 'Create your account' : isForgot ? 'Reset your password' : isReset ? 'New password' : '';
+    const subtitle = isSignIn ? 'Two minutes, then you are done' : isSignUp ? 'Then start one tiny experiment' : isForgot ? 'We will email you a link to set a new one' : isReset ? 'Choose one you will remember' : '';
 
     return (
         <div className="min-h-screen relative flex flex-col items-center justify-center p-6 selection:bg-action-emerald/30">
@@ -70,7 +70,7 @@ export default async function AuthPage({
                             <ResetPasswordForm />
                         ) : (
                             <div className="text-center py-12">
-                                <p className="text-white font-mono text-xs opacity-50 tracking-widest text-telemetry-slate">[ERR]: INVALID_PATH_TRAVERSAL</p>
+                                <p className="text-white font-mono text-xs opacity-50 tracking-widest text-telemetry-slate">Page not found</p>
                             </div>
                         )}
                     </div>
@@ -79,7 +79,7 @@ export default async function AuthPage({
                 {/* Forensic Footer: System Telemetry */}
                 <div className="mt-12 text-center space-y-4">
                     <p className="forensic-telemetry">
-                        Technical Audit of the Self // Data Integrity Required
+                        Do less. Record it. Learn from it.
                     </p>
                     <div className="flex justify-center gap-6 opacity-20">
                         <div className="h-[1px] w-12 bg-white" />

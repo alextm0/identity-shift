@@ -12,7 +12,7 @@ export function generateAlerts(logs: DailyLog[], summary: WeeklySummary) {
   }
 
   // Critical Energy Level
-  if (daysLogged >= 3 && summary.avgEnergy < 3) {
+  if (daysLogged >= 3 && summary.avgEnergy !== null && summary.avgEnergy < 3) {
     alerts.push(`CRITICAL_ENERGY_LEVEL: Average energy is ${summary.avgEnergy.toFixed(1)}. Recovery is the bottleneck.`);
   }
 

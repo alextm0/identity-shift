@@ -1,5 +1,6 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays } from "date-fns";
+import { averageEnergy } from "./energy";
 import { GoalSummary } from "./weekly-summary";
 import { commitmentInWindow, commitmentOverRange } from "./commitments";
 
@@ -196,9 +197,7 @@ export function calculateMonthlySummary(
 
   const longestStreak = calculateLongestStreak(logs);
 
-  const avgEnergy = logs.length > 0
-    ? logs.reduce((sum, log) => sum + log.energy, 0) / logs.length
-    : 0;
+  const avgEnergy = averageEnergy(logs);
 
   return {
     totalPromisesKept,

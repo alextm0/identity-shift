@@ -7,7 +7,8 @@ import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
 import { NotFoundError, AuthorizationError } from "@/lib/errors";
 
-import { appNow } from "@/lib/date-utils";
+import { appNow, stableDay } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DbInstance = any; // Can be PgTransaction or typeof db
 
@@ -139,7 +140,7 @@ export const getPromiseLogsForSprint = unstable_cache(
  */
 export async function deleteTodayPromiseLog(promiseId: string, userId: string, tx: DbInstance) {
     const database = tx;
-    const normalizedDate = normalizeDate(appNow());
+    const normalizedDate = normalizeDate(appNow(await getUserTimeZone()));
     return await database.delete(promiseLog)
         .where(
             and(
@@ -152,7 +153,7 @@ export async function deleteTodayPromiseLog(promiseId: string, userId: string, t
 
 export const getPromiseLogsForDateRange = unstable_cache(
     async (userId: string, startDate: Date, endDate: Date) => {
-        return await db.query.promiseLog.findMany({
+        const rows = await db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
                 gte(promiseLog.date, startDate),
@@ -160,6 +161,7 @@ export const getPromiseLogsForDateRange = unstable_cache(
             ),
             orderBy: asc(promiseLog.date)
         });
+        return rows.map(r => ({ ...r, date: stableDay(r.date) }));
     },
     ['promise-logs-for-date-range'],
     { tags: ['active-sprint', 'daily-logs'] }

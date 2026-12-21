@@ -11,6 +11,7 @@ interface MiniCalendarProps {
   highlightedDates?: (Date | string)[];
   sprintStart?: Date | string;
   sprintEnd?: Date | string;
+  timeZone: string;
   className?: string;
 }
 
@@ -24,13 +25,13 @@ export const asCalendarDay = (value: Date | string) => {
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 };
 
-export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStart: rawStart, sprintEnd: rawEnd, className }: MiniCalendarProps) {
+export function MiniCalendar({ highlightedDates: rawHighlighted = [], sprintStart: rawStart, sprintEnd: rawEnd, timeZone, className }: MiniCalendarProps) {
   const router = useRouter();
   const highlightedDates = rawHighlighted.map(asCalendarDay);
   const sprintStart = rawStart ? asCalendarDay(rawStart) : undefined;
   const sprintEnd = rawEnd ? asCalendarDay(rawEnd) : undefined;
   // Same wall clock on server and browser, so the first paint matches
-  const today = appNow();
+  const today = appNow(timeZone);
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);
   const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });

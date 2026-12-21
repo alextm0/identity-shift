@@ -10,13 +10,15 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import { SprintPromise } from "@/lib/types";
+import { appNow, dayKey } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
 import { SprintHistory } from "./sprint-history";
 
 export const metadata: Metadata = {
-  title: 'Sprint Management',
-  description: 'Start, manage, and close your sprints',
+  title: 'Experiment',
+  description: 'Your running experiment and the ones before it',
   robots: {
     index: false,
     follow: false,
@@ -26,6 +28,7 @@ export const metadata: Metadata = {
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
   const { planning } = await getPlanningData();
+  const today = format(appNow(await getUserTimeZone()), 'yyyy-MM-dd');
   // Combine all goal sources to ensure legacy data is available
   let annualGoals = parseAnnualGoals(planning);
 
@@ -56,10 +59,10 @@ export default async function SprintControlPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
           <h1 className="text-5xl md:text-6xl font-bold tracking-tighter text-white uppercase">
-            Sprint <span className="text-white/20 font-light">{" // "}</span> <span className="text-action-emerald">Control</span>
+            Your <span className="text-action-emerald">experiment</span>
           </h1>
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/40 mt-4">
-            Time-boxed focus units. Max 3 priorities. No distractions.
+            One at a time. Three promises at most.
           </p>
         </div>
 
@@ -67,30 +70,25 @@ export default async function SprintControlPage() {
           <Link href="/dashboard/sprint/metrics">
             <Button variant="outline" className="text-white/40 hover:text-white border-white/10">
               <BarChart3 className="h-4 w-4 mr-2 text-action-emerald" />
-              View Metrics
+              Numbers
             </Button>
           </Link>
 
           <Link href="/dashboard">
             <Button variant="ghost" className="text-white/40 hover:text-white">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Identity Shift
+              Home
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="flex justify-end mb-8">
-        <SprintForm annualGoals={annualGoals} />
-      </div>
-
       {activeSprints && activeSprints.length > 0 ? (
         <div className="space-y-8">
           {activeSprints.map((sprint) => {
-            const now = new Date();
             const startDate = new Date(sprint.startDate);
             const endDate = new Date(sprint.endDate);
-            const isUpcoming = startDate > now;
+            const isUpcoming = dayKey(startDate) > today;
 
             return (
               <GlassPanel key={sprint.id} className="p-6 border-white/5">
@@ -122,7 +120,7 @@ export default async function SprintControlPage() {
                   {/* ... goals section ... */}
                   <div className="pt-6 border-t border-white/5">
                     <h3 className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
-                      Commitment Goals & Promises
+                      What you promised
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       {sprint.goals?.map((goal) => (
@@ -166,12 +164,17 @@ export default async function SprintControlPage() {
             <Target className="h-16 w-16 text-white/20 mx-auto" />
             <div>
               <h2 className="text-2xl font-bold text-white uppercase tracking-tight mb-2">
-                No Active Sprint
+                Nothing is running
               </h2>
               <p className="text-sm text-telemetry-slate mb-8">
-                Initialize a sprint to begin tracking your progress. You need an active sprint to log daily progress.
+                Pick one small thing to try, for a set number of weeks.
               </p>
-              <SprintForm annualGoals={annualGoals} />
+              <div className="flex flex-col items-center gap-4">
+                <Button asChild className="h-12 bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
+                  <Link href="/dashboard/start">Start an experiment</Link>
+                </Button>
+                {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} />}
+              </div>
             </div>
           </div>
         </GlassPanel>

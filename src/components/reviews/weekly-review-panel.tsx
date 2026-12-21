@@ -8,6 +8,7 @@ import { PromisesByGoalTable } from "./promises-by-goal-table";
 import { WeeklyProgressChart } from "./weekly-progress-chart";
 import { WeeklyReviewForm } from "./weekly-review-form";
 import { WeeklyHistory } from "./weekly-history";
+import { averageEnergy } from "@/use-cases/energy";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { Calendar, Zap as ZapIcon, Target } from "lucide-react";
 import { DailyLog, SprintWithDetails, WeeklyReview, PromiseLog } from "@/lib/types";
@@ -25,7 +26,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
   const summary = useMemo(() => activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : {
     prioritySummary: {},
     goalSummaries: [],
-    avgEnergy: weeklyLogs.length > 0 ? weeklyLogs.reduce((sum, log) => sum + log.energy, 0) / weeklyLogs.length : 0,
+    avgEnergy: averageEnergy(weeklyLogs),
     totalActualUnits: 0,
     motionUnits: 0,
     actionUnits: 0,
@@ -85,7 +86,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
             <ZapIcon className="h-4 w-4 text-white/20 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy.toFixed(1)}<span className="text-lg lg:text-xl text-white/40">/5</span>
+            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/40">/5</span>
           </p>
         </GlassPanel>
       </div>
@@ -110,7 +111,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
           summary={summary}
           allReviews={allReviews}
         />
-      ) : (<p className="text-sm text-white/40 italic">Start a sprint to save a weekly review.</p>)}
+      ) : (<p className="text-sm text-white/40 italic">Start an experiment to save a weekly review.</p>)}
 
       <WeeklyHistory reviews={allReviews} />
 
@@ -120,7 +121,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
           <Calendar className="h-4 w-4 text-white/20" />
           <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">Daily Entries</h3>
         </div>
-        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} activeSprint={activeSprint} />
+        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} />
       </div>
     </div>
   );

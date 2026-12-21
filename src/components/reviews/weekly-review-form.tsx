@@ -55,7 +55,7 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
     const progressRatios = Object.fromEntries(
       Object.entries(summary.prioritySummary).map(([id, p]) => [id, p.ratio])
     );
-    const withNote = weeklyLogs.filter((l) => l.note && l.note.trim().length > 0).length;
+    const withNote = weeklyLogs.filter((l) => (l.proof || l.note)?.trim()).length;
     const evidenceRatio = weeklyLogs.length > 0 ? Math.round((withNote / weeklyLogs.length) * 100) : 0;
 
     await createWeeklyReview({

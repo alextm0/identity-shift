@@ -1,12 +1,14 @@
 import { format, getISOWeek } from 'date-fns';
 import { Calendar } from 'lucide-react';
+import { appNow } from '@/lib/date-utils';
 
 interface DashboardHeaderProps {
   sprintName: string;
+  timeZone: string;
 }
 
-export function DashboardHeader({ sprintName }: DashboardHeaderProps) {
-  const currentDate = new Date();
+export function DashboardHeader({ sprintName, timeZone }: DashboardHeaderProps) {
+  const currentDate = appNow(timeZone);
   const weekNumber = getISOWeek(currentDate);
 
   return (

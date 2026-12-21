@@ -19,7 +19,7 @@ interface SprintCardProps {
 }
 
 export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
-  const priorities = sprint.priorities;
+  const promises = sprint.goals.flatMap((g) => g.promises);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -28,11 +28,11 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
     setIsDeleting(true);
     try {
       await deleteSprintAction(sprint.id);
-      toast.success("Sprint deleted successfully");
+      toast.success("Experiment deleted");
       onUpdate?.();
     } catch (error) {
       console.error("Delete error:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to delete sprint");
+      toast.error(error instanceof Error ? error.message : "Could not delete it");
       setIsDeleting(false);
     }
   };
@@ -79,29 +79,24 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
 
         {isActive ? (
           <div className="px-2 py-1 rounded bg-action-emerald/10 border border-action-emerald/20">
-            <p className="text-[8px] font-mono font-bold text-action-emerald uppercase tracking-tighter">ACTIVE_NODE</p>
+            <p className="text-[8px] font-mono font-bold text-action-emerald uppercase tracking-tighter">RUNNING</p>
           </div>
         ) : (
           <div className="px-2 py-1 rounded bg-white/5 border border-white/10">
-            <p className="text-[8px] font-mono font-bold text-white/20 uppercase tracking-tighter">ARCHIVED</p>
+            <p className="text-[8px] font-mono font-bold text-white/20 uppercase tracking-tighter">{sprint.decision ?? "ended"}</p>
           </div>
         )}
       </div>
 
       <div className="space-y-3">
-        <p className="text-[10px] font-mono uppercase tracking-widest text-white/20">Focus Core</p>
+        <p className="text-[10px] font-mono uppercase tracking-widest text-white/20">Promises</p>
         <div className="space-y-2">
-          {priorities.map((p, i) => (
-            <div key={i} className="flex items-center justify-between p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-              <div className="flex items-center gap-3">
-                <div className="h-1.5 w-1.5 rounded-full bg-focus-violet" />
-                <span className="text-xs text-white/80">{p.label}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono text-white/40 uppercase">{p.weeklyTargetUnits} {p.unitDefinition}</span>
-              </div>
-            </div>
+          {promises.map((p) => (
+            <p key={p.id} className="p-3 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white/80">{p.text}</p>
           ))}
+          {sprint.decisionNote && (
+            <p className="text-sm leading-relaxed text-white/70">Learned: {sprint.decisionNote}</p>
+          )}
         </div>
       </div>
 
@@ -142,9 +137,9 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
               <ConfirmDialog
                 open={showDeleteConfirm}
                 onOpenChange={setShowDeleteConfirm}
-                title="Delete Sprint"
-                description={`Are you sure you want to delete "${sprint.name}"? This action cannot be undone and all associated data will be permanently removed.`}
-                confirmText="Delete Sprint"
+                title="Delete"
+                description={`Are you sure you want to delete "${sprint.name}"? Its promises and what you kept are removed for good.`}
+                confirmText="Delete"
                 cancelText="Cancel"
                 onConfirm={handleDelete}
                 variant="destructive"
@@ -153,7 +148,7 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
             </>
           )}
           {isActive && (
-            <p className="text-[8px] font-mono text-white/10 uppercase tracking-widest">Active Sprint</p>
+            <p className="text-[8px] font-mono text-white/10 uppercase tracking-widest">Running</p>
           )}
         </div>
       </div>

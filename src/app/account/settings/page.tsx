@@ -5,6 +5,8 @@ import { ExportDataButton } from "@/components/account/export-data-button";
 import { LogoutButton } from "@/components/account/logout-button";
 import { LogoutAllButton } from "@/components/account/logout-all-button";
 import { SessionsList } from "@/components/account/sessions-list";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { User, Shield, Database } from "lucide-react";
 
 export const dynamic = 'force-dynamic';
@@ -55,18 +57,23 @@ export default async function AccountSettingsPage() {
                         </div>
                     </GlassPanel>
 
-                    {/* Data Management Section */}
+                    {/* Your data Section */}
                     <GlassPanel className="p-6 md:p-8">
                         <div className="flex items-center gap-3 mb-6">
                             <Database className="h-5 w-5 text-action-emerald" />
-                            <h2 className="text-xl font-bold text-white uppercase tracking-tight">Data Management</h2>
+                            <h2 className="text-xl font-bold text-white uppercase tracking-tight">Your data</h2>
                         </div>
                         <div className="space-y-4">
                             <div>
                                 <p className="text-white/60 mb-4">
-                                    Export all your data as a JSON file for backup or migration purposes.
+                                    For patterns, use the version written for an AI. The JSON file is a full backup.
                                 </p>
-                                <ExportDataButton />
+                                <div className="flex flex-wrap gap-3">
+                                    <Button asChild className="bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
+                                        <Link href="/dashboard/export">Export for AI</Link>
+                                    </Button>
+                                    <ExportDataButton />
+                                </div>
                             </div>
                         </div>
                     </GlassPanel>
@@ -80,7 +87,7 @@ export default async function AccountSettingsPage() {
                         <div className="space-y-6">
                             <div className="space-y-2">
                                 <p className="text-white/60 text-sm">
-                                    Your data is encrypted and stored securely. All actions require authentication.
+                                    Only you can see your record in the app. Whoever runs this app can reach the database behind it.
                                 </p>
                                 <p className="text-white/40 text-xs font-mono">
                                     Last login: {new Date().toLocaleDateString()}

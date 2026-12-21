@@ -14,12 +14,50 @@
 import { revalidateDashboard } from "@/lib/revalidate";
 import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, getActiveSprints } from "@/data-access/sprints";
 import { appNow } from "@/lib/date-utils";
-import { SprintFormSchema, BaseSprintFormSchema } from "@/lib/validators";
+import { getUserTimeZone } from "@/lib/user-time-zone";
+import { buildExperiment } from "@/use-cases/experiment";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
 import { createAction, createActionWithParam, createActionWithoutValidation } from "@/lib/actions/middleware";
 import { randomUUID } from "crypto";
+
+/** One at a time, and the last one needs a decision before the next one starts. */
+async function requireNoOpenExperiment(userId: string) {
+    const [open] = await getActiveSprints(userId);
+    if (open) {
+        throw new BusinessRuleError(
+            `"${open.name}" is still open. End it first and choose persist, pause or pivot.`
+        );
+    }
+}
+
+export const startExperimentAction = createAction(
+    ExperimentFormSchema,
+    async (userId, validated) => {
+        await requireNoOpenExperiment(userId);
+
+        const experiment = buildExperiment(
+            {
+                ...validated,
+                why: sanitizeText(validated.why, 200),
+                promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200) })),
+            },
+            appNow(await getUserTimeZone())
+        );
+        const id = randomUUID();
+        await createSprint({ id, userId, active: true, ...experiment });
+
+        revalidateSprintPaths();
+        return success({ id }, { message: "Experiment started" });
+    },
+    {
+        rateLimit: { key: 'create-sprint', limit: 10, windowMs: 3600000 },
+        errorMessage: "Could not start the experiment. Please try again.",
+        returnErrors: true
+    }
+);
 
 export const startSprintAction = createAction(
     SprintFormSchema,
@@ -36,14 +74,11 @@ export const startSprintAction = createAction(
 
         // One sprint at a time: the daily audit logs against a single sprint, so a
         // second running sprint would silently drop its promises from the daily form.
-        // Sprints whose end date has passed don't count (they are just waiting to be closed).
-        const today = appNow();
-        today.setHours(0, 0, 0, 0);
-        const running = (await getActiveSprints(userId)).find(sp => new Date(sp.endDate) >= today);
-        if (running) {
-            throw new BusinessRuleError(
-                `You already have a sprint running ("${running.name}"). Close it first, or change it with Edit.`
-            );
+        await requireNoOpenExperiment(userId);
+
+        const promiseCount = validated.goals.reduce((n, g) => n + g.promises.length, 0);
+        if (promiseCount > MAX_PROMISES) {
+            throw new BusinessRuleError(`Keep it to ${MAX_PROMISES} promises at most. You have ${promiseCount}.`);
         }
 
         // 2 & 3. Create new sprint with goals and promises
@@ -79,7 +114,8 @@ export const startSprintAction = createAction(
     },
     {
         rateLimit: { key: 'create-sprint', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to start sprint. Please try again."
+        errorMessage: "Failed to start sprint. Please try again.",
+        returnErrors: true
     }
 );
 
@@ -166,8 +202,9 @@ export const deleteSprintAction = createActionWithoutValidation(
     }
 );
 
-export const closeSprintAction = createActionWithoutValidation(
-    async (userId, sprintId: string) => {
+export const closeSprintAction = createAction(
+    CloseExperimentSchema,
+    async (userId, { sprintId, decision, note }) => {
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
@@ -178,7 +215,7 @@ export const closeSprintAction = createActionWithoutValidation(
             throw new BusinessRuleError("Sprint is already inactive");
         }
 
-        await closeSprintById(sprintId, userId);
+        await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null);
 
         revalidateSprintPaths();
 
@@ -192,7 +229,8 @@ export const closeSprintAction = createActionWithoutValidation(
     },
     {
         rateLimit: { key: 'close-sprint', limit: 10, windowMs: 3600000 },
-        errorMessage: "Failed to close sprint. Please try again."
+        errorMessage: "Failed to close sprint. Please try again.",
+        returnErrors: true
     }
 );
 

@@ -155,7 +155,7 @@ export function MonthlyReviewPanelNew({
   if (!activeSprint || !summary) {
     return (
       <div className="text-center text-white/40 py-12">
-        No active sprint found. Start a sprint to see monthly insights.
+        Start an experiment to see your month.
       </div>
     );
   }
@@ -244,7 +244,7 @@ export function MonthlyReviewPanelNew({
             <TrendingUp className="h-4 w-4 text-white/20 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy.toFixed(1)}<span className="text-lg lg:text-xl text-white/40">/5</span>
+            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/40">/5</span>
           </p>
         </GlassPanel>
       </div>

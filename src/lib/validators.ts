@@ -117,27 +117,13 @@ export const DailyAuditSchema = z.object({
     date: z.date(),
     mainGoalId: z.string().uuid(),  // Required: today's focus goal
     promiseCompletions: z.record(z.string(), z.boolean()), // {promiseId: completed}
-    energy: z.number().min(1).max(5).optional(),
+    energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
+    proof: z.string().max(280).optional(),   // one line of evidence
+    noticed: z.string().max(280).optional(), // one thing noticed
     note: z.string().max(140).optional(),
 });
 export type DailyAuditData = z.infer<typeof DailyAuditSchema>;
-
-// Update Daily Log schema (for editing existing logs)
-export const UpdateDailyLogSchema = z.object({
-    logId: z.string().uuid(),
-    energy: z.number().min(1).max(5).optional(),
-    sleepHours: z.number().min(0).max(24).optional(),
-    mainFocusCompleted: z.boolean().optional(),
-    morningGapMin: z.number().min(0).max(1440).optional(),
-    distractionMin: z.number().min(0).max(1440).optional(),
-    priorities: z.record(z.string(), DailyPriorityLogSchema).optional(),
-    proofOfWork: z.array(ProofOfWorkSchema).optional(),
-    win: z.string().max(500).optional(),
-    drain: z.string().max(500).optional(),
-    note: z.string().max(500).optional(),
-});
-export type UpdateDailyLogData = z.infer<typeof UpdateDailyLogSchema>;
 
 // Quick promise log (for logging weekly promises without full audit)
 export const QuickPromiseLogSchema = z.object({
@@ -178,6 +164,28 @@ export const SprintFormSchema = BaseSprintFormSchema.refine(
     }
 );
 export type SprintFormData = z.infer<typeof SprintFormSchema>;
+
+// What happens to an experiment when it ends
+export const EXPERIMENT_DECISIONS = ['persist', 'pause', 'pivot'] as const;
+export const CloseExperimentSchema = z.object({
+    sprintId: z.string().min(1),
+    decision: z.enum(EXPERIMENT_DECISIONS),
+    note: z.string().max(280).optional(),
+});
+export type ExperimentDecision = (typeof EXPERIMENT_DECISIONS)[number];
+export type CloseExperimentData = z.infer<typeof CloseExperimentSchema>;
+
+// "I will do X for Y weeks"
+export const MAX_PROMISES = 3;
+export const ExperimentFormSchema = z.object({
+    promises: z.array(z.object({
+        text: z.string().trim().min(3, "Say what you will do").max(200),
+        timesPerWeek: z.number().int().min(1).max(7), // 7 = every day
+    })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
+    weeks: z.number().int().min(1).max(12),
+    why: z.string().trim().max(200).optional(),
+});
+export type ExperimentFormData = z.infer<typeof ExperimentFormSchema>;
 
 // Daily Log Form
 export const DailyLogFormSchema = z.object({
