@@ -149,7 +149,7 @@ export function ItemListInput({
 
                             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                                 {renderRightAction && (
-                                    <div className="shrink-0 scale-90">
+                                    <div className="min-w-0 flex-1 sm:flex-none sm:shrink-0 sm:scale-90">
                                         {renderRightAction(item)}
                                     </div>
                                 )}
