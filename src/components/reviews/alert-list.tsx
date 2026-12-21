@@ -7,6 +7,14 @@ interface AlertListProps {
   alerts: string[];
 }
 
+const ALERT_TITLES: Record<string, string> = {
+  VISIBILITY_GAP: "Too few days logged",
+  CRITICAL_ENERGY_LEVEL: "Energy is very low",
+  SIMULATION_TRAP: "More planning than doing",
+  SCOPE_OVERLOAD: "Too much on your plate",
+  PROMISE_AT_RISK: "Promises falling behind",
+};
+
 export function AlertList({ alerts }: AlertListProps) {
   if (alerts.length === 0) {
     return (
@@ -36,7 +44,7 @@ export function AlertList({ alerts }: AlertListProps) {
             </div>
             <div className="space-y-1">
               <p className="text-xs font-mono font-bold uppercase tracking-tight leading-relaxed">
-                {alert.split(":")[0]}
+                {ALERT_TITLES[alert.split(":")[0]] ?? alert.split(":")[0]}
               </p>
               <p className="text-[10px] opacity-70 leading-relaxed">
                 {alert.split(":")[1]?.trim() || alert}
