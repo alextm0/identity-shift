@@ -96,7 +96,7 @@ export default async function AccountSettingsPage() {
                                 <p className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
                                     Sign Out
                                 </p>
-                                <div className="flex gap-3">
+                                <div className="flex flex-wrap gap-3">
                                     <LogoutButton />
                                     <LogoutAllButton />
                                 </div>
