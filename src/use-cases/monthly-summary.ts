@@ -97,7 +97,9 @@ function calculateCalendarData(
     const dayLogs = monthlyLogs.filter(log => isSameDay(new Date(log.date), currentDate));
     const dayPromises = promiseLogs.filter(log => isSameDay(new Date(log.date), currentDate));
 
-    const kept = dayPromises.filter(p => p.completed).length;
+    const weeklyIds = new Set(allPromises.filter(p => p.type === 'weekly').map(p => p.id));
+    // Ticking a weekly promise must not push a day above 100%: it is not in the daily target.
+    const kept = dayPromises.filter(p => p.completed && !weeklyIds.has(p.promiseId)).length;
     // Daily promises scheduled for this day, only while the sprint runs.
     // Weekly-target promises are judged per week, not per day.
     const committed = allPromises
