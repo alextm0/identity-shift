@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
+import dynamicImport from 'next/dynamic';
 
 export const metadata: Metadata = {
   title: 'Identity Shifter - Anti-Bullshit Progress Tracker',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 // Dynamically import the heavy client component with animations
 // This reduces initial bundle size and improves performance
-const LandingPageClient = dynamic(
+const LandingPageClient = dynamicImport(
   () => import('@/components/landing/LandingPageClient').then(mod => ({ default: mod.default })),
   {
     ssr: true, // Still render on server for SEO, but with reduced overhead

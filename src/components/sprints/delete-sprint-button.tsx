@@ -46,7 +46,7 @@ export function DeleteSprintButton({
                 size={showLabel ? "default" : "sm"}
                 onClick={() => setShowConfirm(true)}
                 disabled={isDeleting}
-                className={variant === "ghost" ? "text-white/20 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10" : ""}
+                className={variant === "ghost" ? "text-white/60 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10" : ""}
             >
                 {isDeleting ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />

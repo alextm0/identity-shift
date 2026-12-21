@@ -17,7 +17,7 @@ function ErrorBox({ message }: { message: string | null }) {
     if (!message) return null;
     return (
         <div role="alert" className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono uppercase tracking-wider mb-6">
-            [ERROR]: {message}
+            {message}
         </div>
     );
 }
@@ -63,7 +63,7 @@ export function ForgotPasswordForm() {
 
     return (
         <div className="space-y-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 <ErrorBox message={error} />
                 <div className="space-y-2">
                     <Label htmlFor="email" className={fieldLabel}>Email</Label>
@@ -91,7 +91,7 @@ function resetErrorMessage(err: unknown): string {
         return 'This reset link is invalid or has expired. Request a new one.';
     }
     if (e.message) return e.message;
-    return 'Could not reset the access key. Check your connection and try again.';
+    return 'Could not reset the password. Check your connection and try again.';
 }
 
 /** Step 2: opened from the emailed link (?token=...). Sets a new access key. */
@@ -122,7 +122,7 @@ export function ResetPasswordForm() {
             return;
         }
         if (newPassword !== confirm) {
-            setError('The two access keys do not match.');
+            setError('The two passwords do not match.');
             return;
         }
         if (!token) return;
@@ -146,7 +146,7 @@ export function ResetPasswordForm() {
             <div className="text-center space-y-6 py-6">
                 <p className="text-white text-sm leading-relaxed">Password updated. Sign in with the new one.</p>
                 <Button variant="glass" className={submitClass} onClick={() => router.push('/auth/sign-in')}>
-                    Establish Connection
+                    Sign in
                 </Button>
             </div>
         );
@@ -155,14 +155,14 @@ export function ResetPasswordForm() {
     if (linkError) {
         return (
             <div className="text-center space-y-6 py-6">
-                <p className="text-bullshit-crimson text-xs font-mono uppercase tracking-wider">[ERROR]: {linkError}</p>
+                <p className="text-bullshit-crimson text-xs font-mono uppercase tracking-wider">{linkError}</p>
                 <Link href="/auth/forgot-password" className={linkClass}>Request a new link</Link>
             </div>
         );
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form method="post" onSubmit={handleSubmit} className="space-y-5">
             <ErrorBox message={error} />
             <div className="space-y-2">
                 <Label htmlFor="password" className={fieldLabel}>New password</Label>

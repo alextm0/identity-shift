@@ -20,9 +20,9 @@ export default async function AccountSettingsPage() {
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div>
                         <h1 className="text-5xl md:text-6xl font-bold tracking-tighter text-white uppercase">
-                            Account <span className="text-white/20 font-light">{"//"}</span> <span className="text-focus-violet">Settings</span>
+                            Account <span className="text-white/60 font-light">{"//"}</span> <span className="text-focus-violet">Settings</span>
                         </h1>
-                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/40 mt-4">
+                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/60 mt-4">
                             Manage your account and data
                         </p>
                     </div>
@@ -37,22 +37,16 @@ export default async function AccountSettingsPage() {
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-2 block">
+                                <label className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-2 block">
                                     Name
                                 </label>
                                 <p className="text-white text-lg">{session.user.name || 'Not set'}</p>
                             </div>
                             <div>
-                                <label className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-2 block">
+                                <label className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-2 block">
                                     Email
                                 </label>
                                 <p className="text-white text-lg">{session.user.email || 'Not set'}</p>
-                            </div>
-                            <div>
-                                <label className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-2 block">
-                                    User ID
-                                </label>
-                                <p className="text-white/60 text-sm font-mono">{session.user.id}</p>
                             </div>
                         </div>
                     </GlassPanel>
@@ -89,18 +83,18 @@ export default async function AccountSettingsPage() {
                                 <p className="text-white/60 text-sm">
                                     Only you can see your record in the app. Whoever runs this app can reach the database behind it.
                                 </p>
-                                <p className="text-white/40 text-xs font-mono">
+                                <p className="text-white/60 text-xs font-mono">
                                     Last login: {new Date().toLocaleDateString()}
                                 </p>
                             </div>
                             <div className="pt-4 border-t border-white/5">
-                                <p className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
+                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
                                     Active Sessions
                                 </p>
                                 <SessionsList />
                             </div>
                             <div className="pt-4 border-t border-white/5">
-                                <p className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
+                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
                                     Sign Out
                                 </p>
                                 <div className="flex flex-wrap gap-3">

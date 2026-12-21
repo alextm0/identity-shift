@@ -37,7 +37,7 @@ export function TimeMetrics({ metrics }: TimeMetricsProps) {
         {/* Simple header */}
         <div className="flex items-center gap-2 mb-6">
           <div className="p-1.5 rounded-lg bg-white/5 group-hover:bg-focus-violet/10 transition-colors">
-            <Clock className="h-3.5 w-3.5 text-white/40 group-hover:text-focus-violet/60 transition-colors" />
+            <Clock className="h-3.5 w-3.5 text-white/60 group-hover:text-focus-violet/60 transition-colors" />
           </div>
           <h3 className="metric-label">Time Horizon</h3>
         </div>
@@ -78,7 +78,7 @@ export function TimeMetrics({ metrics }: TimeMetricsProps) {
                     )}>
                       {Math.round(metric.percentage)}%
                     </span>
-                    <span className="label-sm text-white/40">left</span>
+                    <span className="label-sm text-white/60">left</span>
                   </div>
                 </div>
 
@@ -119,7 +119,7 @@ export function TimeMetrics({ metrics }: TimeMetricsProps) {
                   />
                 </div>
 
-                <div className="label-sm text-white/30 text-right group-hover/metric:text-white/40 transition-colors">
+                <div className="label-sm text-white/60 text-right group-hover/metric:text-white/40 transition-colors">
                   {metric.remaining}
                 </div>
               </div>

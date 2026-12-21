@@ -79,7 +79,7 @@ const result = await authClient.signIn.email({
 
     return (
         <div className="space-y-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 <AnimatePresence mode="wait">
                     {error && (
                         <motion.div

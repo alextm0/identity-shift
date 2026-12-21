@@ -60,7 +60,7 @@ function PromiseInput({
           placeholder="I will..."
           className="flex-1 bg-transparent border-white/10 text-sm"
         />
-        <Button type="button" variant="ghost" size="icon" onClick={remove} className="h-8 w-8 text-white/40 hover:text-bullshit-crimson">
+        <Button type="button" variant="ghost" size="icon" onClick={remove} className="h-8 w-8 text-white/60 hover:text-bullshit-crimson">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -84,18 +84,18 @@ function PromiseInput({
 
         {type === PromiseType.WEEKLY ? (
           <div className="flex items-center gap-2">
-            <Label className="text-[10px] uppercase text-white/40">Target:</Label>
+            <Label className="text-[11px] uppercase text-white/60">Target:</Label>
             <Input
               type="number"
               {...register(`goals.${goalIndex}.promises.${promiseIndex}.weeklyTarget`, { valueAsNumber: true })}
               className="w-16 h-8 text-xs bg-white/5 border-white/10"
               min={1}
             />
-            <span className="text-xs text-white/40">times/week</span>
+            <span className="text-xs text-white/60">times/week</span>
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            <span className="text-xs text-white/40 italic px-2">Every day</span>
+            <span className="text-xs text-white/60 italic px-2">Every day</span>
           </div>
         )}
       </div>
@@ -135,7 +135,7 @@ function GoalPromiseSection({ goalIndex, control, register, watch }: GoalPromise
             scheduleDays: [0, 1, 2, 3, 4, 5, 6],
             weeklyTarget: undefined
           })}
-          className="text-[10px] uppercase tracking-widest text-action-emerald hover:text-action-emerald/80"
+          className="text-[11px] uppercase tracking-widest text-action-emerald hover:text-action-emerald/80"
         >
           <Plus className="h-3 w-3 mr-1" /> Add Promise
         </Button>
@@ -154,7 +154,7 @@ function GoalPromiseSection({ goalIndex, control, register, watch }: GoalPromise
           />
         ))}
         {promiseFields.length === 0 && (
-          <p className="text-xs text-white/40 italic">No promises defined yet.</p>
+          <p className="text-xs text-white/60 italic">No promises defined yet.</p>
         )}
       </div>
     </div>
@@ -333,17 +333,17 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
               <div className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">Name</Label>
+                    <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Name</Label>
                     <Input {...form.register("name")} placeholder="Evening reading" className="bg-white/5 border-white/10 text-sm" />
                     {form.formState.errors.name && <p className="text-bullshit-crimson text-xs">{form.formState.errors.name.message}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">Start</Label>
+                      <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Start</Label>
                       <Input type="date" {...form.register("startDate")} className="bg-white/5 border-white/10 text-xs" />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">End</Label>
+                      <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">End</Label>
                       <Input type="date" {...form.register("endDate")} className="bg-white/5 border-white/10 text-xs" />
                     </div>
                   </div>
@@ -351,7 +351,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
 
                 {(
                   <div className="space-y-4">
-                    <Label className="text-[10px] font-mono uppercase tracking-widest text-white/40">
+                    <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">
                       {isEditMode ? "Goals in this experiment" : "Select Focus Goals (Max 3)"}
                     </Label>
                     <div className="grid gap-3">
@@ -376,14 +376,14 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                             <div className="space-y-1 text-left">
                               <p className={cn("text-sm font-medium leading-none", isSelected ? "text-white" : "text-white/60")}>{goal.text}</p>
                               <div className="flex gap-2 mt-1">
-                                <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded text-white/40">{goal.category}</span>
+                                <span className="text-[11px] bg-white/5 px-2 py-0.5 rounded text-white/60">{goal.category}</span>
                               </div>
                             </div>
                           </div>
                         );
                       })}
                       {annualGoals.length === 0 && !isEditMode && (
-                        <p className="text-sm text-white/40 italic p-4 text-center border border-dashed border-white/10 rounded-xl">
+                        <p className="text-sm text-white/60 italic p-4 text-center border border-dashed border-white/10 rounded-xl">
                           No goals found. Add goals in Planning first, then come back.
                         </p>
                       )}
@@ -436,7 +436,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                           <li key={pIdx} className="flex items-center gap-3 text-sm text-white/60">
                             <div className={cn("w-1.5 h-1.5 rounded-full", p.type === PromiseType.DAILY ? "bg-blue-400" : "bg-purple-400")} />
                             <span>{p.text}</span>
-                            <span className="text-[10px] uppercase bg-white/5 px-1.5 py-0.5 rounded text-white/30 ml-auto">
+                            <span className="text-[11px] uppercase bg-white/5 px-1.5 py-0.5 rounded text-white/60 ml-auto">
                               {p.type === PromiseType.WEEKLY ? `${p.weeklyTarget}x/wk` : 'Daily'}
                             </span>
                           </li>
@@ -447,7 +447,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                 </div>
 
                 <div className="bg-white/5 p-4 rounded-xl">
-                  <p className="text-xs text-white/40 text-center uppercase tracking-widest">
+                  <p className="text-xs text-white/60 text-center uppercase tracking-widest">
                     Check it once, then start.
                   </p>
                 </div>
@@ -457,7 +457,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
 
           <DialogFooter className="p-6 border-t border-white/5 bg-white/[0.02] flex justify-between items-center">
             {step > 1 ? (
-              <Button type="button" variant="ghost" onClick={() => setStep(s => s - 1)} className="text-white/40 hover:text-white">
+              <Button type="button" variant="ghost" onClick={() => setStep(s => s - 1)} className="text-white/60 hover:text-white">
                 <ChevronLeft className="h-4 w-4 mr-2" /> Back
               </Button>
             ) : (

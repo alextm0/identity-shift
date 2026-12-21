@@ -166,7 +166,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
   if (goals.length === 0) {
     return (
       <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="text-white/40">This experiment has no promises yet. Add one with Edit on the Experiment page.</p>
+        <p className="text-white/60">This experiment has no promises yet. Add one with Edit on the Experiment page.</p>
       </GlassPanel>
     );
   }
@@ -241,11 +241,11 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                 "h-1.5 w-1.5 rounded-full transition-all duration-500",
                 lastSaved ? "bg-action-emerald shadow-[0_0_8px_rgba(16,185,129,0.4)] animate-pulse" : "bg-white/10"
               )} />
-              <p className="label-sm text-white/30">
+              <p className="label-sm text-white/60">
                 {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
               </p>
-              <span className="text-white/20">•</span>
-              <p className="label-sm text-white/40">
+              <span className="text-white/60">•</span>
+              <p className="label-sm text-white/60">
                 {today.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
               </p>
             </div>
@@ -257,7 +257,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
               type="button"
               variant="ghost"
               size="icon"
-              className="text-white/20 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10 transition-colors"
+              className="text-white/60 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10 transition-colors"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isPending || isSaving || isDeleting}
             >
@@ -307,7 +307,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                 />
               )) : (
                 <div className="p-8 text-center border border-dashed border-white/5 rounded-2xl">
-                  <p className="text-xs text-white/20 italic">Nothing planned for this day</p>
+                  <p className="text-xs text-white/60 italic">Nothing planned for this day</p>
                 </div>
               )}
             </div>
@@ -358,8 +358,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Energy */}
           <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-            <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors block">
-              Energy today <span className="text-white/20">· Optional</span>
+            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors block">
+              Energy today <span className="text-white/60">· Optional</span>
             </Label>
             <Controller
               control={form.control}
@@ -377,7 +377,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                         "h-11 w-11 rounded-full border transition-all duration-200 flex items-center justify-center font-mono text-xs hover:scale-110",
                         field.value === i
                           ? "bg-white border-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] scale-110"
-                          : "border-white/10 bg-white/5 text-white/30 hover:border-white/20 hover:bg-white/10"
+                          : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:bg-white/10"
                       )}
                     >
                       {i}
@@ -391,8 +391,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
           {/* Blocker */}
           <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
             <div className="flex items-center justify-between">
-              <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors">
-                What got in the way? <span className="text-white/20">· Optional</span>
+              <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
+                What got in the way? <span className="text-white/60">· Optional</span>
               </Label>
               <AlertTriangle className="h-4 w-4 text-bullshit-crimson/30 group-hover:text-bullshit-crimson/40 transition-colors" />
             </div>
@@ -424,8 +424,8 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
         {initialData?.note && (
         <GlassPanel className="p-6 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
           <div className="flex justify-between items-center mb-4">
-            <Label className="metric-label text-white/30 group-hover:text-white/40 transition-colors">
-              Notes <span className="text-white/20">· Optional</span>
+            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
+              Notes <span className="text-white/60">· Optional</span>
             </Label>
           </div>
           <Textarea

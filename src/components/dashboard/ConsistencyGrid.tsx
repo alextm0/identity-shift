@@ -16,15 +16,15 @@ export function ConsistencyGrid({ consistencyData }: ConsistencyGridProps) {
   return (
     <GlassPanel className="p-8 flex flex-col h-full border-white/5 shadow-none hover:bg-white/[0.02] transition-colors relative overflow-hidden group">
       <div className="flex items-center justify-between mb-8 relative z-10">
-        <h3 className="label text-[10px] tracking-[0.2em] uppercase text-white/30">Consistency Score</h3>
+        <h3 className="label text-[11px] tracking-[0.2em] uppercase text-white/60">Days logged</h3>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-action-emerald shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-            <span className="text-[9px] uppercase font-bold tracking-tighter text-white/20">Log</span>
+            <span className="text-[11px] uppercase font-bold tracking-tighter text-white/60">Log</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
-            <span className="text-[9px] uppercase font-bold tracking-tighter text-white/20">None</span>
+            <span className="text-[11px] uppercase font-bold tracking-tighter text-white/60">None</span>
           </div>
         </div>
       </div>
@@ -45,8 +45,8 @@ export function ConsistencyGrid({ consistencyData }: ConsistencyGridProps) {
               />
             </div>
             <span className={cn(
-              "text-[9px] font-mono tracking-tighter transition-colors shrink-0 uppercase font-bold",
-              day.isToday ? "text-white" : "text-white/20 group-hover/day:text-white/40"
+              "text-[11px] font-mono tracking-tighter transition-colors shrink-0 uppercase font-bold",
+              day.isToday ? "text-white" : "text-white/60 group-hover/day:text-white/40"
             )}>
               {format(day.date, 'EEEEE')}
             </span>

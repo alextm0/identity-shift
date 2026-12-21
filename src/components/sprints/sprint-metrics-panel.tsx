@@ -41,7 +41,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
         <div className="space-y-12">
             {/* Header Info */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-3 text-white/40">
+                <div className="flex items-center gap-3 text-white/60">
                     <Calendar className="h-4 w-4" />
                     <p className="font-mono text-xs uppercase tracking-widest">{sprintRange}</p>
                 </div>
@@ -49,14 +49,14 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
                 <div className="flex items-center gap-4">
                     <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-2">
                         <Activity className="h-3 w-3 text-focus-violet" />
-                        <span className="text-[10px] font-mono uppercase tracking-widest text-white/60">
+                        <span className="text-[11px] font-mono uppercase tracking-widest text-white/60">
                             Day {summary.elapsedDays} of {summary.sprintDurationDays}
                         </span>
                     </div>
                     <div className="px-3 py-1 rounded-full bg-white/5 border border-white/10 flex items-center gap-2">
                         <TrendingUp className="h-3 w-3 text-action-emerald" />
-                        <span className="text-[10px] font-mono uppercase tracking-widest text-white/60">
-                            {summary.velocity.toFixed(1)} tasks/day
+                        <span className="text-[11px] font-mono uppercase tracking-widest text-white/60">
+                            {summary.velocity.toFixed(1)} kept a day
                         </span>
                     </div>
                 </div>
@@ -66,56 +66,56 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <GlassPanel className="p-8 group">
                     <div className="flex items-center justify-between mb-6">
-                        <p className="text-[10px] font-mono text-white/20 uppercase tracking-[0.2em]">Total Success</p>
+                        <p className="text-[11px] font-mono text-white/60 uppercase tracking-[0.2em]">So far</p>
                         <Award className="h-5 w-5 text-action-emerald/40 group-hover:text-action-emerald transition-colors" />
                     </div>
                     <div className="space-y-1">
                         <p className="text-4xl font-bold tracking-tight text-white">
                             {Math.round(completionRate)}%
                         </p>
-                        <p className="text-xs text-white/40 font-mono uppercase tracking-widest">Aggregate Score</p>
+                        <p className="text-xs text-white/60 font-mono uppercase tracking-widest">of all promises</p>
                     </div>
                 </GlassPanel>
 
                 <GlassPanel className="p-8 group">
                     <div className="flex items-center justify-between mb-6">
-                        <p className="text-[10px] font-mono text-white/20 uppercase tracking-[0.2em]">Promises Kept</p>
+                        <p className="text-[11px] font-mono text-white/60 uppercase tracking-[0.2em]">Promises Kept</p>
                         <Target className="h-5 w-5 text-focus-violet/40 group-hover:text-focus-violet transition-colors" />
                     </div>
                     <div className="space-y-1">
                         <p className="text-4xl font-bold tracking-tight text-white">
                             {summary.totalPromisesKept}
-                            <span className="text-xl text-white/20 font-light"> / {summary.totalPromisesTarget}</span>
+                            <span className="text-xl text-white/60 font-light"> / {summary.totalPromisesTarget}</span>
                         </p>
-                        <p className="text-xs text-white/40 font-mono uppercase tracking-widest">Total Completions</p>
+                        <p className="text-xs text-white/60 font-mono uppercase tracking-widest">of the whole experiment</p>
                     </div>
                 </GlassPanel>
 
                 <GlassPanel className="p-8 group">
                     <div className="flex items-center justify-between mb-6">
-                        <p className="text-[10px] font-mono text-white/20 uppercase tracking-[0.2em]">Consistency</p>
-                        <Calendar className="h-5 w-5 text-white/20 group-hover:text-white transition-colors" />
+                        <p className="text-[11px] font-mono text-white/60 uppercase tracking-[0.2em]">Consistency</p>
+                        <Calendar className="h-5 w-5 text-white/60 group-hover:text-white transition-colors" />
                     </div>
                     <div className="space-y-1">
                         <p className="text-4xl font-bold tracking-tight text-white">
                             {summary.logsCount}
-                            <span className="text-xl text-white/20 font-light"> / {summary.elapsedDays}</span>
+                            <span className="text-xl text-white/60 font-light"> / {summary.elapsedDays}</span>
                         </p>
-                        <p className="text-xs text-white/40 font-mono uppercase tracking-widest">Days Logged</p>
+                        <p className="text-xs text-white/60 font-mono uppercase tracking-widest">Days Logged</p>
                     </div>
                 </GlassPanel>
 
                 <GlassPanel className="p-8 group">
                     <div className="flex items-center justify-between mb-6">
-                        <p className="text-[10px] font-mono text-white/20 uppercase tracking-[0.2em]">Avg Energy</p>
+                        <p className="text-[11px] font-mono text-white/60 uppercase tracking-[0.2em]">Avg Energy</p>
                         <ZapIcon className="h-5 w-5 text-motion-amber/40 group-hover:text-motion-amber transition-colors" />
                     </div>
                     <div className="space-y-1">
                         <p className="text-4xl font-bold tracking-tight text-white">
                             {summary.avgEnergy?.toFixed(1) ?? "–"}
-                            <span className="text-xl text-white/20 font-light"> / 5.0</span>
+                            
                         </p>
-                        <p className="text-xs text-white/40 font-mono uppercase tracking-widest">State Management</p>
+                        <p className="text-xs text-white/60 font-mono uppercase tracking-widest">out of 5</p>
                     </div>
                 </GlassPanel>
             </div>
@@ -123,8 +123,8 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
             {/* Goal Breakdown */}
             <div className="space-y-6">
                 <div className="flex items-center gap-3">
-                    <Flag className="h-4 w-4 text-white/20" />
-                    <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-white/40">Strategic Objective Breakdown</h3>
+                    <Flag className="h-4 w-4 text-white/60" />
+                    <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-white/60">Promise by promise</h3>
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -135,7 +135,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
                             </div>
 
                             <div className="flex flex-col gap-2 relative z-10">
-                                <p className="text-[10px] font-mono text-focus-violet uppercase tracking-widest">Goal {idx + 1}</p>
+                                <p className="text-[11px] font-mono text-focus-violet uppercase tracking-widest">Goal {idx + 1}</p>
                                 <h4 className="text-xl font-bold text-white tracking-tight leading-tight uppercase">
                                     {goal.goalText}
                                 </h4>
@@ -144,15 +144,15 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
                             <div className="grid grid-cols-3 gap-8 relative z-10">
                                 <div>
                                     <p className="text-2xl font-bold text-white tracking-tighter">{Math.round(goal.ratio * 100)}%</p>
-                                    <p className="text-[10px] text-white/30 uppercase tracking-widest mt-1">Success</p>
+                                    <p className="text-[11px] text-white/60 uppercase tracking-widest mt-1">Success</p>
                                 </div>
                                 <div>
                                     <p className="text-2xl font-bold text-white tracking-tighter">{goal.totalKept}</p>
-                                    <p className="text-[10px] text-white/30 uppercase tracking-widest mt-1">Kept</p>
+                                    <p className="text-[11px] text-white/60 uppercase tracking-widest mt-1">Kept</p>
                                 </div>
                                 <div>
                                     <p className="text-2xl font-bold text-white tracking-tighter">{goal.totalTarget}</p>
-                                    <p className="text-[10px] text-white/30 uppercase tracking-widest mt-1">Target</p>
+                                    <p className="text-[11px] text-white/60 uppercase tracking-widest mt-1">Target</p>
                                 </div>
                             </div>
 
@@ -161,7 +161,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
                                     <div key={promise.promiseId} className="space-y-2">
                                         <div className="flex items-center justify-between text-[11px] font-medium">
                                             <span className="text-white/60 tracking-tight">{promise.label}</span>
-                                            <span className="font-mono text-white/40">{promise.actual} / {promise.target}</span>
+                                            <span className="font-mono text-white/60">{promise.actual} / {promise.target}</span>
                                         </div>
                                         <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
                                             <motion.div
@@ -187,7 +187,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMet
             {summary.goalSummaries.length === 0 && (
                 <GlassPanel className="p-20 text-center border-dashed border-white/10">
                     <Activity className="h-12 w-12 text-white/10 mx-auto mb-6" />
-                    <p className="text-white/40 font-medium">No numbers yet.</p>
+                    <p className="text-white/60 font-medium">No numbers yet.</p>
                 </GlassPanel>
             )}
         </div>

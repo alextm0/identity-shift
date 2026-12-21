@@ -23,6 +23,10 @@ const instrumentSerif = Instrument_Serif({
   style: "italic",
 });
 
+// The security policy in src/proxy.ts puts a fresh nonce on every request, and a
+// page built ahead of time can't carry it: the browser then blocks its scripts.
+export const dynamic = 'force-dynamic';
+
 export const viewport: Viewport = {
   themeColor: '#14141F',
 };
@@ -87,7 +91,8 @@ export default async function RootLayout({
             </main>
           </div>
           <Toaster
-            position="bottom-right"
+            className="app-toaster"
+            position="top-center"
             theme="dark"
             richColors
             closeButton

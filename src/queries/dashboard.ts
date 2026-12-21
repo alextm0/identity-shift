@@ -66,7 +66,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         activeSprintsPromise,
         getSprints(userId).then(sprints => sprints.slice(0, 3)), // Last 3 sprints
         getTodayLogForUser(userId, normalizeDate(now)),
-        getDailyLogs(userId, 14), // Get more logs for consistency grid (14 days)
+        getDailyLogs(userId, 31), // The calendar shows the whole month
         getWeeklyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest weekly review
         getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
         getCompletedYearlyReview(userId, CURRENT_YEAR),

@@ -358,7 +358,7 @@ export function LiquidSidebar() {
 
       {/* Mobile Bottom Navigation Bar - Organic Float */}
       <nav
-        className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-lg h-18 z-50 flex items-center justify-around px-2 bg-[#0C0C12]/80 backdrop-blur-3xl border border-white/[0.12] rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
+        className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-lg h-18 z-50 flex items-center justify-around px-2 bg-[#0C0C12]/95 backdrop-blur-3xl border border-white/[0.12] rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.05)_inset]"
         role="navigation"
         aria-label="Mobile navigation"
       >

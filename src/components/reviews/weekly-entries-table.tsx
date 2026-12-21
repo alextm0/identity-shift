@@ -40,13 +40,13 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTab
             <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-focus-violet flex-shrink-0" />
             <h3 className="text-lg sm:text-xl font-bold text-white uppercase tracking-tight">This week, day by day</h3>
           </div>
-          <p className="text-[9px] sm:text-[10px] font-mono text-white/20 uppercase tracking-widest">
+          <p className="text-[11px] sm:text-[11px] font-mono text-white/60 uppercase tracking-widest">
             {weeklyLogs.length} / 7 Days Logged
           </p>
         </div>
 
         <div className="space-y-2.5 sm:space-y-3">
-          {days.map((date) => {
+          {days.filter((date) => date <= today).map((date) => {
             const dateKey = format(date, "yyyy-MM-dd");
             const log = logsByDate.get(dateKey);
             const isToday = format(date, "yyyy-MM-dd") === format(today, "yyyy-MM-dd");
@@ -70,14 +70,14 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTab
               >
                 <div className="flex-1 min-w-0 w-full sm:w-auto">
                   <div className="flex items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2 flex-wrap">
-                    <span className="text-[10px] sm:text-xs font-mono text-white/40 uppercase tracking-widest">
+                    <span className="text-[11px] sm:text-xs font-mono text-white/60 uppercase tracking-widest">
                       {format(date, "EEE")}
                     </span>
                     <span className="text-xs sm:text-sm font-mono text-white/60">
                       {format(date, "MMM d")}
                     </span>
                     {isToday && (
-                      <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-[7px] sm:text-[8px] font-mono text-action-emerald uppercase">
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-[11px] sm:text-[11px] font-mono text-action-emerald uppercase">
                         Today
                       </span>
                     )}
@@ -86,32 +86,32 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTab
                   {log ? (
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:gap-4 mt-1.5 sm:mt-2">
                       <div className="flex items-center gap-1.5 sm:gap-2">
-                        <Zap className="h-3 w-3 text-white/40 flex-shrink-0" />
-                        <span className="text-[10px] sm:text-xs font-mono text-white/60">
+                        <Zap className="h-3 w-3 text-white/60 flex-shrink-0" />
+                        <span className="text-[11px] sm:text-xs font-mono text-white/60">
                           Energy: {log.energy === null ? "–" : `${log.energy}/5`}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <Trophy className="h-3 w-3 text-action-emerald/60 flex-shrink-0" />
-                        <span className="text-[10px] sm:text-xs font-mono text-action-emerald/80">
+                        <span className="text-[11px] sm:text-xs font-mono text-action-emerald/80">
                           Kept: {totalUnits}
                         </span>
                       </div>
                       {log.mainFocusCompleted && (
-                        <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-[7px] sm:text-[8px] font-mono text-action-emerald uppercase">
+                        <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-[11px] sm:text-[11px] font-mono text-action-emerald uppercase">
                           Focus ✓
                         </span>
                       )}
                       {(log.proof || log.win) && (
-                        <div className="flex items-center gap-1 text-[9px] sm:text-[10px] text-white/50 truncate max-w-full sm:max-w-[200px]">
+                        <div className="flex items-center gap-1 text-[11px] sm:text-[11px] text-white/50 truncate max-w-full sm:max-w-[200px]">
                           <Trophy className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-action-emerald/60 flex-shrink-0" />
                           <span className="truncate">{log.proof || log.win}</span>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <p className="text-[9px] sm:text-[10px] font-mono text-white/20 uppercase tracking-widest mt-1.5 sm:mt-2">
-                      No entry logged
+                    <p className="text-[11px] sm:text-[11px] font-mono text-white/60 uppercase tracking-widest mt-1.5 sm:mt-2">
+                      Not logged
                     </p>
                   )}
                 </div>

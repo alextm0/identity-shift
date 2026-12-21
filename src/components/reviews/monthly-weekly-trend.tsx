@@ -11,16 +11,14 @@ interface MonthlyWeeklyTrendProps {
 }
 
 export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps) {
-  const maxHeight = 100;
-
   return (
     <GlassPanel className="p-6 lg:p-7">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <TrendingUp className="h-4 w-4 text-white/40" />
-          <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">Monthly Momentum</h3>
+          <TrendingUp className="h-4 w-4 text-white/60" />
+          <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Week by week</h3>
         </div>
-        <p className="text-[10px] font-mono text-white/30 uppercase tracking-wider">Promises Kept / Week</p>
+        <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider">Promises kept</p>
       </div>
 
       <div className="space-y-6">
@@ -31,9 +29,9 @@ export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps)
             const isLatest = i === weeklySummaries.length - 1;
 
             return (
-              <div key={i} className="flex-1 flex flex-col items-center gap-2 min-w-0">
+              <div key={i} className="flex-1 h-full flex flex-col items-center gap-2 min-w-0">
                 {/* Bar */}
-                <div className="relative w-full flex flex-col justify-end" style={{ height: `${maxHeight}%` }}>
+                <div className="relative w-full flex-1 min-h-0 flex flex-col justify-end">
                   {/* Target line */}
                   <div className="absolute top-0 left-0 right-0 h-px bg-white/10" />
 
@@ -49,9 +47,9 @@ export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps)
                     style={{ height: `${Math.max(heightPercent, 5)}%` }}
                   >
                     {/* Tooltip on hover */}
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-[10px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-[11px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                       {week.kept}/{week.committed}
-                      <div className="text-[9px] text-white/60">{format(week.weekStart, 'MMM d')}</div>
+                      <div className="text-[11px] text-white/60">{format(week.weekStart, 'MMM d')}</div>
                     </div>
                   </div>
                 </div>
@@ -59,7 +57,7 @@ export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps)
                 {/* Week label */}
                 <div className="text-center">
                   <p className={cn(
-                    "text-[9px] lg:text-[10px] font-mono uppercase tracking-wider",
+                    "text-[11px] lg:text-[11px] font-mono uppercase tracking-wider",
                     isLatest && "text-focus-violet font-bold",
                     !isLatest && "text-white/60"
                   )}>
@@ -75,15 +73,15 @@ export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps)
         <div className="flex items-center justify-center gap-4 pt-2 border-t border-white/5">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-action-emerald" />
-            <span className="text-[10px] text-white/40 font-mono uppercase tracking-wider">≥70%</span>
+            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">≥70%</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-motion-amber" />
-            <span className="text-[10px] text-white/40 font-mono uppercase tracking-wider">50-69%</span>
+            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">50-69%</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-bullshit-crimson/60" />
-            <span className="text-[10px] text-white/40 font-mono uppercase tracking-wider">&lt;50%</span>
+            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">&lt;50%</span>
           </div>
         </div>
       </div>

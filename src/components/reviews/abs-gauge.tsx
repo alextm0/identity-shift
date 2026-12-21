@@ -70,13 +70,13 @@ export function ABSGauge({ value, label = "Anti-Bullshit Score", subLabel }: ABS
           <span className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold font-mono tracking-tighter text-white leading-none">
             {value}
           </span>
-          <span className="text-[9px] sm:text-[10px] md:text-xs font-mono text-white/30 uppercase tracking-[0.2em] mt-1 sm:mt-1.5 md:mt-2">Units</span>
+          <span className="text-[11px] sm:text-[11px] md:text-xs font-mono text-white/60 uppercase tracking-[0.2em] mt-1 sm:mt-1.5 md:mt-2">Units</span>
         </div>
       </div>
 
       <div className="space-y-1 sm:space-y-1.5 md:space-y-2 px-2">
         <h3 className="text-xs sm:text-sm md:text-base font-bold text-white uppercase tracking-tight leading-tight">{label}</h3>
-        <p className={cn("text-[9px] sm:text-[10px] md:text-xs font-mono uppercase tracking-widest font-semibold leading-tight", getColor())}>
+        <p className={cn("text-[11px] sm:text-[11px] md:text-xs font-mono uppercase tracking-widest font-semibold leading-tight", getColor())}>
           {subLabel || (value >= 80 ? "High Integrity" : value >= 50 ? "Moderate Simulation" : "Bullshit Warning")}
         </p>
       </div>

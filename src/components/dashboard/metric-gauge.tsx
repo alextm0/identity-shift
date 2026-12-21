@@ -56,7 +56,7 @@ export function MetricGauge({ value, label, subLabel, className }: MetricGaugePr
       </div>
       <div className="text-center mt-2">
         <p className="text-xs font-mono uppercase tracking-[0.2em] text-white/60">{label}</p>
-        {subLabel && <p className="text-[10px] text-white/40 mt-1">{subLabel}</p>}
+        {subLabel && <p className="text-[11px] text-white/60 mt-1">{subLabel}</p>}
       </div>
     </div>
   );

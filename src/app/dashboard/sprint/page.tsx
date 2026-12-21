@@ -61,21 +61,21 @@ export default async function SprintControlPage() {
           <h1 className="text-5xl md:text-6xl font-bold tracking-tighter text-white uppercase">
             Your <span className="text-action-emerald">experiment</span>
           </h1>
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/40 mt-4">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/60 mt-4">
             One at a time. Three promises at most.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/dashboard/sprint/metrics">
-            <Button variant="outline" className="text-white/40 hover:text-white border-white/10">
+            <Button variant="outline" className="text-white/60 hover:text-white border-white/10">
               <BarChart3 className="h-4 w-4 mr-2 text-action-emerald" />
               Numbers
             </Button>
           </Link>
 
           <Link href="/dashboard">
-            <Button variant="ghost" className="text-white/40 hover:text-white">
+            <Button variant="ghost" className="text-white/60 hover:text-white">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Home
             </Button>
@@ -100,12 +100,12 @@ export default async function SprintControlPage() {
                         <h2 className="text-xl font-bold text-white tracking-tight uppercase">
                           {sprint.name}
                         </h2>
-                        <p className="font-mono text-[10px] text-telemetry-slate uppercase tracking-widest mt-1">
+                        <p className="font-mono text-[11px] text-telemetry-slate uppercase tracking-widest mt-1">
                           {format(startDate, "MMM d")} — {format(endDate, "MMM d, yyyy")}
                         </p>
                       </div>
                       <span className="px-2 py-1 rounded bg-white/5 border border-white/10">
-                        <p className={`text-[8px] font-mono font-bold uppercase tracking-tighter ${isUpcoming ? "text-focus-violet" : "text-white/60"}`}>
+                        <p className={`text-[11px] font-mono font-bold uppercase tracking-tighter ${isUpcoming ? "text-focus-violet" : "text-white/60"}`}>
                           {isUpcoming ? "UPCOMING" : "ACTIVE"}
                         </p>
                       </span>
@@ -119,7 +119,7 @@ export default async function SprintControlPage() {
 
                   {/* ... goals section ... */}
                   <div className="pt-6 border-t border-white/5">
-                    <h3 className="text-[10px] font-mono uppercase tracking-widest text-white/40 mb-4">
+                    <h3 className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
                       What you promised
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -137,11 +137,11 @@ export default async function SprintControlPage() {
                                   {promise.text}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-[8px] font-mono uppercase tracking-tighter px-1.5 py-0.5 rounded bg-white/[0.03] text-white/40">
+                                  <span className="text-[11px] font-mono uppercase tracking-tighter px-1.5 py-0.5 rounded bg-white/[0.03] text-white/60">
                                     {promise.type}
                                   </span>
                                   {promise.type === 'weekly' && promise.weeklyTarget && (
-                                    <span className="text-[8px] font-mono text-action-emerald uppercase tracking-tighter">
+                                    <span className="text-[11px] font-mono text-action-emerald uppercase tracking-tighter">
                                       Target: {promise.weeklyTarget}x
                                     </span>
                                   )}
@@ -161,7 +161,7 @@ export default async function SprintControlPage() {
       ) : (
         <GlassPanel className="p-12 border-dashed border-white/10 text-center">
           <div className="space-y-6 max-w-2xl mx-auto">
-            <Target className="h-16 w-16 text-white/20 mx-auto" />
+            <Target className="h-16 w-16 text-white/60 mx-auto" />
             <div>
               <h2 className="text-2xl font-bold text-white uppercase tracking-tight mb-2">
                 Nothing is running

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { motion, useScroll, useTransform, useReducedMotion, Variants, MotionValue } from 'framer-motion';
+import { motion, useReducedMotion, Variants } from 'framer-motion';
 import {
   ResponsiveContainer,
   XAxis,
@@ -27,45 +27,16 @@ import { authClient } from '@/lib/auth/client';
 
 // --- Background Components ---
 
-function BackgroundShapes({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) {
-  const y1 = useTransform(scrollYProgress, [0, 0.5], [0, -100]);
-  const y2 = useTransform(scrollYProgress, [0, 0.5], [0, 100]);
-  const opacity1 = useTransform(scrollYProgress, [0, 0.2, 0.4], [0.03, 0.05, 0.04]);
-  const opacity2 = useTransform(scrollYProgress, [0, 0.2, 0.4], [0.02, 0.04, 0.06]);
-  const color1 = useTransform(scrollYProgress, [0, 0.4], ["rgba(139, 92, 246, 0.2)", "rgba(167, 139, 250, 0.15)"]);
-
+// Plain gradients: animated blurs this large keep a phone's GPU busy the whole time.
+function BackgroundShapes() {
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      {/* Primary Glow */}
-      <motion.div
-        style={{ y: y1, opacity: opacity1, backgroundColor: color1 }}
-        animate={{
-          scale: [1, 1.05, 1],
-        }}
-        transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-        className="absolute top-[-10%] right-[-10%] w-[800px] h-[800px] rounded-full blur-[120px]"
-      />
-
-      {/* Secondary Glow */}
-      <motion.div
-        style={{ y: y2, opacity: opacity2 }}
-        animate={{
-          scale: [1.05, 1, 1.05],
-        }}
-        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-        className="absolute bottom-[-20%] left-[-10%] w-[1000px] h-[1000px] bg-emerald-500/10 rounded-full blur-[140px]"
-      />
-
-      {/* Grid Overlay */}
-      <div
-        className="absolute inset-0 opacity-[0.1]"
-        style={{
-          backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)`,
-          backgroundSize: '40px 40px',
-          maskImage: 'radial-gradient(circle at center, black, transparent 80%)'
-        }}
-      />
-    </div>
+    <div
+      className="fixed inset-0 -z-10 pointer-events-none"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.10), transparent 55%), radial-gradient(circle at 0% 100%, rgba(16, 185, 129, 0.08), transparent 55%)',
+      }}
+    />
   );
 }
 
@@ -436,7 +407,6 @@ function HeroVisual() {
 
 export default function Home() {
   const shouldReduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
   const { data: session } = authClient.useSession();
   const isAuthenticated = session?.session && session?.user;
 
@@ -478,7 +448,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-[var(--color-background)] selection:bg-[var(--color-focus-violet)]/30">
-      <BackgroundShapes scrollYProgress={scrollYProgress} />
+      <BackgroundShapes />
       <Navbar />
 
       <main className="container px-6 z-10 w-full max-w-7xl pt-20">

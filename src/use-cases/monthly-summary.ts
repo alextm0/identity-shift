@@ -1,5 +1,5 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
-import { eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays } from "date-fns";
+import { eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays, max, min } from "date-fns";
 import { averageEnergy } from "./energy";
 import { GoalSummary } from "./weekly-summary";
 import { commitmentInWindow, commitmentOverRange } from "./commitments";
@@ -49,7 +49,8 @@ function calculateWeeklySummaries(
   promiseLogs: PromiseLog[],
   sprint: SprintWithDetails,
   monthStart: Date,
-  monthEnd: Date
+  monthEnd: Date,
+  through: Date
 ): WeeklySummaryForMonth[] {
   const weeks = eachWeekOfInterval(
     { start: monthStart, end: monthEnd },
@@ -68,7 +69,7 @@ function calculateWeeklySummaries(
     const keptThisWeek = weekPromiseLogs.filter(p => p.completed).length;
 
     const committedThisWeek = allPromises.reduce(
-      (sum, p) => sum + commitmentInWindow(p, weekStart, weekEnd, sprint),
+      (sum, p) => sum + commitmentInWindow(p, weekStart, min([weekEnd, through]), sprint),
       0
     );
 
@@ -173,7 +174,8 @@ export function calculateMonthlySummary(
   sprint: SprintWithDetails,
   allPromiseLogs: PromiseLog[],
   monthStart: Date,
-  monthEnd: Date
+  monthEnd: Date,
+  today: Date = monthEnd
 ) {
   // Only days inside the sprint count; anything logged outside it is ignored.
   const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
@@ -184,16 +186,21 @@ export function calculateMonthlySummary(
   const promiseLogs = allPromiseLogs.filter(p => inSprint(p.date));
   const totalPromisesKept = promiseLogs.filter(p => p.completed).length;
   const daysLogged = logs.length;
-  const totalDaysInMonth = differenceInCalendarDays(monthEnd, monthStart) + 1;
+  // Judge only days that have happened, while the experiment was running.
+  const through = min([monthEnd, today]);
+  const daysToLog = Math.max(0, differenceInCalendarDays(
+    min([through, new Date(sprint.endDate)]),
+    max([monthStart, new Date(sprint.startDate)])
+  ) + 1);
 
   const totalPromisesTarget = (sprint.goals?.flatMap(g => g.promises || []) || []).reduce(
-    (sum, p) => sum + commitmentOverRange(p, monthStart, monthEnd, sprint),
+    (sum, p) => sum + commitmentOverRange(p, monthStart, through, sprint),
     0
   );
 
-  const weeklySummaries = calculateWeeklySummaries(promiseLogs, sprint, monthStart, monthEnd);
+  const weeklySummaries = calculateWeeklySummaries(promiseLogs, sprint, monthStart, monthEnd, through);
   const calendarData = calculateCalendarData(logs, promiseLogs, sprint, monthStart, monthEnd);
-  const goalSummaries = calculateGoalSummaries(promiseLogs, sprint, monthStart, monthEnd);
+  const goalSummaries = calculateGoalSummaries(promiseLogs, sprint, monthStart, through);
 
   const longestStreak = calculateLongestStreak(logs);
 
@@ -204,7 +211,7 @@ export function calculateMonthlySummary(
     totalPromisesTarget,
     promisesKeptRatio: totalPromisesTarget > 0 ? totalPromisesKept / totalPromisesTarget : 0,
     daysLogged,
-    totalDaysInMonth,
+    daysToLog,
     longestStreak,
     avgEnergy,
     weeklySummaries,

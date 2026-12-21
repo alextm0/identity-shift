@@ -38,14 +38,14 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
   if (thisWeeksReview) {
     return (
       <GlassPanel className="p-6 space-y-2">
-        <p className="text-[10px] font-mono text-white/40 uppercase tracking-widest">This week&apos;s one change</p>
+        <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">This week&apos;s one change</p>
         <p className="text-lg font-bold uppercase tracking-tight text-focus-violet">
           {thisWeeksReview.oneChange.replace(/_/g, " ")}
         </p>
         {thisWeeksReview.changeReason && (
           <p className="text-sm text-white/60">{thisWeeksReview.changeReason}</p>
         )}
-        <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest">Review saved</p>
+        <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">Review saved</p>
       </GlassPanel>
     );
   }
@@ -73,7 +73,7 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
   return (
     <GlassPanel className="p-6 space-y-6">
       <div>
-        <h3 className="font-mono text-xs uppercase tracking-widest text-white/40">One change for next week</h3>
+        <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">One change for next week</h3>
         <p className="text-sm text-white/60 mt-2">Pick exactly one. A bad week does not need a new plan.</p>
       </div>
       <OneChangeSelector value={oneChange} onChange={setOneChange} />

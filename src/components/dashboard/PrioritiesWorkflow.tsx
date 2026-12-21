@@ -89,7 +89,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
               "flex-shrink-0 p-2.5 rounded-xl border transition-all duration-500",
               priority.isComplete
                 ? "bg-action-emerald/10 border-action-emerald/30 text-action-emerald shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-                : "bg-white/5 border-white/10 text-white/30 group-hover:text-white/60 group-hover:border-white/20 group-hover:bg-white/10",
+                : "bg-white/5 border-white/10 text-white/60 group-hover:text-white/60 group-hover:border-white/20 group-hover:bg-white/10",
               isExpanded ? "scale-105 rotate-2" : ""
             )}>
               {priority.isComplete ? (
@@ -103,7 +103,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
               <div className="flex items-center gap-3 flex-wrap">
                 <h4 className={cn(
                   "text-sm md:text-base font-bold tracking-tight transition-all duration-300",
-                  priority.isComplete ? "text-white/40" : "text-white/80"
+                  priority.isComplete ? "text-white/60" : "text-white/80"
                 )}>
                   {priority.label}
                 </h4>
@@ -115,7 +115,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                       className="px-1.5 py-0.5 rounded-full bg-action-emerald/20 border border-action-emerald/30 flex items-center gap-1"
                     >
                       <Sparkles className="h-2.5 w-2.5 text-action-emerald" />
-                      <span className="text-[9px] uppercase font-bold text-action-emerald tracking-wider">Met</span>
+                      <span className="text-[11px] uppercase font-bold text-action-emerald tracking-wider">Met</span>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -123,13 +123,13 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
 
               <div className="flex items-center gap-2 mt-1 overflow-hidden">
                 <span className={cn(
-                  "text-[9px] font-mono uppercase tracking-widest px-1 py-0.5 rounded bg-white/5",
-                  priority.isComplete ? "text-action-emerald/60" : "text-white/30"
+                  "text-[11px] font-mono uppercase tracking-widest px-1 py-0.5 rounded bg-white/5",
+                  priority.isComplete ? "text-action-emerald/60" : "text-white/60"
                 )}>
                   {priority.type}
                 </span>
                 <span className="text-white/10">•</span>
-                <p className="text-[10px] text-white/40 truncate transition-colors group-hover:text-white/60">
+                <p className="text-[11px] text-white/60 truncate transition-colors group-hover:text-white/60">
                   {priority.goalText}
                 </p>
               </div>
@@ -141,8 +141,8 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
             <div className="hidden sm:flex flex-col items-end gap-1">
               <div className="flex items-center gap-2">
                 <span className={cn(
-                  "text-[10px] font-mono font-bold tabular-nums transition-colors",
-                  priority.isComplete ? "text-action-emerald" : "text-white/40"
+                  "text-[11px] font-mono font-bold tabular-nums transition-colors",
+                  priority.isComplete ? "text-action-emerald" : "text-white/60"
                 )}>
                   {priority.unitsThisWeek} <span className="opacity-40">/</span> {priority.weeklyTarget}
                 </span>
@@ -167,7 +167,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                 animate={{ rotate: isExpanded ? 180 : 0 }}
                 className={cn(
                   "p-1 rounded-full transition-colors",
-                  isExpanded ? "bg-white/10 text-white" : "text-white/20 group-hover:text-white/40"
+                  isExpanded ? "bg-white/10 text-white" : "text-white/60 group-hover:text-white/40"
                 )}
               >
                 <ChevronDown className="h-5 w-5" />
@@ -191,7 +191,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                     <div>
                       <div className="flex items-center gap-2 mb-3">
                         <Layout className="h-3.5 w-3.5 text-focus-violet" />
-                        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30">Strategic Context</span>
+                        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/60">Strategic Context</span>
                       </div>
                       <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
                         <p className="text-sm md:text-base text-white/80 leading-relaxed font-medium">
@@ -204,14 +204,14 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                       <div className="p-3 rounded-lg bg-white/[0.01] border border-white/5">
                         <div className="flex items-center gap-2 mb-2">
                           <Flag className="h-3 w-3 text-focus-violet/60" />
-                          <span className="text-[9px] font-mono uppercase tracking-widest text-white/20">Experiment</span>
+                          <span className="text-[11px] font-mono uppercase tracking-widest text-white/60">Experiment</span>
                         </div>
                         <p className="text-xs font-medium text-white/60">{priority.sprintName || DEFAULT_SPRINT_NAME}</p>
                       </div>
                       <div className="p-3 rounded-lg bg-white/[0.01] border border-white/5">
                         <div className="flex items-center gap-2 mb-2">
                           <Clock className="h-3 w-3 text-focus-violet/60" />
-                          <span className="text-[9px] font-mono uppercase tracking-widest text-white/20">Commitment</span>
+                          <span className="text-[11px] font-mono uppercase tracking-widest text-white/60">Commitment</span>
                         </div>
                         <p className="text-xs font-medium text-white/60 capitalize">{priority.type}</p>
                       </div>
@@ -223,7 +223,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                     <div>
                       <div className="flex items-center gap-2 mb-3">
                         <Info className="h-3.5 w-3.5 text-focus-violet" />
-                        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30">Progress Analysis</span>
+                        <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-white/60">Progress Analysis</span>
                       </div>
                       <div className="space-y-5">
                         <div className="flex items-end justify-between">
@@ -231,13 +231,13 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                             <p className="text-3xl font-mono font-bold text-white tracking-tighter">
                               {Math.round(priority.progress)}%
                             </p>
-                            <p className="text-[10px] text-white/30 uppercase tracking-widest mt-1">Total Completion</p>
+                            <p className="text-[11px] text-white/60 uppercase tracking-widest mt-1">Total Completion</p>
                           </div>
                           <div className="text-right">
                             <p className="text-xl font-mono font-semibold text-white/60 tracking-tight">
-                              {priority.unitsThisWeek} <span className="text-white/20">/</span> {priority.weeklyTarget}
+                              {priority.unitsThisWeek} <span className="text-white/60">/</span> {priority.weeklyTarget}
                             </p>
-                            <p className="text-[10px] text-white/30 uppercase tracking-widest mt-1">Units this week</p>
+                            <p className="text-[11px] text-white/60 uppercase tracking-widest mt-1">Units this week</p>
                           </div>
                         </div>
 
@@ -252,7 +252,7 @@ function CommitmentItem({ priority, index }: { priority: PriorityWithProgress, i
                           />
                         </div>
 
-                        <p className="text-xs text-white/40 leading-relaxed bg-white/[0.02] p-3 rounded-lg border border-white/5">
+                        <p className="text-xs text-white/60 leading-relaxed bg-white/[0.02] p-3 rounded-lg border border-white/5">
                           {getPriorityProgressMessage(priority)}
                         </p>
                       </div>
@@ -288,9 +288,9 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
         <div className="flex flex-col items-end gap-1">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
             <span className="text-sm font-mono font-bold text-white">{completedCount}</span>
-            <span className="text-xs font-mono text-white/20">/</span>
-            <span className="text-xs font-mono text-white/40">{totalCount}</span>
-            <span className="text-[10px] font-mono uppercase text-white/30 ml-1">met</span>
+            <span className="text-xs font-mono text-white/60">/</span>
+            <span className="text-xs font-mono text-white/60">{totalCount}</span>
+            <span className="text-[11px] font-mono uppercase text-white/60 ml-1">met</span>
           </div>
         </div>
       </div>
@@ -311,8 +311,8 @@ export function PrioritiesWorkflow({ priorities }: PrioritiesWorkflowProps) {
         {priorities.length === 0 && (
           <div className="py-20 text-center bg-white/[0.01] border border-dashed border-white/5 rounded-3xl">
             <Sparkles className="h-8 w-8 text-white/10 mx-auto mb-4" />
-            <p className="text-white/30 font-medium">No promises yet.</p>
-            <p className="text-[10px] uppercase tracking-widest text-white/10 mt-2">Start an experiment to add one</p>
+            <p className="text-white/60 font-medium">No promises yet.</p>
+            <p className="text-[11px] uppercase tracking-widest text-white/10 mt-2">Start an experiment to add one</p>
           </div>
         )}
       </div>

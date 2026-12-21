@@ -61,7 +61,7 @@ export function SessionsList() {
     if (loading) {
         return (
             <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-white/40" />
+                <Loader2 className="h-6 w-6 animate-spin text-white/60" />
             </div>
         );
     }
@@ -73,7 +73,7 @@ export function SessionsList() {
             </p>
 
             {sessions.length === 0 ? (
-                <p className="text-white/40 text-sm">No active sessions found.</p>
+                <p className="text-white/60 text-sm">No active sessions found.</p>
             ) : (
                 <div className="space-y-3">
                     {sessions.map((session) => (
@@ -87,7 +87,7 @@ export function SessionsList() {
                                     <p className="text-white text-sm font-medium">
                                         {formatUserAgent(session.userAgent)}
                                     </p>
-                                    <p className="text-white/40 text-xs font-mono">
+                                    <p className="text-white/60 text-xs font-mono">
                                         {session.ipAddress || "Unknown IP"} • Created {new Date(session.createdAt).toLocaleDateString()}
                                     </p>
                                 </div>
@@ -112,7 +112,7 @@ export function SessionsList() {
 
             {sessions.length > 1 && (
                 <div className="pt-4 border-t border-white/5">
-                    <p className="text-white/40 text-xs mb-3">
+                    <p className="text-white/60 text-xs mb-3">
                         Each login creates a new session. Revoke sessions from devices you don't recognize.
                     </p>
                 </div>

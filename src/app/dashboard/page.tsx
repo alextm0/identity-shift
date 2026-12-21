@@ -90,7 +90,7 @@ async function DashboardContent() {
             </GlassPanel>
           )}
 
-          <PrioritiesWorkflow priorities={prioritiesWithProgress} />
+          {prioritiesWithProgress.length > 0 && <PrioritiesWorkflow priorities={prioritiesWithProgress} />}
         </div>
 
         {/* Column 3: Context & Blueprint (Right) */}

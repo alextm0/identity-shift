@@ -14,7 +14,7 @@ export function DailyLogCTA({ todayStatus }: DailyLogCTAProps) {
                 className={cn(
                     "p-5 flex flex-row items-center justify-between gap-6 border-white/5 transition-all duration-500 relative overflow-hidden group/panel",
                     todayStatus === 'completed'
-                        ? "bg-white/[0.01] opacity-60 hover:opacity-100"
+                        ? "bg-white/[0.01]"
                         : "bg-gradient-to-br from-action-emerald/[0.02] to-transparent hover:border-action-emerald/20 shadow-[0_0_40px_rgba(16,185,129,0.02)]"
                 )}
             >
@@ -24,7 +24,7 @@ export function DailyLogCTA({ todayStatus }: DailyLogCTAProps) {
                         <div className={cn(
                             "relative flex items-center justify-center h-12 w-12 rounded-xl transition-all duration-500",
                             todayStatus === 'completed'
-                                ? "bg-white/5 text-white/20"
+                                ? "bg-white/5 text-white/60"
                                 : "bg-action-emerald/10 text-action-emerald border border-action-emerald/20 group-hover/panel:bg-action-emerald/20"
                         )}>
                             {todayStatus === 'completed' ? (
@@ -45,8 +45,8 @@ export function DailyLogCTA({ todayStatus }: DailyLogCTAProps) {
 
                     <div className="space-y-0.5">
                         <h2 className={cn(
-                            "text-xl font-black lowercase tracking-tighter transition-colors duration-500 leading-tight",
-                            todayStatus === 'completed' ? "text-white/20" : "text-white"
+                            "text-xl font-black tracking-tighter transition-colors duration-500 leading-tight",
+                            todayStatus === 'completed' ? "text-white/80" : "text-white"
                         )}>
                             {todayStatus === 'completed' ? "Today is logged" : "Log today"}
                         </h2>
@@ -63,7 +63,7 @@ export function DailyLogCTA({ todayStatus }: DailyLogCTAProps) {
                         "hidden sm:flex flex-col items-end gap-1.5",
                         todayStatus === 'completed' ? "opacity-10" : "opacity-100"
                     )}>
-                        <span className="text-[8px] font-mono font-black uppercase tracking-[0.2em] text-action-emerald/60">
+                        <span className="text-[11px] font-mono font-black uppercase tracking-[0.2em] text-action-emerald/60">
                             {todayStatus === 'completed' ? "SYNCED" : "READY"}
                         </span>
                         <div className="w-20 h-[2px] bg-white/5 overflow-hidden rounded-full">
