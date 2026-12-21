@@ -17,7 +17,7 @@ export function StepHeader({
 }: StepHeaderProps) {
     return (
         <div className={cn("text-center space-y-4 mb-8", className)}>
-            <h1 className="text-4xl md:text-5xl font-bold text-white uppercase tracking-tight">
+            <h1 className="text-4xl md:text-5xl font-bold text-white ">
                 {title}
             </h1>
             {subtitle && (

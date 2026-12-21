@@ -25,7 +25,7 @@ export function OptionalSection({
                 onClick={() => setIsExpanded(!isExpanded)}
                 className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group"
             >
-                <span className="text-xs font-mono text-white/60 uppercase tracking-widest group-hover:text-white transition-colors">
+                <span className="text-xs font-mono text-white/60 group-hover:text-white transition-colors">
                     {title}
                 </span>
                 <ChevronDown className={cn("h-4 w-4 text-white/20 transition-transform duration-300", isExpanded && "rotate-180")} />

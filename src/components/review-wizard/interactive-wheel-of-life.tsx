@@ -275,7 +275,7 @@ export function InteractiveWheelOfLife({
               textAnchor={textAnchor}
               dominantBaseline="middle"
               className={cn(
-                "font-mono text-[10px] uppercase tracking-widest transition-all duration-300 pointer-events-none",
+                "font-mono text-xs transition-all duration-300 pointer-events-none",
                 isActive
                   ? "fill-focus-violet font-semibold"
                   : spoke.status === 'weak'
@@ -293,7 +293,7 @@ export function InteractiveWheelOfLife({
 
       {/* Instructions */}
       <div className="mt-6 text-center">
-        <p className="text-xs font-mono text-white/40 uppercase tracking-widest">
+        <p className="text-xs font-mono text-white/40 ">
           Click or drag on any spoke to adjust values
         </p>
       </div>

@@ -46,7 +46,7 @@ export function LogoutAllButton() {
             onClick={handleLogoutAll}
             disabled={isPending}
             variant="outline"
-            className="h-10 px-4 bg-transparent border border-bullshit-crimson/30 text-bullshit-crimson hover:bg-bullshit-crimson/10 hover:border-bullshit-crimson/40 font-mono text-xs uppercase tracking-wider rounded-lg transition-all duration-300"
+            className="h-10 px-4 bg-transparent border border-bullshit-crimson/30 text-bullshit-crimson hover:bg-bullshit-crimson/10 hover:border-bullshit-crimson/40 font-mono text-xs rounded-lg transition-all duration-300"
         >
             {isPending ? (
                 <>

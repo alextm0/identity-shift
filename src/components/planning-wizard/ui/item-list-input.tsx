@@ -69,7 +69,7 @@ export function ItemListInput({
                 <div className="flex justify-between items-center px-1">
                     {requiredCount && (
                         <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-mono text-white/30 uppercase tracking-widest">
+                            <span className="text-xs font-mono text-white/30 ">
                                 Progress
                             </span>
                             <div className="w-16 h-1 bg-white/5 rounded-full overflow-hidden">
@@ -81,7 +81,7 @@ export function ItemListInput({
                         </div>
                     )}
                     <span className={cn(
-                        "text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded border",
+                        "text-xs font-mono px-2.5 py-1 rounded border",
                         isRequiredMet
                             ? "text-action-emerald border-action-emerald/20 bg-action-emerald/5"
                             : "text-white/40 border-white/10 bg-white/[0.02]"
@@ -105,7 +105,7 @@ export function ItemListInput({
                     <Button
                         onClick={handleAdd}
                         disabled={!newItemText.trim()}
-                        className="font-mono text-xs uppercase tracking-widest px-6 h-11"
+                        className="font-mono text-xs px-6 h-11"
                     >
                         <Plus className="h-4 w-4 mr-2" />
                         {addButtonText}
@@ -124,7 +124,7 @@ export function ItemListInput({
                             exit={{ opacity: 0 }}
                             className="group flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-2 p-3 bg-white/[0.03] border border-white/5 rounded-xl hover:bg-white/[0.05] transition-colors"
                         >
-                            <span className="text-[10px] font-mono text-white/10 w-6 shrink-0 text-center">
+                            <span className="text-xs font-mono text-white/10 w-6 shrink-0 text-center">
                                 {String(index + 1).padStart(2, '0')}
                             </span>
 
@@ -169,7 +169,7 @@ export function ItemListInput({
 
                 {items.length === 0 && (
                     <div className="py-12 text-center rounded-2xl border border-dashed border-white/5 bg-white/[0.01]">
-                        <p className="text-white/20 font-mono text-[10px] uppercase tracking-widest">
+                        <p className="text-white/20 font-mono text-xs ">
                             {emptyStateMessage}
                         </p>
                     </div>

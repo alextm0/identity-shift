@@ -323,7 +323,7 @@ export function InteractiveWheelOfLifeWithTargets({
                     y={spoke.targetY - 33}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    className="fill-white font-mono text-[10px] uppercase tracking-widest font-bold"
+                    className="fill-white font-mono text-xs font-bold"
                   >
                     Target: {spoke.targetValue}/10
                   </text>
@@ -356,7 +356,7 @@ export function InteractiveWheelOfLifeWithTargets({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[10px] uppercase tracking-widest transition-all duration-300",
+                  "font-mono text-xs transition-all duration-300",
                   isActive
                     ? "fill-focus-violet font-bold"
                     : "fill-white/60"
@@ -370,7 +370,7 @@ export function InteractiveWheelOfLifeWithTargets({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[9px] font-bold tracking-tighter transition-all duration-300",
+                  "font-mono text-xs font-bold transition-all duration-300",
                   isActive
                     ? "fill-white"
                     : "fill-white/30"

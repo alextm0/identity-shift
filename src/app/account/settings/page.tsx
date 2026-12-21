@@ -19,10 +19,10 @@ export default async function AccountSettingsPage() {
             <div className="max-w-4xl mx-auto space-y-8 py-12 px-4 md:px-0">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div>
-                        <h1 className="text-5xl md:text-6xl font-bold tracking-tighter text-white uppercase">
+                        <h1 className="text-5xl md:text-6xl font-bold text-white ">
                             Account <span className="text-white/60 font-light">{"//"}</span> <span className="text-focus-violet">Settings</span>
                         </h1>
-                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/60 mt-4">
+                        <p className="font-mono text-xs text-white/60 mt-4">
                             Manage your account and data
                         </p>
                     </div>
@@ -33,17 +33,17 @@ export default async function AccountSettingsPage() {
                     <GlassPanel className="p-6 md:p-8">
                         <div className="flex items-center gap-3 mb-6">
                             <User className="h-5 w-5 text-focus-violet" />
-                            <h2 className="text-xl font-bold text-white uppercase tracking-tight">Profile</h2>
+                            <h2 className="text-xl font-bold text-white ">Profile</h2>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-2 block">
+                                <label className="text-xs font-mono text-white/60 mb-2 block">
                                     Name
                                 </label>
                                 <p className="text-white text-lg">{session.user.name || 'Not set'}</p>
                             </div>
                             <div>
-                                <label className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-2 block">
+                                <label className="text-xs font-mono text-white/60 mb-2 block">
                                     Email
                                 </label>
                                 <p className="text-white text-lg">{session.user.email || 'Not set'}</p>
@@ -55,7 +55,7 @@ export default async function AccountSettingsPage() {
                     <GlassPanel className="p-6 md:p-8">
                         <div className="flex items-center gap-3 mb-6">
                             <Database className="h-5 w-5 text-action-emerald" />
-                            <h2 className="text-xl font-bold text-white uppercase tracking-tight">Your data</h2>
+                            <h2 className="text-xl font-bold text-white ">Your data</h2>
                         </div>
                         <div className="space-y-4">
                             <div>
@@ -76,7 +76,7 @@ export default async function AccountSettingsPage() {
                     <GlassPanel className="p-6 md:p-8">
                         <div className="flex items-center gap-3 mb-6">
                             <Shield className="h-5 w-5 text-bullshit-crimson" />
-                            <h2 className="text-xl font-bold text-white uppercase tracking-tight">Security</h2>
+                            <h2 className="text-xl font-bold text-white ">Security</h2>
                         </div>
                         <div className="space-y-6">
                             <div className="space-y-2">
@@ -88,13 +88,13 @@ export default async function AccountSettingsPage() {
                                 </p>
                             </div>
                             <div className="pt-4 border-t border-white/5">
-                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
+                                <p className="text-xs font-mono text-white/60 mb-4">
                                     Active Sessions
                                 </p>
                                 <SessionsList />
                             </div>
                             <div className="pt-4 border-t border-white/5">
-                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60 mb-4">
+                                <p className="text-xs font-mono text-white/60 mb-4">
                                     Sign Out
                                 </p>
                                 <div className="flex flex-wrap gap-3">

@@ -47,7 +47,7 @@ export function WizardNavigation({
         {/* Exit button */}
         <button
           onClick={() => setShowExitDialog(true)}
-          className="flex items-center gap-2 text-xs font-mono text-white/40 hover:text-white/60 uppercase tracking-widest transition-colors"
+          className="flex items-center gap-2 text-xs font-mono text-white/40 hover:text-white/60 transition-colors"
         >
           <X className="h-4 w-4" />
           Exit
@@ -58,7 +58,7 @@ export function WizardNavigation({
           {onSkip && (
             <button
               onClick={onSkip}
-              className="text-xs font-mono text-white/20 hover:text-white/40 uppercase tracking-widest transition-colors mr-2"
+              className="text-xs font-mono text-white/20 hover:text-white/40 transition-colors mr-2"
             >
               Skip for now
             </button>
@@ -69,7 +69,7 @@ export function WizardNavigation({
               variant="outline"
               onClick={onBack}
               disabled={isSaving}
-              className="font-mono text-xs uppercase tracking-widest"
+              className="font-mono text-xs "
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
@@ -79,7 +79,7 @@ export function WizardNavigation({
           <Button
             onClick={onNext}
             disabled={!canGoNext || isSaving}
-            className="font-mono text-xs uppercase tracking-widest"
+            className="font-mono text-xs "
           >
             {isLastStep ? (
               completeLabel

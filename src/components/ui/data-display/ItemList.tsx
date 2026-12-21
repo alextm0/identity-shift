@@ -21,7 +21,7 @@ export function ItemList<T>({
   if (items.length === 0) {
     return (
       <div className={cn("p-12 text-center rounded-3xl border border-dashed border-white/5 bg-white/[0.01]", className)}>
-        <p className="text-white/30 font-mono text-[10px] uppercase tracking-[0.3em]">{emptyMessage}</p>
+        <p className="text-white/30 font-mono text-xs ">{emptyMessage}</p>
       </div>
     );
   }

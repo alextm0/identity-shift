@@ -51,7 +51,7 @@ export const TargetRow = memo(function TargetRow({ index, form, remove, relatedD
             <Input
               {...form.register(`goals.${index}.category`)}
               placeholder="CATEGORY"
-              className="w-24 h-8 bg-transparent border-focus-violet/20 text-[10px] tracking-widest font-mono font-bold text-focus-violet placeholder:text-focus-violet/30 text-center rounded-lg focus:bg-focus-violet/20 focus:border-focus-violet transition-all uppercase"
+              className="w-24 h-8 bg-transparent border-focus-violet/20 text-xs font-mono font-bold text-focus-violet placeholder:text-focus-violet/30 text-center rounded-lg focus:bg-focus-violet/20 focus:border-focus-violet transition-all "
             />
           </div>
 
@@ -103,7 +103,7 @@ export const TargetRow = memo(function TargetRow({ index, form, remove, relatedD
             <div className="p-4 pt-0 pl-[3.25rem] md:pl-[4.5rem] pr-6 pb-6">
               <div className="flex flex-col gap-3 p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] relative group/edit">
                 <div className="absolute top-3 left-3 flex items-center gap-2 pointer-events-none">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">Why this matters</span>
+                  <span className="text-xs font-mono text-zinc-500 ">Why this matters</span>
                 </div>
 
                 <Textarea

@@ -53,7 +53,7 @@ export const StyledTextarea = forwardRef<HTMLTextAreaElement, StyledTextareaProp
           {...props}
         />
         {showCharCount && maxLength && (
-          <div className="absolute bottom-2 right-2 text-[10px] font-mono text-white/30">
+          <div className="absolute bottom-2 right-2 text-xs font-mono text-white/30">
             {currentLength}/{maxLength}
           </div>
         )}

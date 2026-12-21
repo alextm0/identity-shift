@@ -65,7 +65,7 @@ function Navbar() {
             <div className="w-8 h-8 rounded-lg bg-[var(--color-focus-violet)] flex items-center justify-center group-hover:rotate-12 transition-transform">
               <Activity className="h-5 w-5 text-white" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">Identity Shift</span>
+            <span className="text-xl font-bold text-white">Identity Shift</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -227,18 +227,18 @@ function HeroVisual() {
         {/* Top Header for the Visual */}
         <div className="flex items-start justify-between mb-3 relative z-10">
           <div>
-            <h3 className="text-white font-bold text-lg md:text-xl tracking-tight">The Evidence Gap</h3>
-            <p className="text-white/40 text-[11px] md:text-xs font-medium mb-4 leading-relaxed tracking-wide">A week of plans vs a week of proof.</p>
+            <h3 className="text-white font-bold text-lg md:text-xl ">The Evidence Gap</h3>
+            <p className="text-white/40 text-xs md:text-xs font-medium mb-4 leading-relaxed ">A week of plans vs a week of proof.</p>
           </div>
           <div className="flex flex-col items-end gap-3">
             <div className="flex gap-3 md:gap-4">
               <div className="flex items-center gap-1.5 opacity-50">
                 <div className="w-2.5 h-2.5 rounded-full bg-violet-500/40" />
-                <span className="text-[9px] md:text-[11px] font-mono text-white/50 uppercase font-bold tracking-wider">PLAN</span>
+                <span className="text-xs md:text-xs font-mono text-white/50 font-bold ">PLAN</span>
               </div>
               <div className="flex items-center gap-1.5 opacity-50">
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/40" />
-                <span className="text-[9px] md:text-[11px] font-mono text-white/50 uppercase font-bold tracking-wider">PROOF</span>
+                <span className="text-xs md:text-xs font-mono text-white/50 font-bold ">PROOF</span>
               </div>
             </div>
 
@@ -250,14 +250,14 @@ function HeroVisual() {
               className="glass-panel border-white/5 p-2.5 md:p-3 rounded-xl bg-violet-500/[0.03] backdrop-blur-xl z-20 max-w-[140px] md:max-w-[170px] border-l-violet-500/20 shadow-none relative overflow-visible"
             >
               {/* Tiny Badge - Muted Red/Rose for Mismatch */}
-              <div className="absolute -top-2 -right-2 bg-zinc-900 text-rose-400/80 text-[8px] font-bold px-1.5 py-0.5 rounded-full border border-rose-500/20 shadow-[0_0_10px_rgba(244,63,94,0.1)]">
+              <div className="absolute -top-2 -right-2 bg-zinc-900 text-rose-400/80 text-xs font-bold px-1.5 py-0.5 rounded-full border border-rose-500/20 shadow-[0_0_10px_rgba(244,63,94,0.1)]">
                 Mismatch: 42%
               </div>
 
               <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-[9px] font-bold text-violet-400/50 uppercase tracking-[0.2em]">INSIGHT</span>
+                <span className="text-xs font-bold text-violet-400/50 ">INSIGHT</span>
               </div>
-              <p className="text-[10px] md:text-[11px] text-white/60 font-medium leading-snug">
+              <p className="text-xs md:text-xs text-white/60 font-medium leading-snug">
                 This week: 42% of plans had no proof.
               </p>
             </motion.div>
@@ -297,19 +297,19 @@ function HeroVisual() {
                     const gap = Math.abs(plan - proof);
                     return (
                       <div className="glass-panel bg-black/95 border border-white/10 p-3 rounded-xl backdrop-blur-xl shadow-2xl min-w-[120px]">
-                        <p className="text-[10px] text-white/40 font-bold mb-2 uppercase tracking-widest">{label}</p>
+                        <p className="text-xs text-white/40 font-bold mb-2 ">{label}</p>
                         <div className="space-y-1.5">
                           <div className="flex justify-between items-center gap-4">
-                            <span className="text-[10px] font-bold text-violet-400/40 uppercase">PLAN</span>
-                            <span className="text-[11px] font-mono font-bold text-violet-300/60">{plan}</span>
+                            <span className="text-xs font-bold text-violet-400/40 ">PLAN</span>
+                            <span className="text-xs font-mono font-bold text-violet-300/60">{plan}</span>
                           </div>
                           <div className="flex justify-between items-center gap-4">
-                            <span className="text-[10px] font-bold text-emerald-400/40 uppercase">PROOF</span>
-                            <span className="text-[11px] font-mono font-bold text-emerald-300/60">{proof}</span>
+                            <span className="text-xs font-bold text-emerald-400/40 ">PROOF</span>
+                            <span className="text-xs font-mono font-bold text-emerald-300/60">{proof}</span>
                           </div>
                           <div className="pt-1.5 border-t border-white/5 flex justify-between items-center gap-4">
-                            <span className="text-[10px] font-bold text-violet-400 uppercase">GAP</span>
-                            <span className="text-[11px] font-mono font-bold text-violet-400">{gap}</span>
+                            <span className="text-xs font-bold text-violet-400 ">GAP</span>
+                            <span className="text-xs font-mono font-bold text-violet-400">{gap}</span>
                           </div>
                         </div>
                       </div>
@@ -363,10 +363,10 @@ function HeroVisual() {
           {/* Neutralized Left Side */}
           <div className="space-y-2.5 opacity-30">
             <div>
-              <span className="text-[9px] font-medium text-white uppercase tracking-[0.1em] block mb-1.5 leading-tight">MOST HABIT TRACKERS REWARD CHECK‑INS</span>
+              <span className="text-xs font-medium text-white block mb-1.5 leading-tight">MOST HABIT TRACKERS REWARD CHECK‑INS</span>
               <div className="flex justify-between items-end mb-1">
-                <span className="text-[11px] text-white/50">Check‑ins logged</span>
-                <span className="text-[12px] font-mono text-white/40">90%</span>
+                <span className="text-xs text-white/50">Check‑ins logged</span>
+                <span className="text-xs font-mono text-white/40">90%</span>
               </div>
             </div>
             <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
@@ -377,10 +377,10 @@ function HeroVisual() {
           {/* Refined Right Side - Glowing Green */}
           <div className="space-y-2.5">
             <div>
-              <span className="text-[9px] font-medium text-emerald-400/60 uppercase tracking-[0.1em] block mb-1.5 leading-tight">IDENTITY‑SHIFT MEASURES SELF‑TRUST</span>
+              <span className="text-xs font-medium text-emerald-400/60 block mb-1.5 leading-tight">IDENTITY‑SHIFT MEASURES SELF‑TRUST</span>
               <div className="flex justify-between items-end mb-1">
-                <span className="text-[11px] text-white/70">Promises kept</span>
-                <span className="text-[12px] font-mono text-emerald-400/60">45%</span>
+                <span className="text-xs text-white/70">Promises kept</span>
+                <span className="text-xs font-mono text-emerald-400/60">45%</span>
               </div>
             </div>
             <div className="h-1.5 w-full bg-emerald-500/10 rounded-full overflow-hidden">
@@ -396,7 +396,7 @@ function HeroVisual() {
 
         {/* Bottom line - Clean action point (Neutralized but readable) */}
         <div className="mt-5 pt-4 border-t border-white/5 text-center">
-          <p className="text-[11px] text-white/10 font-medium tracking-[0.05em] uppercase leading-relaxed">
+          <p className="text-xs text-white/10 font-medium leading-relaxed">
             MOST APPS REWARD CONSISTENCY. THIS REWARDS HONESTY.
           </p>
         </div>
@@ -461,7 +461,7 @@ export default function Home() {
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-4"
             >
-              <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.1] text-white">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.1] text-white">
                 Stop guessing. <br />
                 <span className="text-white/90">See what you <span className="text-white font-bold">actually</span> do.</span>
               </h1>
@@ -492,7 +492,7 @@ export default function Home() {
                   </Button>
                 </div>
 
-                <p className="text-xs text-white/30 font-medium tracking-tight pl-1">
+                <p className="text-xs text-white/30 font-medium pl-1">
                   Two minutes a day. No plan needed.
                 </p>
               </div>
@@ -515,7 +515,7 @@ export default function Home() {
             }}
             className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none"
           >
-            <span className="text-[10px] font-bold text-white/20 uppercase tracking-[0.3em]">Scroll</span>
+            <span className="text-xs font-bold text-white/20 ">Scroll</span>
             <ChevronDown className="h-4 w-4 text-white/20" />
           </motion.div>
         </section>
@@ -530,7 +530,7 @@ export default function Home() {
           viewport={{ once: true, margin: "-100px" }}
         >
           <motion.div className="text-center space-y-4" variants={titleVariants}>
-            <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight">Built for Radical Accountability</h2>
+            <h2 className="text-4xl md:text-5xl font-bold text-white ">Built for Radical Accountability</h2>
             <p className="text-white/40 text-lg font-medium">
               Most apps track check-ins. This tracks proof.
             </p>
@@ -556,7 +556,7 @@ export default function Home() {
                 <p className="text-white/60 text-base leading-relaxed">
                   Log what happened—not what you hoped. Missed days don’t break you. They reveal the pattern.
                 </p>
-                <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-1">
+                <p className="text-white/20 text-xs font-bold pt-1">
                   Truth beats perfect streaks.
                 </p>
               </div>
@@ -576,7 +576,7 @@ export default function Home() {
                 <p className="text-white/60 text-sm leading-relaxed">
                   A single number that rises when actions match the plan. Falls when it’s all talk.
                 </p>
-                <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-0.5">
+                <p className="text-white/20 text-xs font-bold pt-0.5">
                   Consistency ≠ progress.
                 </p>
               </div>
@@ -594,7 +594,7 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-between mt-2 text-[9px] font-mono text-white/10 uppercase tracking-widest">
+                <div className="flex justify-between mt-2 text-xs font-mono text-white/10 ">
                   <span>Intention</span>
                   <span className="text-violet-400/40 font-bold">Reality: 85</span>
                   <span>Action</span>
@@ -616,7 +616,7 @@ export default function Home() {
                 <p className="text-white/60 text-sm leading-relaxed">
                   Who are you becoming based on evidence? Adjust one thing for the next week.
                 </p>
-                <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-0.5">
+                <p className="text-white/20 text-xs font-bold pt-0.5">
                   One change. Then move.
                 </p>
               </div>
@@ -639,7 +639,7 @@ export default function Home() {
                 <p className="text-white/60 text-base leading-relaxed">
                   Other people using the app cannot see your record. You can export all of it at any time.
                 </p>
-                <p className="text-white/20 text-[10px] font-bold uppercase tracking-widest pt-0.5">
+                <p className="text-white/20 text-xs font-bold pt-0.5">
                   Control stays with you.
                 </p>
               </div>
@@ -651,7 +651,7 @@ export default function Home() {
         <section id="how-it-works" className="py-16 border-t border-white/5 scroll-mt-24">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
-              <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight leading-tight">
+              <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight">
                 Three Simple Steps <br />
                 <span className="text-white/30">to Organized Bliss.</span>
               </h2>
@@ -696,7 +696,7 @@ export default function Home() {
                     <div className="h-6 w-44 bg-white/5 rounded-md" />
                   </div>
                   <div className="mt-6 pt-6 border-t border-white/5 flex items-center justify-between">
-                    <span className="text-white/20 text-[10px] font-mono tracking-widest uppercase">Identity Alignment</span>
+                    <span className="text-white/20 text-xs font-mono ">Identity Alignment</span>
                     <span className="text-emerald-500 text-lg font-bold">92%</span>
                   </div>
                 </div>
@@ -720,7 +720,7 @@ export default function Home() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
               <div className="space-y-10 text-left">
                 <motion.div className="space-y-4" variants={titleVariants}>
-                  <h2 className="text-4xl md:text-5xl font-bold text-white tracking-tight">Integrity beats streaks.</h2>
+                  <h2 className="text-4xl md:text-5xl font-bold text-white ">Integrity beats streaks.</h2>
                   <p className="text-white/40 text-lg font-medium">Track promises kept—not performative check-ins.</p>
                   <div className="w-12 h-0.5 bg-violet-500/30" />
                 </motion.div>
@@ -775,7 +775,7 @@ export default function Home() {
                 >
                   {/* Title - Eye-catching */}
                   <div className="mb-8">
-                    <h3 className="text-2xl font-bold text-white mb-2 tracking-tight">The Proof is in the Data.</h3>
+                    <h3 className="text-2xl font-bold text-white mb-2 ">The Proof is in the Data.</h3>
                     <div className="w-16 h-0.5 bg-violet-500/40" />
                   </div>
 
@@ -785,7 +785,7 @@ export default function Home() {
                     <div className="grid grid-cols-7 gap-1.5 px-2">
                       {[1, 2, 3, 4, 5, 6, 7].map((day) => (
                         <div key={day} className="text-center">
-                          <span className="text-[9px] font-mono text-white/25 font-semibold">{day}</span>
+                          <span className="text-xs font-mono text-white/25 font-semibold">{day}</span>
                         </div>
                       ))}
                     </div>
@@ -793,12 +793,12 @@ export default function Home() {
                     {/* Streak Apps - Muted */}
                     <div className="space-y-3 pb-4 border-b border-white/5">
                       <div className="flex items-center gap-2 mb-3">
-                        <span className="text-xs font-semibold text-white/40 uppercase tracking-wider">Most Habit Trackers</span>
+                        <span className="text-xs font-semibold text-white/40 ">Most Habit Trackers</span>
                         <div className="h-px flex-1 bg-white/5" />
                       </div>
                       <div className="space-y-2.5 px-2">
                         <div className="flex items-center gap-3 group/row relative">
-                          <span className="text-[10px] font-mono text-white/30 w-16 text-left">Logged</span>
+                          <span className="text-xs font-mono text-white/30 w-16 text-left">Logged</span>
                           <div className="flex-1 flex items-center justify-between gap-1.5">
                             {[true, true, true, true, true, true, true].map((_done, i) => (
                               <motion.div
@@ -812,7 +812,7 @@ export default function Home() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 group/row relative">
-                          <span className="text-[10px] font-mono text-white/30 w-16 text-left">Meaningful</span>
+                          <span className="text-xs font-mono text-white/30 w-16 text-left">Meaningful</span>
                           <div className="flex-1 flex items-center justify-between gap-1.5">
                             {[true, false, false, true, false, false, false].map((done, i) => (
                               <motion.div
@@ -834,15 +834,15 @@ export default function Home() {
                       <div className="absolute inset-0 bg-violet-500/[0.02] rounded-xl -mx-2 -my-1 border border-violet-500/10" />
 
                       <div className="flex items-center gap-2 mb-3 relative z-10">
-                        <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <span className="text-xs font-bold text-white flex items-center gap-2">
                           Identity-Shift
-                          <span className="text-[8px] px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-400 font-mono">CORE</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-400 font-mono">CORE</span>
                         </span>
                         <div className="h-px flex-1 bg-violet-500/10" />
                       </div>
                       <div className="space-y-2.5 px-2 relative z-10">
                         <div className="flex items-center gap-3 group/col relative">
-                          <span className="text-[10px] font-mono text-white/50 w-16 text-left">Promises</span>
+                          <span className="text-xs font-mono text-white/50 w-16 text-left">Promises</span>
                           <div className="flex-1 flex items-center justify-between gap-1.5">
                             {[true, true, false, true, true, false, true].map((done, i) => {
                               const isMiss = !done;
@@ -858,7 +858,7 @@ export default function Home() {
                                     }`}
                                 >
                                   {isMiss && (
-                                    <span className="text-[8px] text-white/20 font-bold">×</span>
+                                    <span className="text-xs text-white/20 font-bold">×</span>
                                   )}
                                 </motion.div>
                               );
@@ -866,7 +866,7 @@ export default function Home() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 group/col relative">
-                          <span className="text-[10px] font-mono text-white/50 w-16 text-left">Meaningful</span>
+                          <span className="text-xs font-mono text-white/50 w-16 text-left">Meaningful</span>
                           <div className="flex-1 flex items-center justify-between gap-1.5">
                             {[true, true, false, true, true, false, true].map((done, i) => (
                               <motion.div
@@ -888,7 +888,7 @@ export default function Home() {
 
                   {/* Caption */}
                   <div className="mt-6 pt-5 border-t border-white/5">
-                    <p className="text-[10px] text-white/40 font-medium leading-relaxed italic">
+                    <p className="text-xs text-white/40 font-medium leading-relaxed italic">
                       Streaks measure volume. Integrity measures trust.
                     </p>
                   </div>
@@ -916,7 +916,7 @@ export default function Home() {
 
             <div className="relative z-10 max-w-2xl mx-auto space-y-8">
               <div className="space-y-4">
-                <h2 className="text-4xl md:text-6xl font-bold text-white tracking-tight">
+                <h2 className="text-4xl md:text-6xl font-bold text-white ">
                   Ready to see <br />
                   <span className="text-white/20 italic font-medium">the truth?</span>
                 </h2>
@@ -934,7 +934,7 @@ export default function Home() {
                 >
                   <Link href={isAuthenticated ? "/dashboard" : "/auth/sign-up"}>Start one experiment</Link>
                 </Button>
-                <p className="text-xs text-white/10 font-bold tracking-[0.2em] uppercase">
+                <p className="text-xs text-white/10 font-bold ">
                   No streaks. Just proof you can trust.
                 </p>
               </div>
@@ -951,7 +951,7 @@ export default function Home() {
             <div className="col-span-2 space-y-4">
               <div className="flex items-center gap-2.5 opacity-80">
                 <Activity className="h-5 w-5 text-violet-500" />
-                <span className="text-lg font-bold text-white tracking-tight">Identity Shift</span>
+                <span className="text-lg font-bold text-white ">Identity Shift</span>
               </div>
               <p className="text-xs text-white/20 font-medium max-w-[200px] leading-relaxed">
                 A quiet system for those who value honesty over performance.
@@ -960,7 +960,7 @@ export default function Home() {
 
             {/* Product */}
             <div className="space-y-4">
-              <h4 className="text-[10px] font-bold text-white/10 uppercase tracking-[0.2em]">Product</h4>
+              <h4 className="text-xs font-bold text-white/10 ">Product</h4>
               <ul className="space-y-2.5">
                 <li>
                   <Link href="/docs" className="text-sm text-white/30 hover:text-white transition-colors">Manifesto</Link>
@@ -971,7 +971,7 @@ export default function Home() {
             {/* Legal + Social */}
             <div className="grid grid-cols-1 gap-8">
               <div className="space-y-4">
-                <h4 className="text-[10px] font-bold text-white/10 uppercase tracking-[0.2em]">Legal</h4>
+                <h4 className="text-xs font-bold text-white/10 ">Legal</h4>
                 <ul className="space-y-2.5">
                   <li>
                     <Link href="#" className="text-sm text-white/30 hover:text-white transition-colors">Privacy</Link>
@@ -982,7 +982,7 @@ export default function Home() {
                 </ul>
               </div>
               <div className="space-y-4">
-                <h4 className="text-[10px] font-bold text-white/10 uppercase tracking-[0.2em]">Social</h4>
+                <h4 className="text-xs font-bold text-white/10 ">Social</h4>
                 <ul className="space-y-2.5">
                   <li>
                     <Link href="#" className="text-sm text-white/30 hover:text-white transition-colors">GitHub</Link>
@@ -993,7 +993,7 @@ export default function Home() {
           </div>
 
           <div className="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-[10px] text-white/10 font-medium tracking-wide">
+            <p className="text-xs text-white/10 font-medium ">
               © 2026 Identity Shift. Proof over streaks.
             </p>
           </div>

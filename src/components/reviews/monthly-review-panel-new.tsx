@@ -167,7 +167,7 @@ export function MonthlyReviewPanelNew({
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Calendar className="h-5 w-5 text-focus-violet" />
-            <Label className="text-xs font-mono uppercase tracking-widest text-white/60">Select Month</Label>
+            <Label className="text-xs font-mono text-white/60">Select Month</Label>
           </div>
           <Select value={monthStr} onValueChange={handleMonthChange}>
             <SelectTrigger className="w-[200px] bg-white/5 border-white/10 text-white rounded-xl h-12">
@@ -182,7 +182,7 @@ export function MonthlyReviewPanelNew({
                 >
                   {getMonthLabel(month)}
                   {allReviews.some(r => r.month === month) && (
-                    <span className="ml-2 text-[11px] text-action-emerald">✓</span>
+                    <span className="ml-2 text-xs text-action-emerald">✓</span>
                   )}
                 </SelectItem>
               ))}
@@ -195,7 +195,7 @@ export function MonthlyReviewPanelNew({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
         <GlassPanel className="p-6 lg:p-7 hover:border-action-emerald/20 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Promises Kept</p>
+            <p className="text-xs font-mono text-white/60 leading-tight">Promises Kept</p>
             <Target className="h-4 w-4 text-action-emerald/40 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold leading-tight">
@@ -206,27 +206,27 @@ export function MonthlyReviewPanelNew({
             </span>
             <span className="text-lg lg:text-xl text-white/60"> / {summary.totalPromisesTarget}</span>
           </p>
-          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider mt-2">
+          <p className="text-xs font-mono text-white/60 mt-2">
             {(summary.promisesKeptRatio * 100).toFixed(0)}% completion
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Days Logged</p>
+            <p className="text-xs font-mono text-white/60 leading-tight">Days Logged</p>
             <Calendar className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
             {summary.daysLogged}<span className="text-lg lg:text-xl text-white/60"> / {summary.daysToLog}</span>
           </p>
-          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider mt-2">
+          <p className="text-xs font-mono text-white/60 mt-2">
             {((summary.daysLogged / (summary.daysToLog || 1)) * 100).toFixed(0)}% consistency
           </p>
         </GlassPanel>
 
         <GlassPanel className="p-6 lg:p-7 hover:border-motion-amber/20 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Longest Streak</p>
+            <p className="text-xs font-mono text-white/60 leading-tight">Longest Streak</p>
             <Flame className="h-4 w-4 text-motion-amber/40 flex-shrink-0" />
           </div>
           <p className={cn(
@@ -240,7 +240,7 @@ export function MonthlyReviewPanelNew({
 
         <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest leading-tight">Avg Energy</p>
+            <p className="text-xs font-mono text-white/60 leading-tight">Avg Energy</p>
             <TrendingUp className="h-4 w-4 text-white/60 flex-shrink-0" />
           </div>
           <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
@@ -262,11 +262,11 @@ export function MonthlyReviewPanelNew({
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <User className="h-4 w-4 text-focus-violet" />
-              <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Looking back</h3>
+              <h3 className="font-mono text-xs text-white/60">Looking back</h3>
             </div>
 
             <div className="space-y-4">
-              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Who were you this month?</Label>
+              <Label className="text-xs font-mono text-white/60">Who were you this month?</Label>
               <Textarea
                 value={whoWereYou}
                 onChange={(e) => setWhoWereYou(e.target.value)}
@@ -276,7 +276,7 @@ export function MonthlyReviewPanelNew({
             </div>
 
             <div className="space-y-4 pt-4 border-t border-white/5">
-              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Alignment</Label>
+              <Label className="text-xs font-mono text-white/60">Alignment</Label>
               <IdentityCheck value={desiredIdentity} onChange={setDesiredIdentity} />
             </div>
           </div>
@@ -284,10 +284,10 @@ export function MonthlyReviewPanelNew({
           <div className="space-y-6 pt-6 border-t border-white/5">
             <div className="flex items-center gap-3">
               <Sparkles className="h-4 w-4 text-action-emerald" />
-              <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Looking ahead</h3>
+              <h3 className="font-mono text-xs text-white/60">Looking ahead</h3>
             </div>
             <div className="space-y-4">
-              <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">One change for next month</Label>
+              <Label className="text-xs font-mono text-white/60">One change for next month</Label>
               <Input
                 value={oneChange}
                 onChange={(e) => setOneChange(e.target.value)}
@@ -310,7 +310,7 @@ export function MonthlyReviewPanelNew({
             <Button
               onClick={handleSaveReview}
               disabled={isPending || monthlyLogs.length === 0}
-              className="h-12 px-10 bg-focus-violet hover:bg-focus-violet/90 text-white font-mono uppercase tracking-[0.2em] rounded-xl transition-all"
+              className="h-12 px-10 bg-focus-violet hover:bg-focus-violet/90 text-white font-mono rounded-xl transition-all"
             >
               {isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-3" />

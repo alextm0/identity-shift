@@ -56,7 +56,7 @@ export function SignaturePad({
               variant="ghost"
               size="sm"
               onClick={clearSignature}
-              className="h-8 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-[10px] font-mono uppercase tracking-widest text-white/40 hover:text-white border border-[var(--color-border)]"
+              className="h-8 px-3 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-white/40 hover:text-white border border-[var(--color-border)]"
             >
               Clear
             </Button>

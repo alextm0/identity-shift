@@ -29,7 +29,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   if (open) {
     return (
       <div className="mx-auto max-w-xl py-8 md:py-16">
-        <h1 className="text-3xl font-bold tracking-tight">One experiment at a time</h1>
+        <h1 className="text-3xl font-bold ">One experiment at a time</h1>
         <p className="mt-4 leading-relaxed text-white/70">
           “{open.name}” is still open. End it first and decide: persist, pause or pivot.
         </p>
@@ -46,7 +46,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-xl py-4 md:py-12">
-      <h1 className="text-4xl font-bold leading-tight tracking-tight">
+      <h1 className="text-4xl font-bold leading-tight ">
         {isFirst ? MANIFESTO_TITLE : "What will you try next?"}
       </h1>
       {isFirst && (

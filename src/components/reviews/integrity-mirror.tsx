@@ -29,11 +29,11 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-3">
           <Target className="h-5 w-5 text-action-emerald" />
-          <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">How it felt vs the record</h3>
+          <h3 className="font-mono text-xs text-white/60">How it felt vs the record</h3>
         </div>
         <button
           onClick={() => setShowFormula(!showFormula)}
-          className="text-[11px] font-mono text-white/60 uppercase tracking-wider hover:text-white/60 transition-colors"
+          className="text-xs font-mono text-white/60 hover:text-white/60 transition-colors"
         >
           {showFormula ? 'Hide' : 'Show'} how
         </button>
@@ -44,7 +44,7 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
         {/* Self Rating */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-mono uppercase tracking-widest text-white/60">How it felt</p>
+            <p className="text-xs font-mono text-white/60">How it felt</p>
             <span className="text-2xl font-bold text-focus-violet">{selfRating}</span>
           </div>
           <div className="relative h-3 bg-white/5 rounded-full overflow-hidden">
@@ -67,7 +67,7 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
         {/* Reality Rating */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-mono uppercase tracking-widest text-white/60">The record</p>
+            <p className="text-xs font-mono text-white/60">The record</p>
             <span className="text-2xl font-bold text-action-emerald">{realityRating.toFixed(1)}</span>
           </div>
           <div className="relative h-3 bg-white/5 rounded-full overflow-hidden">
@@ -76,7 +76,7 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
               style={{ width: `${realityRating * 10}%` }}
             />
           </div>
-          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider">
+          <p className="text-xs font-mono text-white/60 ">
             From promises kept and days logged
           </p>
         </div>
@@ -93,14 +93,14 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
           <div className="flex items-center gap-3">
             <StatusIcon className={cn("h-5 w-5", status.color)} />
             <div>
-              <p className="text-xs font-mono uppercase tracking-widest text-white/60">The gap</p>
-              <p className={cn("text-sm font-bold uppercase tracking-tight mt-1", status.color)}>
+              <p className="text-xs font-mono text-white/60">The gap</p>
+              <p className={cn("text-sm font-bold mt-1", status.color)}>
                 {status.label}
               </p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-xs font-mono text-white/60 uppercase tracking-wider">Points</p>
+            <p className="text-xs font-mono text-white/60 ">Points</p>
             <p className={cn("text-2xl font-bold", status.color)}>
               {calibrationGap > 0 && '+'}
               {calibrationGap.toFixed(1)}
@@ -112,7 +112,7 @@ export function IntegrityMirror({ selfRating, realityRating, onSelfRatingChange 
       {/* Formula explanation (progressive disclosure) */}
       {showFormula && (
         <div className="mt-6 p-4 rounded-lg bg-white/5 border border-white/10">
-          <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider mb-3">How the record is scored</p>
+          <p className="text-xs font-mono text-white/60 mb-3">How the record is scored</p>
           <div className="space-y-2 text-xs text-white/60 font-mono">
             <div className="flex justify-between">
               <span>Promises Kept Rate</span>

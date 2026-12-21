@@ -26,11 +26,11 @@ export function AntiVisionStep() {
                 description="Define what you're not doing and who you're not becoming. This provides clarity through contrast."
             >
                 <div className="flex flex-col items-center gap-2 mt-4">
-                    <p className="text-xs text-white/40 font-mono uppercase tracking-widest">
+                    <p className="text-xs text-white/40 font-mono ">
                         {antiGoals.length} {antiGoals.length === 1 ? 'item' : 'items'} added
                     </p>
                     {antiGoals.length < 3 && (
-                        <p className="text-[10px] text-focus-violet font-mono uppercase tracking-widest">
+                        <p className="text-xs text-focus-violet font-mono ">
                             Need at least 3 to continue
                         </p>
                     )}
@@ -48,7 +48,7 @@ export function AntiVisionStep() {
             />
 
             {antiGoals.length >= 3 && (
-                <p className="text-sm text-action-emerald text-center font-mono uppercase tracking-widest pt-4">
+                <p className="text-sm text-action-emerald text-center font-mono pt-4">
                     ✓ Strong boundaries set. Ready to proceed.
                 </p>
             )}

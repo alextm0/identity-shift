@@ -33,7 +33,7 @@ export function ProofInput({ value, url, onChange, onUrlChange, isActive }: Proo
       <div className="space-y-4 pt-4 border-t border-white/5">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-3 w-3 text-action-emerald" />
-          <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">Proof_of_Work</Label>
+          <Label className="text-xs font-mono text-white/60">Proof_of_Work</Label>
         </div>
 
         <Textarea

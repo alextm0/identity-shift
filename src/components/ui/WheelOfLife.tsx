@@ -341,7 +341,7 @@ export function WheelOfLife({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[10px] uppercase tracking-widest transition-all duration-300",
+                  "font-mono text-xs transition-all duration-300",
                   isHighlighted
                     ? "fill-focus-violet font-semibold"
                     : "fill-white/60"
@@ -356,7 +356,7 @@ export function WheelOfLife({
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[9px] font-bold tracking-tighter transition-all duration-300",
+                  "font-mono text-xs font-bold transition-all duration-300",
                   isHighlighted
                     ? "fill-white"
                     : "fill-white/30"
@@ -372,7 +372,7 @@ export function WheelOfLife({
       {/* Instructions for interactive mode */}
       {interactive && (
         <div className="mt-6 text-center">
-          <p className="text-xs font-mono text-white/40 uppercase tracking-widest">
+          <p className="text-xs font-mono text-white/40 ">
             Click or drag on any spoke to adjust values
           </p>
         </div>

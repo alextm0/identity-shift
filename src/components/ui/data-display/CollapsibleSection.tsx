@@ -41,11 +41,11 @@ export function CollapsibleSection({
               </div>
             )}
             <div className="text-left">
-              <h3 className="text-sm font-bold uppercase tracking-widest text-white/80 group-hover:text-white transition-colors">
+              <h3 className="text-sm font-bold text-white/80 group-hover:text-white transition-colors">
                 {title}
               </h3>
               {subtitle && (
-                <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mt-1">
+                <p className="text-xs font-mono text-white/30 mt-1">
                   {subtitle}
                 </p>
               )}

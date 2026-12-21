@@ -25,14 +25,14 @@ export function WizardProgress({
         <div className={cn("w-full space-y-3", className)}>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-xs font-mono text-white/60 uppercase tracking-widest truncate max-w-[120px] md:max-w-none">
+                    <span className="text-xs font-mono text-white/60 truncate max-w-[120px] md:max-w-none">
                         {currentStepName || `Step ${currentStep}`}
                     </span>
-                    <span className="text-xs font-mono text-focus-violet uppercase tracking-widest whitespace-nowrap">
+                    <span className="text-xs font-mono text-focus-violet whitespace-nowrap">
                         Step {currentStep}/{totalSteps}
                     </span>
                     {currentStepTime && (
-                        <span className="text-xs font-mono text-white/20 uppercase tracking-widest whitespace-nowrap">
+                        <span className="text-xs font-mono text-white/20 whitespace-nowrap">
                             ~{currentStepTime}
                         </span>
                     )}
@@ -44,11 +44,11 @@ export function WizardProgress({
                             "w-1.5 h-1.5 rounded-full transition-all duration-500",
                             isSaving ? "bg-focus-violet animate-pulse shadow-[0_0_8px_rgba(139,92,246,0.5)]" : "bg-action-emerald/40"
                         )} />
-                        <span className="text-[10px] font-mono text-white/20 uppercase tracking-[0.15em] whitespace-nowrap">
+                        <span className="text-xs font-mono text-white/20 whitespace-nowrap">
                             {isSaving ? "Saving..." : "Saved automatically"}
                         </span>
                     </div>
-                    <span className="hidden md:inline text-xs font-mono text-white/40 uppercase tracking-widest">
+                    <span className="hidden md:inline text-xs font-mono text-white/40 ">
                         {Math.round(percentage)}%
                     </span>
                 </div>

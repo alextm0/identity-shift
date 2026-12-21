@@ -55,7 +55,7 @@ export function ProgressChart({ data }: ProgressChartProps) {
               borderRadius: '12px',
               backdropFilter: 'blur(10px)'
             }}
-            itemStyle={{ color: '#fff', fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase' }}
+            itemStyle={{ color: '#fff', fontSize: '10px', fontFamily: 'monospace', textTransform: '' }}
             labelStyle={{ color: 'rgba(255,255,255,0.4)', fontSize: '8px', marginBottom: '4px' }}
           />
           <Bar dataKey="actual" radius={[6, 6, 0, 0]}>

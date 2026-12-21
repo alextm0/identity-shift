@@ -63,10 +63,10 @@ export function PlanningSidebar({
                                 <div className="p-1.5 rounded-md bg-white/5">
                                     <ListTodo className="h-3.5 w-3.5 text-white/40" />
                                 </div>
-                                <span className="text-xs font-bold uppercase tracking-widest text-white/40">Goal Backlog</span>
+                                <span className="text-xs font-bold text-white/40">Goal Backlog</span>
                             </div>
                             <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono text-white/20">{backlogGoals.length}</span>
+                                <span className="text-xs font-mono text-white/20">{backlogGoals.length}</span>
                                 <ChevronDown className={cn("h-3.5 w-3.5 text-white/20 transition-transform duration-200", isBacklogExpanded ? "rotate-180" : "")} />
                             </div>
                         </div>
@@ -112,8 +112,8 @@ export function PlanningSidebar({
                                 />
                             )}
                             <div className="text-center space-y-1">
-                                <p className="text-[9px] font-mono text-white/20 uppercase tracking-[0.4em]">AUTHENTICATED</p>
-                                <p className="text-[10px] font-mono text-emerald-500/60 uppercase tracking-widest font-bold">
+                                <p className="text-xs font-mono text-white/20 ">AUTHENTICATED</p>
+                                <p className="text-xs font-mono text-emerald-500/60 font-bold">
                                     {signedAt ? format(signedAt, "MMMM d, yyyy") : "SEALED"}
                                 </p>
                             </div>
@@ -131,10 +131,10 @@ export function PlanningSidebar({
                         {/* Header */}
                         <div className="flex items-center justify-between p-5 border-b border-white/20 bg-white/[0.03] shrink-0">
                             <div>
-                                <h2 className="text-xl font-bold text-white uppercase tracking-widest mb-1">
+                                <h2 className="text-xl font-bold text-white mb-1">
                                     Strategic Blueprint
                                 </h2>
-                                <p className="text-xs font-mono text-white/50 uppercase tracking-widest">
+                                <p className="text-xs font-mono text-white/50 ">
                                     Wheel of Life
                                 </p>
                             </div>

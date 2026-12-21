@@ -92,7 +92,7 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-2xl bg-background/95 backdrop-blur-2xl border-white/10">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold text-white uppercase tracking-tight">
+                    <DialogTitle className="text-2xl font-bold text-white ">
                         Edit Goal
                     </DialogTitle>
                 </DialogHeader>
@@ -100,7 +100,7 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
                 <div className="space-y-6 mt-4">
                     {/* Category */}
                     <div className="space-y-2">
-                        <Label className="text-xs font-mono text-white/60 uppercase tracking-widest">
+                        <Label className="text-xs font-mono text-white/60 ">
                             Wheel of Life Category
                         </Label>
                         <div className="relative">
@@ -135,7 +135,7 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
 
                     {/* Specific Goal */}
                     <div className="space-y-2">
-                        <Label className="text-xs font-mono text-white/60 uppercase tracking-widest">
+                        <Label className="text-xs font-mono text-white/60 ">
                             Specific Goal *
                         </Label>
                         <Input
@@ -152,7 +152,7 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
 
                     {/* Emotional Why */}
                     <div className="space-y-2">
-                        <Label className="text-xs font-mono text-white/60 uppercase tracking-widest">
+                        <Label className="text-xs font-mono text-white/60 ">
                             Why This Matters *
                         </Label>
                         <Textarea
@@ -167,7 +167,7 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
 
                     {/* Anti-Goal */}
                     <div className="space-y-2">
-                        <Label className="text-xs font-mono text-white/60 uppercase tracking-widest">
+                        <Label className="text-xs font-mono text-white/60 ">
                             Anti-Goal (Optional)
                         </Label>
                         <Input
@@ -188,14 +188,14 @@ export function GoalEditModal({ goal, goalIndex, planning, open, onOpenChange }:
                             variant="outline"
                             onClick={() => onOpenChange(false)}
                             disabled={isSaving}
-                            className="font-mono text-xs uppercase tracking-widest"
+                            className="font-mono text-xs "
                         >
                             Cancel
                         </Button>
                         <Button
                             onClick={handleSave}
                             disabled={isSaving || !specific.trim() || !emotionalWhy.trim()}
-                            className="font-mono text-xs uppercase tracking-widest"
+                            className="font-mono text-xs "
                         >
                             {isSaving ? (
                                 <>

@@ -15,7 +15,7 @@ export function PromisesByGoalTable({ goalSummaries }: PromisesByGoalTableProps)
       <GlassPanel className="p-8 md:p-10">
         <div className="text-center text-white/60 py-12">
           <Target className="h-16 w-16 mx-auto mb-6 opacity-20" />
-          <p className="font-mono text-xs uppercase tracking-widest">No promises tracked this week</p>
+          <p className="font-mono text-xs ">No promises tracked this week</p>
         </div>
       </GlassPanel>
     );
@@ -25,7 +25,7 @@ export function PromisesByGoalTable({ goalSummaries }: PromisesByGoalTableProps)
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <Target className="h-4 w-4 text-white/60" />
-        <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">Promises</h3>
+        <h3 className="font-mono text-xs text-white/60">Promises</h3>
       </div>
 
       <div className="space-y-5">
@@ -34,7 +34,7 @@ export function PromisesByGoalTable({ goalSummaries }: PromisesByGoalTableProps)
             {/* Goal Header */}
             <div className="mb-6 pb-6 border-b border-white/5">
               <div className="flex items-start justify-between gap-4 mb-3">
-                <h4 className="text-base md:text-lg font-bold text-white uppercase tracking-tight">
+                <h4 className="text-base md:text-lg font-bold text-white ">
                   {goal.goalText}
                 </h4>
                 <div className="flex items-baseline gap-1.5 shrink-0">
@@ -97,7 +97,7 @@ export function PromisesByGoalTable({ goalSummaries }: PromisesByGoalTableProps)
                       {promise.actual}/{promise.target}
                     </span>
                     <span className={cn(
-                      "text-[11px] font-mono uppercase tracking-wider px-2.5 py-1.5 rounded-full min-w-[4.5rem] text-center",
+                      "text-xs font-mono px-2.5 py-1.5 rounded-full min-w-[4.5rem] text-center",
                       promise.status === 'on-track' && "bg-action-emerald/10 text-action-emerald",
                       promise.status === 'at-risk' && "bg-motion-amber/10 text-motion-amber",
                       promise.status === 'missed' && "bg-white/5 text-white/60"

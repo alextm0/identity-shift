@@ -103,7 +103,7 @@ export function WeeklyTrendChart({ weeklyLogs, promiseLogs }: WeeklyTrendChartPr
               borderRadius: '12px',
               backdropFilter: 'blur(10px)'
             }}
-            itemStyle={{ color: '#fff', fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase' }}
+            itemStyle={{ color: '#fff', fontSize: '10px', fontFamily: 'monospace', textTransform: '' }}
             labelStyle={{ color: 'rgba(255,255,255,0.4)', fontSize: '8px', marginBottom: '4px' }}
             formatter={(value: number | string | undefined, name?: string) => {
               if (name === 'energy') return [`${value}/5`, 'Energy'];

@@ -39,8 +39,8 @@ export function PlanningSummarySections({ antiVision, antiGoals, futureYouLetter
                                 <ShieldAlert className="h-4 w-4 text-white/50" />
                             </div>
                             <div className="text-left">
-                                <h3 className="text-sm font-bold uppercase tracking-widest text-white/80 group-hover:text-white transition-colors">Survival Guards</h3>
-                                <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mt-1">Design Constraints & Anti-Vision</p>
+                                <h3 className="text-sm font-bold text-white/80 group-hover:text-white transition-colors">Survival Guards</h3>
+                                <p className="text-xs font-mono text-white/30 mt-1">Design Constraints & Anti-Vision</p>
                             </div>
                         </div>
                         <ChevronDown className={cn("h-4 w-4 text-white/20 transition-transform duration-300", expandedSections.survival_guards ? "rotate-180" : "")} />
@@ -51,7 +51,7 @@ export function PlanningSummarySections({ antiVision, antiGoals, futureYouLetter
                     <div className="mt-6 p-6 rounded-2xl bg-white/[0.04] border border-white/5 animate-in fade-in slide-in-from-top-2 duration-300 space-y-8">
                         {antiVision && (
                             <div className="space-y-2">
-                                <p className="text-[10px] font-mono text-white/40 uppercase tracking-widest pl-1">The Failure Mode</p>
+                                <p className="text-xs font-mono text-white/40 pl-1">The Failure Mode</p>
                                 <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
                                     <p className="text-sm text-white/70 leading-relaxed font-sans">
                                         {antiVision}
@@ -62,7 +62,7 @@ export function PlanningSummarySections({ antiVision, antiGoals, futureYouLetter
 
                         {antiGoals.length > 0 && (
                             <div className="space-y-2">
-                                <p className="text-[10px] font-mono text-white/40 uppercase tracking-widest pl-1">Constraints (Anti-Goals)</p>
+                                <p className="text-xs font-mono text-white/40 pl-1">Constraints (Anti-Goals)</p>
                                 <div className="flex flex-col gap-2">
                                     {antiGoals.map((antiGoal, index: number) => (
                                         <div key={index} className="flex gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/5 items-center group hover:bg-white/[0.04] transition-colors">
@@ -90,8 +90,8 @@ export function PlanningSummarySections({ antiVision, antiGoals, futureYouLetter
                                     <Sparkles className="h-4 w-4 text-white/40 group-hover:text-white/60 transition-colors" />
                                 </div>
                                 <div className="text-left">
-                                    <h3 className="text-sm font-bold uppercase tracking-widest text-white/80 group-hover:text-white transition-colors">Letter from the Future</h3>
-                                    <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mt-1">Expose High-Level Vision</p>
+                                    <h3 className="text-sm font-bold text-white/80 group-hover:text-white transition-colors">Letter from the Future</h3>
+                                    <p className="text-xs font-mono text-white/30 mt-1">Expose High-Level Vision</p>
                                 </div>
                             </div>
                             <ChevronDown className={cn("h-4 w-4 text-white/20 transition-transform duration-300", expandedSections.future_letter ? "rotate-180" : "")} />
@@ -128,8 +128,8 @@ export function PlanningSummarySections({ antiVision, antiGoals, futureYouLetter
                                     <ScrollText className="h-4 w-4 text-white/40 group-hover:text-white/60 transition-colors" />
                                 </div>
                                 <div className="text-left">
-                                    <h3 className="text-sm font-bold uppercase tracking-widest text-white/80 group-hover:text-white transition-colors">Raw Planning Context</h3>
-                                    <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mt-1">Initial Brain Dump</p>
+                                    <h3 className="text-sm font-bold text-white/80 group-hover:text-white transition-colors">Raw Planning Context</h3>
+                                    <p className="text-xs font-mono text-white/30 mt-1">Initial Brain Dump</p>
                                 </div>
                             </div>
                             <ChevronDown className={cn("h-4 w-4 text-white/20 transition-transform duration-300", expandedSections.raw_context ? "rotate-180" : "")} />

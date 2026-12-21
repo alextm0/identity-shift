@@ -1,4 +1,4 @@
-import { LiquidSidebar } from "./liquid-sidebar";
+import { AppNav } from "./app-nav";
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -7,22 +7,10 @@ interface DashboardShellProps {
 export function DashboardShell({ children }: DashboardShellProps) {
   return (
     <div className="min-h-screen bg-[#14141F] text-white selection:bg-emerald-500/30">
-      {/* Background Blooms */}
-      <div className="bg-blooms pointer-events-none">
-        <div className="bloom-violet" />
-        <div className="bloom-emerald" />
-      </div>
-
-      {/* Sidebar */}
-      <LiquidSidebar />
-
-      {/* Main Content Area */}
-      <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-20 min-h-screen flex flex-col">
-        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-x-hidden">
-          {children}
-        </main>
+      <AppNav />
+      <div className="flex min-h-screen flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-60">
+        <main className="flex-1 px-4 py-6 sm:px-6 md:px-10 md:py-10">{children}</main>
       </div>
     </div>
   );
 }
-

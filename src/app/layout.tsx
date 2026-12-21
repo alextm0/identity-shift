@@ -20,7 +20,6 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-serif",
   weight: "400",
   subsets: ["latin"],
-  style: "italic",
 });
 
 // The security policy in src/proxy.ts puts a fresh nonce on every request, and a

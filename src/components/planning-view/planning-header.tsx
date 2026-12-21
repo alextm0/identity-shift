@@ -14,10 +14,10 @@ export function PlanningHeader({ year, futureIdentity }: PlanningHeaderProps) {
             <div className="space-y-4">
                 <div className="flex items-center gap-2 text-white/30">
                     <Clock className="h-3 w-3" />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.3em] font-bold">{year} STRATEGIC PATH</span>
+                    <span className="text-xs font-mono font-bold">{year} STRATEGIC PATH</span>
                 </div>
                 <div className="space-y-4">
-                    <h1 className="text-5xl md:text-6xl font-black uppercase tracking-tighter mb-4 text-white leading-none">
+                    <h1 className="text-5xl md:text-6xl font-black mb-4 text-white leading-none">
                         Identity <span className="text-white/20 font-light ml-1">{" // "}</span> <span className="text-action-emerald">Vision</span>
                     </h1>
                     <div className="flex flex-wrap items-center gap-4">
@@ -35,13 +35,13 @@ export function PlanningHeader({ year, futureIdentity }: PlanningHeaderProps) {
 
             <div className="flex items-center gap-3">
                 <Link href="/dashboard/planning?edit=true">
-                    <Button variant="ghost" size="sm" className="h-9 px-4 text-[10px] uppercase tracking-widest text-white/30 hover:text-white hover:bg-white/5">
+                    <Button variant="ghost" size="sm" className="h-9 px-4 text-xs text-white/30 hover:text-white hover:bg-white/5">
                         <Edit className="h-3.5 w-3.5 mr-2" />
                         Edit Plan
                     </Button>
                 </Link>
                 <Link href="/dashboard">
-                    <Button variant="outline" size="sm" className="h-9 px-4 text-[10px] uppercase tracking-widest border-white/10 bg-white/5 hover:bg-white/10 transition-all">
+                    <Button variant="outline" size="sm" className="h-9 px-4 text-xs border-white/10 bg-white/5 hover:bg-white/10 transition-all">
                         <ArrowLeft className="h-3.5 w-3.5 mr-2" />
                         Exit to Dashboard
                     </Button>

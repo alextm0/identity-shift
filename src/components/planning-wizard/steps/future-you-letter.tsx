@@ -31,7 +31,7 @@ export function FutureLetterStep() {
                     <div className="pt-4 flex justify-center">
                         <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10">
                             <Mail className="h-4 w-4 text-focus-violet" />
-                            <p className="text-[10px] font-mono text-white/60 uppercase tracking-widest">
+                            <p className="text-xs font-mono text-white/60 ">
                                 Will be delivered Dec {year}
                             </p>
                         </div>

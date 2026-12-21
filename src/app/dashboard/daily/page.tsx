@@ -25,7 +25,7 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
   ]);
 
   return (
-    <div className="max-w-2xl mx-auto py-4 md:py-12">
+    <div className="mx-auto max-w-2xl">
       <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} />
     </div>
   );

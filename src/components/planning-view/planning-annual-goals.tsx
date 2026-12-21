@@ -16,11 +16,11 @@ export function PlanningAnnualGoals({ goals, planningId }: PlanningAnnualGoalsPr
                     <div className="p-2 rounded-lg bg-white/5 border border-white/5">
                         <Target className="h-4 w-4 text-white" />
                     </div>
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-white">Annual Roadmap</h3>
+                    <h3 className="text-sm font-bold text-white">Annual Roadmap</h3>
                 </div>
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                     <span className="text-xs font-mono text-emerald-500 font-bold">{goals.length}</span>
-                    <span className="text-[10px] font-mono text-emerald-500/70 uppercase tracking-widest">Targets</span>
+                    <span className="text-xs font-mono text-emerald-500/70 ">Targets</span>
                 </div>
             </div>
 

@@ -28,12 +28,12 @@ export default async function SprintMetricsPage({
                         <BarChart3 className="h-10 w-10 text-white/60" />
                     </div>
                     <div className="space-y-2">
-                        <h2 className="text-3xl font-bold text-white uppercase tracking-tight">No numbers yet</h2>
+                        <h2 className="text-3xl font-bold text-white ">No numbers yet</h2>
                         <p className="text-white/60 max-w-sm mx-auto">
                             Start an experiment and log a few days.
                         </p>
                     </div>
-                    <Link href="/dashboard/sprint" className="inline-block px-10 py-4 bg-focus-violet border border-focus-violet/40 text-white font-mono uppercase tracking-[0.2em] text-xs rounded-2xl hover:bg-focus-violet/80 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)]">
+                    <Link href="/dashboard/sprint" className="inline-block px-10 py-4 bg-focus-violet border border-focus-violet/40 text-white font-mono text-xs rounded-2xl hover:bg-focus-violet/80 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)]">
                         Go to Experiment
                     </Link>
                 </GlassPanel>
@@ -54,10 +54,10 @@ export default async function SprintMetricsPage({
                     </Link>
 
                     <div>
-                        <h1 className="text-5xl md:text-7xl font-bold tracking-tighter text-white uppercase leading-none">
+                        <h1 className="text-5xl md:text-7xl font-bold text-white leading-none">
                             The <span className="text-focus-violet">numbers</span>
                         </h1>
-                        <p className="font-mono text-[11px] md:text-xs uppercase tracking-[0.4em] text-white/60 mt-6 flex items-center gap-3">
+                        <p className="font-mono text-xs md:text-xs text-white/60 mt-6 flex items-center gap-3">
                             <span className="text-focus-violet">Experiment</span>
                             <span className="h-px w-12 bg-white/10" />
                             <span>{sprint.name}</span>
@@ -68,14 +68,14 @@ export default async function SprintMetricsPage({
                 {/* Sprint Selector (Simple dropdown or list) */}
                 {allSprints.length > 1 && (
                     <div className="flex flex-col items-end gap-3">
-                        <span className="text-[11px] font-mono uppercase tracking-widest text-white/60">Show another experiment</span>
+                        <span className="text-xs font-mono text-white/60">Show another experiment</span>
                         <div className="flex gap-2 flex-wrap justify-end">
                             {allSprints.slice(0, 3).map(s => (
                                 <Link
                                     key={s.id}
                                     href={`/dashboard/sprint/metrics?id=${s.id}`}
                                     className={cn(
-                                        "px-3 py-1.5 rounded-lg border text-[11px] font-mono transition-all",
+                                        "px-3 py-1.5 rounded-lg border text-xs font-mono transition-all",
                                         s.id === sprint.id
                                             ? "bg-focus-violet/10 border-focus-violet/40 text-focus-violet"
                                             : "bg-white/5 border-white/5 text-white/60 hover:text-white hover:border-white/20"
@@ -85,7 +85,7 @@ export default async function SprintMetricsPage({
                                 </Link>
                             ))}
                             {allSprints.length > 3 && (
-                                <span className="flex items-center px-2 text-[11px] font-mono text-white/60 italic">
+                                <span className="flex items-center px-2 text-xs font-mono text-white/60 italic">
                                     + {allSprints.length - 3} more in history
                                 </span>
                             )}
@@ -109,8 +109,8 @@ export default async function SprintMetricsPage({
                                 <BarChart3 className="h-4 w-4" />
                             </div>
                             <div>
-                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60">Navigate to</p>
-                                <p className="text-sm font-bold text-white uppercase tracking-tight">Weekly Review</p>
+                                <p className="text-xs font-mono text-white/60">Navigate to</p>
+                                <p className="text-sm font-bold text-white ">Weekly Review</p>
                             </div>
                         </div>
                         <ChevronRight className="h-4 w-4 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
@@ -124,8 +124,8 @@ export default async function SprintMetricsPage({
                                 <Activity className="h-4 w-4" />
                             </div>
                             <div>
-                                <p className="text-[11px] font-mono uppercase tracking-widest text-white/60">Navigate to</p>
-                                <p className="text-sm font-bold text-white uppercase tracking-tight">Monthly Mirror</p>
+                                <p className="text-xs font-mono text-white/60">Navigate to</p>
+                                <p className="text-sm font-bold text-white ">Monthly Mirror</p>
                             </div>
                         </div>
                         <ChevronRight className="h-4 w-4 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
