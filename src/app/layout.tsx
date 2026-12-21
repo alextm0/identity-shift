@@ -29,6 +29,7 @@ export const dynamic = 'force-dynamic';
 
 export const viewport: Viewport = {
   themeColor: '#14141F',
+  viewportFit: 'cover',
 };
 
 export const metadata: Metadata = {
