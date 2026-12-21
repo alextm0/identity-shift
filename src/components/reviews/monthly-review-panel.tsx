@@ -143,7 +143,7 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Calendar className="h-5 w-5 text-focus-violet" />
-            <Label className="text-xs font-mono uppercase tracking-widest text-white/60">Select Month</Label>
+            <Label className="text-xs font-mono text-white/60">Select Month</Label>
           </div>
           <Select value={monthStr} onValueChange={handleMonthChange}>
             <SelectTrigger className="w-[200px] bg-white/5 border-white/10 text-white rounded-xl h-12">
@@ -158,7 +158,7 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
                 >
                   {getMonthLabel(month)}
                   {allReviews.some(r => r.month === month) && (
-                    <span className="ml-2 text-[11px] text-action-emerald">✓</span>
+                    <span className="ml-2 text-xs text-action-emerald">✓</span>
                   )}
                 </SelectItem>
               ))}
@@ -172,11 +172,11 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <User className="h-5 w-5 text-focus-violet" />
-              <h3 className="text-xl font-bold text-white uppercase tracking-tight">Identity Audit</h3>
+              <h3 className="text-xl font-bold text-white ">Identity Audit</h3>
             </div>
 
             <div className="space-y-4">
-              <Label className="text-xs font-mono uppercase tracking-widest text-white/60">Reflection: Who were you this month?</Label>
+              <Label className="text-xs font-mono text-white/60">Reflection: Who were you this month?</Label>
               <Textarea
                 value={whoWereYou}
                 onChange={(e) => setWhoWereYou(e.target.value)}
@@ -186,7 +186,7 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
             </div>
 
             <div className="space-y-6 pt-6 border-t border-white/5">
-              <Label className="text-xs font-mono uppercase tracking-widest text-white/60">Alignment: Does this match your desired self?</Label>
+              <Label className="text-xs font-mono text-white/60">Alignment: Does this match your desired self?</Label>
               <IdentityCheck value={desiredIdentity} onChange={setDesiredIdentity} />
             </div>
           </div>
@@ -194,10 +194,10 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
           <div className="space-y-6 pt-6 border-t border-white/5">
             <div className="flex items-center gap-3">
               <Sparkles className="h-5 w-5 text-action-emerald" />
-              <h3 className="text-xl font-bold text-white uppercase tracking-tight">The Evolution</h3>
+              <h3 className="text-xl font-bold text-white ">The Evolution</h3>
             </div>
             <div className="space-y-4">
-              <Label className="text-xs font-mono uppercase tracking-widest text-white/60">One change for next month</Label>
+              <Label className="text-xs font-mono text-white/60">One change for next month</Label>
               <Input
                 value={oneChange}
                 onChange={(e) => setOneChange(e.target.value)}
@@ -213,21 +213,21 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
             <div className="flex items-center justify-between mb-8">
               <div className="flex items-center gap-3">
                 <Target className="h-5 w-5 text-action-emerald" />
-                <h3 className="text-xl font-bold text-white uppercase tracking-tight">Integrity Mirror</h3>
+                <h3 className="text-xl font-bold text-white ">Integrity Mirror</h3>
               </div>
-              <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">Self-Perception vs Reality (1-10)</p>
+              <p className="text-xs font-mono text-white/60 ">Self-Perception vs Reality (1-10)</p>
             </div>
 
             <PerceivedVsActual data={actualData} />
 
             <div className="mt-12 space-y-6">
-              <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest border-b border-white/5 pb-4">Calibration Inputs</p>
+              <p className="text-xs font-mono text-white/60 border-b border-white/5 pb-4">Calibration Inputs</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {priorities.map((p) => (
                   <div key={p.key} className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <Label className="text-[11px] font-mono uppercase tracking-widest text-white/60">{p.label}</Label>
-                      <span className="text-[11px] font-mono font-bold text-focus-violet">{perceivedProgress[p.key] || 0}</span>
+                      <Label className="text-xs font-mono text-white/60">{p.label}</Label>
+                      <span className="text-xs font-mono font-bold text-focus-violet">{perceivedProgress[p.key] || 0}</span>
                     </div>
                     <input
                       type="range"
@@ -248,7 +248,7 @@ export function MonthlyReviewPanel({ activeSprint, monthlyLogs, monthStr, latest
             <Button
               onClick={handleSaveReview}
               disabled={isPending || monthlyLogs.length === 0}
-              className="h-14 px-12 bg-focus-violet hover:bg-focus-violet/90 text-white font-mono uppercase tracking-[0.2em] rounded-2xl violet-glow transition-all duration-500"
+              className="h-14 px-12 bg-focus-violet hover:bg-focus-violet/90 text-white font-mono rounded-2xl violet-glow transition-all duration-500"
             >
               {isPending ? <Loader2 className="h-5 w-5 animate-spin mr-3" /> : (
                 <span className="flex items-center gap-3">

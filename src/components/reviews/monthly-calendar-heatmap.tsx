@@ -47,16 +47,16 @@ export function MonthlyCalendarHeatmap({ calendarData }: MonthlyCalendarHeatmapP
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Calendar className="h-4 w-4 text-white/60" />
-          <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">{format(calendarData[0]?.date || new Date(), 'MMMM yyyy')}</h3>
+          <h3 className="font-mono text-xs text-white/60">{format(calendarData[0]?.date || new Date(), 'MMMM yyyy')}</h3>
         </div>
-        <p className="text-[11px] font-mono text-white/60 uppercase tracking-wider">Completion Heatmap</p>
+        <p className="text-xs font-mono text-white/60 ">Completion Heatmap</p>
       </div>
 
       <div className="space-y-4">
         {/* Day labels */}
         <div className="grid grid-cols-7 gap-1 lg:gap-2 mb-2">
           {dayLabels.map((label, i) => (
-            <div key={i} className="text-center text-[11px] lg:text-[11px] font-mono text-white/60 uppercase">
+            <div key={i} className="text-center text-xs lg:text-xs font-mono text-white/60 ">
               {label}
             </div>
           ))}
@@ -91,7 +91,7 @@ export function MonthlyCalendarHeatmap({ calendarData }: MonthlyCalendarHeatmapP
                   >
                     {/* Day number */}
                     <span className={cn(
-                      "text-[11px] lg:text-[11px] font-mono",
+                      "text-xs lg:text-xs font-mono",
                       !day.hasLog && "text-white/60",
                       day.hasLog && "text-white/80 font-bold"
                     )}>
@@ -100,9 +100,9 @@ export function MonthlyCalendarHeatmap({ calendarData }: MonthlyCalendarHeatmapP
 
                     {/* Tooltip */}
                     {day.hasLog && (
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-[11px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-xs text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                         {format(day.date, 'MMM d')}
-                        <div className="text-[11px] text-white/60">{day.kept}/{day.committed}</div>
+                        <div className="text-xs text-white/60">{day.kept}/{day.committed}</div>
                       </div>
                     )}
                   </div>
@@ -116,19 +116,19 @@ export function MonthlyCalendarHeatmap({ calendarData }: MonthlyCalendarHeatmapP
         <div className="flex items-center justify-center gap-3 pt-4 border-t border-white/5">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded border border-white/10 bg-white/5" />
-            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">Not Logged</span>
+            <span className="text-xs text-white/60 font-mono ">Not Logged</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-bullshit-crimson/30 border-bullshit-crimson/40" />
-            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">&lt;50%</span>
+            <span className="text-xs text-white/60 font-mono ">&lt;50%</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-motion-amber/30 border-motion-amber/40" />
-            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">50-69%</span>
+            <span className="text-xs text-white/60 font-mono ">50-69%</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded bg-action-emerald/30 border-action-emerald/40" />
-            <span className="text-[11px] text-white/60 font-mono uppercase tracking-wider">≥70%</span>
+            <span className="text-xs text-white/60 font-mono ">≥70%</span>
           </div>
         </div>
       </div>

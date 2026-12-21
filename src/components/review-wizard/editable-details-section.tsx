@@ -33,7 +33,7 @@ export function EditableDetailsSection({
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between px-2">
-                <h2 className="text-sm font-mono text-white/40 uppercase tracking-widest">
+                <h2 className="text-sm font-mono text-white/40 ">
                     Other Details
                 </h2>
                 <div className="flex items-center gap-2">
@@ -43,7 +43,7 @@ export function EditableDetailsSection({
                                 onClick={handleCancel}
                                 variant="outline"
                                 size="sm"
-                                className="font-mono text-[10px] h-7 uppercase tracking-widest"
+                                className="font-mono text-xs h-7 "
                             >
                                 <X className="h-3 w-3 mr-1" />
                                 Cancel
@@ -53,7 +53,7 @@ export function EditableDetailsSection({
                                 disabled={isSaving}
                                 variant="violet"
                                 size="sm"
-                                className="font-mono text-[10px] h-7 uppercase tracking-widest"
+                                className="font-mono text-xs h-7 "
                             >
                                 <Save className="h-3 w-3 mr-1" />
                                 {isSaving ? "Saving..." : "Save"}
@@ -64,7 +64,7 @@ export function EditableDetailsSection({
                             onClick={() => setIsEditing(true)}
                             variant="ghost"
                             size="sm"
-                            className="font-mono text-[10px] h-7 uppercase tracking-widest text-white/40 hover:text-white"
+                            className="font-mono text-xs h-7 text-white/40 hover:text-white"
                         >
                             <Edit2 className="h-3 w-3 mr-1" />
                             Edit Details

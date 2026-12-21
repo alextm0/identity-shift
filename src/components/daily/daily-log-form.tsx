@@ -16,11 +16,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
-import { CheckCircle2, Trophy, AlertTriangle, Loader2, Trash2 } from "lucide-react";
+import { Check, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-const LINE_FIELD = "bg-white/5 border-white/10 min-h-[60px] text-base md:text-sm text-white resize-none focus:ring-0 focus:border-white/20 rounded-xl py-3 px-4";
+const LINE_FIELD = "min-h-[72px] resize-none rounded-lg border-white/[0.14] bg-[#14141F] px-3 py-3 text-base text-white focus-visible:border-focus-violet focus-visible:ring-2 focus-visible:ring-focus-violet/30";
+const FIELD_TITLE = "text-[1.0625rem] font-semibold text-white";
+const OPTIONAL = <span className="font-normal text-white/65">, optional</span>;
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
@@ -155,7 +157,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
   if (!activeSprint) {
     return (
       <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="text-white/60 mb-6">There is nothing to log yet. Start an experiment first.</p>
+        <p className="mb-6 text-white/65">There is nothing to log yet. Start an experiment first.</p>
         <Button asChild className="bg-action-emerald text-[#09090b] hover:bg-action-emerald/90 font-bold">
           <Link href="/dashboard/start">Start an experiment</Link>
         </Button>
@@ -229,26 +231,15 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-24 md:pb-12">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="space-y-1">
-            <h1 className="heading-2 uppercase">
-              Daily <span className="text-action-emerald">audit</span>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <header className="flex items-start justify-between gap-4 pb-2">
+          <div>
+            <h1 className="page-title">
+              {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}
             </h1>
-            <div className="flex items-center gap-3 mt-3">
-              <div className={cn(
-                "h-1.5 w-1.5 rounded-full transition-all duration-500",
-                lastSaved ? "bg-action-emerald shadow-[0_0_8px_rgba(16,185,129,0.4)] animate-pulse" : "bg-white/10"
-              )} />
-              <p className="label-sm text-white/60">
-                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
-              </p>
-              <span className="text-white/60">•</span>
-              <p className="label-sm text-white/60">
-                {today.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
-              </p>
-            </div>
+            <p className="mt-1 text-[0.9375rem] text-white/65" aria-live="polite">
+              {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
+            </p>
           </div>
 
           {/* Delete Button (Only visible if log exists) */}
@@ -257,115 +248,108 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
               type="button"
               variant="ghost"
               size="icon"
-              className="text-white/60 hover:text-bullshit-crimson hover:bg-bullshit-crimson/10 transition-colors"
+              aria-label="Delete this day"
+              className="h-11 w-11 shrink-0 rounded-lg text-white/65 hover:bg-bullshit-crimson/10 hover:text-bullshit-crimson"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isPending || isSaving || isDeleting}
             >
               <Trash2 className="h-5 w-5" />
             </Button>
           )}
-        </div>
+        </header>
 
-          {/* Promises kept */}
-          <GlassPanel className="p-6 space-y-5 border-white/10 ring-1 ring-white/5 hover:border-white/[0.15] transition-all duration-300">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Did you keep it? <span className="text-action-emerald font-mono text-xs">({keptCount}/{totalCount})</span>
-              </h3>
-            </div>
+        {/* Promises kept */}
+        <section className="glass-panel space-y-3 p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className={FIELD_TITLE}>Did you keep it?</h2>
+            <p className="text-[0.9375rem] tabular-nums text-white/65">{keptCount} of {totalCount} kept</p>
+          </div>
 
-            <div className="grid gap-2 ">
-              {scheduledPromises.length > 0 ? scheduledPromises.map((promise: SprintPromise) => (
-                <Controller
-                  key={promise.id}
-                  control={form.control}
-                  name={`promiseCompletions.${promise.id}`}
-                  render={({ field }) => (
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={!!field.value}
-                      onClick={() => field.onChange(!field.value)}
+          <div className="grid gap-2">
+            {scheduledPromises.length > 0 ? scheduledPromises.map((promise: SprintPromise) => (
+              <Controller
+                key={promise.id}
+                control={form.control}
+                name={`promiseCompletions.${promise.id}`}
+                render={({ field }) => (
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={!!field.value}
+                    onClick={() => field.onChange(!field.value)}
+                    className={cn(
+                      "flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet",
+                      field.value
+                        ? "border-action-emerald bg-action-emerald/10"
+                        : "border-white/[0.14] hover:bg-white/5"
+                    )}
+                  >
+                    <span
+                      aria-hidden
                       className={cn(
-                        "w-full text-left min-h-12 p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 active:scale-[0.98]",
-                        field.value
-                          ? "bg-action-emerald/[0.08] border-action-emerald/30 shadow-[0_0_15px_rgba(16,185,129,0.05)]"
-                          : "bg-white/[0.03] border-white/5 hover:border-white/10 hover:bg-white/[0.05]"
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2",
+                        field.value ? "border-action-emerald bg-action-emerald text-[#09090b]" : "border-white/40"
                       )}
                     >
-                      <div className={cn(
-                        "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-all duration-200",
-                        field.value ? "bg-action-emerald border-action-emerald text-[#09090b] scale-110" : "border-white/20 bg-white/5"
-                      )}>
-                        {field.value && <CheckCircle2 className="h-3 w-3 fill-current" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className={cn("text-sm font-medium transition-colors", field.value ? "text-white" : "text-white/70")}>{promise.text}</p>
-                      </div>
-                    </button>
-                  )}
-                />
-              )) : (
-                <div className="p-8 text-center border border-dashed border-white/5 rounded-2xl">
-                  <p className="text-xs text-white/60 italic">Nothing planned for this day</p>
-                </div>
-              )}
-            </div>
-          </GlassPanel>
-          {/* Proof and noticing */}
-        <GlassPanel className="p-6 space-y-6 bg-white/[0.02] border-white/5">
+                      {field.value && <Check className="h-4 w-4" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1 text-[0.9375rem] text-white">{promise.text}</span>
+                    <span aria-hidden className={cn("shrink-0 text-[0.8125rem]", field.value ? "text-action-emerald" : "text-white/65")}>
+                      {field.value ? "Kept" : "Not kept"}
+                    </span>
+                  </button>
+                )}
+              />
+            )) : (
+              <p className="py-4 text-[0.9375rem] text-white/65">Nothing planned for this day.</p>
+            )}
+          </div>
+        </section>
+
+        {/* Proof and noticing */}
+        <section className="glass-panel space-y-5 p-4 sm:p-5">
           <div className="space-y-2">
-            <Label htmlFor="proof" className="text-sm font-bold text-white">What is the proof?</Label>
+            <Label htmlFor="proof" className={FIELD_TITLE}>What is the proof?</Label>
             <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={LINE_FIELD} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="noticed" className="text-sm font-bold text-white">What did you notice?</Label>
+            <Label htmlFor="noticed" className={FIELD_TITLE}>What did you notice?</Label>
             <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={LINE_FIELD} />
           </div>
-        </GlassPanel>
+        </section>
 
+        <section className="glass-panel space-y-5 p-4 sm:p-5">
           {/* Main focus: only a question when there is more than one goal */}
-        {goals.length > 1 && (
-          <GlassPanel className="p-6 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="metric-label">Main Focus</Label>
-                <Trophy className="h-4 w-4 text-action-emerald/40 group-hover:text-action-emerald/60 transition-colors" />
-              </div>
+          {goals.length > 1 && (
+            <div className="space-y-2">
+              <Label className={FIELD_TITLE}>Main focus</Label>
               <Controller
                 control={form.control}
                 name="mainGoalId"
                 render={({ field }) => (
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger className="w-full bg-white/5 border-white/5 h-12 text-sm text-white focus:ring-0 focus:ring-offset-0 hover:bg-white/[0.07] transition-colors">
-                      <SelectValue placeholder="Select today's focus..." />
+                    <SelectTrigger aria-label="Main focus" className="h-12 w-full rounded-lg border-white/[0.14] bg-[#14141F] text-base text-white">
+                      <SelectValue placeholder="Pick today's focus" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c0c0e] border-white/10">
+                    <SelectContent className="border-white/10 bg-[#242436]">
                       {goals.map((g: SprintGoal) => (
-                        <SelectItem key={g.id} value={g.id} className="text-sm focus:bg-white/5 hover:bg-white/5">
-                          {g.goalText}
-                        </SelectItem>
+                        <SelectItem key={g.id} value={g.id}>{g.goalText}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 )}
               />
             </div>
-          </GlassPanel>
-        )}
+          )}
 
-        {/* 3. Energy & Blocker Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Energy */}
-          <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors block">
-              Energy today <span className="text-white/60">· Optional</span>
-            </Label>
+          <div className="space-y-2">
+            <p className={FIELD_TITLE}>Energy today{OPTIONAL}</p>
             <Controller
               control={form.control}
               name="energy"
               render={({ field }) => (
-                <div className="flex gap-3 justify-between">
+                <div className="grid grid-cols-5 gap-2">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <button
                       key={i}
@@ -374,10 +358,11 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                       aria-pressed={field.value === i}
                       onClick={() => field.onChange(field.value === i ? null : i)}
                       className={cn(
-                        "h-11 w-11 rounded-full border transition-all duration-200 flex items-center justify-center font-mono text-xs hover:scale-110",
+                        "h-11 rounded-lg border text-[0.9375rem] tabular-nums transition-colors",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet",
                         field.value === i
-                          ? "bg-white border-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)] scale-110"
-                          : "border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:bg-white/10"
+                          ? "border-white bg-white font-semibold text-[#09090b]"
+                          : "border-white/[0.14] text-white/85 hover:bg-white/5"
                       )}
                     >
                       {i}
@@ -386,16 +371,14 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                 </div>
               )}
             />
-          </GlassPanel>
-
-          {/* Blocker */}
-          <GlassPanel className="p-6 space-y-4 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-            <div className="flex items-center justify-between">
-              <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
-                What got in the way? <span className="text-white/60">· Optional</span>
-              </Label>
-              <AlertTriangle className="h-4 w-4 text-bullshit-crimson/30 group-hover:text-bullshit-crimson/40 transition-colors" />
+            <div className="flex justify-between text-[0.8125rem] text-white/65">
+              <span>Low</span>
+              <span>High</span>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className={FIELD_TITLE}>What got in the way?{OPTIONAL}</p>
             <Controller
               control={form.control}
               name="blockerTag"
@@ -404,61 +387,44 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                   onValueChange={(val) => field.onChange(val !== "NONE" ? val as BlockerTag : undefined)}
                   value={field.value || "NONE"}
                 >
-                  <SelectTrigger className="w-full bg-white/5 border-white/5 h-12 text-sm text-white hover:bg-white/[0.07] transition-colors">
+                  <SelectTrigger aria-label="What got in the way" className="h-12 w-full rounded-lg border-white/[0.14] bg-[#14141F] text-base text-white">
                     <SelectValue placeholder="Nothing" />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#0c0c0e] border-white/10">
-                    <SelectItem value="NONE" className="text-sm">Nothing</SelectItem>
-                    <SelectItem value={BlockerTag.ENERGY} className="text-sm">Energy</SelectItem>
-                    <SelectItem value={BlockerTag.TIME} className="text-sm">Time</SelectItem>
-                    <SelectItem value={BlockerTag.MOTIVATION} className="text-sm">Motivation</SelectItem>
-                    <SelectItem value={BlockerTag.EXTERNAL} className="text-sm">External</SelectItem>
+                  <SelectContent className="border-white/10 bg-[#242436]">
+                    <SelectItem value="NONE">Nothing</SelectItem>
+                    <SelectItem value={BlockerTag.ENERGY}>Energy</SelectItem>
+                    <SelectItem value={BlockerTag.TIME}>Time</SelectItem>
+                    <SelectItem value={BlockerTag.MOTIVATION}>Motivation</SelectItem>
+                    <SelectItem value={BlockerTag.EXTERNAL}>External</SelectItem>
                   </SelectContent>
                 </Select>
               )}
             />
-          </GlassPanel>
-        </div>
-
-        {/* Notes: replaced by proof and noticed, still editable on older days */}
-        {initialData?.note && (
-        <GlassPanel className="p-6 bg-white/[0.02] border-white/5 hover:border-white/10 transition-all duration-300 group">
-          <div className="flex justify-between items-center mb-4">
-            <Label className="metric-label text-white/60 group-hover:text-white/40 transition-colors">
-              Notes <span className="text-white/60">· Optional</span>
-            </Label>
           </div>
-          <Textarea
-            {...form.register("note")}
-            placeholder="Brief insights, observations, or notes about today's work..."
-            maxLength={140}
-            className="bg-white/5 border-white/5 min-h-[60px] focus:min-h-[120px] transition-all duration-300 text-sm text-white resize-none focus:ring-0 focus:border-white/10 focus:bg-white/[0.07] rounded-xl py-3 px-4"
-          />
-        </GlassPanel>
-        )}
 
-        {/* Submit Button - in normal flow so the fixed mobile nav never covers it */}
-        <div className="flex justify-end pt-8">
+          {/* Notes: replaced by proof and noticed, still editable on older days */}
+          {initialData?.note && (
+            <div className="space-y-2">
+              <Label htmlFor="note" className={FIELD_TITLE}>Notes{OPTIONAL}</Label>
+              <Textarea id="note" {...form.register("note")} maxLength={140} className={LINE_FIELD} />
+            </div>
+          )}
+        </section>
+
+        {/* Save stays in reach: it sticks above the phone tab bar */}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 bg-[#14141F] px-4 py-3 md:static md:mx-0 md:px-0">
           <Button
             type="submit"
             disabled={isPending}
-            className={cn(
-              "h-14 px-12 button-text font-bold rounded-2xl transition-all duration-300 active:scale-95 w-full md:w-auto shadow-lg",
-              "bg-action-emerald hover:bg-action-emerald/90 text-[#09090b]",
-              "hover:shadow-[0_0_30px_rgba(16,185,129,0.3)]",
-              "border border-action-emerald/20"
-            )}
+            className="h-12 w-full rounded-lg bg-action-emerald px-8 text-base font-semibold normal-case text-[#09090b] hover:bg-action-emerald/90 md:w-auto"
           >
             {isPending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (
-              <>
-                <CheckCircle2 className="h-4 w-4 mr-2" />
-                Save my day
-              </>
+              "Save my day"
             )}
           </Button>
         </div>

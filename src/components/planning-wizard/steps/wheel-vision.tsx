@@ -38,13 +38,13 @@ export function WheelVisionStep() {
         <div className="space-y-12 pb-12">
             {/* Header */}
             <div className="text-center space-y-4">
-                <h1 className="text-4xl md:text-6xl font-bold text-white uppercase tracking-tight">
+                <h1 className="text-4xl md:text-6xl font-bold text-white ">
                     Wheel of Life Vision
                 </h1>
                 <p className="text-lg text-white/60 max-w-2xl mx-auto">
                     Set realistic targets for next year.
                 </p>
-                <p className="text-xs font-mono text-white/40 uppercase tracking-widest">
+                <p className="text-xs font-mono text-white/40 ">
                     You can refine later. Start with what matters.
                 </p>
             </div>
@@ -60,7 +60,7 @@ export function WheelVisionStep() {
 
                     {/* Interaction Hint */}
                     <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-black/60 border border-white/5 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                        <p className="text-[10px] font-mono text-white/60 uppercase tracking-widest whitespace-nowrap">
+                        <p className="text-xs font-mono text-white/60 whitespace-nowrap">
                             Drag points or click a spoke to set a target
                         </p>
                     </div>
@@ -69,7 +69,7 @@ export function WheelVisionStep() {
 
 
                 {/* Legend */}
-                <div className="flex items-center justify-center gap-6 text-[10px] font-mono text-white/20 uppercase tracking-widest">
+                <div className="flex items-center justify-center gap-6 text-xs font-mono text-white/20 ">
                     <div className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full bg-white/20" />
                         <span>Current</span>

@@ -133,7 +133,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                         {goal.category && !isExpanded && !isEditing && (
                             <div className="flex items-center gap-2">
                                 <div className="h-1.5 w-1.5 rounded-full bg-white/30 group-hover:bg-white/40 transition-colors duration-300" />
-                                <span className="text-[10px] font-mono text-white/50 group-hover:text-white/60 uppercase tracking-wider transition-colors duration-300">
+                                <span className="text-xs font-mono text-white/50 group-hover:text-white/60 transition-colors duration-300">
                                     {DIMENSION_LABELS[goal.category as LifeDimension]}
                                 </span>
                             </div>
@@ -149,7 +149,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                                     onClick={handleCancel}
                                     variant="outline"
                                     size="sm"
-                                    className="no-toggle font-mono text-[10px] h-7 uppercase tracking-widest bg-white/5 hover:bg-white/10 border-white/10 text-white/70"
+                                    className="no-toggle font-mono text-xs h-7 bg-white/5 hover:bg-white/10 border-white/10 text-white/70"
                                 >
                                     <X className="h-3 w-3 mr-1" />
                                     Cancel
@@ -159,7 +159,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                                     disabled={isSaving}
                                     variant="violet"
                                     size="sm"
-                                    className="no-toggle font-mono text-[10px] h-7 uppercase tracking-widest"
+                                    className="no-toggle font-mono text-xs h-7 "
                                 >
                                     <Save className="h-3 w-3 mr-1" />
                                     {isSaving ? "Saving..." : "Save"}
@@ -199,7 +199,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
                             <div className="h-px w-6 bg-gradient-to-r from-emerald-500/60 to-transparent" />
-                            <p className="text-[10px] font-mono text-emerald-500/70 uppercase tracking-widest font-semibold">
+                            <p className="text-xs font-mono text-emerald-500/70 font-semibold">
                                 Success Criteria
                             </p>
                         </div>
@@ -224,7 +224,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
                                 <div className="h-px w-6 bg-gradient-to-r from-violet-500/60 to-transparent" />
-                                <p className="text-[10px] font-mono text-violet-500/70 uppercase tracking-widest font-semibold">
+                                <p className="text-xs font-mono text-violet-500/70 font-semibold">
                                     Why This Matters
                                 </p>
                             </div>
@@ -242,7 +242,7 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
                             <div className="relative p-5 rounded-xl bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] flex items-start gap-4 group/why">
                                 <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-emerald-500/40 via-emerald-500/30 to-emerald-500/40 rounded-l-xl" />
                                 <div className="space-y-2 pl-3">
-                                    <p className="text-[9px] font-mono text-emerald-500/60 uppercase tracking-widest font-semibold">Why This Matters</p>
+                                    <p className="text-xs font-mono text-emerald-500/60 font-semibold">Why This Matters</p>
                                     <p className="text-sm text-white/70 font-sans leading-relaxed">
                                         &quot;{(goal as AnnualGoal).whyMatters}&quot;
                                     </p>

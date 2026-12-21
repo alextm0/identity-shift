@@ -20,7 +20,7 @@ export function AlertList({ alerts }: AlertListProps) {
     return (
       <div className="p-8 border border-dashed border-white/5 rounded-3xl flex flex-col items-center justify-center text-center space-y-3">
         <Info className="h-5 w-5 text-white/10" />
-        <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">No priority alerts detected</p>
+        <p className="text-xs font-mono text-white/60 ">No priority alerts detected</p>
       </div>
     );
   }
@@ -43,10 +43,10 @@ export function AlertList({ alerts }: AlertListProps) {
               {isCritical ? <ShieldAlert className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-mono font-bold uppercase tracking-tight leading-relaxed">
+              <p className="text-xs font-mono font-bold leading-relaxed">
                 {ALERT_TITLES[alert.split(":")[0]] ?? alert.split(":")[0]}
               </p>
-              <p className="text-[11px] opacity-70 leading-relaxed">
+              <p className="text-xs opacity-70 leading-relaxed">
                 {alert.split(":")[1]?.trim() || alert}
               </p>
             </div>

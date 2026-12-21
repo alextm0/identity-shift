@@ -30,14 +30,14 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
     return (
         <div className="space-y-8">
             <div className="text-center space-y-4">
-                <h2 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-tight">
+                <h2 className="text-2xl md:text-3xl font-bold text-white ">
                     Year Snapshot
                 </h2>
                 <p className="text-white/80">
                     Your {year} review snapshot. You can revisit this anytime.
                 </p>
                 <div className="pt-2">
-                    <p className="text-sm text-action-emerald font-mono uppercase tracking-widest">
+                    <p className="text-sm text-action-emerald font-mono ">
                         ✓ Review Complete
                     </p>
                 </div>
@@ -55,14 +55,14 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
             {/* Wins List */}
             {nonEmptyWins.length > 0 && (
                 <div className="space-y-6 pt-8 border-t border-white/5">
-                    <h3 className="text-sm font-mono text-white/40 uppercase tracking-widest text-center">
+                    <h3 className="text-sm font-mono text-white/40 text-center">
                         Wins
                     </h3>
                     <div className="grid grid-cols-1 gap-3">
                         {nonEmptyWins.map((win, i) => (
                             <div key={i} className="flex items-start gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.05]">
                                 <div className="flex-shrink-0 w-6 h-6 rounded-full bg-action-emerald/10 border border-action-emerald/20 flex items-center justify-center">
-                                    <span className="text-action-emerald text-[10px] font-mono">{i + 1}</span>
+                                    <span className="text-action-emerald text-xs font-mono">{i + 1}</span>
                                 </div>
                                 <p className="text-sm text-white/80 leading-relaxed">{win}</p>
                             </div>
@@ -74,7 +74,7 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
             {/* Other Details - Subsection */}
             <div className="space-y-6 pt-8 border-t border-white/5">
                 <div className="text-center space-y-2">
-                    <h3 className="text-sm font-mono text-white/40 uppercase tracking-widest">
+                    <h3 className="text-sm font-mono text-white/40 ">
                         Other Details
                     </h3>
                     <p className="text-xs text-white/40 italic">

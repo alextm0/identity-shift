@@ -27,9 +27,9 @@ export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-2">
-        <p className="text-[11px] font-mono text-white/60 uppercase tracking-widest">Choose one</p>
+        <p className="text-xs font-mono text-white/60 ">Choose one</p>
         {!value && (
-          <span className="text-[11px] font-mono text-bullshit-crimson uppercase">*</span>
+          <span className="text-xs font-mono text-bullshit-crimson ">*</span>
         )}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-1 gap-3">
@@ -52,8 +52,8 @@ export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
               <opt.icon className="h-4 w-4" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-bold uppercase tracking-tight">{opt.label}</p>
-              <p className="text-[11px] opacity-60 font-mono tracking-tighter mt-0.5">{opt.desc}</p>
+              <p className="text-xs font-bold ">{opt.label}</p>
+              <p className="text-xs opacity-60 font-mono mt-0.5">{opt.desc}</p>
             </div>
             {value === opt.id && (
               <div className="h-2 w-2 rounded-full bg-focus-violet" />

@@ -25,7 +25,7 @@ export function SprintHistory({ sprints }: SprintHistoryProps) {
     <div className="space-y-8">
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-white/5" />
-        <h3 className="text-sm font-mono text-white/60 uppercase tracking-[0.3em]">
+        <h3 className="text-sm font-mono text-white/60 ">
           Earlier experiments
         </h3>
         <div className="h-px flex-1 bg-white/5" />

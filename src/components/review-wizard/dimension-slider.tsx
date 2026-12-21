@@ -23,10 +23,10 @@ export function DimensionSlider({ dimension, value, onChange, className }: Dimen
     return (
         <div className={cn("space-y-8", className)}>
             <div className="text-center space-y-2">
-                <h2 className="text-2xl md:text-3xl font-bold text-white uppercase tracking-tight">
+                <h2 className="text-2xl md:text-3xl font-bold text-white ">
                     {label}
                 </h2>
-                <p className="text-xs font-mono text-white/40 uppercase tracking-widest">
+                <p className="text-xs font-mono text-white/40 ">
                     1=Struggling | 5=Baseline | 10=Thriving
                 </p>
             </div>
@@ -37,7 +37,7 @@ export function DimensionSlider({ dimension, value, onChange, className }: Dimen
                     <div className="text-7xl md:text-8xl font-bold text-white mb-2">
                         {value}
                     </div>
-                    <div className="text-sm font-mono text-white/60 uppercase tracking-widest">
+                    <div className="text-sm font-mono text-white/60 ">
                         {getLabel(value)}
                     </div>
                 </div>
@@ -65,7 +65,7 @@ export function DimensionSlider({ dimension, value, onChange, className }: Dimen
                             background: `linear-gradient(to right, rgba(139, 92, 246, 0.3) 0%, rgba(139, 92, 246, 0.3) ${((value - 1) / 9) * 100}%, rgba(255, 255, 255, 0.05) ${((value - 1) / 9) * 100}%, rgba(255, 255, 255, 0.05) 100%)`,
                         }}
                     />
-                    <div className="flex justify-between mt-2 text-[10px] font-mono text-white/20 uppercase tracking-widest">
+                    <div className="flex justify-between mt-2 text-xs font-mono text-white/20 ">
                         <span>1</span>
                         <span>5</span>
                         <span>10</span>

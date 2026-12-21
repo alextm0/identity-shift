@@ -27,9 +27,9 @@ export function ProgressBar({ value, onChange, label }: ProgressBarProps) {
   return (
     <div className="space-y-4 p-4 bg-white/[0.02] border border-white/5 rounded-3xl group transition-all duration-300 hover:border-white/10">
       <div className="flex justify-between items-center">
-        <h4 className="text-xs font-bold text-white/80 tracking-tight">{label}</h4>
+        <h4 className="text-xs font-bold text-white/80 ">{label}</h4>
         <span className={cn(
-          "text-[11px] font-mono px-2 py-0.5 rounded border uppercase tracking-tighter",
+          "text-xs font-mono px-2 py-0.5 rounded border ",
           value === 0 ? "text-bullshit-crimson border-bullshit-crimson/20 bg-bullshit-crimson/5" :
           value === 1 ? "text-motion-amber border-motion-amber/20 bg-motion-amber/5" :
           "text-action-emerald border-action-emerald/20 bg-action-emerald/5"
@@ -52,7 +52,7 @@ export function ProgressBar({ value, onChange, label }: ProgressBarProps) {
         ))}
       </div>
 
-      <div className="flex justify-between text-[11px] font-mono text-white/10 uppercase tracking-widest">
+      <div className="flex justify-between text-xs font-mono text-white/10 ">
         <span>Static</span>
         <span>Impact</span>
       </div>

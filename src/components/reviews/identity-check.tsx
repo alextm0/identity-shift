@@ -31,7 +31,7 @@ export function IdentityCheck({ value, onChange }: IdentityCheckProps) {
           )}
         >
           <opt.icon className={cn("h-5 w-5", value === opt.id ? opt.color : "opacity-20")} />
-          <span className="text-[11px] sm:text-xs font-mono uppercase tracking-wider sm:tracking-widest font-bold">{opt.label}</span>
+          <span className="text-xs sm:text-xs font-mono sm:tracking-widest font-bold">{opt.label}</span>
         </button>
       ))}
     </div>

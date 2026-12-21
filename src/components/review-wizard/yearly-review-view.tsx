@@ -57,11 +57,11 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-4xl md:text-5xl font-bold text-white uppercase tracking-tight mb-2">
+                        <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">
                             {year} Review
                         </h1>
                         {review.completedAt && (
-                            <p className="text-sm font-mono text-white/60 uppercase tracking-widest">
+                            <p className="text-sm font-mono text-white/60 ">
                                 Completed {format(new Date(review.completedAt), "MMMM d, yyyy")}
                             </p>
                         )}
@@ -70,13 +70,13 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
                         <Button
                             onClick={() => setShowDeleteDialog(true)}
                             variant="outline"
-                            className="font-mono text-xs uppercase tracking-widest text-bullshit-crimson hover:text-bullshit-crimson hover:bg-bullshit-crimson/10"
+                            className="font-mono text-xs text-bullshit-crimson hover:text-bullshit-crimson hover:bg-bullshit-crimson/10"
                         >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Reset Review
                         </Button>
                         <Link href="/dashboard">
-                            <Button variant="outline" className="font-mono text-xs uppercase tracking-widest">
+                            <Button variant="outline" className="font-mono text-xs ">
                                 <ArrowLeft className="h-4 w-4 mr-2" />
                                 Back to Dashboard
                             </Button>

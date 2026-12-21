@@ -45,7 +45,7 @@ export function EditableWheelSection({
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-white uppercase tracking-tight">
+                <h2 className="text-xl font-bold text-white ">
                     Wheel of Life
                 </h2>
                 <div className="flex items-center gap-2">
@@ -55,7 +55,7 @@ export function EditableWheelSection({
                                 onClick={handleCancel}
                                 variant="outline"
                                 size="sm"
-                                className="font-mono text-xs uppercase tracking-widest"
+                                className="font-mono text-xs "
                             >
                                 <X className="h-4 w-4 mr-2" />
                                 Cancel
@@ -65,7 +65,7 @@ export function EditableWheelSection({
                                 disabled={isSaving}
                                 variant="violet"
                                 size="sm"
-                                className="font-mono text-xs uppercase tracking-widest"
+                                className="font-mono text-xs "
                             >
                                 <Save className="h-4 w-4 mr-2" />
                                 {isSaving ? "Saving..." : "Save"}
@@ -76,7 +76,7 @@ export function EditableWheelSection({
                             onClick={() => setIsEditing(true)}
                             variant="outline"
                             size="sm"
-                            className="font-mono text-xs uppercase tracking-widest"
+                            className="font-mono text-xs "
                         >
                             <Edit2 className="h-4 w-4 mr-2" />
                             Edit
@@ -104,7 +104,7 @@ export function EditableWheelSection({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-white/5">
                         {weakDimensions.length > 0 && (
                             <div className="space-y-2">
-                                <h3 className="text-sm font-bold text-white uppercase tracking-tight">
+                                <h3 className="text-sm font-bold text-white ">
                                     Weakest Areas
                                 </h3>
                                 <div className="space-y-1">
@@ -120,7 +120,7 @@ export function EditableWheelSection({
 
                         {strongDimensions.length > 0 && (
                             <div className="space-y-2">
-                                <h3 className="text-sm font-bold text-white uppercase tracking-tight">
+                                <h3 className="text-sm font-bold text-white ">
                                     Strongest Areas
                                 </h3>
                                 <div className="space-y-1">

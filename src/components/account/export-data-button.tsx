@@ -38,7 +38,7 @@ export function ExportDataButton() {
         <Button
             onClick={handleExport}
             disabled={isExporting}
-            className="bg-action-emerald/20 border border-action-emerald/30 text-action-emerald hover:bg-action-emerald/30 font-mono text-xs uppercase tracking-widest"
+            className="bg-action-emerald/20 border border-action-emerald/30 text-action-emerald hover:bg-action-emerald/30 font-mono text-xs "
         >
             {isExporting ? (
                 <>

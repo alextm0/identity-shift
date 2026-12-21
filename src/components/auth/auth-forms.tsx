@@ -86,7 +86,7 @@ const result = await authClient.signIn.email({
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
-                            className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono uppercase tracking-wider mb-6"
+                            className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono mb-6"
                         >
                             {error}
                         </motion.div>
@@ -95,7 +95,7 @@ const result = await authClient.signIn.email({
 
                 {type === 'sign-up' && (
                     <div className="space-y-2">
-                        <Label htmlFor="name" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Your name</Label>
+                        <Label htmlFor="name" className="text-telemetry-slate ml-1 text-xs ">Your name</Label>
                         <div className="relative group">
                             <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
                             <Input
@@ -110,7 +110,7 @@ const result = await authClient.signIn.email({
                 )}
 
                 <div className="space-y-2">
-                    <Label htmlFor="email" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Email</Label>
+                    <Label htmlFor="email" className="text-telemetry-slate ml-1 text-xs ">Email</Label>
                     <div className="relative group">
                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
                         <Input
@@ -126,7 +126,7 @@ const result = await authClient.signIn.email({
                 </div>
 
                 <div className="space-y-2">
-                    <Label htmlFor="password" className="text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest">Password</Label>
+                    <Label htmlFor="password" className="text-telemetry-slate ml-1 text-xs ">Password</Label>
                     <div className="relative group">
                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
                         <Input
@@ -145,7 +145,7 @@ const result = await authClient.signIn.email({
                 <Button
                     type="submit"
                     variant="glass"
-                    className="w-full h-14 rounded-xl mt-4 font-mono text-xs uppercase tracking-[0.2em] bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow"
+                    className="w-full h-14 rounded-xl mt-4 font-mono text-xs bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow"
                     disabled={isLoading}
                 >
                     {isLoading ? (
@@ -160,7 +160,7 @@ const result = await authClient.signIn.email({
                 <div className="text-center">
                     <Link
                         href="/auth/forgot-password"
-                        className="text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors"
+                        className="text-xs text-telemetry-slate hover:text-white transition-colors"
                     >
                         Forgot your password?
                     </Link>
@@ -170,7 +170,7 @@ const result = await authClient.signIn.email({
             <div className="text-center">
                 <Link
                     href={isSignIn ? '/auth/sign-up' : '/auth/sign-in'}
-                    className="text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors"
+                    className="text-xs text-telemetry-slate hover:text-white transition-colors"
                 >
                     {isSignIn ? "New here? Create an account" : "Already have an account? Sign in"}
                 </Link>

@@ -9,14 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-const fieldLabel = "text-telemetry-slate ml-1 text-[10px] uppercase tracking-widest";
-const submitClass = "w-full h-14 rounded-xl mt-4 font-mono text-xs uppercase tracking-[0.2em] bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow";
-const linkClass = "text-[10px] uppercase tracking-[0.2em] text-telemetry-slate hover:text-white transition-colors";
+const fieldLabel = "text-telemetry-slate ml-1 text-xs ";
+const submitClass = "w-full h-14 rounded-xl mt-4 font-mono text-xs bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow";
+const linkClass = "text-xs text-telemetry-slate hover:text-white transition-colors";
 
 function ErrorBox({ message }: { message: string | null }) {
     if (!message) return null;
     return (
-        <div role="alert" className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono uppercase tracking-wider mb-6">
+        <div role="alert" className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono mb-6">
             {message}
         </div>
     );
@@ -155,7 +155,7 @@ export function ResetPasswordForm() {
     if (linkError) {
         return (
             <div className="text-center space-y-6 py-6">
-                <p className="text-bullshit-crimson text-xs font-mono uppercase tracking-wider">{linkError}</p>
+                <p className="text-bullshit-crimson text-xs font-mono ">{linkError}</p>
                 <Link href="/auth/forgot-password" className={linkClass}>Request a new link</Link>
             </div>
         );

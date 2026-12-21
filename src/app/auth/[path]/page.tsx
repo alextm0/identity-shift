@@ -54,10 +54,10 @@ export default async function AuthPage({
                     
                     <div className="relative z-10">
                         <div className="text-center mb-10 space-y-3">
-                            <h1 className="text-4xl font-bold tracking-tighter text-white">
+                            <h1 className="text-4xl font-bold text-white">
                                 {heading}
                             </h1>
-                            <p className="text-telemetry-slate text-sm tracking-wide">
+                            <p className="text-telemetry-slate text-sm ">
                                 {subtitle}
                             </p>
                         </div>
@@ -70,7 +70,7 @@ export default async function AuthPage({
                             <ResetPasswordForm />
                         ) : (
                             <div className="text-center py-12">
-                                <p className="text-white font-mono text-xs opacity-50 tracking-widest text-telemetry-slate">Page not found</p>
+                                <p className="text-white font-mono text-xs opacity-50 text-telemetry-slate">Page not found</p>
                             </div>
                         )}
                     </div>

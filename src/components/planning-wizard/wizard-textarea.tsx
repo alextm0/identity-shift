@@ -42,7 +42,7 @@ export function WizardTextarea({
             {(label || helper) && (
                 <div className="flex flex-col space-y-1">
                     {label && (
-                        <Label htmlFor={id} className="text-xs font-mono text-white/80 uppercase tracking-widest">
+                        <Label htmlFor={id} className="text-xs font-mono text-white/80 ">
                             {label}
                         </Label>
                     )}
@@ -55,7 +55,7 @@ export function WizardTextarea({
             )}
 
             {description && (
-                <p className="text-[10px] font-mono text-white/30 uppercase tracking-[0.2em]">
+                <p className="text-xs font-mono text-white/30 ">
                     {description}
                 </p>
             )}
@@ -75,13 +75,13 @@ export function WizardTextarea({
 
             <div className="flex justify-between items-center px-1">
                 {showCount && maxLength ? (
-                    <p className="text-[10px] font-mono text-white/20 uppercase tracking-widest">
+                    <p className="text-xs font-mono text-white/20 ">
                         {value.length} / {maxLength} characters
                     </p>
                 ) : <div />}
 
                 {counterLabel && (
-                    <p className="text-[10px] font-mono text-action-emerald/40 uppercase tracking-widest">
+                    <p className="text-xs font-mono text-action-emerald/40 ">
                         {counterLabel}
                     </p>
                 )}

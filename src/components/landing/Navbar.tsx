@@ -27,7 +27,7 @@ export function Navbar() {
             <div className="w-8 h-8 rounded-lg bg-[var(--color-focus-violet)] flex items-center justify-center group-hover:rotate-12 transition-transform">
               <Activity className="h-5 w-5 text-white" />
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">Identity Shift</span>
+            <span className="text-xl font-bold text-white">Identity Shift</span>
           </Link>
 
           <div className="hidden md:flex items-center gap-6">

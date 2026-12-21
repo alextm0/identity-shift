@@ -20,7 +20,7 @@ export default function ManifestoPage() {
           <ArrowLeft className="mr-2 h-4 w-4" /> Home
         </Link>
 
-        <h1 className="mt-8 text-4xl md:text-6xl font-bold tracking-tight leading-[1.05]">{MANIFESTO_TITLE}</h1>
+        <h1 className="mt-8 text-4xl md:text-6xl font-bold leading-[1.05]">{MANIFESTO_TITLE}</h1>
         <p className="mt-6 text-lg leading-relaxed text-white/70">
           Planning feels like progress. It isn&apos;t. This is a place to see what you actually did.
         </p>

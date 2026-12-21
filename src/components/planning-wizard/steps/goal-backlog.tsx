@@ -16,7 +16,7 @@ export function GoalBacklogStep() {
                 subtitle={`List your goals for ${year}.`}
                 description="Encourage quantity; allow messy wording. We'll refine them together."
             >
-                <p className="text-xs text-white/40 font-mono uppercase tracking-widest mt-4">
+                <p className="text-xs text-white/40 font-mono mt-4">
                     {goals.length} {goals.length === 1 ? 'goal' : 'goals'} added
                 </p>
             </StepHeader>
@@ -33,7 +33,7 @@ export function GoalBacklogStep() {
                     <select
                         value={typeof item.category === 'string' ? item.category : ""}
                         onChange={(e) => updateGoalCategory(item.id, e.target.value === "" ? undefined : e.target.value as LifeDimension)}
-                        className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono uppercase tracking-wider focus:ring-1 focus:ring-white/20 outline-none sm:mr-2 w-full sm:w-auto"
+                        className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-xs font-mono focus:ring-1 focus:ring-white/20 outline-none sm:mr-2 w-full sm:w-auto"
                     >
                         <option value="" className="bg-[#1a1a1a]">No Category</option>
                         {LIFE_DIMENSIONS.map((dim) => (
@@ -46,7 +46,7 @@ export function GoalBacklogStep() {
             />
 
             {goals.length > 0 && (
-                <p className="text-sm text-action-emerald text-center font-mono uppercase tracking-widest pt-4">
+                <p className="text-sm text-action-emerald text-center font-mono pt-4">
                     ✓ Great start! Add more or continue when ready.
                 </p>
             )}

@@ -10,7 +10,7 @@ interface FormLabelProps {
 export function FormLabel({ children, className, required }: FormLabelProps) {
   return (
     <Label className={cn(
-      "text-xs font-mono uppercase tracking-widest text-white/60",
+      "text-xs font-mono text-white/60",
       className
     )}>
       {children}

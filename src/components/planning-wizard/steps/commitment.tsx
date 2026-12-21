@@ -45,7 +45,7 @@ export function CommitmentStep() {
                 />
 
                 <div className="text-center">
-                    <Label className="text-xs font-mono text-white/40 uppercase tracking-widest">
+                    <Label className="text-xs font-mono text-white/40 ">
                         {isSigned ? "Signature Captured" : "Sign above to seal your covenant"}
                     </Label>
                 </div>
@@ -53,7 +53,7 @@ export function CommitmentStep() {
                 {isSigned && (
                     <div className="flex flex-col items-center gap-4 py-4 animate-in fade-in zoom-in duration-700">
                         <div className="px-8 py-3 rounded-full bg-action-emerald/10 border border-action-emerald/20 shadow-lg shadow-emerald-500/5 transition-all">
-                            <p className="text-sm font-mono text-action-emerald uppercase tracking-[0.3em] font-bold">
+                            <p className="text-sm font-mono text-action-emerald font-bold">
                                 ✓ Covenant Sealed
                             </p>
                         </div>

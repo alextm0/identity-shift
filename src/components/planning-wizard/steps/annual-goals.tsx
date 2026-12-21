@@ -40,7 +40,7 @@ export function AnnualGoalsStep() {
                 subtitle="Select which goals will represent the year."
                 description="Choose as many as you feel are crucial. The rest will be saved as 'Backlog / Later'."
             >
-                <p className="text-xs text-white/40 font-mono uppercase tracking-widest mt-2">
+                <p className="text-xs text-white/40 font-mono mt-2">
                     {annualGoalIds.length} {annualGoalIds.length === 1 ? 'goal' : 'goals'} selected
                 </p>
             </StepHeader>
@@ -57,7 +57,7 @@ export function AnnualGoalsStep() {
 
                             return (
                                 <div key={dimension} className="space-y-3">
-                                    <h3 className="text-lg font-bold text-white uppercase tracking-tight">
+                                    <h3 className="text-lg font-bold text-white ">
                                         {DIMENSION_LABELS[dimension]}
                                     </h3>
                                     <div className="space-y-2">
@@ -78,7 +78,7 @@ export function AnnualGoalsStep() {
                         {/* Uncategorized goals */}
                         {uncategorizedGoals.length > 0 && (
                             <div className="space-y-3">
-                                <h3 className="text-lg font-bold text-white uppercase tracking-tight">
+                                <h3 className="text-lg font-bold text-white ">
                                     Uncategorized
                                 </h3>
                                 <div className="space-y-2">
@@ -97,7 +97,7 @@ export function AnnualGoalsStep() {
 
                         {goals.length === 0 && (
                             <div className="p-12 text-center rounded-xl border border-dashed border-white/10 bg-white/[0.01]">
-                                <p className="text-white/30 font-mono text-xs uppercase tracking-widest">
+                                <p className="text-white/30 font-mono text-xs ">
                                     No goals yet. Go back to add goals first.
                                 </p>
                             </div>
@@ -111,7 +111,7 @@ export function AnnualGoalsStep() {
                         <div className="p-8 bg-white/5 border border-white/10 rounded-3xl">
                             <div className="space-y-8">
                                 <div className="text-center">
-                                    <p className="text-sm font-bold text-white uppercase tracking-widest mb-1">
+                                    <p className="text-sm font-bold text-white mb-1">
                                         Vision Reference
                                     </p>
                                     <p className="text-xs text-white/40">
@@ -127,7 +127,7 @@ export function AnnualGoalsStep() {
                                         />
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-center gap-4 text-[10px] font-mono text-white/40 uppercase tracking-widest">
+                                <div className="flex items-center justify-center gap-4 text-xs font-mono text-white/40 ">
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-2 h-2 rounded-full bg-white/40" />
                                         <span>Current</span>
@@ -148,7 +148,7 @@ export function AnnualGoalsStep() {
                 {Object.keys(targetWheelOfLife).length > 0 && (
                     <div className="p-6 bg-white/5 border border-white/10 rounded-2xl">
                         <div className="space-y-4">
-                            <p className="text-sm font-bold text-white uppercase tracking-widest text-center">
+                            <p className="text-sm font-bold text-white text-center">
                                 Vision Reference
                             </p>
                             <div className="flex justify-center">
@@ -164,7 +164,7 @@ export function AnnualGoalsStep() {
             </div>
 
             {annualGoalIds.length > 0 && (
-                <p className="text-sm text-action-emerald text-center font-mono uppercase tracking-widest">
+                <p className="text-sm text-action-emerald text-center font-mono ">
                     ✓ {annualGoalIds.length} {annualGoalIds.length === 1 ? 'goal' : 'goals'} selected for {year}.
                 </p>
             )}

@@ -20,7 +20,7 @@ export function SprintsList({ sprints, activeSprintId }: SprintsListProps) {
   if (sprints.length === 0) {
     return (
       <GlassPanel className="col-span-full p-12 flex flex-col items-center justify-center text-center space-y-4 border-dashed border-white/10">
-        <p className="font-mono text-sm text-white/60 uppercase tracking-widest">No sprint data detected</p>
+        <p className="font-mono text-sm text-white/60 ">No sprint data detected</p>
         <p className="text-white/60 max-w-xs">Initialize your first sprint to start tracking progress.</p>
       </GlassPanel>
     );

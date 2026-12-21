@@ -27,7 +27,7 @@ export function FormField({
       )}
       {children}
       {error && (
-        <p className="text-bullshit-crimson text-[10px] font-mono uppercase">
+        <p className="text-bullshit-crimson text-xs font-mono ">
           {error}
         </p>
       )}

@@ -45,7 +45,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] bg-background/95 backdrop-blur-2xl border-white/10">
         <DialogHeader>
-          <DialogTitle className="text-white uppercase tracking-tight">{title}</DialogTitle>
+          <DialogTitle className="text-white ">{title}</DialogTitle>
           <DialogDescription className="text-white/60">
             {description}
           </DialogDescription>

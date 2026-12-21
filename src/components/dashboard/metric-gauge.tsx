@@ -49,14 +49,14 @@ export function MetricGauge({ value, label, subLabel, className }: MetricGaugePr
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
-          <span className="text-2xl font-bold font-mono tracking-tighter" style={{ color: activeColor }}>
+          <span className="text-2xl font-bold font-mono " style={{ color: activeColor }}>
             {value}%
           </span>
         </div>
       </div>
       <div className="text-center mt-2">
-        <p className="text-xs font-mono uppercase tracking-[0.2em] text-white/60">{label}</p>
-        {subLabel && <p className="text-[11px] text-white/60 mt-1">{subLabel}</p>}
+        <p className="text-xs font-mono text-white/60">{label}</p>
+        {subLabel && <p className="text-xs text-white/60 mt-1">{subLabel}</p>}
       </div>
     </div>
   );

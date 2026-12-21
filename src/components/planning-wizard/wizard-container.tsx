@@ -187,7 +187,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
                     {autoSaveError && (
                         <div className="mt-4 p-4 bg-bullshit-crimson/10 border border-bullshit-crimson/30 rounded-xl">
-                            <p className="text-bullshit-crimson text-sm font-mono uppercase tracking-widest">
+                            <p className="text-bullshit-crimson text-sm font-mono ">
                                 {autoSaveError}
                             </p>
                         </div>
@@ -195,7 +195,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
                     {error && (
                         <div className="mt-4 p-4 bg-bullshit-crimson/10 border border-bullshit-crimson/30 rounded-xl">
-                            <p className="text-bullshit-crimson text-sm font-mono uppercase tracking-widest">
+                            <p className="text-bullshit-crimson text-sm font-mono ">
                                 {error}
                             </p>
                         </div>

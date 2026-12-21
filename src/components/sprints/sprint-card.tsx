@@ -67,29 +67,29 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
       <div className="flex items-start justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-lg text-white tracking-tight">{sprint.name}</h3>
+            <h3 className="font-bold text-lg text-white ">{sprint.name}</h3>
             {isActive && (
               <span className="flex h-2 w-2 rounded-full bg-action-emerald animate-pulse" />
             )}
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-widest text-white/60">
+          <p className="font-mono text-xs text-white/60">
             {format(new Date(sprint.startDate), "MMM d")} — {format(new Date(sprint.endDate), "MMM d, yyyy")}
           </p>
         </div>
 
         {isActive ? (
           <div className="px-2 py-1 rounded bg-action-emerald/10 border border-action-emerald/20">
-            <p className="text-[11px] font-mono font-bold text-action-emerald uppercase tracking-tighter">RUNNING</p>
+            <p className="text-xs font-mono font-bold text-action-emerald ">RUNNING</p>
           </div>
         ) : (
           <div className="px-2 py-1 rounded bg-white/5 border border-white/10">
-            <p className="text-[11px] font-mono font-bold text-white/60 uppercase tracking-tighter">{sprint.decision ?? "ended"}</p>
+            <p className="text-xs font-mono font-bold text-white/60 ">{sprint.decision ?? "ended"}</p>
           </div>
         )}
       </div>
 
       <div className="space-y-3">
-        <p className="text-[11px] font-mono uppercase tracking-widest text-white/60">Promises</p>
+        <p className="text-xs font-mono text-white/60">Promises</p>
         <div className="space-y-2">
           {promises.map((p) => (
             <p key={p.id} className="p-3 bg-white/[0.02] border border-white/5 rounded-xl text-sm text-white/80">{p.text}</p>
@@ -104,7 +104,7 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
         <div className="flex items-center gap-4 text-white/60">
           <div className="flex items-center gap-1.5">
             <Clock className="h-3 w-3" />
-            <span className="text-[11px] font-mono uppercase tracking-tighter">
+            <span className="text-xs font-mono ">
               {daysLeft}d left
             </span>
           </div>
@@ -148,7 +148,7 @@ export function SprintCard({ sprint, isActive, onUpdate }: SprintCardProps) {
             </>
           )}
           {isActive && (
-            <p className="text-[11px] font-mono text-white/10 uppercase tracking-widest">Running</p>
+            <p className="text-xs font-mono text-white/10 ">Running</p>
           )}
         </div>
       </div>

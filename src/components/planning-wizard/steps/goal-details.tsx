@@ -16,7 +16,7 @@ export function GoalDetailsStep() {
     if (annualGoals.length === 0) {
         return (
             <div className="p-12 text-center rounded-xl border border-dashed border-white/10 bg-white/[0.01]">
-                <p className="text-white/30 font-mono text-xs uppercase tracking-widest">
+                <p className="text-white/30 font-mono text-xs ">
                     No annual goals selected. Go back to select goals first.
                 </p>
             </div>
@@ -37,7 +37,7 @@ export function GoalDetailsStep() {
     return (
         <div className="space-y-8">
             <div className="text-center space-y-4">
-                <h1 className="text-4xl md:text-5xl font-bold text-white uppercase tracking-tight">
+                <h1 className="text-4xl md:text-5xl font-bold text-white ">
                     Goal Details
                 </h1>
                 <p className="text-lg text-white/80 max-w-2xl mx-auto">
@@ -46,7 +46,7 @@ export function GoalDetailsStep() {
             </div>
 
             {/* Pagination / Goal Counter */}
-            <div className="flex items-center justify-between gap-3 text-[10px] md:text-xs font-mono uppercase tracking-wider md:tracking-widest text-white/40 border-b border-white/10 pb-4">
+            <div className="flex items-center justify-between gap-3 text-xs md:text-xs font-mono md:tracking-widest text-white/40 border-b border-white/10 pb-4">
                 <span className="whitespace-nowrap">Goal {currentGoalIndex + 1} of {annualGoals.length}</span>
                 <div className="flex shrink-0 gap-2 md:gap-4">
                     <button
@@ -74,12 +74,12 @@ export function GoalDetailsStep() {
                     <div className="space-y-4 border-b border-white/5 pb-8">
                         {goal.category && (
                             <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 bg-action-emerald/20 border border-action-emerald/30 rounded-lg text-xs font-mono text-action-emerald uppercase tracking-widest">
+                                <span className="px-3 py-1 bg-action-emerald/20 border border-action-emerald/30 rounded-lg text-xs font-mono text-action-emerald ">
                                     {DIMENSION_LABELS[goal.category as keyof typeof DIMENSION_LABELS]}
                                 </span>
                             </div>
                         )}
-                        <h3 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+                        <h3 className="text-2xl md:text-3xl font-bold text-white leading-tight ">
                             {goal.text}
                         </h3>
                     </div>
@@ -87,10 +87,10 @@ export function GoalDetailsStep() {
                     {/* Definition of Done */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs font-mono text-white/80 uppercase tracking-widest">
+                            <Label className="text-xs font-mono text-white/80 ">
                                 Definition of Done
                             </Label>
-                            <span className="text-[10px] font-mono text-white/40 uppercase tracking-widest">Required</span>
+                            <span className="text-xs font-mono text-white/40 ">Required</span>
                         </div>
                         <p className="text-xs text-white/50 leading-relaxed max-w-2xl">
                             What specific, binary outcome will verify this goal is achieved by Dec 31?
@@ -107,10 +107,10 @@ export function GoalDetailsStep() {
                     {/* Why This Matters */}
                     <div className="space-y-4 pt-4">
                         <div className="flex items-center justify-between">
-                            <Label className="text-xs font-mono text-white/80 uppercase tracking-widest">
+                            <Label className="text-xs font-mono text-white/80 ">
                                 The Why
                             </Label>
-                            <span className="text-[10px] font-mono text-white/40 uppercase tracking-widest">Optional</span>
+                            <span className="text-xs font-mono text-white/40 ">Optional</span>
                         </div>
                         <Textarea
                             value={goal.whyMatters || ""}
@@ -125,7 +125,7 @@ export function GoalDetailsStep() {
 
             {annualGoals.every(ag => (ag.definitionOfDone || "").trim().length > 0) && (
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    <p className="text-sm text-action-emerald text-center font-mono uppercase tracking-widest">
+                    <p className="text-sm text-action-emerald text-center font-mono ">
                         ✓ All goals defined
                     </p>
                 </div>

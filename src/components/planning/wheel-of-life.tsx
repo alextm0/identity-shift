@@ -184,7 +184,7 @@ export function WheelOfLife({ values, targetValues, highlightedArea, showWeakStr
                 textAnchor={textAnchor}
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[13px] uppercase tracking-widest transition-all duration-300 font-bold",
+                  "font-mono text-[0.8125rem] transition-all duration-300 font-bold",
                   isHighlighted
                     ? "fill-focus-violet"
                     : status === 'weak'
@@ -206,7 +206,7 @@ export function WheelOfLife({ values, targetValues, highlightedArea, showWeakStr
                 textAnchor={textAnchor}
                 dominantBaseline="middle"
                 className={cn(
-                  "font-mono text-[12px] font-bold transition-all duration-300",
+                  "font-mono text-xs font-bold transition-all duration-300",
                   isHighlighted
                     ? "fill-focus-violet/95"
                     : "fill-white/80"

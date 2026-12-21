@@ -15,10 +15,10 @@ export function WizardProgress({ currentStep, totalSteps, className }: WizardPro
     return (
         <div className={cn("w-full space-y-3", className)}>
             <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-white/60 uppercase tracking-widest">
+                <span className="text-xs font-mono text-white/60 ">
                     Step {currentStep} / {totalSteps}
                 </span>
-                <span className="text-xs font-mono text-white/40 uppercase tracking-widest">
+                <span className="text-xs font-mono text-white/40 ">
                     {Math.round(percentage)}%
                 </span>
             </div>

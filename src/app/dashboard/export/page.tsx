@@ -19,7 +19,7 @@ export default async function ExportPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8 py-4 md:py-12">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">Ask an AI what it sees</h1>
+        <h1 className="text-4xl font-bold ">Ask an AI what it sees</h1>
         <p className="mt-4 leading-relaxed text-white/70">
           This puts your whole record into one text, with the instructions already at the top. Paste it into Claude,
           ChatGPT or any other AI and send it.

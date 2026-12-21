@@ -21,12 +21,12 @@
 
   --color-foreground: #FFFFFF;
   --color-muted: rgba(255, 255, 255, 0.05);
-  --color-muted-foreground: #94A3B8;
+  --color-muted-foreground: #A6A6B8;
 
-  --color-card: rgba(255, 255, 255, 0.04);
+  --color-card: #1B1B2A;
   --color-card-foreground: #FFFFFF;
 
-  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border: rgba(255, 255, 255, 0.08);
   --color-border-light: rgba(255, 255, 255, 0.12);
 
   /* Fonts */
@@ -48,10 +48,13 @@
   --text-label-sm: 0.625rem; /* 10px */
   --text-caption: 0.6875rem; /* 11px */
 
-  /* Radius */
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 24px;
+  /* Radius: 8px controls, 14px cards */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 14px;
 
   /* Transitions & Animations */
   --transition-liquid: cubic-bezier(0.4, 0, 0.2, 1);
@@ -166,7 +169,7 @@
   --border: 0 0% 100% / 0.06;
   --input: 0 0% 100% / 0.04;
   --ring: 259 91% 66%;
-  --radius: 24px;
+  --radius: 8px;
 }
 
 body {
@@ -182,119 +185,58 @@ body {
   display: none;
 }
 
-/* Atmospheric Background Blooms */
+/* Page background: flat, no glow. */
 .bg-blooms {
   position: fixed;
   inset: 0;
   z-index: -10;
   background: #14141F;
-  overflow: hidden;
 }
-
-.bloom-violet {
-  position: absolute;
-  top: -10%;
-  right: -10%;
-  width: 800px;
-  height: 800px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 70%);
-}
-
+.bloom-violet,
 .bloom-emerald {
-  position: absolute;
-  bottom: -10%;
-  left: -10%;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
+  display: none;
 }
 
-/* Glassmorphism Refined: The Forensic Mirror */
-.glass-pane {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.3s var(--transition-liquid);
+/* Surfaces. One card: flat fill, 1px line, 14px corners, no blur, no shadow.
+ * The older class names stay so existing screens pick up the new look. */
+.glass-pane,
+.glass-panel,
+.glass-audit-card {
+  background: #1B1B2A;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .glass-pane-hover {
-  @apply hover:scale-[1.01] hover:border-white/20 hover:bg-white/[0.05];
-}
-
-/* Legacy support/Refactor targets */
-/* NOTE: glass-panel duplicates glass-pane styles above. Consider consolidating
- * these classes in a future cleanup to reduce CSS maintenance burden. Both
- * classes are currently identical and serve the same purpose. */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.3s var(--transition-liquid);
-}
-
-.glass-audit-card {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  border-radius: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.3s var(--transition-liquid);
+  @apply hover:border-white/20 hover:bg-[#242436] transition-colors;
 }
 
 .glass-icon-box {
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #242436;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Input Focus Transitions */
+/* Inputs */
 .input-audit {
-  @apply bg-white/[0.04] border-white/[0.12] transition-all duration-300 rounded-xl;
+  @apply bg-[#14141F] border-white/[0.14] transition-colors rounded-lg;
 }
 
 .input-audit:focus {
-  @apply border-[var(--color-focus-violet)]/50 ring-4 ring-[var(--color-focus-violet)]/10 outline-none bg-white/[0.06];
+  @apply border-[var(--color-focus-violet)] ring-2 ring-[var(--color-focus-violet)]/30 outline-none;
 }
 
-/* Forensic Telemetry Style - Uses metric-label base */
+/* Old effect classes: kept as no-ops so nothing breaks. */
 .forensic-telemetry {
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
+  font-size: 0.8125rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--color-telemetry-slate);
+  color: var(--color-muted-foreground);
 }
-
-/* Mint Glow Effect */
-.emerald-glow {
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
-  transition: box-shadow 0.3s var(--transition-liquid);
-}
-
-.emerald-glow:hover {
-  box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
-}
-
-/* Focus Violet Glow */
-.violet-glow {
-  box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
-  transition: box-shadow 0.3s var(--transition-liquid);
-}
-
-.violet-glow:hover {
-  box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
-}
-
-/* Shimmer Effect for Desired Identity */
+.emerald-glow,
+.violet-glow,
 .shimmer {
-  background: linear-gradient(90deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.2) 50%,
-      rgba(255, 255, 255, 0) 100%);
-  background-size: 1000px 100%;
-  animation: shimmer 3s infinite;
+  box-shadow: none;
+  animation: none;
+  background: none;
 }
 
 /* Custom Scrollbar */
@@ -667,53 +609,46 @@ button:not(:disabled):active,
 
 /* Labels - Use monospace for technical/metric labels */
 .label {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  @apply text-white/60;
+  @apply text-white/70;
 }
 
 .label-sm {
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  @apply text-white/50;
+  @apply text-white/70;
 }
 
 /* Caption - For subtle, de-emphasized text */
 .caption {
   font-family: var(--font-sans);
-  font-size: var(--text-caption);
+  font-size: 0.8125rem;
   line-height: 1.4;
-  @apply text-white/50;
+  @apply text-white/65;
 }
 
 /* Metric Display - For dashboard metrics and stats */
 .metric-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-h3);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   @apply text-white;
 }
 
 .metric-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-label-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  @apply text-white/40;
+  @apply text-white/70;
 }
 
 /* Accent Text - For special emphasis */
 .accent-serif {
   font-family: var(--font-serif);
-  font-style: italic;
   @apply text-white/90;
 }
 
@@ -726,11 +661,9 @@ button:not(:disabled):active,
 }
 
 .button-text-mono {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
 }
 
 /* Form Field Labels */
@@ -754,4 +687,19 @@ button:not(:disabled):active,
   .heading-3 {
     font-size: 1.5rem; /* 24px on mobile */
   }
+}
+/* Page title: the one serif moment on each screen. */
+.page-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.15;
+  @apply text-white;
+}
+@media (min-width: 768px) {
+  .page-title { font-size: 2.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

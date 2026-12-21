@@ -46,14 +46,14 @@ export function PerceivedVsActual({ data }: PerceivedVsActualProps) {
               borderRadius: '12px',
               backdropFilter: 'blur(10px)'
             }}
-            itemStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase' }}
+            itemStyle={{ fontSize: '10px', fontFamily: 'monospace', textTransform: '' }}
             labelStyle={{ color: 'rgba(255,255,255,0.4)', fontSize: '8px', marginBottom: '4px' }}
           />
           <Legend 
             verticalAlign="top" 
             align="right"
             iconType="circle"
-            wrapperStyle={{ paddingBottom: '20px', fontSize: '10px', fontFamily: 'monospace', textTransform: 'uppercase' }}
+            wrapperStyle={{ paddingBottom: '20px', fontSize: '10px', fontFamily: 'monospace', textTransform: '' }}
           />
           <Line 
             type="monotone" 

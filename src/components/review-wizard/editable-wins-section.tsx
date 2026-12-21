@@ -52,7 +52,7 @@ export function EditableWinsSection({
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between px-2">
-                <h2 className="text-sm font-mono text-white/40 uppercase tracking-widest">
+                <h2 className="text-sm font-mono text-white/40 ">
                     Wins
                 </h2>
                 <div className="flex items-center gap-2">
@@ -62,7 +62,7 @@ export function EditableWinsSection({
                                 onClick={handleCancel}
                                 variant="outline"
                                 size="sm"
-                                className="font-mono text-[10px] h-7 uppercase tracking-widest"
+                                className="font-mono text-xs h-7 "
                             >
                                 <X className="h-3 w-3 mr-1" />
                                 Cancel
@@ -72,7 +72,7 @@ export function EditableWinsSection({
                                 disabled={isSaving}
                                 variant="violet"
                                 size="sm"
-                                className="font-mono text-[10px] h-7 uppercase tracking-widest"
+                                className="font-mono text-xs h-7 "
                             >
                                 <Save className="h-3 w-3 mr-1" />
                                 {isSaving ? "Saving..." : "Save"}
@@ -83,7 +83,7 @@ export function EditableWinsSection({
                             onClick={() => setIsEditing(true)}
                             variant="ghost"
                             size="sm"
-                            className="font-mono text-[10px] h-7 uppercase tracking-widest text-white/40 hover:text-white"
+                            className="font-mono text-xs h-7 text-white/40 hover:text-white"
                         >
                             <Edit2 className="h-3 w-3 mr-1" />
                             Edit Wins
@@ -98,7 +98,7 @@ export function EditableWinsSection({
                         {wins.map((win, i) => (
                             <div key={i} className="flex gap-3 group">
                                 <div className="mt-2.5 flex-shrink-0 w-6 h-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-                                    <span className="text-white/40 text-[10px] font-mono">{i + 1}</span>
+                                    <span className="text-white/40 text-xs font-mono">{i + 1}</span>
                                 </div>
                                 <div className="flex-1">
                                     <Textarea
@@ -123,7 +123,7 @@ export function EditableWinsSection({
                     <Button
                         onClick={addWin}
                         variant="outline"
-                        className="w-full border-dashed border-white/10 text-white/40 hover:text-white hover:border-white/20 font-mono text-xs uppercase tracking-widest"
+                        className="w-full border-dashed border-white/10 text-white/40 hover:text-white hover:border-white/20 font-mono text-xs "
                     >
                         <Plus className="h-4 w-4 mr-2" />
                         Add Another Win
@@ -135,13 +135,13 @@ export function EditableWinsSection({
                         wins.map((win, i) => (
                             <div key={i} className="glass-pane p-6 relative group border-white/[0.05] hover:border-white/10 transition-all">
                                 <div className="absolute top-4 right-4 flex-shrink-0 w-6 h-6 rounded-full bg-action-emerald/10 border border-action-emerald/20 flex items-center justify-center">
-                                    <span className="text-action-emerald text-[10px] font-mono">{i + 1}</span>
+                                    <span className="text-action-emerald text-xs font-mono">{i + 1}</span>
                                 </div>
                                 <p className="text-white/80 text-sm leading-relaxed pr-6">{win}</p>
                             </div>
                         ))
                     ) : (
-                        <div className="col-span-full py-8 text-center text-white/20 font-mono text-xs uppercase tracking-widest border border-dashed border-white/5 rounded-lg">
+                        <div className="col-span-full py-8 text-center text-white/20 font-mono text-xs border border-dashed border-white/5 rounded-lg">
                             No wins recorded
                         </div>
                     )}
