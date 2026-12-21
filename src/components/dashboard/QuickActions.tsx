@@ -60,19 +60,6 @@ export function QuickActions({ completedYearlyReview, hasCompletedPlanning }: Om
           </Button>
         </Link>
 
-        {/* Ledger */}
-        <Link href="/dashboard/audit" className="block col-span-1">
-          <Button
-            variant="outline"
-            className="h-20 w-full rounded-2xl flex flex-col items-center justify-center gap-2 group px-3 hover:bg-white/[0.04] transition-all duration-300 border-white/5"
-          >
-            <div className="p-2.5 rounded-xl bg-white/5 text-white/40 group-hover:scale-110 transition-all">
-              <FileText className="h-4 w-4" />
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 group-hover:text-white transition-colors">Ledger</span>
-          </Button>
-        </Link>
-
         {/* Review & Planning Action */}
         <div className="col-span-2 space-y-3 pt-1">
           {!completedYearlyReview ? (

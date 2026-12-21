@@ -33,7 +33,7 @@ export function AuthForm({ type }: AuthFormProps) {
 
         try {
             if (isSignIn) {
-                await authClient.signIn.email({
+const result = await authClient.signIn.email({
                     email,
                     password,
                 }, {
@@ -45,6 +45,9 @@ export function AuthForm({ type }: AuthFormProps) {
                         setError(ctx.error.message || "Identity verification failed.");
                     }
                 });
+                if (result?.error) {
+                    setError(result.error.message || "Invalid email or password.");
+                }
             } else {
                 await authClient.signUp.email({
                     email,
@@ -60,8 +63,15 @@ export function AuthForm({ type }: AuthFormProps) {
                     }
                 });
             }
-        } catch {
-            setError("Unexpected system error.");
+        } catch (err) {
+            // The Neon client throws on a 401 instead of calling onError.
+            const code = (err as { code?: string })?.code;
+            const message = (err as { message?: string })?.message;
+            if (code === "INVALID_EMAIL_OR_PASSWORD" || /invalid email or password/i.test(message ?? "")) {
+                setError("Invalid email or password.");
+            } else {
+                setError(message || "Unexpected system error.");
+            }
         } finally {
             setIsLoading(false);
         }

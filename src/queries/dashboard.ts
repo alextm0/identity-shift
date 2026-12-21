@@ -45,7 +45,8 @@ function calculateSprintMetrics(sprint: SprintWithDetails) {
  * - Latest weekly review
  * - Latest monthly review
  */
-const fetchDashboardData = async (userId: string) => {
+// _dayKey only varies the cache key so a new day never serves yesterday's numbers.
+const fetchDashboardData = async (userId: string, _dayKey?: string) => {
     // Create a single promise for active sprints (plural)
     // Using cached version which has 'active-sprint' tag
     const activeSprintsPromise = getActiveSprintsCached(userId);
@@ -241,7 +242,7 @@ const getCachedDashboardData = unstable_cache(
 export async function getDashboardData() {
     const session = await getRequiredSession();
     try {
-        const data = await getCachedDashboardData(session.user.id);
+        const data = await getCachedDashboardData(session.user.id, appNow().toDateString());
         return {
             ...data,
             user: {

@@ -37,7 +37,7 @@ export function WizardNavigation({
 
     return (
         <>
-            <div className={cn("flex items-center justify-between pt-8 border-t border-white/5", className)}>
+            <div className={cn("flex flex-wrap items-center justify-between gap-y-3 pt-8 border-t border-white/5", className)}>
                 {/* Exit button */}
                 <button
                     onClick={() => setShowExitDialog(true)}
@@ -48,11 +48,11 @@ export function WizardNavigation({
                 </button>
 
                 {/* Navigation buttons */}
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
                     {onSkip && (
                         <button
                             onClick={onSkip}
-                            className="text-xs font-mono text-white/20 hover:text-white/40 uppercase tracking-widest transition-colors mr-2"
+                            className="text-xs font-mono text-white/20 hover:text-white/40 uppercase tracking-widest transition-colors sm:mr-2 whitespace-nowrap"
                         >
                             Skip for now
                         </button>

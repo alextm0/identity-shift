@@ -132,8 +132,9 @@ export const getLast7DaysLogs = unstable_cache(
     { tags: ['daily-logs'], revalidate: 60 }
 );
 
+// _dayKey only varies the cache key so a new day never serves yesterday's week.
 export const getCurrentWeekLogs = unstable_cache(
-    async (userId: string): Promise<DailyLog[]> => {
+    async (userId: string, _dayKey?: string): Promise<DailyLog[]> => {
         return await withDatabaseErrorHandling(
             async () => {
                 // Get current week boundaries (Monday to Sunday)

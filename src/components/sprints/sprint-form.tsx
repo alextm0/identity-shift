@@ -491,6 +491,14 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
                       return;
                     }
 
+                    const weeklyMissingTarget = currentGoals.some(g =>
+                      g.promises?.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1))
+                    );
+                    if (weeklyMissingTarget) {
+                      toast.error("Set how many times per week for every weekly promise.");
+                      return;
+                    }
+
                     // Validate that all promises have non-empty text
                     const allPromisesHaveText = currentGoals.every(g =>
                       g.promises && g.promises.every((p) => p.text && p.text.trim().length > 0)

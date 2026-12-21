@@ -112,7 +112,7 @@ export default async function SprintControlPage() {
                         </p>
                       </span>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <SprintForm activeSprint={sprint} sprintToEdit={sprint} annualGoals={annualGoals} />
                       <CloseSprintButton sprintId={sprint.id} />
                       <DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} />

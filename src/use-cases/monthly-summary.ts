@@ -168,12 +168,19 @@ function calculateGoalSummaries(
 }
 
 export function calculateMonthlySummary(
-  logs: DailyLog[],
+  allLogs: DailyLog[],
   sprint: SprintWithDetails,
-  promiseLogs: PromiseLog[],
+  allPromiseLogs: PromiseLog[],
   monthStart: Date,
   monthEnd: Date
 ) {
+  // Only days inside the sprint count; anything logged outside it is ignored.
+  const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
+  const sprintFirst = dayKey(sprint.startDate);
+  const sprintLast = dayKey(sprint.endDate);
+  const inSprint = (d: Date | string) => dayKey(d) >= sprintFirst && dayKey(d) <= sprintLast;
+  const logs = allLogs.filter(l => inSprint(l.date));
+  const promiseLogs = allPromiseLogs.filter(p => inSprint(p.date));
   const totalPromisesKept = promiseLogs.filter(p => p.completed).length;
   const daysLogged = logs.length;
   const totalDaysInMonth = differenceInCalendarDays(monthEnd, monthStart) + 1;
