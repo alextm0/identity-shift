@@ -58,7 +58,10 @@ test('keys and pointer share one highlighted row', async ({ page, isMobile }) =>
     const options = page.getByRole('option');
     await expect(active).toHaveCount(1);
     for (const row of [3, 1, 4]) {
-        await options.nth(row).hover();
+        const box = (await options.nth(row).boundingBox())!;
+        // Two steps: a row that slides under a resting pointer must not count as pointing.
+        await page.mouse.move(box.x + 60, box.y + box.height / 2);
+        await page.mouse.move(box.x + 64, box.y + box.height / 2);
         await expect(options.nth(row)).toHaveAttribute('data-active', 'true');
         await page.keyboard.press('ArrowDown');
         await expect(active).toHaveCount(1);

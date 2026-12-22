@@ -35,7 +35,8 @@ export const rootStyle = (page: Page, name: string) =>
     page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);
 
 // next-themes, inside the Neon Auth provider, adds an inline script that our security policy blocks on purpose.
-const EXPECTED = [/sha256-rbbnijHn7DZ6ps39myQ3cVQF1H/, /status of 404/];
+// The first hash is the development build, the second the production build.
+const EXPECTED = [/sha256-rbbnijHn7DZ6ps39myQ3cVQF1H/, /sha256-n46vPwSWuMC0W703pBofImv82Z26xo4LXymv0E9caPk/, /status of 404/];
 
 /** `errors` collects console errors, among them React's hydration warnings, and uncaught exceptions. */
 export const test = base.extend<{ errors: string[] }>({
