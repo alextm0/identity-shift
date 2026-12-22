@@ -332,11 +332,11 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
         </section>
 
         <div className="space-y-2">
-          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof?</label>
+          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>
           <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={cn("resize-none", CLEAR_OF_BARS)} />
         </div>
         <div className="space-y-2">
-          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice?</label>
+          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice? {OPTIONAL}</label>
           <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
         </div>
 

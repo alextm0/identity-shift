@@ -32,7 +32,10 @@ export async function getFullRecord(): Promise<AiExportData> {
         dailyLogs,
         promiseLogs: promiseLogs.map((l) => ({ ...l, date: stableDay(l.date) })),
         weeklyReviews,
-        monthlyReviews: monthlyReviews.map(toMonthlyReviewWithTypedFields),
+        // Newest first, so the last saved one stays where an older version saved a month twice
+        monthlyReviews: monthlyReviews
+            .filter((r, i, all) => all.findIndex((other) => other.month === r.month) === i)
+            .map(toMonthlyReviewWithTypedFields),
         plans: plans.map(toPlanningWithTypedFields),
         yearlyReviews: yearlyReviews.map(toYearlyReviewWithTypedFields),
     };

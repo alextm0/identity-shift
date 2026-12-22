@@ -18,13 +18,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SprintWithDetails } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { SprintFormSchema, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
+import { SprintFormSchema, MAX_PROMISES, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
 import { dateRange, howOften } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
-const MAX_PROMISES = 4; // for one goal
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
 function toFormValues(sprint?: SprintWithDetails | null): SprintFormData {
@@ -134,9 +133,10 @@ interface GoalPromiseSectionProps {
   register: UseFormRegister<SprintFormData>;
   watch: UseFormWatch<SprintFormData>;
   setValue: UseFormSetValue<SprintFormData>;
+  canAdd: boolean;
 }
 
-function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: GoalPromiseSectionProps) {
+function GoalPromiseSection({ goalIndex, control, register, watch, setValue, canAdd }: GoalPromiseSectionProps) {
   const { fields, append, remove } = useFieldArray({ control, name: `goals.${goalIndex}.promises` });
 
   return (
@@ -158,7 +158,7 @@ function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: G
           ))}
         </ul>
       )}
-      {fields.length < MAX_PROMISES && (
+      {canAdd && (
         <Button
           type="button"
           variant="ghost"
@@ -295,6 +295,10 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         return;
       }
       const promises = goals.flatMap((g) => g.promises);
+      if (promises.length > promiseLimit) {
+        toast.error(`Keep it to ${promiseLimit} promises at most.`);
+        return;
+      }
       if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1 && Number(p.weeklyTarget) <= 7))) {
         toast.error("Set 1 to 7 times a week for every weekly promise.");
         return;
@@ -308,6 +312,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
     setStep((prev) => prev + 1);
   }
 
+  const promiseCount = (form.watch("goals") ?? []).reduce((n, g) => n + (g.promises?.length ?? 0), 0);
+  // One that already has more may keep them, but not grow
+  const promiseLimit = Math.max(MAX_PROMISES, sprintToEdit?.goals.flatMap((g) => g.promises).length ?? 0);
   const values = step === STEPS ? form.getValues() : null;
   const dropped = toConfirm ? droppedPromises(toConfirm) : [];
 
@@ -423,9 +430,10 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
 
             {step === 2 && (
               <div className="space-y-6">
-                <p className="diri-body text-ink-secondary">
-                  Add one or more promises per goal, three in total. Each is either kept or not.
-                </p>
+                <div className="space-y-1">
+                  <p className="diri-body text-ink-secondary">At least one promise per goal. Each is either kept or not.</p>
+                  <p className="diri-caption tabular-nums text-ink-secondary" aria-live="polite">{promiseCount} of {promiseLimit} promises</p>
+                </div>
                 {goalFields.map((field, index) => (
                   <GoalPromiseSection
                     key={field.id}
@@ -434,6 +442,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
                     register={form.register}
                     watch={form.watch}
                     setValue={form.setValue}
+                    canAdd={promiseCount < promiseLimit}
                   />
                 ))}
               </div>

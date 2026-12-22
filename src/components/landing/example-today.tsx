@@ -7,7 +7,8 @@ const NOT_LOGGED = [new Date(2026, 2, 7), new Date(2026, 2, 12), TODAY];
 
 const days = Array.from({ length: 14 }, (_, i) => {
     const date = addDays(TODAY, i - 13);
-    return { date, isToday: i === 13, hasLog: !NOT_LOGGED.some((d) => isSameDay(d, date)) };
+    const hasLog = !NOT_LOGGED.some((d) => isSameDay(d, date));
+    return { date, isToday: i === 13, hasLog, kept: hasLog ? 1 : 0 };
 });
 
 const promises = [
@@ -35,7 +36,7 @@ export function ExampleToday() {
                 <WeekPromises promises={promises} />
             </div>
             <figcaption className="diri-caption text-ink-muted">
-                An example: which days were logged, and how often each promise was kept.
+                An example: what was kept each day, and how often each promise was kept.
             </figcaption>
         </figure>
     );

@@ -175,6 +175,12 @@ export const updateSprintAction = createActionWithParam(
         }
 
         if (validated.goals) {
+            // An experiment that already has more may keep them, but not grow
+            const count = (goals: { promises: unknown[] }[]) => goals.reduce((n, g) => n + g.promises.length, 0);
+            const limit = Math.max(MAX_PROMISES, count(sprint.goals));
+            if (count(validated.goals) > limit) {
+                throw new BusinessRuleError(`Keep it to ${limit} promises at most. You have ${count(validated.goals)}.`);
+            }
             updateData.goals = validated.goals.map(g => ({
                 ...g,
                 goalText: sanitizeText(g.goalText, 500),

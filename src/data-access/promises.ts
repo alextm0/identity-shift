@@ -7,10 +7,7 @@ import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
 import { NotFoundError, AuthorizationError } from "@/lib/errors";
 
-import { appNow, stableDay } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DbInstance = any; // Can be PgTransaction or typeof db
+import { stableDay } from "@/lib/date-utils";
 
 export const getPromisesForSprint = unstable_cache(
     async (sprintId: string) => {
@@ -128,28 +125,6 @@ export const getPromiseLogsForSprint = unstable_cache(
     ['promise-logs-for-sprint'],
     { tags: ['active-sprint'] }
 );
-
-/**
- * Deletes today's promise log for a specific promise and user.
- *
- * SECURITY: Properly scopes deletion to the specific userId to prevent unauthorized deletions.
- *
- * @param promiseId The ID of the promise
- * @param userId The ID of the user (for authorization)
- * @param tx Drizzle transaction object (required when called within a transaction)
- */
-export async function deleteTodayPromiseLog(promiseId: string, userId: string, tx: DbInstance) {
-    const database = tx;
-    const normalizedDate = normalizeDate(appNow(await getUserTimeZone()));
-    return await database.delete(promiseLog)
-        .where(
-            and(
-                eq(promiseLog.promiseId, promiseId),
-                eq(promiseLog.userId, userId),
-                eq(promiseLog.date, normalizedDate)
-            )
-        );
-}
 
 export const getPromiseLogsForDateRange = unstable_cache(
     async (userId: string, startDate: Date, endDate: Date) => {

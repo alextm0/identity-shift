@@ -4,7 +4,7 @@ import { getDailyLogs, getTodayLogForUser } from "@/data-access/daily-logs";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
-import { differenceInDays, subDays, isSameDay, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
+import { differenceInDays, subDays, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
 import { promiseLog } from "@/lib/db/schema";
 import { eq, and, gte } from "drizzle-orm";
@@ -14,6 +14,9 @@ import { unstable_cache } from "next/cache";
 import { getCurrentReviewAndPlanningYears, appNow, dayKey } from "@/lib/date-utils";
 import { getGoalChoices } from "@/queries/year";
 import { getUserTimeZone } from "@/lib/user-time-zone";
+import { stripDays, weekProgress } from "@/use-cases/today";
+
+const STRIP_DAYS = 14;
 
 function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
     const startDate = new Date(sprint.startDate);
@@ -60,7 +63,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     const { reviewYear: CURRENT_YEAR, planningYear } = getCurrentReviewAndPlanningYears(now);
 
     // Fetch all dashboard data in parallel for better performance with graceful degradation
-    const sevenDaysAgo = normalizeDate(subDays(now, 7));
+    const stripStart = normalizeDate(subDays(now, STRIP_DAYS - 1)); // Also covers this week
 
     const results = await Promise.allSettled([
         getPlanningByUserIdAndYear(userId, planningYear), // Now cached with 'planning' tag
@@ -74,7 +77,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
-                gte(promiseLog.date, sevenDaysAgo)
+                gte(promiseLog.date, stripStart)
             )
         }),
         getGoalChoices(userId, now)
@@ -126,18 +129,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     // Determine today status
     const todayStatus: 'pending' | 'completed' = todayLog ? 'completed' : 'pending';
 
-    // Calculate consistency data (Last 14 days)
-    const historyDays = 14;
-    const dashboardNow = now;
-    const consistencyData = Array.from({ length: historyDays }).map((_, i) => {
-        const d = subDays(dashboardNow, (historyDays - 1) - i);
-        const dStr = format(d, 'yyyy-MM-dd');
-        return {
-            date: d,
-            isToday: isSameDay(d, dashboardNow),
-            hasLog: recentLogs.some(log => format(new Date(log.date), 'yyyy-MM-dd') === dStr),
-        };
-    });
+    const consistencyData = stripDays(STRIP_DAYS, recentLogs, recentPromiseLogs, now);
 
     // The yearly goals the running experiment serves, with what was said about them
     const choices = results[9].status === 'fulfilled' ? results[9].value : [];
@@ -150,32 +142,24 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
             goal.promises?.map((p) => ({
                 ...p,
                 yearGoal: servedGoals.find((g) => g.id === goal.goalId)?.text,
-                sprintName: sprint.name // Add context
+                sprint
             })) || []
         )
     ).map((promise) => {
-        const completionsThisWeek = recentPromiseLogs.filter(log =>
-            log.promiseId === promise.id && log.completed
-        ).length;
-
-        const weeklyTarget = promise.type === 'weekly'
-            ? (promise.weeklyTarget || 3)
-            : (promise.scheduleDays?.length || 7);
-        const progress = Math.min(100, (completionsThisWeek / weeklyTarget) * 100);
-        const isComplete = completionsThisWeek >= weeklyTarget;
+        const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
 
         return {
             key: promise.id,
             label: promise.text,
             yearGoal: promise.yearGoal,
             type: promise.type,
-            unitsThisWeek: completionsThisWeek,
-            weeklyTarget,
+            unitsThisWeek: kept,
+            weeklyTarget: target,
             progress,
-            isComplete,
-            sprintName: promise.sprintName,
+            isComplete: kept >= target,
+            sprintName: promise.sprint.name,
         };
-    });
+    }).filter((p) => p.weeklyTarget > 0); // Nothing is due this week once the experiment is over
 
     // Calculate time metrics (year, quarter, sprint)
     const yearStart = startOfYear(now);

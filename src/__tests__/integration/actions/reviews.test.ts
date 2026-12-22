@@ -14,7 +14,7 @@ import {
   createWeeklyReview,
   getWeeklyReviewById,
   updateWeeklyReview,
-  createMonthlyReview,
+  saveMonthlyReview,
   getMonthlyReviewById,
   updateMonthlyReview
 } from '@/data-access/reviews';
@@ -150,7 +150,7 @@ describe('createMonthlyReviewAction', () => {
   it('should create a monthly review successfully', async () => {
     const sprint = createMockSprint({ id: TEST_SPRINT_ID, userId: TEST_USER_ID });
     vi.mocked(getSprintById).mockResolvedValue(sprint);
-    vi.mocked(createMonthlyReview).mockResolvedValue([]);
+    vi.mocked(saveMonthlyReview).mockResolvedValue('review-1');
 
     const formData = {
       sprintId: TEST_SPRINT_ID,
@@ -168,7 +168,7 @@ describe('createMonthlyReviewAction', () => {
     if (result.success) {
       expect(result.data.id).toBeDefined();
     }
-    expect(createMonthlyReview).toHaveBeenCalled();
+    expect(saveMonthlyReview).toHaveBeenCalled();
   });
 });
 
