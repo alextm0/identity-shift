@@ -15,7 +15,7 @@ const input = () => screen.getByRole<HTMLInputElement>('combobox');
 const key = (name: string, init = {}) => fireEvent.keyDown(input(), { key: name, ...init });
 const type = (value: string) => fireEvent.change(input(), { target: { value } });
 const active = () => screen.getByRole('option', { selected: true });
-const shows = (preset: 'neutral' | 'nord' | 'gruvbox') =>
+const shows = (preset: 'dusk' | 'nord' | 'gruvbox') =>
     expect(selectActiveResolvedTheme(store())).toBe(resolvePresetTheme(preset, true, true));
 
 function open(page?: 'themes') {
@@ -56,14 +56,14 @@ describe('CommandPalette', () => {
 
     it('shows a theme without saving it, and drops it on Escape', () => {
         openThemesFromRoot();
-        expect(active()).toHaveTextContent('Neutral');
+        expect(active()).toHaveTextContent('Dusk');
         type('nord');
         shows('nord');
-        expect(store().prefs.preset).toBe('neutral');
+        expect(store().prefs.preset).toBe('dusk');
         expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
         key('Escape');
-        shows('neutral');
+        shows('dusk');
         expect(store().isPaletteOpen).toBe(true);
         expect(input()).toHaveValue('theme');
     });
@@ -73,10 +73,10 @@ describe('CommandPalette', () => {
         const row = screen.getByRole('option', { name: /Nord/ });
         fireEvent.pointerMove(row, { clientX: 10, clientY: 10 });
         fireEvent.pointerMove(row, { clientX: 10, clientY: 10 });
-        shows('neutral');
+        shows('dusk');
         fireEvent.pointerMove(row, { clientX: 11, clientY: 10 });
         shows('nord');
-        expect(store().prefs.preset).toBe('neutral');
+        expect(store().prefs.preset).toBe('dusk');
     });
 
     it('saves the picked theme once and closes', () => {

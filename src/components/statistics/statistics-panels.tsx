@@ -52,7 +52,7 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
       <h2 id="each-title" className="diri-title text-ink">Each promise</h2>
       <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
         {promises.map((promise) => (
-          <li key={promise.id} className="space-y-3 p-4">
+          <li key={promise.id} data-hue={promise.color} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h3 className="diri-body wrap-anywhere text-ink">{promise.text}</h3>
@@ -68,7 +68,7 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
         ))}
       </ul>
       <ul className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1.5 text-ink-secondary">
-        <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-status-active" />Kept</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-ink-secondary" />Kept</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ink-muted" />Missed</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-fill-active" />Nothing owed</li>
       </ul>

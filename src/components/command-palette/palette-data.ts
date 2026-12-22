@@ -61,7 +61,7 @@ const colorTheme: PaletteRow = {
     label: 'Color theme',
     icon: Palette,
     action: { type: 'page', page: 'themes' },
-    keywords: 'colour appearance neutral rose pine catppuccin tokyo night nord gruvbox custom',
+    keywords: 'colour appearance dusk violet purple neutral rose pine catppuccin tokyo night nord gruvbox custom',
 };
 
 function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {

@@ -1,13 +1,13 @@
 import { addDays, addWeeks, differenceInCalendarDays, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
+import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { commitmentInWindow } from "./commitments";
 import {
   isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
 } from "./promise-days";
+import { dayStreak } from "./streaks";
 
-/** This many days without a kept promise end a streak, even when none of them was owed. */
-const QUIET_DAYS = 7;
 const NOTES_SHOWN = 5;
 
 type StatSprint = Pick<SprintWithDetails, "id" | "name" | "startDate" | "endDate" | "goals">;
@@ -31,6 +31,7 @@ export interface KeptTotal {
 export interface PromiseStatistics extends KeptTotal {
   id: string;
   text: string;
+  color: PromiseColor;
   experiment: string;
   days: PromiseDay[];
 }
@@ -71,29 +72,22 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const from = addDays(today, 1 - RECENT_DAYS);
   const previousTo = addDays(from, -1);
   const kept = keptDays(marks);
-  const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint }))));
+  const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises)
+    .map((promise, index) => ({ promise, sprint, color: promiseLook(promise, index).color })));
 
   const keptOnAny = new Set([...kept.values()].flatMap((days) => [...days]));
   const firstDay = parts.length > 0
     ? new Date(Math.min(...parts.map(({ sprint }) => localWindow(sprint).startDate.getTime())))
     : today;
 
-  let run = 0;
-  let quiet = 0;
-  let best = 0;
   let gap: Gap | null = null;
   const gaps: Gap[] = [];
   for (let date = firstDay; date <= today; date = addDays(date, 1)) {
     const key = localKey(date);
     if (keptOnAny.has(key)) {
-      run += 1;
-      quiet = 0;
-      best = Math.max(best, run);
       gap = null;
     } else if (key !== localKey(today)) { // today is not over
-      quiet += 1;
       const missed = parts.some(({ promise, sprint }) => isOwedOn(promise, sprint, date));
-      if (missed || quiet >= QUIET_DAYS) run = 0;
       if (missed && date >= from) {
         if (!gap) gaps.push((gap = { from: key, to: key, days: 0 }));
         gap.to = key;
@@ -101,6 +95,8 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
       }
     }
   }
+
+  const streak = dayStreak(parts, kept, today);
 
   const promises: PromiseStatistics[] = parts
     .filter(({ sprint }) => {
@@ -110,6 +106,7 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
     .map((part) => ({
       id: part.promise.id,
       text: part.promise.text,
+      color: part.color,
       experiment: part.sprint.name,
       ...keptTotal([part], kept, from, today),
       days: promiseDays(part.promise, part.sprint, kept.get(part.promise.id), from, RECENT_DAYS, today),
@@ -126,7 +123,7 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
     to: localKey(today),
     current: keptTotal(parts, kept, from, today),
     previous: keptTotal(parts, kept, addDays(previousTo, 1 - RECENT_DAYS), previousTo),
-    streak: { current: run, best },
+    streak: { current: streak.current, best: streak.best },
     gaps: gaps.reverse(),
     promises,
     notes,

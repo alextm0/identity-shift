@@ -10,7 +10,7 @@ const MAX_NAME_LENGTH = 40;
 
 export const DEFAULT_PREFERENCES: ThemePreferences = {
     mode: "dark",
-    preset: "neutral",
+    preset: "dusk",
     tintSurfaces: true,
     density: "default",
     selectedCustomId: null,
@@ -105,7 +105,7 @@ export function buildThemeCssCache(prefs: ThemePreferences, raw: string): string
  * Source of the inline script that themes `<html>` before first paint. It uses
  * the cached variables when they belong to the stored preferences, else the
  * preset's frame, sheet and ink. The rest then comes from the stylesheet until
- * the app hydrates. Every read is guarded: a failure means dark neutral.
+ * the app hydrates. Every read is guarded: a failure means dark dusk.
  */
 export function buildThemeBootstrapScript(): string {
     const colors = (id: (typeof THEME_PRESET_IDS)[number], dark: boolean) => {
@@ -116,7 +116,7 @@ export function buildThemeBootstrapScript(): string {
         THEME_PRESET_IDS.map((id) => [id, { dark: colors(id, true), light: colors(id, false) }])
     );
     return `(function(){
-var T=${JSON.stringify(table)},t="neutral",m="dark",n="default",b=t,v;
+var T=${JSON.stringify(table)},t=${JSON.stringify(DEFAULT_PREFERENCES.preset)},m="dark",n="default",b=t,v;
 function read(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function parse(s){try{return JSON.parse(s)||{}}catch(e){return{}}}
 try{
@@ -126,7 +126,8 @@ var x=p.selectedCustomId&&a.find(function(i){return i&&i.id===p.selectedCustomId
 var w=x?(x.seed||{}).mode:p.mode;
 if(p.density==="compact")n=p.density;
 if(x)t="custom";
-else if(Object.prototype.hasOwnProperty.call(T,p.preset)){t=p.preset;if(p.tintSurfaces!==false)b=t}
+else if(Object.prototype.hasOwnProperty.call(T,p.preset))t=b=p.preset;
+if(p.tintSurfaces===false)b="neutral";
 if(w==="light"||(w==="auto"&&window.matchMedia&&!matchMedia("(prefers-color-scheme: dark)").matches))m="light";
 if(r&&c.sig===r)v=c[m];
 }catch(e){}

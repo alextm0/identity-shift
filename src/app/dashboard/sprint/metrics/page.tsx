@@ -6,6 +6,7 @@ import { Page, PageHeader } from "@/components/layout/page";
 import { SprintMetricsPanel } from "@/components/sprints/sprint-metrics-panel";
 import { Button } from "@/components/ui/button";
 import { LinkList } from "@/components/ui/link-list";
+import { getUserNow } from "@/lib/user-time-zone";
 
 export const metadata: Metadata = {
   title: 'Numbers',
@@ -18,7 +19,8 @@ export default async function SprintMetricsPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   const params = await searchParams;
-  const { sprint, dailyLogs, promiseLogs, allSprints } = await getSprintMetricsData(params.id);
+  const { sprint, dailyLogs, promiseLogs, allSprints, userId } = await getSprintMetricsData(params.id);
+  const now = await getUserNow(userId);
   const others = allSprints.filter((s) => s.id !== sprint?.id);
 
   return (
@@ -34,7 +36,7 @@ export default async function SprintMetricsPage({
       </div>
 
       {sprint ? (
-        <SprintMetricsPanel sprint={sprint} dailyLogs={dailyLogs} promiseLogs={promiseLogs} />
+        <SprintMetricsPanel sprint={sprint} dailyLogs={dailyLogs} promiseLogs={promiseLogs} now={now} />
       ) : (
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">{others.length > 0 ? "Nothing is running" : "No numbers yet"}</h2>

@@ -70,6 +70,8 @@ Every preset supports **both** Dark and Light modes plus `tintSurfaces: boolean`
 
 | Preset (`id`) | Mode | `s0` | `s1` | `s2` | `s3` | `s5` | `text` | `sub` | `muted` | `accent` | `active` | `waiting` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `dusk` (default) | Dark | `#0F0B1E` | `#151029` | `#1F1938` | `#292247` | `#1B1532` | `#F4F2FD` | `#C3BDE2` | `#9D96C2` | `#A78BFA` | `#4ADE80` | `#FBBF24` |
+| `dusk` (default) | Light | `#E8E4F8` | `#FBFAFF` | `#F3F0FD` | `#FFFFFF` | `#FFFFFF` | `#1C1637` | `#494268` | `#635C84` | `#6D3BE0` | `#15803D` | `#B45309` |
 | `neutral` | Dark | `#0F0F10` | `#161617` | `#1E1E20` | `#252528` | `#1B1B1D` | `#F5F5F7` | `#BDBDC2` | `#8E8E93` | `#F5F5F7` | `#4ADE80` | `#FBBF24` |
 | `neutral` | Light | `#F2F2F4` | `#FFFFFF` | `#F7F7F9` | `#FFFFFF` | `#FFFFFF` | `#111111` | `#48484D` | `#63636A` | `#171717` | `#15803D` | `#B45309` |
 | `rose-pine` | Dark | `#13111D` | `#191724` | `#211F30` | `#28253A` | `#1E1C2C` | `#E6E4F7` | `#B6B2CE` | `#8E89A8` | `#EBBCBA` | `#9CCFD8` | `#F6C177` |

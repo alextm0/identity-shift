@@ -1,10 +1,12 @@
 import { db } from "@/lib/db";
-import { promise, promiseLog } from "@/lib/db/schema";
+import { promise, promiseLog, sprint } from "@/lib/db/schema";
 import { eq, and, asc, gte, lte, inArray } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
 
+import { NotFoundError } from "@/lib/errors";
+import type { PromiseLook } from "@/lib/promise-look";
 import { stableDay } from "@/lib/date-utils";
 
 export const getPromisesForSprint = unstable_cache(
@@ -94,3 +96,13 @@ export const getPromiseLogsForDateRange = unstable_cache(
     ['promise-logs-for-date-range'],
     { tags: ['active-sprint', 'daily-logs'] }
 );
+
+/** Colour, icon and view of one of the person's own promises. */
+export async function setPromiseLook(userId: string, promiseId: string, look: PromiseLook) {
+    const own = db.select({ id: sprint.id }).from(sprint).where(eq(sprint.userId, userId));
+    const changed = await db.update(promise)
+        .set(look)
+        .where(and(eq(promise.id, promiseId), inArray(promise.sprintId, own)))
+        .returning({ id: promise.id });
+    if (changed.length === 0) throw new NotFoundError("Promise not found");
+}

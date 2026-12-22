@@ -117,7 +117,7 @@ Adapted directly from `diri-odin/AGENTS.md`:
 - Say what the user needs, in plain sentence-case words. No implementation details (protocols, env var names, library names) unless the user has to type or copy them.
 - Remove text that repeats a label, instructions in empty states, and padded adjectives.
 - Prefer fewer controls: one entry point, secondary actions on hover or in a menu/palette, sections that appear only when they have content, no `"(0)"` counts.
-- No card inside a card, decorative pills, emoji, gradients, or glows.
+- No card inside a card, decorative pills, emoji, gradients, or glows. Asked for by the owner: the violet default theme, `diri-glow` at the top of a page, and one colour per promise.
 - Check rendered screenshots, not just code, before calling UI work done.
 
 ---

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { addDays, format, startOfDay, startOfWeek } from "date-fns";
+import { usePersonNow } from "@/components/layout/person-now";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { getTotalUnits } from "@/lib/type-helpers";
 import type { DailyLog, PromiseLog } from "@/lib/types";
@@ -16,7 +17,7 @@ const key = (date: Date | string) => format(new Date(date), "yyyy-MM-dd");
 /** Every day of this week so far. A row opens that day's log. */
 export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTableProps) {
   const logsByDate = new Map(weeklyLogs.map((log) => [key(log.date), log]));
-  const today = new Date();
+  const today = usePersonNow();
   const monday = startOfDay(startOfWeek(today, { weekStartsOn: 1 }));
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((date) => date <= today);
 

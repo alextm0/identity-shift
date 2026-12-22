@@ -6,28 +6,34 @@ import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { GlobalOverlays } from '@/components/theme/global-overlays';
 import { themeToCssVars } from '@/lib/theme/derive';
+import { colorOver } from '@/lib/theme/oklch';
 import {
     selectActiveResolvedTheme, selectActiveThemeId, selectResolvedMode, subscribeToStorage, useThemeStore,
 } from '@/lib/theme/use-theme-store';
-import type { ResolvedTheme, ThemeState } from '@/lib/theme/types';
+import type { ThemeState, ThemeTokenMap } from '@/lib/theme/types';
 
 const CROSSFADE_MS = 180;
 
 /** On a phone the page itself touches the browser bar, elsewhere the frame around it does. */
-function paintBrowserBar({ surfaces }: ResolvedTheme) {
+function paintBrowserBar(vars: ThemeTokenMap) {
     const pageFillsScreen = window.innerWidth < 768 && window.location.pathname !== '/';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaces[pageFillsScreen ? 1 : 0]);
+    const hasGlow = pageFillsScreen && document.documentElement.dataset.theme !== 'neutral';
+    const sheet = vars[pageFillsScreen ? '--surface-1' : '--surface-0'];
+    // The same share as in diri-glow
+    const color = hasGlow ? colorOver(vars['--primary-bg'], 0.2, sheet) : sheet;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }
 
 function paint(state: ThemeState) {
     const root = document.documentElement;
     const theme = selectActiveResolvedTheme(state);
-    for (const [name, value] of Object.entries(themeToCssVars(theme))) root.style.setProperty(name, value);
+    const vars = themeToCssVars(theme);
+    for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
     root.style.colorScheme = theme.mode;
     root.dataset.theme = selectActiveThemeId(state);
     root.dataset.mode = theme.mode;
     root.dataset.density = state.prefs.density;
-    paintBrowserBar(theme);
+    paintBrowserBar(vars);
 }
 
 /** Shows the active theme on <html> and follows the store, other tabs and the system. */
@@ -66,7 +72,7 @@ function useThemeOnDocument() {
     // A page change can write the default browser bar colour again.
     const pathname = usePathname();
     useEffect(() => {
-        paintBrowserBar(selectActiveResolvedTheme(useThemeStore.getState()));
+        paintBrowserBar(themeToCssVars(selectActiveResolvedTheme(useThemeStore.getState())));
     }, [pathname]);
 }
 

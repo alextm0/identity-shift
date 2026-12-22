@@ -18,8 +18,8 @@ import { getDailyLogById, deleteDailyLog, markPromise, saveDailyAudit } from "@/
 import { getActiveSprint, getActiveSprints } from "@/data-access/sprints";
 import { DailyAuditSchema, QuickPromiseLogSchema } from "@/lib/validators";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
-import { appNow, dayKey, toStoredDay } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
+import { dayKey, toStoredDay } from "@/lib/date-utils";
+import { getUserNow } from "@/lib/user-time-zone";
 import { sanitizeText } from "@/lib/sanitize";
 import { success } from "@/lib/actions/result";
 import { createAction, createActionWithoutValidation } from "@/lib/actions/middleware";
@@ -109,7 +109,7 @@ export const markPromiseAction = createAction(
     QuickPromiseLogSchema,
     async (userId, { promiseId, date, completed }) => {
         const day = dayKey(date);
-        if (day > dayKey(toStoredDay(appNow(await getUserTimeZone())))) {
+        if (day > dayKey(toStoredDay(await getUserNow(userId)))) {
             throw new BusinessRuleError("That day has not come yet.");
         }
 

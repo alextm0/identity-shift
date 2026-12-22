@@ -1,6 +1,7 @@
 "use client";
 
 import { addDays, format, isSameDay, startOfWeek } from "date-fns";
+import { usePersonNow } from "@/components/layout/person-now";
 import type { DailyLog, PromiseLog } from "@/lib/types";
 import { KeptBarChart, type KeptBar } from "./kept-bar-chart";
 
@@ -13,7 +14,7 @@ interface WeeklyProgressChartProps {
 
 /** Promises kept on each day, Monday to Sunday. */
 export function WeeklyProgressChart({ weeklyLogs, promiseLogs, weekTarget }: WeeklyProgressChartProps) {
-  const today = new Date();
+  const today = usePersonNow();
   const monday = startOfWeek(today, { weekStartsOn: 1 });
   const perDay = Math.round((weekTarget / 7) * 10) / 10;
 

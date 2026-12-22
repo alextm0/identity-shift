@@ -7,7 +7,7 @@ import { getRequiredSession } from '@/lib/auth/server';
 vi.mock('@/lib/auth/server', async () => ({ ...(await vi.importActual('@/lib/auth/server')), getRequiredSession: vi.fn() }));
 vi.mock('@/data-access/sprints');
 vi.mock('@/data-access/daily-logs');
-vi.mock('@/lib/user-time-zone', () => ({ getUserTimeZone: async () => 'Europe/Bucharest' }));
+vi.mock('@/lib/user-time-zone', () => ({ getUserNow: async () => new Date() }));
 vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), unstable_cache: vi.fn((fn) => fn) }));
 

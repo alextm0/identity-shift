@@ -67,6 +67,9 @@ export async function createSprintGoalWithPromises(
         type: PromiseType;
         scheduleDays?: number[];
         weeklyTarget?: number;
+        color?: string | null;
+        icon?: string | null;
+        view?: string | null;
     }[],
     tx: DbInstance // Required transaction object
 ) {
@@ -92,6 +95,9 @@ export async function createSprintGoalWithPromises(
                 type: p.type,
                 scheduleDays: p.scheduleDays || null,
                 weeklyTarget: p.weeklyTarget || null,
+                color: p.color ?? null,
+                icon: p.icon ?? null,
+                view: p.view ?? null,
                 sortOrder: index,
             }))
         );

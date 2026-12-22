@@ -1,7 +1,8 @@
-import { endOfWeek, format, startOfWeek, subDays } from "date-fns";
+import { addDays, differenceInCalendarDays, endOfWeek, format, startOfWeek, subDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { commitmentInWindow, type CommitmentPromise, type SprintWindow } from "./commitments";
-import type { PromiseMark } from "./promise-days";
+import { isOwedOn, keptDays, localWindow, type PromiseMark } from "./promise-days";
+import type { PromisePart } from "./streaks";
 
 /** How often a promise was kept from Monday to Sunday, counted the same way as on the week page. */
 export function weekProgress(
@@ -22,24 +23,41 @@ export function weekProgress(
 }
 
 export interface StripDay {
-  date: Date;
+  /** YYYY-MM-DD */
+  key: string;
   isToday: boolean;
   hasLog: boolean;
   /** Promises kept that day. */
   kept: number;
+  /** Promises kept or owed that day. */
+  due: number;
 }
 
 /** The last days, oldest first, with what was kept on each. */
-export function stripDays(count: number, logs: { date: Date | string }[], marks: PromiseMark[], now: Date): StripDay[] {
+export function stripDays(count: number, logs: { date: Date | string }[], marks: PromiseMark[], now: Date, parts: PromisePart[] = []): StripDay[] {
   const logged = new Set(logs.map((l) => dayKey(l.date)));
+  const keptOn = keptDays(marks);
   return Array.from({ length: count }, (_, i) => {
     const date = subDays(now, count - 1 - i);
     const key = format(date, "yyyy-MM-dd");
+    const kept = [...keptOn.values()].filter((days) => days.has(key)).length;
+    const missed = parts.filter(({ promise, sprint }) => isOwedOn(promise, sprint, date) && !keptOn.get(promise.id)?.has(key)).length;
     return {
-      date,
+      key,
       isToday: i === count - 1,
       hasLog: logged.has(key),
-      kept: marks.filter((m) => m.completed && dayKey(m.date) === key).length,
+      kept,
+      due: kept + missed,
     };
   });
+}
+
+/** Whether today has to be one of the days: owed by the calendar, or needed to still make the week. */
+export function isDueToday(promise: CommitmentPromise, sprint: SprintWindow, week: { kept: number; target: number }, now: Date): boolean {
+  if (promise.type !== "weekly") return isOwedOn(promise, sprint, now);
+  const { startDate, endDate } = localWindow(sprint);
+  if (now < startDate || now >= addDays(endDate, 1)) return false;
+  const sunday = endOfWeek(now, { weekStartsOn: 1 });
+  const daysLeft = differenceInCalendarDays(sunday < endDate ? sunday : endDate, now) + 1;
+  return week.kept < week.target && week.target - week.kept >= daysLeft;
 }

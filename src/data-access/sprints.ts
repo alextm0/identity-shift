@@ -208,6 +208,14 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
 
                 // Insert goals (if provided)
                 if (Array.isArray(data.goals) && data.goals.length > 0) {
+                    // A promise that goes on in a new experiment keeps the look it had
+                    const earlier = await tx.select({ text: promise.text, color: promise.color, icon: promise.icon, view: promise.view })
+                        .from(promise)
+                        .innerJoin(sprint, eq(promise.sprintId, sprint.id))
+                        .where(eq(sprint.userId, newSprint.userId))
+                        .orderBy(asc(promise.createdAt));
+                    const looks = new Map(earlier.map(({ text, ...look }) => [text.trim().toLowerCase(), look]));
+
                     let sortOrder = 0;
                     for (const goal of data.goals) {
                         await createSprintGoalWithPromises(
@@ -220,6 +228,7 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
                                 type: p.type,
                                 scheduleDays: p.scheduleDays,
                                 weeklyTarget: p.weeklyTarget,
+                                ...looks.get(p.text.trim().toLowerCase()),
                             })),
                             tx
                         );

@@ -18,6 +18,7 @@ vi.mock('@/lib/auth/server', async () => {
   };
 });
 vi.mock('@/data-access/sprints');
+vi.mock('@/data-access/settings', async () => ({ getSettings: async () => (await import('@/lib/user-settings')).DEFAULT_SETTINGS }));
 vi.mock('@/lib/rate-limit', () => ({
   enforceRateLimit: vi.fn(),
 }));

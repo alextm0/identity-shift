@@ -7,7 +7,7 @@ interface ShellProps {
 }
 
 /** The sheet lies on the frame. A phone has no room for a frame, so there the sheet fills the screen. */
-const sheet = "bg-surface-1 md:m-2 md:min-h-[calc(100svh-1rem)] md:rounded-2xl md:border md:border-border";
+const sheet = "overflow-x-clip bg-surface-1 diri-glow md:m-2 md:min-h-[calc(100svh-1rem)] md:rounded-2xl md:border md:border-border";
 
 export function DashboardShell({ children }: ShellProps) {
   return (

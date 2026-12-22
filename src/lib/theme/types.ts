@@ -1,6 +1,7 @@
 export type ThemeMode = "auto" | "light" | "dark";
 export type ResolvedMode = "light" | "dark";
-export type ThemePresetId = "neutral" | "rose-pine" | "catppuccin" | "tokyo-night" | "nord" | "gruvbox";
+export type ThemePresetId =
+    | "dusk" | "neutral" | "rose-pine" | "catppuccin" | "tokyo-night" | "nord" | "gruvbox";
 export type ThemeHarmony = "free" | "analogous" | "complementary" | "split" | "triadic";
 export type DensityTier = "default" | "compact";
 export type PalettePage = "root" | "settings" | "themes";

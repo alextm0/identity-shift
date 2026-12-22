@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { addDays, format, parseISO } from "date-fns";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { usePersonNow } from "@/components/layout/person-now";
 import { startSprintAction, updateSprintAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
@@ -27,12 +28,12 @@ const DAY = "yyyy-MM-dd";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
-function toFormValues(sprint?: SprintWithDetails | null): SprintFormData {
+function toFormValues(sprint: SprintWithDetails | null | undefined, now: Date): SprintFormData {
   if (!sprint) {
     return {
       name: "",
-      startDate: format(new Date(), DAY),
-      endDate: format(addDays(new Date(), 14), DAY),
+      startDate: format(now, DAY),
+      endDate: format(addDays(now, 14), DAY),
       goals: [],
     };
   }
@@ -187,6 +188,7 @@ interface SprintFormProps {
 
 export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }: SprintFormProps) {
   const router = useRouter();
+  const now = usePersonNow();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -198,16 +200,16 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
 
   const form = useForm<SprintFormData>({
     resolver: zodResolver(SprintFormSchema),
-    defaultValues: toFormValues(sprintToEdit),
+    defaultValues: toFormValues(sprintToEdit, now),
   });
   const { errors } = form.formState;
 
   // Start from what is saved each time the dialog opens
   useEffect(() => {
     if (!open) return;
-    form.reset(toFormValues(sprintToEdit));
+    form.reset(toFormValues(sprintToEdit, now));
     setStep(1);
-  }, [open, sprintToEdit, form]);
+  }, [open, sprintToEdit, form, now]);
   const { fields: goalFields, append: appendGoal, remove: removeGoal } = useFieldArray({
     control: form.control,
     name: "goals",
@@ -223,7 +225,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         return;
       }
       // A goal that was only unticked by mistake comes back with its promises and their history
-      const saved = toFormValues(sprintToEdit).goals.find((g) => g.goalId === goal.id);
+      const saved = toFormValues(sprintToEdit, now).goals.find((g) => g.goalId === goal.id);
       appendGoal(isEditMode && saved ? saved : { goalId: goal.id, goalText: goal.text, promises: [] });
     }
   };

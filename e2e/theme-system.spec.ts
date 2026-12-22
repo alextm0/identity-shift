@@ -1,6 +1,6 @@
 import { expect, lowContrastTexts, rootStyle, saveTheme, test, type SavedTheme } from './helpers';
 
-const PRESETS = ['neutral', 'rose-pine', 'catppuccin', 'tokyo-night', 'nord', 'gruvbox'];
+const PRESETS = ['dusk', 'neutral', 'rose-pine', 'catppuccin', 'tokyo-night', 'nord', 'gruvbox'];
 
 const loudCustom: SavedTheme = {
     mode: 'dark',
@@ -15,6 +15,7 @@ const loudCustom: SavedTheme = {
 };
 
 const themes: [string, SavedTheme, string, string][] = [
+    ['light dusk', { mode: 'light', preset: 'dusk' }, 'light', '#E8E4F8'],
     ['light neutral', { mode: 'light', preset: 'neutral' }, 'light', '#F2F2F4'],
     ['dark rose pine', { mode: 'dark', preset: 'rose-pine' }, 'dark', '#13111D'],
     ['light catppuccin', { mode: 'light', preset: 'catppuccin' }, 'light', '#E4E7EE'],

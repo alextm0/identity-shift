@@ -1,11 +1,12 @@
 
 import type { Metadata } from "next";
+import { getRequiredSession } from "@/lib/auth/server";
 import { getDailyData } from "@/queries/daily";
 import { DailyLogForm } from "@/components/daily/daily-log-form";
 import { Page } from "@/components/layout/page";
 import { getDashboardData } from "@/queries/dashboard";
-import { appNow, toStoredDay } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
+import { toStoredDay } from "@/lib/date-utils";
+import { getUserNow, getUserTimeZone } from "@/lib/user-time-zone";
 
 export const metadata: Metadata = { title: "Log" };
 
@@ -13,8 +14,9 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const dateParam = params?.date;
 
-  const timeZone = await getUserTimeZone();
-  let targetDate = toStoredDay(appNow(timeZone));
+  const { user } = await getRequiredSession();
+  const [timeZone, now] = await Promise.all([getUserTimeZone(), getUserNow(user.id)]);
+  let targetDate = toStoredDay(now);
   if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
     const parsed = new Date(`${dateParam}T10:00:00Z`);
     // Future days cannot be logged: proof of what was done, not what is planned.
