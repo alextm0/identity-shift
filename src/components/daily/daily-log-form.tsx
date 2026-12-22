@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { DailyAuditSchema, type DailyAuditData, BlockerTag } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
+import { NotStartedCard } from "@/components/today/not-started-card";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,8 @@ const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
+  /** An experiment whose first day is still ahead, when none is running. */
+  upcomingSprint?: Pick<SprintWithDetails, 'name' | 'startDate'>;
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
   timeZone: string;
@@ -39,7 +42,7 @@ interface DailyLogFormProps {
   yearGoals?: GoalChoice[];
 }
 
-export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, upcomingSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -168,6 +171,15 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
   const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
   // Handle early returns AFTER hooks
+  if (!activeSprint && upcomingSprint) {
+    return (
+      <>
+        <PageHeader title={title} />
+        <NotStartedCard name={upcomingSprint.name} startDate={upcomingSprint.startDate} />
+      </>
+    );
+  }
+
   if (!activeSprint || goals.length === 0) {
     return (
       <>

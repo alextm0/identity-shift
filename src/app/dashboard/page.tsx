@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
 import { SlidersHorizontal } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
+import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { LogCard } from '@/components/today/log-card';
 import { TodayBoard } from '@/components/today/today-board';
@@ -29,6 +30,7 @@ async function DashboardContent() {
   const {
     activeSprint,
     activeSprintsWithMetrics,
+    upcomingSprints,
     todayStatus,
     todayLog,
     completedYearlyReview,
@@ -107,8 +109,12 @@ async function DashboardContent() {
       ) : (
         <>
           <DayStrip days={consistencyData} />
-          {activeSprintsWithMetrics.length > 0 && <LogCard logged={log.exists} written={log.written} />}
+          {activeSprint && <LogCard logged={log.exists} written={log.written} />}
         </>
+      )}
+
+      {!activeSprint && upcomingSprints[0] && (
+        <NotStartedCard name={upcomingSprints[0].name} startDate={upcomingSprints[0].startDate} />
       )}
 
       {activeSprintsWithMetrics.length === 0 && (

@@ -1,5 +1,5 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
-import { startOfWeek, endOfWeek, differenceInDays } from "date-fns";
+import { startOfWeek, endOfWeek, subDays } from "date-fns";
 import { commitmentInWindow } from "./commitments";
 import { averageEnergy } from "./energy";
 
@@ -67,10 +67,12 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
     goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
   ) || []).filter(p => p && p.id && p.text); // Filter out null/undefined promises
 
-  // Calculate week progress (0-1)
+  // How much of the week is behind them (0-1), counting only the days the
+  // experiment ran: nobody is behind on the day they start.
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-  const daysSinceWeekStart = differenceInDays(now, weekStart);
-  const weekProgress = Math.min(1, daysSinceWeekStart / 7);
+  const daysUntil = (end: Date) => commitmentInWindow({ type: 'daily' }, weekStart, end, sprint);
+  const daysThisWeek = daysUntil(endOfWeek(now, { weekStartsOn: 1 }));
+  const weekProgress = daysThisWeek > 0 ? daysUntil(subDays(now, 1)) / daysThisWeek : 0;
 
   return allPromises.reduce((acc, promise) => {
     const completionsThisWeek = promiseLogs.filter(log =>
