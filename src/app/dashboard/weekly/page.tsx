@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { format, getWeek, startOfWeek } from "date-fns";
+import { format, getISOWeek, startOfWeek } from "date-fns";
 import { Page, PageHeader } from "@/components/layout/page";
 import { WeeklyReviewPanel } from "@/components/reviews/weekly-review-panel";
 import { getWeeklyData } from "@/queries/weekly";
@@ -14,7 +14,7 @@ export default async function WeeklyReviewPage() {
     <Page>
       <PageHeader
         title="Weekly review"
-        description={`Week ${getWeek(weekEnd, { weekStartsOn: 1 })}, ${format(weekStart, "MMM d")} to ${format(weekEnd, "MMM d, yyyy")}`}
+        description={`Week ${getISOWeek(weekEnd)}, ${format(weekStart, "MMM d")} to ${format(weekEnd, "MMM d, yyyy")}`}
       />
       <WeeklyReviewPanel
         activeSprint={activeSprint || undefined}

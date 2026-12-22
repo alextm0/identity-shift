@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SignatureCanvas from "react-signature-canvas";
-import { SignatureImage } from "@/components/planning-view/signature-image";
+import { SignatureImage } from "@/components/ui/signature-image";
 import { Button } from "@/components/ui/button";
 import { selectActiveResolvedTheme, useThemeStore } from "@/lib/theme/use-theme-store";
 

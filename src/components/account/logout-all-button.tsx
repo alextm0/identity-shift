@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { revokeOtherSessionsAction } from "@/app/account/actions";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/motion/dot-loader";
@@ -16,7 +17,12 @@ export function LogoutAllButton() {
     const handleLogoutAll = () => {
         startTransition(async () => {
             try {
-                // Sign out - this will invalidate all sessions
+                // Signing out ends only this session, so the others go first
+                const others = await revokeOtherSessionsAction();
+                if (!others.success) {
+                    toast.error(others.error);
+                    return;
+                }
                 const { error } = await authClient.signOut({
                     fetchOptions: {
                         onSuccess: () => {

@@ -1,5 +1,5 @@
 import type { AntiGoal, SimplifiedGoal } from "@/lib/validators";
-import { Disclosure } from "@/components/planning-view/disclosure";
+import { Disclosure } from "@/components/ui/disclosure";
 
 interface PlanningSummarySectionsProps {
     backlogGoals: SimplifiedGoal[];
@@ -45,7 +45,7 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
                     </Disclosure>
                 )}
                 {futureYouLetter && (
-                    <Disclosure title="Letter from the future">
+                    <Disclosure title="Letter to future you">
                         <p className="diri-body max-w-prose whitespace-pre-wrap text-ink-secondary">{futureYouLetter}</p>
                     </Disclosure>
                 )}

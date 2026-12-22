@@ -43,14 +43,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    title: 'Identity Shifter - Track Promises, Not Streaks',
-    description: 'Stop guessing. See what you actually do. Track daily evidence and shift your identity from planning to doing.',
+    title: 'Identity Shifter',
+    description: 'Do less. Record it. Learn from it. Tiny experiments, kept or not kept.',
     siteName: 'Identity Shifter',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Identity Shifter - Track Promises, Not Streaks',
-    description: 'Stop guessing. See what you actually do.',
+    title: 'Identity Shifter',
+    description: 'Do less. Record it. Learn from it.',
   },
   robots: {
     index: true,

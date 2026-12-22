@@ -26,6 +26,7 @@ export function DayStrip({ days }: { days: StripDay[] }) {
               href={`/dashboard/daily?date=${format(day.date, 'yyyy-MM-dd')}`}
               aria-label={`${format(day.date, 'EEEE, MMMM d')}: ${day.hasLog ? 'logged' : 'not logged'}`}
               aria-current={day.isToday ? 'date' : undefined}
+              prefetch={false}
               className={cn(
                 'diri-focus flex h-16 flex-col items-center justify-center rounded-lg border tabular-nums transition-colors duration-140',
                 day.hasLog

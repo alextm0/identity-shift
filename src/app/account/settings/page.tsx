@@ -64,6 +64,9 @@ export default async function AccountSettingsPage() {
                     </div>
                     <SessionsList currentId={session.id} />
                     <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/account/security">Change password</Link>
+                        </Button>
                         <LogoutButton />
                         <LogoutAllButton />
                     </div>

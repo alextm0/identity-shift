@@ -46,14 +46,6 @@
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--ink-muted);
 
-  /* Removed at the end of the port */
-  --color-surface: var(--surface-2);
-  --color-action-emerald: var(--status-active);
-  --color-motion-amber: var(--status-waiting);
-  --color-bullshit-crimson: var(--status-danger);
-  --color-focus-violet: var(--focus-ring-solid);
-  --color-telemetry-slate: var(--ink-muted);
-
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
 
@@ -590,7 +582,7 @@ body {
 [data-sonner-toaster]:not(.app-toaster) {
   display: none;
 }
-.app-toaster {
+.app-toaster.app-toaster[data-sonner-theme] {
   --normal-bg: var(--surface-3);
   --normal-text: var(--ink);
   --normal-border: var(--border-strong);
@@ -605,28 +597,132 @@ body {
   color: var(--status-danger);
 }
 
-/* Old class names, until every screen is ported. */
-.glass-pane,
-.glass-panel,
-.glass-audit-card {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+/* Neon Auth's own account screens, in the shape of our pages: tabs, headings, fields on the sheet, rows in one panel. */
+.account-view-wrapper > div {
+  flex-direction: column;
+  gap: 24px;
 }
-.input-audit {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
+/* On a phone it hides its two links in a drawer. There is room to show them. */
+.account-view-wrapper > div > div:has(> [data-slot="drawer-trigger"]) {
+  display: none;
 }
-.page-title {
-  @apply diri-display;
+.account-view-wrapper > div > div:has(> div > a) {
+  display: block;
 }
-
-/* Neon Auth account screens */
+.account-view-wrapper > div > div > div:has(> a) {
+  flex-direction: row;
+  width: auto;
+}
+.account-view-wrapper a > button {
+  width: auto;
+  height: var(--control-h);
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--ink-secondary);
+  font-weight: 400;
+}
+.account-view-wrapper a > button:hover {
+  background: var(--fill-hover);
+  color: var(--ink);
+}
+.account-view-wrapper a > button.font-semibold {
+  background: var(--fill-active);
+  color: var(--ink);
+}
+.account-view-wrapper > div > div:last-child:not(:has(a)) {
+  gap: 32px;
+}
 .account-view-wrapper [data-slot="card"] {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.account-view-wrapper :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) {
+  padding-inline: 0;
+}
+.account-view-wrapper [data-slot="card-header"] {
+  gap: 4px;
+}
+.account-view-wrapper [data-slot="card-title"] {
+  font-size: calc(17px - var(--text-shrink));
+  line-height: 24px;
+  font-weight: 500;
+}
+.account-view-wrapper :is([data-slot="card-description"], [data-slot="form-label"], [data-slot="button"]) {
+  font-size: calc(14.5px - var(--text-shrink));
+  line-height: 22px;
+}
+.account-view-wrapper [data-slot="card-description"] {
+  color: var(--ink-secondary);
+  text-align: start;
+}
+.account-view-wrapper [data-slot="card-content"] {
+  gap: 16px;
+}
+.account-view-wrapper [data-slot="card-footer"] {
+  flex-direction: row;
+  align-items: center;
+  padding-block: 0 !important;
+  border: 0;
+  background: none;
+}
+.account-view-wrapper [data-slot="card-footer"]:empty {
+  display: none;
+}
+.account-view-wrapper [data-slot="form-control"] {
+  height: var(--control-h);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
   background: var(--surface-2);
+  box-shadow: none;
+}
+.account-view-wrapper [data-slot="form-control"] + [data-slot="button"] {
+  height: 100%;
+}
+.account-view-wrapper :is([data-slot="card-footer"], [data-slot="card"] [data-slot="card"]) [data-slot="button"] {
+  height: var(--control-h);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.account-view-wrapper [data-slot="card"] [data-slot="card"] [data-slot="button"] {
+  border-color: var(--border-strong);
+  background: none;
+}
+.account-view-wrapper [data-slot="card"] [data-slot="card"] [data-slot="button"]:hover {
+  background: var(--fill-hover);
+}
+.account-view-wrapper :is(a, button, input):focus-visible {
+  outline: 2px solid var(--focus-ring-solid);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+/* Sessions: one panel with a line between the rows. */
+.account-view-wrapper [data-slot="card-content"]:has(> [data-slot="card"]) {
+  gap: 0;
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: none;
+  background: var(--surface-2);
+}
+.account-view-wrapper [data-slot="card"] [data-slot="card"] {
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+}
+.account-view-wrapper [data-slot="card"] [data-slot="card"] + [data-slot="card"] {
+  border-top: 1px solid var(--border);
+}
+.account-view-wrapper [data-slot="card"] [data-slot="card"] span {
+  font-weight: 400;
+}
+@media (width < 48rem) {
+  .account-view-wrapper :is([data-slot="card-description"], [data-slot="form-label"], [data-slot="button"]) {
+    font-size: 15px;
+  }
+  .account-view-wrapper [data-slot="form-control"] {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

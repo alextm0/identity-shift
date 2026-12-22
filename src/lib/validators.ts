@@ -142,7 +142,7 @@ export type CreateSprintGoalData = z.infer<typeof CreateSprintGoalSchema>;
 
 // Sprint Form
 export const BaseSprintFormSchema = z.object({
-    name: z.string().min(3, "Sprint name is required"),
+    name: z.string().min(3, "The name needs at least 3 characters"),
     startDate: z.string().min(1, "Start date is required"),
     endDate: z.string().min(1, "End date is required"),
     goals: z.array(CreateSprintGoalSchema)

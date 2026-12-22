@@ -95,7 +95,7 @@ export const createMonthlyReviewAction = createAction(
             const { getSprintById } = await import("@/data-access/sprints");
             const sprint = await getSprintById(validated.sprintId, userId);
             if (!sprint) {
-                return failure("Sprint not found or access denied", "SPRINT_NOT_FOUND", 404);
+                return failure("Experiment not found", "SPRINT_NOT_FOUND", 404);
             }
         }
 

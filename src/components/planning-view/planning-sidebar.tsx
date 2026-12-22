@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { Maximize2 } from "lucide-react";
-import { SignatureImage } from "@/components/planning-view/signature-image";
+import { SignatureImage } from "@/components/ui/signature-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { WheelOfLife } from "@/components/ui/WheelOfLife";

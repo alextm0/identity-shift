@@ -6,7 +6,7 @@ import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { updateGoalDetailsAction } from "@/actions/planning";
 import { DotLoader } from "@/components/motion/dot-loader";
-import { Collapse, DisclosureChevron } from "@/components/planning-view/disclosure";
+import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +44,10 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
     };
 
     const handleSave = async () => {
+        if (!editedText.trim()) {
+            toast.error("A goal needs a name");
+            return;
+        }
         setIsSaving(true);
         try {
             const result = await updateGoalDetailsAction(planningId, {
@@ -63,7 +67,7 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
                 toast.error(result.error || "Failed to update goal");
             }
         } catch {
-            toast.error("An error occurred");
+            toast.error("Could not save. Check your connection and try again.");
         } finally {
             setIsSaving(false);
         }

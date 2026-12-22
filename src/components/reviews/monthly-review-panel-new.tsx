@@ -83,7 +83,7 @@ export function MonthlyReviewPanelNew({
   async function handleSaveReview() {
     setIsPending(true);
     try {
-      await createMonthlyReviewAction({
+      const result = await createMonthlyReviewAction({
         sprintId: activeSprint.id,
         month: monthStr,
         whoWereYou,
@@ -95,9 +95,10 @@ export function MonthlyReviewPanelNew({
         },
         oneChange
       });
-      toast.success("Month saved");
+      if (result.success) toast.success("Month saved");
+      else toast.error(result.error);
     } catch (error) {
-      toast.error("Failed to save review");
+      toast.error("Could not save. Check your connection and try again.");
       console.error(error);
     } finally {
       setIsPending(false);

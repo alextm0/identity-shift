@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { PageHeader } from "@/components/layout/page";
-import { Collapse, DisclosureChevron } from "@/components/planning-view/disclosure";
+import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { ItemListInput } from "../ui/item-list-input";
 import { WizardTextarea } from "../wizard-textarea";

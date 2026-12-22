@@ -49,7 +49,7 @@ export function ForgotPasswordForm() {
     return (
         <div className="space-y-4">
             <form method="post" onSubmit={handleSubmit} className="space-y-5">
-                <Field id="email" label="Email" name="email" type="email" placeholder="m@example.com" required />
+                <Field id="email" label="Email" name="email" type="email" autoComplete="email" placeholder="m@example.com" required />
                 <FormError message={error} />
                 <SubmitButton pending={isLoading}>Send reset link</SubmitButton>
             </form>

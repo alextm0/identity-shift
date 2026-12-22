@@ -22,10 +22,10 @@ export type LifeDimension = typeof LIFE_DIMENSIONS[number];
  */
 export const DIMENSION_LABELS: Record<LifeDimension, string> = {
     health: "Health",
-    mental_clarity: "Mental Clarity",
+    mental_clarity: "Mental clarity",
     career: "Career",
-    learning_building: "Learning & Building",
-    family_friends: "Family & Friends",
+    learning_building: "Learning and building",
+    family_friends: "Family and friends",
     romance: "Romance",
     finances: "Finances",
     recreation: "Recreation",

@@ -110,7 +110,7 @@ export const PlanningFormSchema = z.object({
     }),
 
     // Step 3: Letter from Future You
-    futureYouLetter: z.string().max(2000).optional().transform(val => val ? sanitizeText(val, 2000) : val),
+    futureYouLetter: z.string().max(5000).optional().transform(val => val ? sanitizeText(val, 5000) : val),
 
     // Step 4-6: Goals
     goals: z.array(SimplifiedGoalSchema).optional(), // Full backlog

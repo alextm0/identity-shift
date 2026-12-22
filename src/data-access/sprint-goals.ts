@@ -214,8 +214,8 @@ export async function syncSprintGoalsWithPromises(
                 const changed = cp && (
                     cp.text !== p.text ||
                     cp.type !== p.type ||
-                    JSON.stringify(cp.scheduleDays) !== JSON.stringify(p.scheduleDays) ||
-                    cp.weeklyTarget !== p.weeklyTarget
+                    JSON.stringify(cp.scheduleDays) !== JSON.stringify(pData.scheduleDays) ||
+                    cp.weeklyTarget !== pData.weeklyTarget
                 );
 
                 if (changed) {

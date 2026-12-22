@@ -107,14 +107,14 @@ export const startSprintAction = createAction(
         return success(
             { id: sprintId },
             {
-                message: "Sprint started successfully",
+                message: "Experiment started successfully",
                 redirect: "sprint"
             }
         );
     },
     {
         rateLimit: { key: 'create-sprint', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to start sprint. Please try again.",
+        errorMessage: "Failed to start the experiment. Please try again.",
         returnErrors: true
     }
 );
@@ -125,7 +125,7 @@ export const updateSprintAction = createActionWithParam(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         // If updating dates, validate them
@@ -165,14 +165,14 @@ export const updateSprintAction = createActionWithParam(
         return success(
             { id: sprintId },
             {
-                message: "Sprint updated successfully",
+                message: "Experiment updated successfully",
                 redirect: "sprint"
             }
         );
     },
     {
         rateLimit: { key: 'update-sprint', limit: 10, windowMs: 60000 },
-        errorMessage: "Failed to update sprint. Please try again."
+        errorMessage: "Failed to save the experiment. Please try again."
     }
 );
 
@@ -181,7 +181,7 @@ export const deleteSprintAction = createActionWithoutValidation(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         await deleteSprint(sprintId, userId);
@@ -191,14 +191,14 @@ export const deleteSprintAction = createActionWithoutValidation(
         return success(
             { deleted: true },
             {
-                message: "Sprint deleted successfully",
+                message: "Experiment deleted successfully",
                 redirect: "dashboard/sprint" // Redirect back to sprint control
             }
         );
     },
     {
         rateLimit: { key: 'delete-sprint', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to delete sprint. Please try again."
+        errorMessage: "Failed to delete the experiment. Please try again."
     }
 );
 
@@ -208,11 +208,11 @@ export const closeSprintAction = createAction(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         if (!sprint.active) {
-            throw new BusinessRuleError("Sprint is already inactive");
+            throw new BusinessRuleError("This experiment has already ended");
         }
 
         await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null);
@@ -222,14 +222,14 @@ export const closeSprintAction = createAction(
         return success(
             { id: sprintId },
             {
-                message: "Sprint closed successfully",
+                message: "Experiment ended",
                 redirect: "dashboard/sprint"
             }
         );
     },
     {
         rateLimit: { key: 'close-sprint', limit: 10, windowMs: 3600000 },
-        errorMessage: "Failed to close sprint. Please try again.",
+        errorMessage: "Failed to end the experiment. Please try again.",
         returnErrors: true
     }
 );

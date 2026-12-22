@@ -76,7 +76,7 @@ export function AuthForm({ type }: AuthFormProps) {
         <div className="space-y-4">
             <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 {type === 'sign-up' && (
-                    <Field id="name" label="Your name" name="name" placeholder="What should we call you?" required />
+                    <Field id="name" label="Your name" name="name" autoComplete="name" placeholder="What should we call you?" required />
                 )}
                 <Field
                     id="email"
