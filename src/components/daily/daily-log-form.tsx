@@ -28,7 +28,7 @@ const FIELD_TITLE = "diri-title block text-ink";
 const OPTIONAL = <span className="diri-body font-normal text-ink-muted">Optional</span>;
 
 /** Keeps a field that gets focus clear of the save bar and the tab bar on a phone. */
-const CLEAR_OF_BARS = "max-md:scroll-mb-36";
+const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
@@ -332,11 +332,11 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
         </section>
 
         <div className="space-y-2">
-          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof?</label>
+          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>
           <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={cn("resize-none", CLEAR_OF_BARS)} />
         </div>
         <div className="space-y-2">
-          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice?</label>
+          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice? {OPTIONAL}</label>
           <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
         </div>
 
@@ -434,9 +434,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
           </div>
         )}
 
-        {/* Save stays in reach: it sticks above the phone tab bar */}
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-border bg-surface-1 px-4 py-3 max-md:-mb-6 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-0 md:p-0">
-          <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="w-full md:w-auto">
+        {/* Save stays in reach: it floats above the phone tabs, and beside them once they fold */}
+        <div className="pointer-events-none sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 transition-[translate,padding] duration-280 ease-diri max-md:-mx-1 max-md:-mb-6 max-md:tabs-folded:translate-y-18 max-md:tabs-folded:pl-19 md:static">
+          <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="pointer-events-auto w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 md:w-auto">
             {isPending && <DotLoader label="Saving" />}
             Save my day
           </Button>

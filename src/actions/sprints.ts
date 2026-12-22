@@ -15,8 +15,7 @@ import { revalidateDashboard } from "@/lib/revalidate";
 import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, getActiveSprints } from "@/data-access/sprints";
 import { setSprintGoalLink } from "@/data-access/sprint-goals";
 import { getGoalChoices } from "@/queries/year";
-import { appNow } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
+import { getUserNow } from "@/lib/user-time-zone";
 import { buildExperiment } from "@/use-cases/experiment";
 import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
@@ -44,7 +43,7 @@ async function requireOwnGoal(userId: string, goalId: string, now: Date) {
 export const attachGoalAction = createAction(
     AttachGoalSchema,
     async (userId, { sprintGoalId, goalId }) => {
-        if (goalId) await requireOwnGoal(userId, goalId, appNow(await getUserTimeZone()));
+        if (goalId) await requireOwnGoal(userId, goalId, await getUserNow(userId));
         await setSprintGoalLink(sprintGoalId, userId, goalId ?? randomUUID());
 
         revalidateSprintPaths();
@@ -62,7 +61,7 @@ export const startExperimentAction = createAction(
     async (userId, validated) => {
         await requireNoOpenExperiment(userId);
 
-        const now = appNow(await getUserTimeZone());
+        const now = await getUserNow(userId);
         const goal = validated.goalId ? await requireOwnGoal(userId, validated.goalId, now) : undefined;
         const experiment = buildExperiment(
             {
@@ -175,6 +174,12 @@ export const updateSprintAction = createActionWithParam(
         }
 
         if (validated.goals) {
+            // An experiment that already has more may keep them, but not grow
+            const count = (goals: { promises: unknown[] }[]) => goals.reduce((n, g) => n + g.promises.length, 0);
+            const limit = Math.max(MAX_PROMISES, count(sprint.goals));
+            if (count(validated.goals) > limit) {
+                throw new BusinessRuleError(`Keep it to ${limit} promises at most. You have ${count(validated.goals)}.`);
+            }
             updateData.goals = validated.goals.map(g => ({
                 ...g,
                 goalText: sanitizeText(g.goalText, 500),

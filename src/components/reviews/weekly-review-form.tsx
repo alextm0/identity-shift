@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { endOfWeek, format } from "date-fns";
+import { usePersonNow } from "@/components/layout/person-now";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,7 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
   const [oneChange, setOneChange] = useState<string>("");
   const [reason, setReason] = useState("");
 
-  const weekEnd = endOfWeek(new Date(), { weekStartsOn: 1 });
+  const weekEnd = endOfWeek(usePersonNow(), { weekStartsOn: 1 });
   const weekKey = format(weekEnd, "yyyy-MM-dd");
   const thisWeeksReview = allReviews.find(
     (r) => format(new Date(r.weekEndDate), "yyyy-MM-dd") === weekKey

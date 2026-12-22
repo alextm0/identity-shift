@@ -26,6 +26,7 @@ describe('AppearanceSettings', () => {
     });
 
     it('says why tinting does nothing for Neutral', () => {
+        useThemeStore.setState({ prefs: { ...DEFAULT_PREFERENCES, preset: 'neutral' } });
         render(<AppearanceSettings />);
         const tint = screen.getByRole('switch', { name: 'Tint surfaces' });
         expect(tint).toBeDisabled();

@@ -321,9 +321,9 @@ describe('bootstrap script', () => {
     expect(buildThemeBootstrapScript()).toBe(script);
   });
 
-  it('shows the dark neutral default to a first visitor', () => {
+  it('shows the dark Dusk default to a first visitor', () => {
     run();
-    expect(shown()).toEqual(look('neutral', 'dark'));
+    expect(shown()).toEqual(look('dusk', 'dark'));
   });
 
   it.each(['{', '5', 'null', '[]', '{"customThemes":[{}]}', '{"customThemes":[null],"selectedCustomId":"a"}', '{"preset":"constructor","mode":7}'])(
@@ -331,7 +331,7 @@ describe('bootstrap script', () => {
       localStorage.setItem(THEME_STORAGE_KEY, raw);
       localStorage.setItem(THEME_CSS_CACHE_KEY, raw);
       expect(run).not.toThrow();
-      expect(shown()).toEqual(look('neutral', 'dark'));
+      expect(shown()).toEqual(look('dusk', 'dark'));
     }
   );
 
@@ -342,7 +342,7 @@ describe('bootstrap script', () => {
     expect(shown()).toEqual(look('nord', 'dark'));
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
     expect(run).not.toThrow();
-    expect(shown()).toEqual(look('neutral', 'dark'));
+    expect(shown()).toEqual(look('dusk', 'dark'));
   });
 
   it('sets the key colours when only preferences were saved', () => {

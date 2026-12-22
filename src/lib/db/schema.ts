@@ -20,6 +20,7 @@ export const users = pgTable('users', {
     name: text('name').notNull(),
     email: text('email').notNull().unique(),
     image: text('image'),
+    settings: json('settings'), // see src/lib/user-settings.ts, null until one is changed
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
@@ -203,6 +204,9 @@ export const promise = pgTable('promise', {
     type: text('type').notNull(),             // 'daily' | 'weekly'
     scheduleDays: integer('scheduleDays').array(), // For daily: [1,2,3,4,5] = Mon-Fri (0=Sun, 1=Mon, ..., 6=Sat)
     weeklyTarget: integer('weeklyTarget'),           // For weekly: e.g., 3 for "gym 3x/week"
+    color: text('color'), // null: chosen by src/lib/promise-look.ts
+    icon: text('icon'),
+    view: text('view'), // null: follows the setting
     sortOrder: integer('sortOrder').notNull(),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),

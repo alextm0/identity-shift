@@ -2,6 +2,7 @@
 
 import { format, getDay } from "date-fns";
 import { Check } from "lucide-react";
+import { usePersonNow } from "@/components/layout/person-now";
 import { dayKey } from "@/lib/date-utils";
 import type { CalendarDayData } from "@/use-cases/monthly-summary";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ interface MonthlyCalendarHeatmapProps {
 }
 
 export function MonthlyCalendarHeatmap({ calendarData, experimentStart, experimentEnd }: MonthlyCalendarHeatmapProps) {
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = format(usePersonNow(), "yyyy-MM-dd");
   const first = dayKey(experimentStart);
   const last = dayKey(experimentEnd);
 

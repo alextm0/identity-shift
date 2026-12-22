@@ -48,6 +48,7 @@ const PAGE_KEYWORDS: Record<string, string> = {
     '/dashboard/daily': 'day write evidence',
     '/dashboard/weekly': 'weekly review',
     '/dashboard/monthly': 'monthly review',
+    '/dashboard/statistics': 'stats streak gaps numbers completion notes',
     '/dashboard/sprint': 'promises start',
     '/dashboard/year': 'goals yearly wheel life consistency',
     '/dashboard/export': 'claude chatgpt download',
@@ -60,7 +61,7 @@ const colorTheme: PaletteRow = {
     label: 'Color theme',
     icon: Palette,
     action: { type: 'page', page: 'themes' },
-    keywords: 'colour appearance neutral rose pine catppuccin tokyo night nord gruvbox custom',
+    keywords: 'colour appearance dusk violet purple neutral rose pine catppuccin tokyo night nord gruvbox custom',
 };
 
 function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
@@ -80,7 +81,7 @@ function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
             label: 'Experiment numbers',
             icon: ChartNoAxesColumn,
             group: 'Go to',
-            keywords: 'metrics charts statistics',
+            keywords: 'metrics charts',
             action: { type: 'go', href: '/dashboard/sprint/metrics' },
             searchOnly: true,
         },

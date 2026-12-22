@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { stripDays, weekProgress } from '@/use-cases/today';
+
+// Tuesday
+const now = new Date(2026, 11, 22, 21, 0);
+const day = (d: number) => new Date(Date.UTC(2026, 11, d));
+const mark = (d: number, completed = true) => ({ promiseId: 'p1', date: day(d), completed });
+const daily = { id: 'p1', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
+const sprint = { startDate: day(1), endDate: day(31) };
+
+describe('the week on Today', () => {
+    it('starts on Monday, so eight kept days in a row are not 8 of 7', () => {
+        const marks = [15, 16, 17, 18, 19, 20, 21, 22].map((d) => mark(d));
+        expect(weekProgress(daily, marks, sprint, now)).toMatchObject({ kept: 2, target: 7 });
+    });
+
+    it('counts Sunday as the last day of the week', () => {
+        const sunday = new Date(2026, 11, 27, 23, 30);
+        expect(weekProgress(daily, [mark(20), mark(21), mark(27)], sprint, sunday).kept).toBe(2);
+    });
+
+    it('only asks for the days the experiment runs', () => {
+        expect(weekProgress(daily, [], { startDate: day(25), endDate: day(31) }, now).target).toBe(3);
+        expect(weekProgress(daily, [], { startDate: day(1), endDate: day(20) }, now)).toMatchObject({ target: 0, progress: 0 });
+    });
+});
+
+describe('the last days on Today', () => {
+    it('tells a day with nothing kept from a day with something kept', () => {
+        const strip = stripDays(3, [{ date: day(20) }, { date: day(21) }], [mark(20), mark(21, false)], now);
+        expect(strip.map(({ hasLog, kept, isToday }) => ({ hasLog, kept, isToday }))).toEqual([
+            { hasLog: true, kept: 1, isToday: false },
+            { hasLog: true, kept: 0, isToday: false },
+            { hasLog: false, kept: 0, isToday: true },
+        ]);
+    });
+});

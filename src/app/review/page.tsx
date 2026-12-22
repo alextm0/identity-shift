@@ -11,8 +11,8 @@ import { EditableWinsSection } from "@/components/review-wizard/editable-wins-se
 import { EditableDetailsSection } from "@/components/review-wizard/editable-details-section";
 import { LookBack } from "@/components/year/look-back";
 import { getYearRecord } from "@/queries/year";
-import { getUserTimeZone } from "@/lib/user-time-zone";
-import { appNow, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getUserNow } from "@/lib/user-time-zone";
+import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
 
 export const metadata: Metadata = {
     title: 'Yearly review',
@@ -31,7 +31,7 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
     const session = await verifySession();
     const userId = session.user.id;
     const params = await searchParams;
-    const now = appNow(await getUserTimeZone());
+    const now = await getUserNow(userId);
     const { reviewYear: CURRENT_YEAR } = getCurrentReviewAndPlanningYears(now);
     const editMode = params.edit === 'true';
     const yearParam = params.year ? parseInt(params.year, 10) : CURRENT_YEAR;

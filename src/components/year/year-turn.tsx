@@ -24,6 +24,7 @@ export function YearTurn({ turn }: { turn: NonNullable<YearData["turn"]> }) {
       href: turn.hasOpenExperiment ? "/dashboard/sprint" : "/dashboard/start",
     },
   ];
+  const next = steps.findIndex((s) => s.state !== "done");
   if (steps.every((s) => s.state === "done")) return null;
 
   return (
@@ -37,7 +38,7 @@ export function YearTurn({ turn }: { turn: NonNullable<YearData["turn"]> }) {
                 aria-hidden
                 className={cn(
                   "diri-caption flex size-6 shrink-0 items-center justify-center rounded-full tabular-nums",
-                  step.state === "done" ? "bg-status-active text-status-active-fg" : "bg-fill-active text-ink"
+                  step.state === "done" ? "bg-status-active text-status-active-fg" : i === next ? "bg-primary text-primary-foreground" : "bg-fill-active text-ink"
                 )}
               >
                 {step.state === "done" ? <Check className="size-3.5" strokeWidth={2.5} /> : i + 1}

@@ -4,7 +4,7 @@ import { getDailyLogs, getTodayLogForUser } from "@/data-access/daily-logs";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
-import { differenceInDays, subDays, isSameDay, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
+import { differenceInDays, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
 import { promiseLog } from "@/lib/db/schema";
 import { eq, and, gte } from "drizzle-orm";
@@ -13,7 +13,17 @@ import { normalizeDate } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
 import { getCurrentReviewAndPlanningYears, appNow, dayKey } from "@/lib/date-utils";
 import { getGoalChoices } from "@/queries/year";
+import { getSettings } from "@/data-access/settings";
+import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
+import { howOften } from "@/use-cases/commitments";
+import { dayStreak, promiseStreak } from "@/use-cases/streaks";
+import { isDueToday, stripDays, weekProgress } from "@/use-cases/today";
+import { daysSinceKept, isOwedOn, keptDays, localKey, promiseDays, shownWindow } from "@/use-cases/promise-days";
+
+const STRIP_DAYS = 7;
+/** As far back as a streak can go. */
+const MARK_DAYS = 365;
 
 function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
     const startDate = new Date(sprint.startDate);
@@ -48,8 +58,8 @@ function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
  * - Latest monthly review
  */
 // _dayKey only varies the cache key so a new day never serves yesterday's numbers.
-const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: string) => {
-    const now = appNow(timeZone);
+const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt: number, _dayKey?: string) => {
+    const now = subHours(appNow(timeZone), dayStartsAt);
     const todayKey = format(now, 'yyyy-MM-dd');
 
     // Create a single promise for active sprints (plural)
@@ -60,12 +70,12 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     const { reviewYear: CURRENT_YEAR, planningYear } = getCurrentReviewAndPlanningYears(now);
 
     // Fetch all dashboard data in parallel for better performance with graceful degradation
-    const sevenDaysAgo = normalizeDate(subDays(now, 7));
+    const marksStart = normalizeDate(subDays(now, MARK_DAYS));
 
     const results = await Promise.allSettled([
         getPlanningByUserIdAndYear(userId, planningYear), // Now cached with 'planning' tag
         activeSprintsPromise,
-        getSprints(userId).then(sprints => sprints.slice(0, 3)), // Last 3 sprints
+        getSprints(userId),
         getTodayLogForUser(userId, normalizeDate(now)),
         getDailyLogs(userId, 31), // The calendar shows the whole month
         getWeeklyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest weekly review
@@ -74,7 +84,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
-                gte(promiseLog.date, sevenDaysAgo)
+                gte(promiseLog.date, marksStart)
             )
         }),
         getGoalChoices(userId, now)
@@ -104,7 +114,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     });
 
     const activeSprint = runningSprints.length > 0 ? runningSprints[0] : null; // Primary active sprint for backward compat
-    const recentSprints = rawRecentSprints;
+    const recentSprints = rawRecentSprints.slice(0, 3);
 
     // Calculate sprint metrics for all active sprints (running AND upcoming)
     const activeSprintsWithMetrics = activeSprints.map(sprint => {
@@ -126,23 +136,17 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     // Determine today status
     const todayStatus: 'pending' | 'completed' = todayLog ? 'completed' : 'pending';
 
-    // Calculate consistency data (Last 14 days)
-    const historyDays = 14;
-    const dashboardNow = now;
-    const consistencyData = Array.from({ length: historyDays }).map((_, i) => {
-        const d = subDays(dashboardNow, (historyDays - 1) - i);
-        const dStr = format(d, 'yyyy-MM-dd');
-        return {
-            date: d,
-            isToday: isSameDay(d, dashboardNow),
-            hasLog: recentLogs.some(log => format(new Date(log.date), 'yyyy-MM-dd') === dStr),
-        };
-    });
+    // Everything that was ever promised. The running ones stand in when that list could not be read.
+    const parts = (rawRecentSprints.length > 0 ? rawRecentSprints : activeSprints)
+        .flatMap(sprint => sprint.goals.flatMap(goal => goal.promises.map(promise => ({ promise, sprint }))));
+    const consistencyData = stripDays(STRIP_DAYS, recentLogs, recentPromiseLogs, now, parts);
 
     // The yearly goals the running experiment serves, with what was said about them
     const choices = results[9].status === 'fulfilled' ? results[9].value : [];
     const servedIds = new Set(runningSprints.flatMap(s => s.goals.map(g => g.goalId)));
     const servedGoals = choices.filter(c => servedIds.has(c.id));
+
+    const keptOn = keptDays(recentPromiseLogs);
 
     // Calculate progress for each promise (the new Focus Priorities) - Aggregate from ONLY RUNNING sprints
     const prioritiesWithProgress = runningSprints.flatMap(sprint =>
@@ -150,32 +154,35 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
             goal.promises?.map((p) => ({
                 ...p,
                 yearGoal: servedGoals.find((g) => g.id === goal.goalId)?.text,
-                sprintName: sprint.name // Add context
+                sprint
             })) || []
-        )
+        ).map((p, index) => ({ ...p, look: promiseLook(p, index) }))
     ).map((promise) => {
-        const completionsThisWeek = recentPromiseLogs.filter(log =>
-            log.promiseId === promise.id && log.completed
-        ).length;
-
-        const weeklyTarget = promise.type === 'weekly'
-            ? (promise.weeklyTarget || 3)
-            : (promise.scheduleDays?.length || 7);
-        const progress = Math.min(100, (completionsThisWeek / weeklyTarget) * 100);
-        const isComplete = completionsThisWeek >= weeklyTarget;
+        const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
+        const keptKeys = keptOn.get(promise.id);
+        const { from, count } = shownWindow(promise.sprint, now);
 
         return {
             key: promise.id,
             label: promise.text,
+            look: promise.look,
             yearGoal: promise.yearGoal,
             type: promise.type,
-            unitsThisWeek: completionsThisWeek,
-            weeklyTarget,
+            unitsThisWeek: kept,
+            weeklyTarget: target,
             progress,
-            isComplete,
-            sprintName: promise.sprintName,
+            isComplete: kept >= target,
+            howOften: howOften(promise),
+            days: promiseDays(promise, promise.sprint, keptKeys, from, count, now),
+            week: promiseDays(promise, promise.sprint, keptKeys, startOfWeek(now, { weekStartsOn: 1 }), 7, now),
+            streak: promiseStreak(promise, parts, keptOn, now),
+            keptToday: keptKeys?.has(localKey(now)) ?? false,
+            owedToday: isOwedOn(promise, promise.sprint, now),
+            dueToday: isDueToday(promise, promise.sprint, { kept, target }, now),
+            lastKept: daysSinceKept(promise.sprint, keptKeys, now),
+            sprintName: promise.sprint.name,
         };
-    });
+    }).filter((p) => p.weeklyTarget > 0); // Nothing is due this week once the experiment is over
 
     // Calculate time metrics (year, quarter, sprint)
     const yearStart = startOfYear(now);
@@ -239,6 +246,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         sprintProgress,
         consistencyData,
         prioritiesWithProgress,
+        streak: dayStreak(parts, keptOn, now),
         servedGoals,
         timeMetrics,
         datesWithLogs,
@@ -253,31 +261,14 @@ const getCachedDashboardData = unstable_cache(
 );
 
 export async function getDashboardData() {
-    const session = await getRequiredSession();
-    const timeZone = await getUserTimeZone();
+    const { user: { id, name, email } } = await getRequiredSession();
+    const [timeZone, settings] = await Promise.all([getUserTimeZone(), getSettings(id)]);
+    const now = subHours(appNow(timeZone), settings.dayStartsAt);
+    const mine = { timeZone, settings, now, user: { id, name, email } };
     try {
-        const data = await getCachedDashboardData(session.user.id, timeZone, appNow(timeZone).toDateString());
-        return {
-            ...data,
-            timeZone,
-            user: {
-                id: session.user.id,
-                name: session.user.name,
-                email: session.user.email,
-            }
-        };
+        return { ...(await getCachedDashboardData(id, timeZone, settings.dayStartsAt, now.toDateString())), ...mine };
     } catch (error) {
         console.error("Dashboard cache failed, falling back to direct fetch", error);
-        // Fallback to direct fetch
-        const data = await fetchDashboardData(session.user.id, timeZone);
-        return {
-            ...data,
-            timeZone,
-            user: {
-                id: session.user.id,
-                name: session.user.name,
-                email: session.user.email,
-            }
-        };
+        return { ...(await fetchDashboardData(id, timeZone, settings.dayStartsAt)), ...mine };
     }
 }

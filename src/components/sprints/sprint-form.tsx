@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { addDays, format, parseISO } from "date-fns";
 import { Check, Pencil, Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { usePersonNow } from "@/components/layout/person-now";
 import { startSprintAction, updateSprintAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
@@ -18,21 +19,21 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SprintWithDetails } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { SprintFormSchema, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
+import { SprintFormSchema, MAX_PROMISES, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
-import { dateRange, howOften } from "./promise-list";
+import { howOften } from "@/use-cases/commitments";
+import { dateRange } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
-const MAX_PROMISES = 4; // for one goal
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
-function toFormValues(sprint?: SprintWithDetails | null): SprintFormData {
+function toFormValues(sprint: SprintWithDetails | null | undefined, now: Date): SprintFormData {
   if (!sprint) {
     return {
       name: "",
-      startDate: format(new Date(), DAY),
-      endDate: format(addDays(new Date(), 14), DAY),
+      startDate: format(now, DAY),
+      endDate: format(addDays(now, 14), DAY),
       goals: [],
     };
   }
@@ -134,9 +135,10 @@ interface GoalPromiseSectionProps {
   register: UseFormRegister<SprintFormData>;
   watch: UseFormWatch<SprintFormData>;
   setValue: UseFormSetValue<SprintFormData>;
+  canAdd: boolean;
 }
 
-function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: GoalPromiseSectionProps) {
+function GoalPromiseSection({ goalIndex, control, register, watch, setValue, canAdd }: GoalPromiseSectionProps) {
   const { fields, append, remove } = useFieldArray({ control, name: `goals.${goalIndex}.promises` });
 
   return (
@@ -158,7 +160,7 @@ function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: G
           ))}
         </ul>
       )}
-      {fields.length < MAX_PROMISES && (
+      {canAdd && (
         <Button
           type="button"
           variant="ghost"
@@ -186,6 +188,7 @@ interface SprintFormProps {
 
 export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }: SprintFormProps) {
   const router = useRouter();
+  const now = usePersonNow();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
@@ -197,16 +200,16 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
 
   const form = useForm<SprintFormData>({
     resolver: zodResolver(SprintFormSchema),
-    defaultValues: toFormValues(sprintToEdit),
+    defaultValues: toFormValues(sprintToEdit, now),
   });
   const { errors } = form.formState;
 
   // Start from what is saved each time the dialog opens
   useEffect(() => {
     if (!open) return;
-    form.reset(toFormValues(sprintToEdit));
+    form.reset(toFormValues(sprintToEdit, now));
     setStep(1);
-  }, [open, sprintToEdit, form]);
+  }, [open, sprintToEdit, form, now]);
   const { fields: goalFields, append: appendGoal, remove: removeGoal } = useFieldArray({
     control: form.control,
     name: "goals",
@@ -222,7 +225,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         return;
       }
       // A goal that was only unticked by mistake comes back with its promises and their history
-      const saved = toFormValues(sprintToEdit).goals.find((g) => g.goalId === goal.id);
+      const saved = toFormValues(sprintToEdit, now).goals.find((g) => g.goalId === goal.id);
       appendGoal(isEditMode && saved ? saved : { goalId: goal.id, goalText: goal.text, promises: [] });
     }
   };
@@ -295,6 +298,10 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         return;
       }
       const promises = goals.flatMap((g) => g.promises);
+      if (promises.length > promiseLimit) {
+        toast.error(`Keep it to ${promiseLimit} promises at most.`);
+        return;
+      }
       if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1 && Number(p.weeklyTarget) <= 7))) {
         toast.error("Set 1 to 7 times a week for every weekly promise.");
         return;
@@ -308,6 +315,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
     setStep((prev) => prev + 1);
   }
 
+  const promiseCount = (form.watch("goals") ?? []).reduce((n, g) => n + (g.promises?.length ?? 0), 0);
+  // One that already has more may keep them, but not grow
+  const promiseLimit = Math.max(MAX_PROMISES, sprintToEdit?.goals.flatMap((g) => g.promises).length ?? 0);
   const values = step === STEPS ? form.getValues() : null;
   const dropped = toConfirm ? droppedPromises(toConfirm) : [];
 
@@ -423,9 +433,10 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
 
             {step === 2 && (
               <div className="space-y-6">
-                <p className="diri-body text-ink-secondary">
-                  Add one or more promises per goal, three in total. Each is either kept or not.
-                </p>
+                <div className="space-y-1">
+                  <p className="diri-body text-ink-secondary">At least one promise per goal. Each is either kept or not.</p>
+                  <p className="diri-caption tabular-nums text-ink-secondary" aria-live="polite">{promiseCount} of {promiseLimit} promises</p>
+                </div>
                 {goalFields.map((field, index) => (
                   <GoalPromiseSection
                     key={field.id}
@@ -434,6 +445,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
                     register={form.register}
                     watch={form.watch}
                     setValue={form.setValue}
+                    canAdd={promiseCount < promiseLimit}
                   />
                 ))}
               </div>

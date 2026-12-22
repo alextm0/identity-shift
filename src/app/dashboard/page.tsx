@@ -3,10 +3,12 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
+import { SlidersHorizontal } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
 import { DayStrip } from '@/components/today/day-strip';
-import { WeekPromises } from '@/components/today/week-promises';
-import { appNow, getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
+import { LogCard } from '@/components/today/log-card';
+import { TodayBoard } from '@/components/today/today-board';
+import { getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { LinkList } from '@/components/ui/link-list';
@@ -28,12 +30,15 @@ async function DashboardContent() {
     activeSprint,
     activeSprintsWithMetrics,
     todayStatus,
+    todayLog,
     completedYearlyReview,
     planning,
     consistencyData,
     prioritiesWithProgress,
     servedGoals,
-    timeZone,
+    streak,
+    settings,
+    now,
     endedSprint,
     hasAnySprint,
   } = await getDashboardData();
@@ -41,15 +46,14 @@ async function DashboardContent() {
   // A new person starts with one experiment, not with an empty dashboard
   if (!hasAnySprint) redirect('/dashboard/start');
 
-  const now = appNow(timeZone);
   // One idea from the manifesto, the same one all day
   const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];
   // Their own reason comes first, the manifesto only when there is none
-  const words = wordsForToday(servedGoals, now);
+  const words = settings.showWords ? wordsForToday(servedGoals, now) : null;
   const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
   const turning = (now.getMonth() === 11 || now.getMonth() === 0)
     && !(completedYearlyReview && planning?.status === 'completed');
-  const logged = todayStatus === 'completed';
+  const log = { exists: todayStatus === 'completed', written: Boolean(todayLog?.proof || todayLog?.noticed) };
 
   const experiment = activeSprintsWithMetrics.length > 1
     ? `${activeSprintsWithMetrics.length} experiments running`
@@ -59,7 +63,7 @@ async function DashboardContent() {
   const lookBack = [
     { href: '/dashboard/weekly', label: 'Weekly review' },
     { href: '/dashboard/monthly', label: 'Monthly review' },
-    { href: '/dashboard/sprint/metrics', label: 'Experiment numbers' },
+    { href: '/dashboard/statistics', label: 'Statistics' },
     { href: '/dashboard/year', label: turning ? `Your year: review ${reviewYear}, plan ${planningYear}` : 'Your year' },
   ];
 
@@ -74,6 +78,13 @@ async function DashboardContent() {
             {day && day.currentDay > 0 ? `, day ${day.currentDay} of ${day.sprintDuration}` : ''}
           </>
         }
+        corner={
+          <Button asChild variant="ghost" size="icon">
+            <Link href="/account/settings#today" aria-label="Settings for Today">
+              <SlidersHorizontal className="size-5" strokeWidth={1.75} aria-hidden />
+            </Link>
+          </Button>
+        }
       />
 
       {endedSprint && (
@@ -84,19 +95,23 @@ async function DashboardContent() {
         </section>
       )}
 
-      {activeSprintsWithMetrics.length > 0 ? (
-        <section className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="diri-title text-ink">{logged ? 'Today is logged' : 'Today is not logged yet'}</h2>
-            <p className="diri-body mt-0.5 text-ink-secondary">
-              {logged ? 'You can still change it.' : 'Kept or not kept, proof, one thing you noticed.'}
-            </p>
-          </div>
-          <Button asChild size="lg" variant={logged ? 'outline' : 'default'}>
-            <Link href="/dashboard/daily">{logged ? 'Edit today' : 'Log today'}</Link>
-          </Button>
-        </section>
+      {prioritiesWithProgress.length > 0 ? (
+        <TodayBoard
+          promises={prioritiesWithProgress}
+          strip={consistencyData}
+          streak={streak}
+          day={format(now, 'yyyy-MM-dd')}
+          settings={settings}
+          log={log}
+        />
       ) : (
+        <>
+          <DayStrip days={consistencyData} />
+          {activeSprintsWithMetrics.length > 0 && <LogCard logged={log.exists} written={log.written} />}
+        </>
+      )}
+
+      {activeSprintsWithMetrics.length === 0 && (
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">Nothing is running</h2>
           <p className="diri-body mt-0.5 mb-4 text-ink-secondary">When you are ready, pick one small thing to try.</p>
@@ -105,10 +120,6 @@ async function DashboardContent() {
           </Button>
         </section>
       )}
-
-      <DayStrip days={consistencyData} />
-
-      {prioritiesWithProgress.length > 0 && <WeekPromises promises={prioritiesWithProgress} />}
 
       <section aria-labelledby="lookback-title" className="space-y-3">
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>

@@ -2,7 +2,6 @@ import { db } from "@/lib/db";
 import { sprintGoal, promise, sprint } from "@/lib/db/schema";
 import { eq, asc, and, inArray } from "drizzle-orm";
 import { PromiseType, CreateSprintGoalData, PromiseData } from "@/lib/validators";
-import { deleteTodayPromiseLog } from "./promises";
 import { randomUUID } from "crypto";
 import { NotFoundError } from "@/lib/errors";
 import { unstable_cache } from "next/cache";
@@ -68,6 +67,9 @@ export async function createSprintGoalWithPromises(
         type: PromiseType;
         scheduleDays?: number[];
         weeklyTarget?: number;
+        color?: string | null;
+        icon?: string | null;
+        view?: string | null;
     }[],
     tx: DbInstance // Required transaction object
 ) {
@@ -93,6 +95,9 @@ export async function createSprintGoalWithPromises(
                 type: p.type,
                 scheduleDays: p.scheduleDays || null,
                 weeklyTarget: p.weeklyTarget || null,
+                color: p.color ?? null,
+                icon: p.icon ?? null,
+                view: p.view ?? null,
                 sortOrder: index,
             }))
         );
@@ -221,19 +226,7 @@ export async function syncSprintGoalsWithPromises(
             };
 
             if (p.id) {
-                // Update existing promise
-                const cp = currentPromises.find((currP: SprintPromise) => currP.id === p.id);
-                const changed = cp && (
-                    cp.text !== p.text ||
-                    cp.type !== p.type ||
-                    JSON.stringify(cp.scheduleDays) !== JSON.stringify(pData.scheduleDays) ||
-                    cp.weeklyTarget !== pData.weeklyTarget
-                );
-
-                if (changed) {
-                    await deleteTodayPromiseLog(p.id, userId, database);
-                }
-
+                // Days already marked stay marked: the person can untick today if it no longer fits
                 await database.update(promise)
                     .set(pData)
                     .where(eq(promise.id, p.id));

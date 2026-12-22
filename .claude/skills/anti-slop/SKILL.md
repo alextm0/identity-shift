@@ -117,7 +117,7 @@ Adapted directly from `diri-odin/AGENTS.md`:
 - Say what the user needs, in plain sentence-case words. No implementation details (protocols, env var names, library names) unless the user has to type or copy them.
 - Remove text that repeats a label, instructions in empty states, and padded adjectives.
 - Prefer fewer controls: one entry point, secondary actions on hover or in a menu/palette, sections that appear only when they have content, no `"(0)"` counts.
-- No card inside a card, decorative pills, emoji, gradients, or glows.
+- No card inside a card, decorative pills, emoji, gradients, or glows. Asked for by the owner: the violet default theme, `diri-glow` at the top of a page, and one colour per promise.
 - Check rendered screenshots, not just code, before calling UI work done.
 
 ---
@@ -146,7 +146,7 @@ Every legacy pattern below exists in the Identity Shift codebase and MUST be rep
 | Banned Pattern in Identity Shift | Replacement |
 | :--- | :--- |
 | `.bg-blooms`, `.bloom-violet`, `.bloom-emerald`, blurry radial background orbs (`blur-[100px]`, `blur-[120px]`, `blur-[140px]`) | Solid `var(--surface-0)` window canvas + optional static subtle film grain (`var(--grain-opacity)`). |
-| `.glass-pane`, `.glass-panel`, `.glass-audit-card`, `backdrop-blur-2xl` / `backdrop-blur-3xl` on cards, sidebars, or dialogs | Crisp elevation ladder (`--surface-1`..`--surface-5`) with 1px tonal `--border` hairlines and calibrated 3-tier shadows. Translucent header blur ONLY when a sticky header scrolls over content, with `@media (prefers-reduced-transparency: reduce)` fallback. |
+| `.glass-pane`, `.glass-panel`, `.glass-audit-card`, `backdrop-blur-2xl` / `backdrop-blur-3xl` on cards, sidebars, or dialogs | Crisp elevation ladder (`--surface-1`..`--surface-5`) with 1px tonal `--border` hairlines and calibrated 3-tier shadows. Translucent header blur ONLY when a sticky header scrolls over content, with `@media (prefers-reduced-transparency: reduce)` fallback. One exception, asked for by the owner: the floating phone tabs use `diri-glass`. |
 | Double-slash headings: `Identity // Shift`, `Sprint // Control`, `Weekly // Review`, `Monthly // Mirror`, `Account // Settings` | Plain sentence-case headings: `Overview`, `Sprints`, `Weekly review`, `Monthly review`, `Account settings`. |
 | Sci-fi / tactical copy: `"Navigation Matrix"`, `"Access Module"`, `"Account Core"`, `"System Controls"`, `"Memory Bank Offline"`, `"Neural trajectories stabilized."`, `"System Idle / Status: Standby"`, `"Technical Audit of the Self // Data Integrity Required"`, `"Resuming 2026 Progress Audit"`, `"Establish Identity"`, `"New Access Key"` | Plain human nouns & verbs: `Navigation`, `Account`, `Shortcuts`, `Start a sprint to see monthly reviews.`, `Today logged.`, `No active sprint`, `Sign in`, `Create account`, `Reset password`. |
 | Static `animate-pulse` status dots, `SYNCED` / `READY` / `ACTIVE` telemetry pills, neon `.emerald-glow` / `.violet-glow`, `.shimmer`, `focus-violet` as the default primary accent | High-contrast neutral `--primary-bg` / `--primary-fg` (or active theme accent when a preset/custom theme is selected). Semantic status colors (`--status-active`, `--status-waiting`, `--status-danger`) ONLY for real state changes. Zero idle pulsing animations. |

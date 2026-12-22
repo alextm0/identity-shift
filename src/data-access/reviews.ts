@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { weeklyReview, monthlyReview } from "@/lib/db/schema";
-import { desc } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { WeeklyReview, NewWeeklyReview, MonthlyReview, NewMonthlyReview } from "@/lib/types";
 import { createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
@@ -99,12 +99,24 @@ export const getMonthlyReviewById = unstable_cache(
     { tags: ['reviews'] }
 );
 
-export async function createMonthlyReview(data: NewMonthlyReview) {
+/** One review per month: saving the same month again changes the one that is there. */
+export async function saveMonthlyReview(data: NewMonthlyReview): Promise<string> {
     return await withDatabaseErrorHandling(
         async () => {
-            return await db.insert(monthlyReview).values(data).returning();
+            const [saved] = await db.select({ id: monthlyReview.id })
+                .from(monthlyReview)
+                .where(and(eq(monthlyReview.userId, data.userId), eq(monthlyReview.month, data.month)))
+                .orderBy(desc(monthlyReview.createdAt))
+                .limit(1);
+            if (!saved) {
+                await db.insert(monthlyReview).values(data);
+                return data.id;
+            }
+            const { id: _id, createdAt: _createdAt, ...changes } = data;
+            await updateMonthlyReview(saved.id, data.userId, changes);
+            return saved.id;
         },
-        "Failed to create monthly review"
+        "Failed to save monthly review"
     );
 }
 

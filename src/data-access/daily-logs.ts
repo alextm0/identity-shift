@@ -106,9 +106,14 @@ export const getTodayLogForUser = unstable_cache(
 export async function deleteDailyLog(id: string, userId: string) {
     return await withDatabaseErrorHandling(
         async () => {
-            return await db.delete(dailyLog)
-                .where(createOwnershipAndIdCondition(dailyLog.id, id, dailyLog.userId, userId))
-                .returning();
+            return await db.transaction(async (tx) => {
+                // Without this the day would be gone but its promises would still count as kept
+                await tx.delete(promiseLog)
+                    .where(and(eq(promiseLog.dailyLogId, id), eq(promiseLog.userId, userId)));
+                return await tx.delete(dailyLog)
+                    .where(createOwnershipAndIdCondition(dailyLog.id, id, dailyLog.userId, userId))
+                    .returning();
+            });
         },
         "Failed to delete daily log"
     );
@@ -257,4 +262,49 @@ export async function saveDailyAudit(
     );
 }
 
+/**
+ * Marks one promise as kept or not kept on a day, without the rest of the log.
+ * A kept promise makes it a logged day, so every screen counts it. Taking the last mark
+ * back removes the day again, unless something was written about it.
+ */
+export async function markPromise(
+    userId: string,
+    data: { promiseId: string; sprintId: string; sprintGoalId: string; date: Date; kept: boolean }
+) {
+    return await withDatabaseErrorHandling(
+        async () => {
+            const date = normalizeDate(data.date);
+            const thisDay = and(eq(dailyLog.userId, userId), eq(dailyLog.date, date));
 
+            await db.transaction(async (tx) => {
+                let log = await tx.query.dailyLog.findFirst({ where: thisDay });
+                if (!log && !data.kept) return;
+                if (!log) {
+                    // Two quick taps can both get here: the second one finds the day of the first
+                    await tx.insert(dailyLog).values({
+                        id: randomUUID(), userId, sprintId: data.sprintId, date, mainGoalId: data.sprintGoalId,
+                    }).onConflictDoNothing();
+                    log = await tx.query.dailyLog.findFirst({ where: thisDay });
+                }
+                if (!log) throw new Error("Failed to create daily log");
+
+                if (data.kept) {
+                    await tx.insert(promiseLog).values({
+                        id: randomUUID(), userId, promiseId: data.promiseId, date, dailyLogId: log.id, completed: true,
+                    }).onConflictDoUpdate({
+                        target: [promiseLog.promiseId, promiseLog.date],
+                        set: { completed: true, dailyLogId: log.id },
+                    });
+                    return;
+                }
+
+                await tx.delete(promiseLog).where(and(eq(promiseLog.promiseId, data.promiseId), eq(promiseLog.date, date)));
+                const written = log.proof || log.noticed || log.note || log.win || log.drain || log.blockerTag
+                    || log.energy !== null || log.proofOfWork || log.priorities;
+                const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) });
+                if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
+            });
+        },
+        "Failed to mark the promise"
+    );
+}

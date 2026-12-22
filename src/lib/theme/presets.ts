@@ -32,6 +32,18 @@ function community(
 export const THEME_PRESETS: Record<
     ThemePresetId, { id: ThemePresetId; name: string; dark: PresetPalette; light: PresetPalette }
 > = {
+    dusk: {
+        id: "dusk",
+        name: "Dusk",
+        dark: community(
+            ["#0F0B1E", "#151029", "#1F1938", "#292247", "#1B1532"],
+            ["#F4F2FD", "#C3BDE2", "#9D96C2"], ["#A78BFA", "#4ADE80", "#FBBF24"], DANGER.dark
+        ),
+        light: community(
+            ["#E8E4F8", "#FBFAFF", "#F3F0FD", "#FFFFFF", "#FFFFFF"],
+            ["#1C1637", "#494268", "#635C84"], ["#6D3BE0", "#15803D", "#B45309"], DANGER.light
+        ),
+    },
     neutral: {
         id: "neutral",
         name: "Neutral",
@@ -112,7 +124,7 @@ export const THEME_PRESETS: Record<
 
 /** Display order. `seedFromPreset` indexes into it. */
 export const THEME_PRESET_IDS: readonly ThemePresetId[] = [
-    "neutral", "rose-pine", "catppuccin", "tokyo-night", "nord", "gruvbox",
+    "dusk", "neutral", "rose-pine", "catppuccin", "tokyo-night", "nord", "gruvbox",
 ];
 
 /** Colours a new custom theme starts from. */

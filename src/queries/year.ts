@@ -5,8 +5,8 @@ import { getPlanningByUserIdAndYear, getPlanYears } from "@/data-access/planning
 import { getPromiseLogsForDateRange } from "@/data-access/promises";
 import { getSprints } from "@/data-access/sprints";
 import { getYearlyReviews } from "@/data-access/yearly-reviews";
-import { appNow, dayKey, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
+import { dayKey, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getUserNow } from "@/lib/user-time-zone";
 import { parseWheelRatings } from "@/lib/type-helpers";
 import { buildYearRecord, goalChoices } from "@/use-cases/year";
 
@@ -19,7 +19,7 @@ export async function getGoalChoices(userId: string, now: Date) {
 
 export async function getMyGoalChoices() {
     const { user } = await getRequiredSession();
-    return getGoalChoices(user.id, appNow(await getUserTimeZone()));
+    return getGoalChoices(user.id, await getUserNow(user.id));
 }
 
 /** What one year holds: the plan, what was done about it, and the review. */
@@ -37,7 +37,7 @@ export async function getYearRecord(userId: string, year: number, now: Date) {
 
 export async function getYearData(requested?: number) {
     const { user } = await getRequiredSession();
-    const now = appNow(await getUserTimeZone());
+    const now = await getUserNow(user.id);
     const calendarYear = now.getFullYear();
     const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
 

@@ -3,14 +3,11 @@ import { promise, promiseLog, sprint } from "@/lib/db/schema";
 import { eq, and, asc, gte, lte, inArray } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
-import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
-import { NotFoundError, AuthorizationError } from "@/lib/errors";
 
-import { appNow, stableDay } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type DbInstance = any; // Can be PgTransaction or typeof db
+import { NotFoundError } from "@/lib/errors";
+import type { PromiseLook } from "@/lib/promise-look";
+import { stableDay } from "@/lib/date-utils";
 
 export const getPromisesForSprint = unstable_cache(
     async (sprintId: string) => {
@@ -46,51 +43,6 @@ export const getScheduledPromisesForDate = unstable_cache(
     ['scheduled-promises-for-date'],
     { tags: ['active-sprint', 'daily-logs'] }
 );
-
-export async function logPromiseCompletion(
-    promiseId: string,
-    date: Date,
-    completed: boolean,
-    userId: string,
-    dailyLogId?: string
-) {
-    // Validate that the promise exists and belongs to a sprint owned by the user
-    const promiseWithSprint = await db
-        .select({
-            promiseId: promise.id,
-            sprintUserId: sprint.userId,
-        })
-        .from(promise)
-        .innerJoin(sprint, eq(promise.sprintId, sprint.id))
-        .where(eq(promise.id, promiseId))
-        .limit(1);
-
-    if (promiseWithSprint.length === 0) {
-        throw new NotFoundError("Promise not found");
-    }
-
-    if (promiseWithSprint[0].sprintUserId !== userId) {
-        throw new AuthorizationError("You do not have permission to log this promise");
-    }
-
-    const normalizedDate = normalizeDate(date);
-
-    await db.insert(promiseLog).values({
-        id: randomUUID(),
-        userId,
-        promiseId,
-        date: normalizedDate,
-        dailyLogId: dailyLogId ?? null,
-        completed,
-    })
-        .onConflictDoUpdate({
-            target: [promiseLog.promiseId, promiseLog.date],
-            set: {
-                completed,
-                dailyLogId: dailyLogId ?? null
-            }
-        });
-}
 
 export const getPromiseLogsForWeek = unstable_cache(
     async (promiseId: string, weekStart: Date) => {
@@ -129,28 +81,6 @@ export const getPromiseLogsForSprint = unstable_cache(
     { tags: ['active-sprint'] }
 );
 
-/**
- * Deletes today's promise log for a specific promise and user.
- *
- * SECURITY: Properly scopes deletion to the specific userId to prevent unauthorized deletions.
- *
- * @param promiseId The ID of the promise
- * @param userId The ID of the user (for authorization)
- * @param tx Drizzle transaction object (required when called within a transaction)
- */
-export async function deleteTodayPromiseLog(promiseId: string, userId: string, tx: DbInstance) {
-    const database = tx;
-    const normalizedDate = normalizeDate(appNow(await getUserTimeZone()));
-    return await database.delete(promiseLog)
-        .where(
-            and(
-                eq(promiseLog.promiseId, promiseId),
-                eq(promiseLog.userId, userId),
-                eq(promiseLog.date, normalizedDate)
-            )
-        );
-}
-
 export const getPromiseLogsForDateRange = unstable_cache(
     async (userId: string, startDate: Date, endDate: Date) => {
         const rows = await db.query.promiseLog.findMany({
@@ -166,3 +96,13 @@ export const getPromiseLogsForDateRange = unstable_cache(
     ['promise-logs-for-date-range'],
     { tags: ['active-sprint', 'daily-logs'] }
 );
+
+/** Colour, icon and view of one of the person's own promises. */
+export async function setPromiseLook(userId: string, promiseId: string, look: PromiseLook) {
+    const own = db.select({ id: sprint.id }).from(sprint).where(eq(sprint.userId, userId));
+    const changed = await db.update(promise)
+        .set(look)
+        .where(and(eq(promise.id, promiseId), inArray(promise.sprintId, own)))
+        .returning({ id: promise.id });
+    if (changed.length === 0) throw new NotFoundError("Promise not found");
+}

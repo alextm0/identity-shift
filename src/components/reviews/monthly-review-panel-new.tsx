@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { endOfMonth, parse, startOfMonth } from "date-fns";
 import { toast } from "sonner";
 import { createMonthlyReviewAction } from "@/actions/reviews";
+import { usePersonNow } from "@/components/layout/person-now";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ export function MonthlyReviewPanelNew({
   monthStr,
   latestReview,
 }: MonthlyReviewPanelNewProps) {
+  const now = usePersonNow();
   const [isPending, setIsPending] = useState(false);
   const [whoWereYou, setWhoWereYou] = useState("");
   const [desiredIdentity, setDesiredIdentity] = useState<DesiredIdentityStatus>(DesiredIdentityStatus.PARTIALLY);
@@ -66,8 +68,8 @@ export function MonthlyReviewPanelNew({
     const monthStart = startOfMonth(parsedDate);
     const monthEnd = endOfMonth(parsedDate);
 
-    return calculateMonthlySummary(monthlyLogs, activeSprint, promiseLogs, monthStart, monthEnd, new Date());
-  }, [monthlyLogs, activeSprint, promiseLogs, monthStr]);
+    return calculateMonthlySummary(monthlyLogs, activeSprint, promiseLogs, monthStart, monthEnd, now);
+  }, [monthlyLogs, activeSprint, promiseLogs, monthStr, now]);
 
   // Calculate reality rating from data
   const realityRating = useMemo(() => {

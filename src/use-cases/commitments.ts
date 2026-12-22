@@ -60,3 +60,10 @@ export function commitmentOverRange(
   }
   return total;
 }
+
+export function howOften({ type, scheduleDays, weeklyTarget }: CommitmentPromise) {
+  if (type === "weekly") return weeklyTarget === 1 ? "Once a week" : `${weeklyTarget ?? 3} times a week`;
+  const days = scheduleDays?.length || 7;
+  if (days === 7) return "Every day";
+  return days === 1 ? "One day a week" : `${days} days a week`;
+}

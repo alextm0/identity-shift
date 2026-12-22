@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -12,6 +13,7 @@ import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
 import { mainItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
+import { useFoldedTabs } from "./use-folded-tabs";
 
 const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
   href === "/dashboard"
@@ -109,15 +111,7 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-const tab = "diri-micro flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
-
-function TabIcon({ icon: Icon, active }: { icon: React.ElementType; active: boolean }) {
-  return (
-    <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-fill-active")}>
-      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-    </span>
-  );
-}
+const tab = "diri-micro diri-focus flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-ink transition-colors focus-visible:-outline-offset-2";
 
 const menuRow = "diri-subtitle diri-focus flex h-12 w-full items-center gap-4 rounded-lg px-3 active:bg-fill-pressed";
 
@@ -132,8 +126,8 @@ function PhoneMenu({ pathname }: { pathname: string }) {
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger className={cn(tab, menuActive ? "text-ink" : "text-ink-muted")}>
-        <TabIcon icon={Menu} active={menuActive} />
+      <DialogPrimitive.Trigger className={cn(tab, menuActive && "bg-fill-active")}>
+        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
         Menu
       </DialogPrimitive.Trigger>
 
@@ -180,32 +174,65 @@ function PhoneMenu({ pathname }: { pathname: string }) {
   );
 }
 
+/** The phone tabs float over the page as a pill of glass. Reading down folds them into one round button. */
+function PhoneTabs({ pathname }: { pathname: string }) {
+  const [folded, unfold] = useFoldedTabs(pathname);
+  const tabs = useRef<HTMLDivElement>(null);
+  const Current = phoneTabs.find((item) => isActive(item, pathname))?.icon ?? Menu;
+
+  const open = () => {
+    flushSync(unfold);
+    // The button is gone now, so its focus goes to the tab it stood for
+    (tabs.current?.querySelector<HTMLElement>("[aria-current=page]") ?? tabs.current?.querySelector("a"))?.focus({ preventScroll: true });
+  };
+
+  return (
+    <nav
+      aria-label="Main"
+      className={cn(
+        "diri-glass fixed bottom-[var(--tabs-bottom)] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 h-16 overflow-hidden rounded-full transition-[width] duration-280 ease-diri md:hidden print:hidden",
+        folded ? "w-16" : "w-[var(--tabs-w)]"
+      )}
+    >
+      <div
+        ref={tabs}
+        inert={folded}
+        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
+      >
+        {phoneTabs.map((item) => {
+          const active = isActive(item, pathname);
+          return (
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn(tab, active && "bg-fill-active")}>
+              <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
+        <PhoneMenu pathname={pathname} />
+      </div>
+      <button
+        type="button"
+        inert={!folded}
+        onClick={open}
+        aria-label="Show navigation"
+        className={cn(
+          "diri-focus absolute inset-0 flex items-center justify-center rounded-full text-ink transition-opacity duration-140 focus-visible:-outline-offset-2",
+          !folded && "pointer-events-none opacity-0"
+        )}
+      >
+        <Current className="size-6" strokeWidth={1.75} aria-hidden />
+      </button>
+    </nav>
+  );
+}
+
 export function AppNav() {
   const pathname = usePathname();
 
   return (
     <>
       <Sidebar pathname={pathname} />
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-border-strong bg-surface-3 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
-      >
-        {phoneTabs.map((item) => {
-          const active = isActive(item, pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(tab, active ? "text-ink" : "text-ink-muted")}
-            >
-              <TabIcon icon={item.icon} active={active} />
-              {item.label}
-            </Link>
-          );
-        })}
-        <PhoneMenu pathname={pathname} />
-      </nav>
+      <PhoneTabs pathname={pathname} />
     </>
   );
 }

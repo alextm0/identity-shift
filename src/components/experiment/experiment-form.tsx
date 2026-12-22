@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { addDays, format } from "date-fns";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
+import { usePersonNow } from "@/components/layout/person-now";
 import { startExperimentAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const often = (n: number) => (n === 7 ? "every day" : n === 1 ? "once a week" : 
 
 export function ExperimentForm({ initial, choices = [] }: { initial?: ExperimentDraft; choices?: GoalChoice[] }) {
   const router = useRouter();
+  const now = usePersonNow();
   const [promises, setPromises] = useState(initial?.promises ?? [{ text: "", timesPerWeek: 7 }]);
   const [weeks, setWeeks] = useState(4);
   const [why, setWhy] = useState(initial?.why ?? "");
@@ -35,7 +37,7 @@ export function ExperimentForm({ initial, choices = [] }: { initial?: Experiment
 
   const words = choices.find((c) => c.id === goalId)?.why;
   const ready = promises.every((p) => p.text.trim().length >= 3);
-  const lastDay = addDays(new Date(), weeks * 7 - 1);
+  const lastDay = addDays(now, weeks * 7 - 1);
 
   const update = (index: number, change: Partial<(typeof promises)[number]>) =>
     setPromises((all) => all.map((p, i) => (i === index ? { ...p, ...change } : p)));

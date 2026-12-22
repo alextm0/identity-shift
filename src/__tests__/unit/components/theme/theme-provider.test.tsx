@@ -93,10 +93,10 @@ describe('globals.css', () => {
     };
 
     it.each([[':root', true], [':root[data-mode="light"]', false]] as const)(
-        'starts %s with the colours of the neutral theme',
+        'starts %s with the colours of the Dusk theme',
         (selector, dark) => {
             const rules = block(selector);
-            for (const [name, value] of Object.entries(themeToCssVars(resolvePresetTheme('neutral', dark, true)))) {
+            for (const [name, value] of Object.entries(themeToCssVars(resolvePresetTheme('dusk', dark, true)))) {
                 expect(rules).toContain(`${name}: ${value};`);
             }
         },

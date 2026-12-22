@@ -85,4 +85,13 @@ describe('editing an experiment', () => {
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         expect(savedPromises()[0]).toMatchObject({ type: 'daily', weeklyTarget: undefined });
     });
+
+    it('stops at three promises over all goals together', async () => {
+        const user = await open();
+        await next(user);
+        expect(await screen.findByText('2 of 3 promises')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Add a promise' }));
+        expect(await screen.findByText('3 of 3 promises')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Add a promise' })).not.toBeInTheDocument();
+    });
 });

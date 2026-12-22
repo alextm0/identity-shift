@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { eachMonthOfInterval, format, isValid, parse } from "date-fns";
+import { usePersonNow } from "@/components/layout/person-now";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { MonthlyReview } from "@/lib/types";
 
@@ -21,7 +22,7 @@ interface MonthSelectProps {
 /** Every month since the running experiment began, and every month that already has a review. */
 export function MonthSelect({ month, experimentStart, reviews }: MonthSelectProps) {
   const router = useRouter();
-  const now = new Date();
+  const now = usePersonNow();
   const start = new Date(experimentStart);
   const reviewed = new Set(reviews.map((r) => r.month));
   const months = new Set([

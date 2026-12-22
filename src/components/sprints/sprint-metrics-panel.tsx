@@ -7,12 +7,14 @@ interface SprintMetricsPanelProps {
   sprint: SprintWithDetails;
   dailyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
+  /** The person's own time. */
+  now: Date;
 }
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
-export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs }: SprintMetricsPanelProps) {
-  const summary = calculateSprintSummary(dailyLogs, sprint, promiseLogs);
+export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs, now }: SprintMetricsPanelProps) {
+  const summary = calculateSprintSummary(dailyLogs, sprint, promiseLogs, now);
   const { totalPromisesKept: kept, totalPromisesTarget: target } = summary;
 
   const { elapsedDays, sprintDurationDays: length } = summary;

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from "next/link";
 import { differenceInCalendarDays, format } from "date-fns";
+import { getRequiredSession } from "@/lib/auth/server";
 import { getSprintsData } from "@/queries/sprints";
 import { getPlanningData } from "@/queries/planning";
 import { getMyGoalChoices } from "@/queries/year";
@@ -10,10 +11,10 @@ import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
 import { PromiseList, dateRange } from "@/components/sprints/promise-list";
 import { SprintForm } from "@/components/sprints/sprint-form";
 import { Button } from "@/components/ui/button";
-import { appNow, dayKey } from "@/lib/date-utils";
+import { dayKey } from "@/lib/date-utils";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import type { SprintWithDetails } from "@/lib/types";
-import { getUserTimeZone } from "@/lib/user-time-zone";
+import { getUserNow } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
 
 export const metadata: Metadata = {
@@ -37,7 +38,8 @@ function whereItStands(sprint: SprintWithDetails, today: string) {
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
   const [{ planning }, choices] = await Promise.all([getPlanningData(), getMyGoalChoices()]);
-  const today = format(appNow(await getUserTimeZone()), 'yyyy-MM-dd');
+  const { user } = await getRequiredSession();
+  const today = format(await getUserNow(user.id), 'yyyy-MM-dd');
   // Combine all goal sources to ensure legacy data is available
   let annualGoals = parseAnnualGoals(planning);
 

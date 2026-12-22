@@ -13,7 +13,7 @@
  */
 
 import { revalidateTag } from "next/cache";
-import { createWeeklyReview, createMonthlyReview, getWeeklyReviewById, getMonthlyReviewById, updateWeeklyReview, updateMonthlyReview } from "@/data-access/reviews";
+import { createWeeklyReview, saveMonthlyReview, getWeeklyReviewById, getMonthlyReviewById, updateWeeklyReview, updateMonthlyReview } from "@/data-access/reviews";
 import { sanitizeText } from "@/lib/sanitize";
 import { randomUUID } from "crypto";
 import { WeeklyReviewFormSchema, MonthlyReviewFormSchema } from "@/lib/validators";
@@ -99,9 +99,8 @@ export const createMonthlyReviewAction = createAction(
             }
         }
 
-        const reviewId = randomUUID();
-        await createMonthlyReview({
-            id: reviewId,
+        const reviewId = await saveMonthlyReview({
+            id: randomUUID(),
             userId,
             sprintId: validated.sprintId,
             month: validated.month,

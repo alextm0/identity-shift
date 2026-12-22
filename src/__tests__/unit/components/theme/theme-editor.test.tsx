@@ -7,6 +7,7 @@ import { seedDefault } from '@/lib/theme/presets';
 import { DEFAULT_PREFERENCES, makeCustomTheme } from '@/lib/theme/storage';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
 
+const PREFS = { ...DEFAULT_PREFERENCES, preset: 'neutral' as const };
 const store = () => useThemeStore.getState();
 const seed = () => {
     const { preview } = store();
@@ -27,6 +28,8 @@ vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 beforeEach(() => {
     localStorage.clear();
     useThemeStore.setState(useThemeStore.getInitialState(), true);
+    // Without a colour of its own, so the editor starts from its own default
+    useThemeStore.setState({ prefs: PREFS });
 });
 
 describe('ThemeEditor', () => {
@@ -68,7 +71,7 @@ describe('ThemeEditor', () => {
         open();
         fireEvent.click(screen.getByRole('radio', { name: 'Light' }));
         expect(seed().mode).toBe('light');
-        expect(store().prefs).toEqual(DEFAULT_PREFERENCES);
+        expect(store().prefs).toEqual(PREFS);
     });
 
     it.each([
@@ -78,7 +81,7 @@ describe('ThemeEditor', () => {
         open();
         press('Add a color');
         leave();
-        expect(store()).toMatchObject({ isEditorOpen: false, preview: null, prefs: DEFAULT_PREFERENCES });
+        expect(store()).toMatchObject({ isEditorOpen: false, preview: null, prefs: PREFS });
         expect(localStorage).toHaveLength(0);
     });
 
@@ -101,7 +104,7 @@ describe('ThemeEditor', () => {
 
     it('edits a saved theme in place, and deletes it only after asking', async () => {
         const saved = makeCustomTheme('custom-1', 'Mine', seedDefault(), false);
-        useThemeStore.setState({ prefs: { ...DEFAULT_PREFERENCES, customThemes: [saved], selectedCustomId: saved.id } });
+        useThemeStore.setState({ prefs: { ...PREFS, customThemes: [saved], selectedCustomId: saved.id } });
         open(0);
         expect(nameField()).toHaveValue('Mine');
         press('Delete');
@@ -135,8 +138,8 @@ describe('seed edits', () => {
     });
 
     it('starts from the theme in use', () => {
-        expect(startSeed({ ...DEFAULT_PREFERENCES, preset: 'nord', mode: 'auto' })).toMatchObject({ mode: 'auto', count: 2 });
+        expect(startSeed({ ...PREFS, preset: 'nord', mode: 'auto' })).toMatchObject({ mode: 'auto', count: 2 });
         const saved = makeCustomTheme('custom-1', '', two, true);
-        expect(startSeed({ ...DEFAULT_PREFERENCES, customThemes: [saved], selectedCustomId: saved.id })).toEqual(saved.seed);
+        expect(startSeed({ ...PREFS, customThemes: [saved], selectedCustomId: saved.id })).toEqual(saved.seed);
     });
 });

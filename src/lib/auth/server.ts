@@ -1,5 +1,6 @@
 import { neonAuth } from "@neondatabase/neon-js/auth/next/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 
@@ -45,12 +46,14 @@ async function ensureUserExists(authUser: { id: string; name?: string | null; em
  * Uses neonAuth() helper which is specifically designed for server-side usage
  * and properly handles URL construction and cookie reading.
  * 
+ * Asked once per page, however many parts of the page need it.
+ *
  * This function also ensures the user exists in the application database,
  * synchronizing Neon Auth users to prevent foreign key constraint violations.
  * 
  * @returns Session data with user if authenticated, null otherwise
  */
-export async function getSession() {
+export const getSession = cache(async () => {
     try {
         const { session, user: authUser } = await neonAuth();
         if (!session || !authUser) {
@@ -70,7 +73,7 @@ export async function getSession() {
         console.error("Failed to fetch session:", error instanceof Error ? error.message : "Unknown error");
         return null;
     }
-}
+});
 
 /**
  * Verifies the user's session and returns session data.

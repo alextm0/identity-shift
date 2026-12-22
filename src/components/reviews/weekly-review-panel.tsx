@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { usePersonNow } from "@/components/layout/person-now";
 import { Button } from "@/components/ui/button";
 import { Figures } from "./figures";
 import { WeeklyEntriesTable } from "./weekly-entries-table";
@@ -21,9 +22,10 @@ interface WeeklyReviewPanelProps {
 }
 
 export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews = [] }: WeeklyReviewPanelProps) {
+  const now = usePersonNow();
   const summary = useMemo(
-    () => (activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : null),
-    [weeklyLogs, activeSprint, promiseLogs]
+    () => (activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs, now) : null),
+    [weeklyLogs, activeSprint, promiseLogs, now]
   );
   const avgEnergy = averageEnergy(weeklyLogs);
   const hasRecord = weeklyLogs.length > 0 || promiseLogs.some((p) => p.completed);
