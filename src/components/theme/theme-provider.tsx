@@ -9,12 +9,14 @@ import { themeToCssVars } from '@/lib/theme/derive';
 import {
     selectActiveResolvedTheme, selectActiveThemeId, selectResolvedMode, subscribeToStorage, useThemeStore,
 } from '@/lib/theme/use-theme-store';
-import type { ThemeState } from '@/lib/theme/types';
+import type { ResolvedTheme, ThemeState } from '@/lib/theme/types';
 
 const CROSSFADE_MS = 180;
 
-function setChromeColor(color: string) {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+/** On a phone the page itself touches the browser bar, elsewhere the frame around it does. */
+function paintBrowserBar({ surfaces }: ResolvedTheme) {
+    const pageFillsScreen = window.innerWidth < 768 && window.location.pathname !== '/';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaces[pageFillsScreen ? 1 : 0]);
 }
 
 function paint(state: ThemeState) {
@@ -25,7 +27,7 @@ function paint(state: ThemeState) {
     root.dataset.theme = selectActiveThemeId(state);
     root.dataset.mode = theme.mode;
     root.dataset.density = state.prefs.density;
-    setChromeColor(theme.surfaces[0]);
+    paintBrowserBar(theme);
 }
 
 /** Shows the active theme on <html> and follows the store, other tabs and the system. */
@@ -64,7 +66,7 @@ function useThemeOnDocument() {
     // A page change can write the default browser bar colour again.
     const pathname = usePathname();
     useEffect(() => {
-        setChromeColor(selectActiveResolvedTheme(useThemeStore.getState()).surfaces[0]);
+        paintBrowserBar(selectActiveResolvedTheme(useThemeStore.getState()));
     }, [pathname]);
 }
 

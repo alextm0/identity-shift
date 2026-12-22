@@ -66,7 +66,8 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'Identity',
-    statusBarStyle: 'black-translucent',
+    // White text on black: readable over every theme, light ones too.
+    statusBarStyle: 'black',
   },
 };
 

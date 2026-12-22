@@ -15,6 +15,7 @@ import {
 } from '@/data-access/planning';
 import { createMockPlanning } from '@/__tests__/mocks/db';
 import { NotFoundError } from '@/lib/errors';
+import { PlanningStatus } from '@/lib/validators/planning';
 
 // Mock dependencies
 vi.mock('@/lib/auth/server', async () => {
@@ -98,6 +99,12 @@ describe('savePlanningProgressAction', () => {
     await expect(saveAction({
       brainDump: 'Test content',
     })).rejects.toThrow(NotFoundError);
+  });
+
+  it('never turns a finished plan back into a draft', async () => {
+    vi.mocked(updatePlanning).mockResolvedValue(createMockPlanning() as never);
+    await savePlanningProgressAction('plan-1', { brainDump: 'Test content', status: PlanningStatus.DRAFT });
+    expect(vi.mocked(updatePlanning).mock.calls[0][2]).toMatchObject({ brainDump: 'Test content', status: undefined });
   });
 });
 

@@ -23,8 +23,9 @@ const sideIcon = "size-4 shrink-0";
 
 /** Names the icon while the sidebar is folded. */
 function RailTip({ label, children }: { label: string; children: React.ReactNode }) {
+  const rail = useSidebarRail();
   return (
-    <Tooltip content={label} side="right" className="hidden rail:block">
+    <Tooltip content={label} side="right" disabled={!rail}>
       {children}
     </Tooltip>
   );
@@ -55,8 +56,8 @@ function Sidebar({ pathname }: { pathname: string }) {
   const foldLabel = rail ? "Open sidebar" : "Fold sidebar";
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col px-3 py-4 transition-[width] duration-280 ease-diri md:flex">
-      <div className="mb-4 flex h-9 items-center justify-between gap-2">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-3 pl-[calc(0.75rem+env(safe-area-inset-left))] transition-[width] duration-280 ease-diri md:flex print:hidden">
+      <div className="mb-4 flex h-9 shrink-0 items-center justify-between gap-2">
         <Link href="/dashboard" className="diri-focus truncate rounded-md px-3 font-medium text-ink rail:hidden">
           Identity Shifter
         </Link>
@@ -73,7 +74,7 @@ function Sidebar({ pathname }: { pathname: string }) {
         </Tooltip>
       </div>
 
-      <FluidHoverList pillRadius={8} className="flex flex-1 flex-col">
+      <FluidHoverList pillRadius={8} className="flex flex-auto shrink-0 flex-col">
         <RailTip label="Search">
           <FluidHoverItem
             as="button"
@@ -185,7 +186,7 @@ export function AppNav() {
       <Sidebar pathname={pathname} />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-border-strong bg-surface-3 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-border-strong bg-surface-3 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
         {phoneTabs.map((item) => {
           const active = isActive(item.href, pathname);

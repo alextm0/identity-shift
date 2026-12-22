@@ -172,7 +172,8 @@ export const updateSprintAction = createActionWithParam(
     },
     {
         rateLimit: { key: 'update-sprint', limit: 10, windowMs: 60000 },
-        errorMessage: "Failed to save the experiment. Please try again."
+        errorMessage: "Failed to save the experiment. Please try again.",
+        returnErrors: true
     }
 );
 

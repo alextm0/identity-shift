@@ -31,26 +31,30 @@ export function SessionsList({ currentId }: { currentId: string }) {
     const [isPending, startTransition] = useTransition();
 
     const loadSessions = async () => {
-        const result = await getUserSessionsAction();
-        if (result.success) setSessions(result.data.sessions);
-        else toast.error(result.error);
-        setFailed(!result.success);
+        try {
+            const result = await getUserSessionsAction();
+            if (result.success) setSessions(result.data.sessions);
+            setFailed(!result.success);
+        } catch {
+            setFailed(true);
+        }
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
         loadSessions();
     }, []);
 
     const handleRevokeSession = (sessionId: string) => {
         setRevokingId(sessionId);
         startTransition(async () => {
-            const result = await revokeSessionAction(sessionId);
-            if (result.success) {
+            try {
+                const result = await revokeSessionAction(sessionId);
+                if (!result.success) throw new Error(result.error);
                 toast.success("Session revoked");
                 await loadSessions();
-            } else {
-                toast.error(result.error);
+            } catch (error) {
+                console.error(error);
+                toast.error("Could not revoke this session. Try again.");
             }
         });
     };

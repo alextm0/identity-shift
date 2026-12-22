@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { updateGoalDetailsAction } from "@/actions/planning";
+import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,8 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
 
             if (result.success) {
                 toast.success("Goal updated");
+                // "Edit plan" would otherwise start from the goal as it was, and save that
+                usePlanningStore.getState().reset();
                 setIsEditing(false);
                 router.refresh();
             } else {

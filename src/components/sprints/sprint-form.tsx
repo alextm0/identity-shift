@@ -11,6 +11,7 @@ import { startSprintAction, updateSprintAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ import { dateRange, howOften } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const MAX_PROMISES = 4; // for one goal
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
 function toFormValues(sprint?: SprintWithDetails | null): SprintFormData {
@@ -71,7 +73,7 @@ function PromiseInput({ goalIndex, promiseIndex, remove, control, register, watc
   return (
     <li className="space-y-2">
       <div className="flex items-center gap-1">
-        <Input {...register(`${path}.text`)} aria-label={`Promise ${number}`} placeholder="I will..." autoComplete="off" />
+        <Input {...register(`${path}.text`)} aria-label={`Promise ${number}`} placeholder="I will..." maxLength={200} autoComplete="off" />
         <Button type="button" variant="ghost" size="icon" aria-label={`Remove promise ${number}`} onClick={remove} className="-mr-2">
           <X className="size-4" strokeWidth={1.75} aria-hidden />
         </Button>
@@ -87,6 +89,8 @@ function PromiseInput({ goalIndex, promiseIndex, remove, control, register, watc
                 field.onChange(type);
                 // A weekly promise has no days yet, and a daily one is refused without them
                 if (type === PromiseType.DAILY && !promise?.scheduleDays?.length) setValue(`${path}.scheduleDays`, EVERY_DAY);
+                // The number field is gone, and an empty number left behind would block saving
+                if (type === PromiseType.DAILY) setValue(`${path}.weeklyTarget`, undefined);
               }}
               value={field.value}
             >
@@ -107,6 +111,7 @@ function PromiseInput({ goalIndex, promiseIndex, remove, control, register, watc
               type="number"
               inputMode="numeric"
               min={1}
+              max={7}
               aria-label={`Times a week, promise ${number}`}
               {...register(`${path}.weeklyTarget`, { valueAsNumber: true })}
               className="w-16 tabular-nums"
@@ -153,19 +158,21 @@ function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: G
           ))}
         </ul>
       )}
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={() => append({
-          text: "",
-          type: PromiseType.DAILY,
-          scheduleDays: EVERY_DAY,
-          weeklyTarget: undefined
-        })}
-        className="-ml-3"
-      >
-        <Plus className="size-4" aria-hidden /> Add a promise
-      </Button>
+      {fields.length < MAX_PROMISES && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => append({
+            text: "",
+            type: PromiseType.DAILY,
+            scheduleDays: EVERY_DAY,
+            weeklyTarget: undefined
+          })}
+          className="-ml-3"
+        >
+          <Plus className="size-4" aria-hidden /> Add a promise
+        </Button>
+      )}
     </section>
   );
 }
@@ -183,6 +190,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [step, setStep] = useState(1);
+  const [toConfirm, setToConfirm] = useState<SprintFormData | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
 
   const isEditMode = !!sprintToEdit;
 
@@ -212,15 +221,25 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         toast.error("Focus on 3 goals at most");
         return;
       }
-      appendGoal({
-        goalId: goal.id,
-        goalText: goal.text,
-        promises: []
-      });
+      // A goal that was only unticked by mistake comes back with its promises and their history
+      const saved = toFormValues(sprintToEdit).goals.find((g) => g.goalId === goal.id);
+      appendGoal(isEditMode && saved ? saved : { goalId: goal.id, goalText: goal.text, promises: [] });
     }
   };
 
-  async function onSubmit(data: SprintFormData) {
+  /** Saved promises that this edit deletes, and with them every day marked for them. */
+  const droppedPromises = (data: SprintFormData) => {
+    const kept = new Set(data.goals.flatMap((g) => g.promises.map((p) => p.id)));
+    return (sprintToEdit?.goals ?? []).flatMap((g) => g.promises).filter((p) => !kept.has(p.id));
+  };
+
+  const onSubmit = (data: SprintFormData) => {
+    if (droppedPromises(data).length === 0) return void save(data);
+    setToConfirm(data);
+    setIsConfirming(true);
+  };
+
+  async function save(data: SprintFormData) {
     setIsPending(true);
     try {
       if (isEditMode) {
@@ -254,7 +273,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
   const onInvalid = (errors: FieldErrors<SprintFormData>) => {
     // Help the user identify which goal is missing promises
     if (errors.goals) {
-      toast.error("Add at least one promise to every goal.");
+      toast.error("Check the promises and try again.");
     } else {
       toast.error("Check all fields and try again.");
     }
@@ -276,8 +295,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         return;
       }
       const promises = goals.flatMap((g) => g.promises);
-      if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1))) {
-        toast.error("Set how many times a week for every weekly promise.");
+      if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1 && Number(p.weeklyTarget) <= 7))) {
+        toast.error("Set 1 to 7 times a week for every weekly promise.");
         return;
       }
       if (!promises.every((p) => p.text?.trim())) {
@@ -290,6 +309,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
   }
 
   const values = step === STEPS ? form.getValues() : null;
+  const dropped = toConfirm ? droppedPromises(toConfirm) : [];
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -458,6 +478,16 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
             </Button>
           </div>
         </form>
+
+        <ConfirmDialog
+          open={isConfirming}
+          onOpenChange={setIsConfirming}
+          title={dropped.length === 1 ? "Delete this promise and its record?" : `Delete ${dropped.length} promises and their record?`}
+          description={`${dropped.map((p) => `“${p.text}”`).join(", ")}: every day you marked for ${dropped.length === 1 ? "it" : "them"} is deleted too. This cannot be undone.`}
+          confirmText="Delete and save"
+          variant="destructive"
+          onConfirm={() => { if (toConfirm) void save(toConfirm); }}
+        />
       </DialogContent>
     </Dialog>
   );

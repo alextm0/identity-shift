@@ -43,7 +43,7 @@ export default async function ManifestoPage() {
         </section>
 
         <Button asChild size="lg" className="max-sm:w-full">
-          <Link href="/dashboard">Start one experiment</Link>
+          <Link href={signedIn ? "/dashboard" : "/auth/sign-up"}>Start one experiment</Link>
         </Button>
       </Page>
     </FocusShell>

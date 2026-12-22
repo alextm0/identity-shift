@@ -125,8 +125,9 @@ export const createMonthlyReviewAction = createAction(
         );
     },
     {
-        rateLimit: { key: 'create-monthly-review', limit: 2, windowMs: 3600000 },
-        errorMessage: "Failed to save monthly review. Please try again."
+        rateLimit: { key: 'create-monthly-review', limit: 20, windowMs: 3600000 },
+        errorMessage: "Failed to save monthly review. Please try again.",
+        returnErrors: true
     }
 );
 

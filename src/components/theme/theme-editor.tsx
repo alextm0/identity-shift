@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { paletteOpener } from '@/components/command-palette/palette-opener';
 import { useOverlay } from '@/components/motion/use-overlay-stack';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -28,6 +29,10 @@ const show = (seed: ThemeSeed) => useThemeStore.getState().setPreview({ kind: 'c
 function close() {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     useThemeStore.getState().closeEditor();
+    // Opened from the palette, whose search field is gone by now.
+    const opener = paletteOpener.current;
+    paletteOpener.current = null;
+    if (opener?.isConnected) queueMicrotask(() => setTimeout(() => opener.focus()));
 }
 
 function EditorPanel() {

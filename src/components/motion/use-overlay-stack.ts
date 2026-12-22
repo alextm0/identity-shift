@@ -81,7 +81,7 @@ type OverlayOptions = {
     triggerEl?: HTMLElement | null;
 };
 
-const focusedElement = () =>
+export const focusedElement = () =>
     typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
 /** Puts an overlay on the stack while open: Escape and outside presses reach only the top one. */

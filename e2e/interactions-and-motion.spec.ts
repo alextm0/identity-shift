@@ -23,6 +23,8 @@ const pointAt = async (page: import('@playwright/test').Page, name: string) => {
 };
 
 test('the palette is opaque and gives focus back', async ({ page }) => {
+    const opener = page.getByRole('link', { name: 'Sign in' });
+    await opener.focus();
     await page.keyboard.press('Control+k');
     const palette = page.getByRole('dialog');
     await expect(page.getByRole('combobox')).toBeFocused();
@@ -30,6 +32,7 @@ test('the palette is opaque and gives focus back', async ({ page }) => {
     expect(background).toBe('rgb(27, 27, 29)');
     await page.keyboard.press('Escape');
     await expect(palette).toBeHidden();
+    await expect(opener).toBeFocused();
 });
 
 test('a theme preview is dropped with Escape and kept with Enter', async ({ page }) => {
@@ -81,6 +84,8 @@ test('reduced motion switches the colour fade off', async ({ page }) => {
 });
 
 test('the theme editor recolours the page behind it and Cancel undoes it', async ({ page }) => {
+    const opener = page.getByRole('link', { name: 'Sign in' });
+    await opener.focus();
     await openThemes(page);
     await page.getByRole('option', { name: /New custom theme/ }).click();
     const editor = page.getByRole('dialog');
@@ -102,8 +107,14 @@ test('the theme editor recolours the page behind it and Cancel undoes it', async
     expect(seen.size).toBeGreaterThan(3);
     expect(seen).not.toContain(before);
 
+    // The shortcut changes only the edit, so Cancel takes it back as well.
+    await page.keyboard.press('Control+Shift+l');
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+
     await editor.getByRole('button', { name: 'Cancel' }).click();
     await expect(editor).toBeHidden();
+    await expect(opener).toBeFocused();
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
     await expect.poll(() => rootStyle(page, '--surface-1')).toBe('#161617');
     expect((await savedTheme(page)).customThemes ?? []).toEqual([]);
 });

@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  THEME_CLEAR_DEFAULT,
-  THEME_SHEET_ALPHA,
   deriveCustomTheme,
   frameAlphaForClear,
   grainStrengthFor,
@@ -89,9 +87,6 @@ function misses(t: ResolvedTheme, textLevels: number): string[] {
       if (d < 0.09) out.push(`chart${i + 1} ${a} looks like chart${i + j + 2} ${b}: ${d.toFixed(3)}`);
     })
   );
-  const leak = (1 - t.sheetAlpha) * (1 - t.frameAlpha);
-  const allowed = (1 - THEME_SHEET_ALPHA) * (1 - frameAlphaForClear(THEME_CLEAR_DEFAULT));
-  if (leak > allowed + 1e-4) out.push(`sheet leak ${leak} > ${allowed}`);
   return out;
 }
 

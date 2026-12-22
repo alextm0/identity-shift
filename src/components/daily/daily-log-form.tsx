@@ -39,6 +39,7 @@ interface DailyLogFormProps {
 export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(initialData?.updatedAt ? new Date(initialData.updatedAt) : null);
@@ -138,10 +139,12 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
         // Only update state if component is still mounted
         if (isMountedRef.current) {
           setLastSaved(new Date());
+          setSaveFailed(false);
           previousDataRef.current = currentDataString;
         }
       } catch (e) {
         console.error("Auto-save failed", e);
+        if (isMountedRef.current) setSaveFailed(true);
       } finally {
         // Only update state if component is still mounted
         if (isMountedRef.current) {
@@ -195,6 +198,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
           setSavedLogId(result.data.id);
         }
         setLastSaved(new Date());
+        setSaveFailed(false);
         // Update reference to prevent immediate auto-save trigger on state change
         previousDataRef.current = JSON.stringify(data);
         toast.success("Day saved");
@@ -246,7 +250,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
             title={title}
             description={
               <span aria-live="polite" className="tabular-nums">
-                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
+                {isSaving ? "Saving..." : saveFailed ? (
+                  <span className="text-status-danger-ink">Your last changes aren’t saved. Save again before you leave.</span>
+                ) : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
               </span>
             }
           />

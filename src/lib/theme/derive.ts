@@ -10,7 +10,6 @@ import type {
 
 export const THEME_CLEAR_DEFAULT = 0.25;
 /** Sheet opacity at the default transparency. */
-export const THEME_SHEET_ALPHA = 0.9;
 
 const TEXT = 4.5;
 const TEXT_STRONG = 7;
@@ -47,7 +46,6 @@ interface ThemeRecipe {
     washA: string;
     washB: string;
     frameAlpha: number;
-    sheetAlpha: number;
     grainOpacity: number;
     /** Body text is fitted to levels below this one. */
     textLevels: number;
@@ -80,12 +78,6 @@ export function frameAlphaForClear(clear: number): number {
 
 export function grainStrengthFor(grain: number, dark: boolean): number {
     return clamp01(grain) * (dark ? 0.1 : 0.08);
-}
-
-/** A clearer frame gets a denser sheet, so the page never lets more through than at the default. */
-function sheetAlphaFor(frameAlpha: number): number {
-    const leak = (1 - THEME_SHEET_ALPHA) * (1 - frameAlphaForClear(THEME_CLEAR_DEFAULT));
-    return Math.max(THEME_SHEET_ALPHA, 1 - leak / (1 - frameAlpha));
 }
 
 function tone(hex: string): Tone {
@@ -203,7 +195,6 @@ function assemble(r: ThemeRecipe): ResolvedTheme {
         ),
         grainOpacity: r.grainOpacity,
         frameAlpha: r.frameAlpha,
-        sheetAlpha: r.sheetAlpha,
         washA: r.washA,
         washB: r.washB,
     };
@@ -220,7 +211,6 @@ function buildPreset(preset: ThemePresetId, dark: boolean, tintSurfaces: boolean
         washA: base.surfaces[0],
         washB: base.surfaces[0],
         frameAlpha: 1,
-        sheetAlpha: 1,
         grainOpacity: 0,
         textLevels: 6,
         selectedLevels: 3,
@@ -307,7 +297,6 @@ export function deriveCustomTheme(seed: ThemeSeed, dark: boolean): ResolvedTheme
         washA: wash(lead),
         washB: wash(second),
         frameAlpha,
-        sheetAlpha: sheetAlphaFor(frameAlpha),
         grainOpacity: grainStrengthFor(seed.grain, dark),
         textLevels: 8,
         selectedLevels: 6,

@@ -102,18 +102,22 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
     // Auto-save on step change (debounced)
     const autoSave = useCallback(async () => {
         const activeId = planningId;
-        if (!activeId || !isDirty) return;
+        if (!activeId || !isDirty) return true;
 
         markSaving(true);
         setAutoSaveError(null);
         try {
             const formData = getFormData();
             await savePlanningProgressAction(activeId, formData);
-            markAsSaved();
+            // Something typed in the meantime still has to be saved
+            if (JSON.stringify(getFormData()) === JSON.stringify(formData)) markAsSaved();
+            else markSaving(false);
+            return true;
         } catch (error) {
             console.error("Failed to auto-save:", error);
             setAutoSaveError("Your last changes aren’t saved.");
             markSaving(false);
+            return false;
         }
     }, [planningId, isDirty, getFormData, markSaving, markAsSaved]);
 
@@ -165,13 +169,8 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
     };
 
     const handleExit = async () => {
-        if (isDirty && planningId) {
-            try {
-                await autoSave();
-            } catch (error) {
-                console.error("Failed to save on exit:", error);
-            }
-        }
+        // The message says what is wrong, and leaving would lose the last changes
+        if (!(await autoSave())) return;
         router.push("/dashboard");
     };
 
@@ -187,7 +186,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
                 currentStepTime={PLANNING_STEPS[currentStep - 1]?.time}
                 isSaving={isSaving && !isCompleting}
             >
-                <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setShowExitDialog(true)}>
+                <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setShowExitDialog(true)} disabled={isCompleting}>
                     Exit
                 </Button>
             </WizardProgress>

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import { Check, ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { focusedElement } from '@/components/motion/use-overlay-stack';
 import { useRovingList } from '@/components/motion/use-roving-list';
 import { ThemeDot } from '@/components/theme/theme-swatch';
 import { useModKey } from '@/hooks/use-mod-key';
@@ -12,6 +13,7 @@ import { EASE_DIRI, SPRING_HOVER } from '@/lib/motion/springs';
 import { selectResolvedMode, useThemeStore } from '@/lib/theme/use-theme-store';
 import type { PalettePage } from '@/lib/theme/types';
 import { cn } from '@/lib/utils';
+import { paletteOpener } from './palette-opener';
 import { PAGE_TITLES, paletteRows, searchRows, type PaletteRow } from './palette-data';
 
 /** An open page. Going back finds the one below as it was left. */
@@ -296,11 +298,14 @@ export function CommandPalette() {
     const [frames, setFrames] = useState<Frame[]>(() => openingFrames('root'));
     const [direction, setDirection] = useState(0);
     const [wasOpen, setWasOpen] = useState(false);
+    // Read while rendering: the search field has taken the focus by the time Radix looks.
+    const [opener, setOpener] = useState<HTMLElement | null>(null);
     if (open !== wasOpen) {
         setWasOpen(open);
         if (open) {
             setFrames(openingFrames(initialPage));
             setDirection(0);
+            setOpener(focusedElement());
         }
     }
 
@@ -336,8 +341,10 @@ export function CommandPalette() {
                         back();
                     }}
                     onCloseAutoFocus={(event) => {
-                        // The editor has taken the focus already.
-                        if (useThemeStore.getState().isEditorOpen) event.preventDefault();
+                        event.preventDefault();
+                        // The editor has taken the focus already, and gives it back when it closes.
+                        if (useThemeStore.getState().isEditorOpen) paletteOpener.current = opener;
+                        else if (opener?.isConnected) opener.focus();
                     }}
                     className="diri-dialog diri-surface-5 diri-shadow-3 fixed inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] z-50 mx-auto max-w-[600px] overflow-hidden rounded-2xl text-ink outline-none md:top-[14svh]"
                 >

@@ -25,15 +25,19 @@ function readStorage(): ThemePreferences | null {
     try {
         const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
         const prefs = loadThemePreferences(raw);
-        if (raw) {
-            const css = buildThemeCssCache(prefs, raw);
-            if (window.localStorage.getItem(THEME_CSS_CACHE_KEY) !== css) {
-                window.localStorage.setItem(THEME_CSS_CACHE_KEY, css);
-            }
-        }
+        if (raw) refreshCssCache(prefs, raw);
         return prefs;
     } catch {
         return null;
+    }
+}
+
+function refreshCssCache(prefs: ThemePreferences, raw: string) {
+    try {
+        const css = buildThemeCssCache(prefs, raw);
+        if (window.localStorage.getItem(THEME_CSS_CACHE_KEY) !== css) window.localStorage.setItem(THEME_CSS_CACHE_KEY, css);
+    } catch {
+        // Full storage: the theme is still readable, it only takes a moment longer to show.
     }
 }
 
@@ -98,7 +102,12 @@ export const useThemeStore = create<ThemeStore>((set, get) => {
         setSystemDark: (dark) => set({ systemDark: dark }),
 
         setMode: (mode: ThemeMode) => {
-            const { prefs, preview } = get();
+            const { prefs, preview, isEditorOpen } = get();
+            if (isEditorOpen && preview?.kind === "custom") {
+                // Saved with the rest of the edit, or dropped with it.
+                set({ preview: { ...preview, seed: { ...preview.seed, mode } } });
+                return;
+            }
             update(
                 {
                     mode,

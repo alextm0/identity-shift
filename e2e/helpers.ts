@@ -3,7 +3,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 export const AUTH_FILE = 'test-results/.auth/user.json';
 export const hasLogin = Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD);
 
-export const PUBLIC_ROUTES = ['/', '/docs', '/auth/sign-in', '/auth/sign-up', '/auth/forgot-password', '/no/such/page'];
+export const PUBLIC_ROUTES = ['/', '/docs', '/auth/sign-in', '/auth/sign-up', '/auth/forgot-password'];
 export const PRIVATE_ROUTES = [
     '/dashboard', '/dashboard/daily', '/dashboard/sprint', '/dashboard/sprint/metrics', '/dashboard/weekly',
     '/dashboard/monthly', '/dashboard/planning', '/dashboard/export', '/review', '/account/settings',

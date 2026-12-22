@@ -13,6 +13,14 @@ for (const route of PUBLIC_ROUTES) {
     });
 }
 
+test('an unknown address shows the 404 page', async ({ page, errors }) => {
+    // Other unknown addresses send a signed-out person to the sign-in page.
+    await page.goto('/auth/no/such/page');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    expect(errors).toEqual([]);
+});
+
 test.describe('signed in', () => {
     test.skip(!hasLogin, 'Set E2E_TEST_EMAIL and E2E_TEST_PASSWORD to test these screens');
     test.use({ storageState: hasLogin ? AUTH_FILE : undefined });

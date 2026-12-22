@@ -106,7 +106,6 @@ export interface ResolvedTheme {
     readonly charts: readonly [string, string, string, string];
     readonly grainOpacity: number;
     readonly frameAlpha: number;
-    readonly sheetAlpha: number;
     readonly washA: string;
     readonly washB: string;
 }

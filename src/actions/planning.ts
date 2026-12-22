@@ -51,6 +51,8 @@ export const savePlanningProgressAction = createActionWithParam(
         // Data is already sanitized by Zod schema transforms
         const updateData = {
             ...validated,
+            // Only completing changes this. An old draft in the browser must not reopen a finished plan.
+            status: undefined,
             updatedAt: new Date(),
         };
 
