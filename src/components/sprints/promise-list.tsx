@@ -1,20 +1,8 @@
 import { format } from "date-fns";
 import { AttachGoal } from "@/components/year/goal-select";
+import { howOften } from "@/use-cases/commitments";
 import type { GoalChoice } from "@/use-cases/year";
 import type { SprintWithDetails } from "@/lib/types";
-
-interface PromiseRhythm {
-  type: string;
-  scheduleDays?: number[] | null;
-  weeklyTarget?: number | null;
-}
-
-export function howOften({ type, scheduleDays, weeklyTarget }: PromiseRhythm) {
-  if (type === "weekly") return weeklyTarget === 1 ? "Once a week" : `${weeklyTarget ?? 3} times a week`;
-  const days = scheduleDays?.length || 7;
-  if (days === 7) return "Every day";
-  return days === 1 ? "One day a week" : `${days} days a week`;
-}
 
 export const dateRange = (start: Date | string, end: Date | string, lastFormat = "MMMM d") =>
   `${format(new Date(start), "MMMM d")} to ${format(new Date(end), lastFormat)}`;

@@ -102,7 +102,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             <Toaster
                 className="app-toaster"
                 position="bottom-right"
-                mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + 84px)' }}
+                mobileOffset={{ bottom: 'calc(var(--tabs-h) + 12px)' }}
                 theme={mode}
                 closeButton
             />

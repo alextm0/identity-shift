@@ -22,7 +22,7 @@ The app uses a calm outer frame (`--surface-0`) holding an inset rounded workspa
 | `--surface-0` | `#0F0F10` | `#F2F2F4` | Outer app frame, desktop sidebar |
 | `--surface-1` | `#161617` | `#FFFFFF` | Inset floating workspace sheet (`rounded-[14px]`, 1px `--border`) |
 | `--surface-2` | `#1E1E20` | `#F7F7F9` | Raised cards, inputs, code/quote bubbles |
-| `--surface-3` | `#252528` | `#FFFFFF` | Popovers, dropdowns, tooltips, mobile nav bar |
+| `--surface-3` | `#252528` | `#FFFFFF` | Popovers, dropdowns, tooltips. The floating phone tabs use it as glass (`diri-glass`) |
 | `--surface-4` | `#2C2C30` | `#FFFFFF` | Nested select menus |
 | `--surface-5` | `#1B1B1D` | `#FFFFFF` | **Opaque** dialogs & `⌘K` command palette |
 | `--surface-6` | `#343438` | `#FFFFFF` | High-elevation accents |

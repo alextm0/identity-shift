@@ -14,9 +14,13 @@ import { unstable_cache } from "next/cache";
 import { getCurrentReviewAndPlanningYears, appNow, dayKey } from "@/lib/date-utils";
 import { getGoalChoices } from "@/queries/year";
 import { getUserTimeZone } from "@/lib/user-time-zone";
+import { howOften } from "@/use-cases/commitments";
 import { stripDays, weekProgress } from "@/use-cases/today";
+import { daysSinceKept, isOwedOn, keptDays, localKey, promiseDays, shownWindow } from "@/use-cases/promise-days";
 
-const STRIP_DAYS = 14;
+const STRIP_DAYS = 7;
+/** As far back as a promise card looks. */
+const MARK_DAYS = 60;
 
 function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
     const startDate = new Date(sprint.startDate);
@@ -63,7 +67,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     const { reviewYear: CURRENT_YEAR, planningYear } = getCurrentReviewAndPlanningYears(now);
 
     // Fetch all dashboard data in parallel for better performance with graceful degradation
-    const stripStart = normalizeDate(subDays(now, STRIP_DAYS - 1)); // Also covers this week
+    const marksStart = normalizeDate(subDays(now, MARK_DAYS));
 
     const results = await Promise.allSettled([
         getPlanningByUserIdAndYear(userId, planningYear), // Now cached with 'planning' tag
@@ -77,7 +81,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
-                gte(promiseLog.date, stripStart)
+                gte(promiseLog.date, marksStart)
             )
         }),
         getGoalChoices(userId, now)
@@ -136,6 +140,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
     const servedIds = new Set(runningSprints.flatMap(s => s.goals.map(g => g.goalId)));
     const servedGoals = choices.filter(c => servedIds.has(c.id));
 
+    const keptOn = keptDays(recentPromiseLogs);
+
     // Calculate progress for each promise (the new Focus Priorities) - Aggregate from ONLY RUNNING sprints
     const prioritiesWithProgress = runningSprints.flatMap(sprint =>
         (sprint.goals || []).flatMap((goal) =>
@@ -147,6 +153,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         )
     ).map((promise) => {
         const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
+        const keptKeys = keptOn.get(promise.id);
+        const { from, count } = shownWindow(promise.sprint, now);
 
         return {
             key: promise.id,
@@ -157,6 +165,11 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
             weeklyTarget: target,
             progress,
             isComplete: kept >= target,
+            howOften: howOften(promise),
+            days: promiseDays(promise, promise.sprint, keptKeys, from, count, now),
+            keptToday: keptKeys?.has(localKey(now)) ?? false,
+            owedToday: isOwedOn(promise, promise.sprint, now),
+            lastKept: daysSinceKept(promise.sprint, keptKeys, now),
             sprintName: promise.sprint.name,
         };
     }).filter((p) => p.weeklyTarget > 0); // Nothing is due this week once the experiment is over

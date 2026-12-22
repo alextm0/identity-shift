@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
 import { getDashboardData } from '@/queries/dashboard';
 import { DayStrip } from '@/components/today/day-strip';
-import { WeekPromises } from '@/components/today/week-promises';
+import { PromiseCards } from '@/components/today/promise-cards';
 import { appNow, getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ async function DashboardContent() {
     activeSprint,
     activeSprintsWithMetrics,
     todayStatus,
+    todayLog,
     completedYearlyReview,
     planning,
     consistencyData,
@@ -49,7 +50,14 @@ async function DashboardContent() {
   const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
   const turning = (now.getMonth() === 11 || now.getMonth() === 0)
     && !(completedYearlyReview && planning?.status === 'completed');
+  // One tap on a promise already makes it a logged day. The words are still worth adding.
   const logged = todayStatus === 'completed';
+  const written = Boolean(todayLog?.proof || todayLog?.noticed);
+  const log = !logged
+    ? { title: 'Today is not logged yet', text: 'Kept or not kept, proof, one thing you noticed.', button: 'Log today' }
+    : !written
+      ? { title: 'Add a line about today', text: 'What is the proof, and what did you notice?', button: 'Write it' }
+      : { title: 'Today is logged', text: 'You can still change it.', button: 'Edit today' };
 
   const experiment = activeSprintsWithMetrics.length > 1
     ? `${activeSprintsWithMetrics.length} experiments running`
@@ -59,7 +67,7 @@ async function DashboardContent() {
   const lookBack = [
     { href: '/dashboard/weekly', label: 'Weekly review' },
     { href: '/dashboard/monthly', label: 'Monthly review' },
-    { href: '/dashboard/sprint/metrics', label: 'Experiment numbers' },
+    { href: '/dashboard/statistics', label: 'Statistics' },
     { href: '/dashboard/year', label: turning ? `Your year: review ${reviewYear}, plan ${planningYear}` : 'Your year' },
   ];
 
@@ -84,16 +92,18 @@ async function DashboardContent() {
         </section>
       )}
 
+      <DayStrip days={consistencyData} />
+
+      {prioritiesWithProgress.length > 0 && <PromiseCards promises={prioritiesWithProgress} day={format(now, 'yyyy-MM-dd')} />}
+
       {activeSprintsWithMetrics.length > 0 ? (
         <section className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="diri-title text-ink">{logged ? 'Today is logged' : 'Today is not logged yet'}</h2>
-            <p className="diri-body mt-0.5 text-ink-secondary">
-              {logged ? 'You can still change it.' : 'Kept or not kept, proof, one thing you noticed.'}
-            </p>
+            <h2 className="diri-title text-ink">{log.title}</h2>
+            <p className="diri-body mt-0.5 text-ink-secondary">{log.text}</p>
           </div>
-          <Button asChild size="lg" variant={logged ? 'outline' : 'default'}>
-            <Link href="/dashboard/daily">{logged ? 'Edit today' : 'Log today'}</Link>
+          <Button asChild size="lg" variant={written ? 'outline' : 'default'}>
+            <Link href="/dashboard/daily">{log.button}</Link>
           </Button>
         </section>
       ) : (
@@ -105,10 +115,6 @@ async function DashboardContent() {
           </Button>
         </section>
       )}
-
-      <DayStrip days={consistencyData} />
-
-      {prioritiesWithProgress.length > 0 && <WeekPromises promises={prioritiesWithProgress} />}
 
       <section aria-labelledby="lookback-title" className="space-y-3">
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>

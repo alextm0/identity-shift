@@ -1,11 +1,9 @@
 import { db } from "@/lib/db";
-import { promise, promiseLog, sprint } from "@/lib/db/schema";
+import { promise, promiseLog } from "@/lib/db/schema";
 import { eq, and, asc, gte, lte, inArray } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
-import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
-import { NotFoundError, AuthorizationError } from "@/lib/errors";
 
 import { stableDay } from "@/lib/date-utils";
 
@@ -43,51 +41,6 @@ export const getScheduledPromisesForDate = unstable_cache(
     ['scheduled-promises-for-date'],
     { tags: ['active-sprint', 'daily-logs'] }
 );
-
-export async function logPromiseCompletion(
-    promiseId: string,
-    date: Date,
-    completed: boolean,
-    userId: string,
-    dailyLogId?: string
-) {
-    // Validate that the promise exists and belongs to a sprint owned by the user
-    const promiseWithSprint = await db
-        .select({
-            promiseId: promise.id,
-            sprintUserId: sprint.userId,
-        })
-        .from(promise)
-        .innerJoin(sprint, eq(promise.sprintId, sprint.id))
-        .where(eq(promise.id, promiseId))
-        .limit(1);
-
-    if (promiseWithSprint.length === 0) {
-        throw new NotFoundError("Promise not found");
-    }
-
-    if (promiseWithSprint[0].sprintUserId !== userId) {
-        throw new AuthorizationError("You do not have permission to log this promise");
-    }
-
-    const normalizedDate = normalizeDate(date);
-
-    await db.insert(promiseLog).values({
-        id: randomUUID(),
-        userId,
-        promiseId,
-        date: normalizedDate,
-        dailyLogId: dailyLogId ?? null,
-        completed,
-    })
-        .onConflictDoUpdate({
-            target: [promiseLog.promiseId, promiseLog.date],
-            set: {
-                completed,
-                dailyLogId: dailyLogId ?? null
-            }
-        });
-}
 
 export const getPromiseLogsForWeek = unstable_cache(
     async (promiseId: string, weekStart: Date) => {

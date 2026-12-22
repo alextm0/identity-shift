@@ -20,7 +20,8 @@ import { SprintWithDetails } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SprintFormSchema, MAX_PROMISES, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
-import { dateRange, howOften } from "./promise-list";
+import { howOften } from "@/use-cases/commitments";
+import { dateRange } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];

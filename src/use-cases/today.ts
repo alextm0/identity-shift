@@ -1,12 +1,7 @@
 import { endOfWeek, format, startOfWeek, subDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { commitmentInWindow, type CommitmentPromise, type SprintWindow } from "./commitments";
-
-interface PromiseMark {
-  promiseId: string;
-  date: Date | string;
-  completed: boolean;
-}
+import type { PromiseMark } from "./promise-days";
 
 /** How often a promise was kept from Monday to Sunday, counted the same way as on the week page. */
 export function weekProgress(

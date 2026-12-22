@@ -27,6 +27,7 @@ describe('DashboardShell', () => {
             ['Log', '/dashboard/daily'],
             ['Week', '/dashboard/weekly'],
             ['Month', '/dashboard/monthly'],
+            ['Statistics', '/dashboard/statistics'],
             ['Experiment', '/dashboard/sprint'],
             ['Year', '/dashboard/year'],
             ['Export for AI', '/dashboard/export'],
@@ -77,7 +78,7 @@ describe('DashboardShell', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const menu = screen.getByRole('dialog', { name: 'Menu' });
         expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Month', 'Experiment', 'Export for AI', 'Manifesto', 'Settings',
+            'Week', 'Month', 'Experiment', 'Export for AI', 'Manifesto', 'Settings',
         ]);
         await userEvent.click(within(menu).getByRole('button', { name: 'Search' }));
         expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();

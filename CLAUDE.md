@@ -15,10 +15,12 @@ Where this repo differs from those files:
 - Focus rings use `--focus-ring-solid`, because the translucent ring is too faint on some surfaces.
 - On phones, body, caption and micro text are 15, 13 and 12px, and every control is at least 44px high. The listed sizes apply from 768px.
 - Colour as text: use `--status-active-ink`, `--status-waiting-ink` and `--status-danger-ink`. The plain status colours are for dots, bars and fills.
+- Alex asked for an iOS look on the phone: the floating tabs are glass (`diri-glass`). Nothing else is. Cards, sheets and dialogs stay solid.
 - Pages say "experiment", never "sprint". "Sprint" is only the name in code and in the database.
 
 How it fits together:
 
+- One tap on Today (`markPromiseAction`) creates the day in `dailyLog` when there is none, so every screen counts it. Taking back the last mark removes an unwritten day again.
 - `src/lib/theme/` derives every colour. `ThemeProvider` writes them to `<html>` as CSS variables. The inline script in `src/app/layout.tsx` does the same before first paint and needs the nonce from `src/proxy.ts`.
 - `src/app/globals.css` holds the neutral theme as the fallback, plus the type, surface and density classes. Components use its Tailwind names (`bg-surface-2`, `text-ink-muted`, `border-border`), never hex values.
 - `src/lib/motion/springs.ts` has every duration. `src/components/motion/` has the gliding hover pill, the list keyboard logic and the overlay stack.

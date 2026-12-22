@@ -14,11 +14,12 @@
 
 import { revalidateTag } from "next/cache";
 import { revalidateDashboard } from "@/lib/revalidate";
-import { getDailyLogById, deleteDailyLog, saveDailyAudit } from "@/data-access/daily-logs";
-import { logPromiseCompletion } from "@/data-access/promises";
-import { getActiveSprint } from "@/data-access/sprints";
+import { getDailyLogById, deleteDailyLog, markPromise, saveDailyAudit } from "@/data-access/daily-logs";
+import { getActiveSprint, getActiveSprints } from "@/data-access/sprints";
 import { DailyAuditSchema, QuickPromiseLogSchema } from "@/lib/validators";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
+import { appNow, dayKey, toStoredDay } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 import { sanitizeText } from "@/lib/sanitize";
 import { success } from "@/lib/actions/result";
 import { createAction, createActionWithoutValidation } from "@/lib/actions/middleware";
@@ -103,31 +104,33 @@ export const saveDailyAuditAction = createAction(
     }
 );
 
-export const logPromiseCompletionAction = createAction(
+/** One tap on Today: the promise was kept, or it was not after all. */
+export const markPromiseAction = createAction(
     QuickPromiseLogSchema,
-    async (userId, validated) => {
-        // Find if there is an active sprint - not strictly required for logging if we just use promiseId,
-        // but promise belongs to a sprint.
-        // logPromiseCompletion handles logic.
+    async (userId, { promiseId, date, completed }) => {
+        const day = dayKey(date);
+        if (day > dayKey(toStoredDay(appNow(await getUserTimeZone())))) {
+            throw new BusinessRuleError("That day has not come yet.");
+        }
 
-        await logPromiseCompletion(
-            validated.promiseId,
-            validated.date,
-            validated.completed,
-            userId,
-            undefined // dailyLogId - simplified log doesn't attach to full audit initially
-        );
+        const sprints = await getActiveSprints(userId);
+        const sprint = sprints.find((s) => s.goals.some((g) => g.promises.some((p) => p.id === promiseId)));
+        const goal = sprint?.goals.find((g) => g.promises.some((p) => p.id === promiseId));
+        if (!sprint || !goal) throw new NotFoundError("That promise is not part of a running experiment.");
+        if (day < dayKey(sprint.startDate) || day > dayKey(sprint.endDate)) {
+            throw new BusinessRuleError("The experiment does not run on that day.");
+        }
 
-        // Revalidate to show updated counters
+        await markPromise(userId, { promiseId, sprintId: sprint.id, sprintGoalId: goal.id, date, kept: completed });
+
         revalidateDashboard();
+        revalidateTag("daily-logs", { expire: 0 });
 
-        return success(
-            { logged: true },
-            { message: validated.completed ? "Promise completed" : "Promise unchecked" }
-        );
+        return success({ kept: completed });
     },
     {
-        rateLimit: { key: 'log-promise', limit: 60, windowMs: 60000 },
-        errorMessage: "Failed to log promise"
+        rateLimit: { key: 'mark-promise', limit: 60, windowMs: 60000 },
+        errorMessage: "Could not save that. Please try again.",
+        returnErrors: true
     }
 );
