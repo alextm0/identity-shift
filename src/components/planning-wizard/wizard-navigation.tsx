@@ -1,109 +1,64 @@
-"use client";
-
+import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useState } from "react";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface WizardNavigationProps {
     isLastStep: boolean;
     onBack: () => void;
     onNext: () => void;
-    onExit: () => void;
     onSkip?: () => void;
     canGoBack: boolean;
     canGoNext: boolean;
     isSaving?: boolean;
-    /** Short reason shown under the buttons while Continue is disabled */
+    /** The finished plan is on its way */
+    isCompleting?: boolean;
+    /** Why Next is disabled */
     disabledHint?: string;
-    className?: string;
 }
-
 
 export function WizardNavigation({
     isLastStep,
     onBack,
     onNext,
-    onExit,
     onSkip,
     canGoBack,
     canGoNext,
     isSaving,
+    isCompleting,
     disabledHint,
-    className,
 }: WizardNavigationProps) {
-    const [showExitDialog, setShowExitDialog] = useState(false);
-
     return (
-        <>
-            <div className={cn("flex flex-wrap items-center justify-between gap-y-3 pt-8 border-t border-white/5", className)}>
-                {/* Exit button */}
-                <button
-                    onClick={() => setShowExitDialog(true)}
-                    className="flex items-center gap-2 text-xs font-mono text-white/40 hover:text-white/60 transition-colors"
-                >
-                    <X className="h-4 w-4" />
-                    Exit
-                </button>
-
-                {/* Navigation buttons */}
-                <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
-                    {onSkip && (
-                        <button
-                            onClick={onSkip}
-                            className="text-xs font-mono text-white/20 hover:text-white/40 transition-colors sm:mr-2 whitespace-nowrap"
-                        >
-                            Skip for now
-                        </button>
-                    )}
-
+        <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between gap-2">
+                <div>
                     {canGoBack && (
-                        <Button
-                            variant="outline"
-                            onClick={onBack}
-                            disabled={isSaving}
-                            className="font-mono text-xs "
-                        >
-                            <ArrowLeft className="h-4 w-4 mr-2" />
+                        <Button variant="ghost" onClick={onBack} disabled={isSaving} className="-ml-[var(--control-pad-x)]">
                             Back
                         </Button>
                     )}
-
+                </div>
+                <div className="flex items-center gap-2">
+                    {onSkip && (
+                        <Button variant="ghost" onClick={onSkip}>
+                            Skip for now
+                        </Button>
+                    )}
                     <Button
                         onClick={onNext}
-                        disabled={!canGoNext || isSaving}
-                        className="font-mono text-xs "
+                        disabled={!canGoNext || isSaving || isCompleting}
+                        aria-describedby={canGoNext ? undefined : "wizard-hint"}
+                        className="min-w-24"
                     >
-                        {isLastStep ? (
-                            "Complete Planning"
-                        ) : (
-                            <>
-                                Continue
-                                <ArrowRight className="h-4 w-4 ml-2" />
-                            </>
-                        )}
+                        {isCompleting && <DotLoader label="Saving" />}
+                        {isLastStep ? "Complete plan" : "Next"}
                     </Button>
                 </div>
-
             </div>
 
             {disabledHint && !canGoNext && (
-                <p className="mt-3 text-right text-xs font-mono text-white/40">
+                <p id="wizard-hint" className="diri-caption text-right text-ink-secondary">
                     {disabledHint}
                 </p>
             )}
-
-            <ConfirmDialog
-                open={showExitDialog}
-                onOpenChange={setShowExitDialog}
-                title="Exit Planning?"
-                description="Your progress will be saved as a draft. You can continue later from where you left off."
-                confirmText="Exit"
-                cancelText="Continue Planning"
-                onConfirm={onExit}
-                variant="destructive"
-            />
-        </>
+        </div>
     );
 }

@@ -230,17 +230,23 @@ export function createAction<TInput, TOutput>(
     );
     if (!options?.returnErrors) return run;
 
-    return async (data: unknown): Promise<ActionResult<TOutput>> => {
-        try {
-            return await run(data);
-        } catch (error) {
-            if (error instanceof DatabaseError || !(error instanceof AppError)) {
-                console.error(error);
-                return failure(options.errorMessage || "Action failed", "UNKNOWN_ERROR");
-            }
-            return failure(error.message, error.code ?? "ERROR");
+    return (data: unknown) => returningErrors(() => run(data), options.errorMessage);
+}
+
+/** Turns a thrown error into a failure result. Only messages written for people are passed on. */
+async function returningErrors<TOutput>(
+    run: () => Promise<ActionResult<TOutput>>,
+    errorMessage: string = "Action failed"
+): Promise<ActionResult<TOutput>> {
+    try {
+        return await run();
+    } catch (error) {
+        if (error instanceof DatabaseError || !(error instanceof AppError)) {
+            console.error(error);
+            return failure(errorMessage, "UNKNOWN_ERROR");
         }
-    };
+        return failure(error.message, error.code ?? "ERROR");
+    }
 }
 
 /**
@@ -296,7 +302,7 @@ export function createActionWithParam<TParam, TInput, TOutput>(
     function curriedAction(param: TParam, data: TInput): Promise<ActionResult<TOutput>>;
     function curriedAction(param: TParam, data?: TInput): ((data: TInput) => Promise<ActionResult<TOutput>>) | Promise<ActionResult<TOutput>> {
         const execute = async (formData: TInput): Promise<ActionResult<TOutput>> => {
-            return withErrorHandling(
+            const run = withErrorHandling(
                 withValidation(
                     schema,
                     withAuth(
@@ -305,7 +311,8 @@ export function createActionWithParam<TParam, TInput, TOutput>(
                     )
                 ),
                 options?.errorMessage || "Action failed"
-            )(formData);
+            );
+            return options?.returnErrors ? returningErrors(() => run(formData), options.errorMessage) : run(formData);
         };
 
         // If data is provided, execute immediately (direct call)

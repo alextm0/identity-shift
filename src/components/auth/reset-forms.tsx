@@ -3,24 +3,9 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Mail, Lock, Loader2 } from 'lucide-react';
 import { authClient } from '@/lib/auth/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-
-const fieldLabel = "text-telemetry-slate ml-1 text-xs ";
-const submitClass = "w-full h-14 rounded-xl mt-4 font-mono text-xs bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow";
-const linkClass = "text-xs text-telemetry-slate hover:text-white transition-colors";
-
-function ErrorBox({ message }: { message: string | null }) {
-    if (!message) return null;
-    return (
-        <div role="alert" className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono mb-6">
-            {message}
-        </div>
-    );
-}
+import { Field, FormError, FormLink, SubmitButton } from './form-parts';
 
 /** Step 1: ask for a reset link by email. Always shows the same confirmation, so it doesn't reveal which emails have accounts. */
 export function ForgotPasswordForm() {
@@ -52,34 +37,23 @@ export function ForgotPasswordForm() {
 
     if (sent) {
         return (
-            <div className="text-center space-y-6 py-6">
-                <p className="text-white text-sm leading-relaxed">
+            <div className="space-y-4">
+                <p role="status" className="diri-body text-ink">
                     If an account exists for that email, a reset link is on its way. The link expires after a short time.
                 </p>
-                <Link href="/auth/sign-in" className={linkClass}>Back to sign in</Link>
+                <FormLink href="/auth/sign-in">Back to sign in</FormLink>
             </div>
         );
     }
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-4">
             <form method="post" onSubmit={handleSubmit} className="space-y-5">
-                <ErrorBox message={error} />
-                <div className="space-y-2">
-                    <Label htmlFor="email" className={fieldLabel}>Email</Label>
-                    <div className="relative group">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
-                        <Input id="email" name="email" type="email" placeholder="m@example.com"
-                            className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-action-emerald/30" required />
-                    </div>
-                </div>
-                <Button type="submit" variant="glass" className={submitClass} disabled={isLoading}>
-                    {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Send reset link'}
-                </Button>
+                <Field id="email" label="Email" name="email" type="email" autoComplete="email" placeholder="m@example.com" required />
+                <FormError message={error} />
+                <SubmitButton pending={isLoading}>Send reset link</SubmitButton>
             </form>
-            <div className="text-center">
-                <Link href="/auth/sign-in" className={linkClass}>Back to sign in</Link>
-            </div>
+            <FormLink href="/auth/sign-in">Back to sign in</FormLink>
         </div>
     );
 }
@@ -94,7 +68,7 @@ function resetErrorMessage(err: unknown): string {
     return 'Could not reset the password. Check your connection and try again.';
 }
 
-/** Step 2: opened from the emailed link (?token=...). Sets a new access key. */
+/** Step 2: opened from the emailed link (?token=...). Sets the new password. */
 export function ResetPasswordForm() {
     const router = useRouter();
     const [token, setToken] = React.useState<string | null>(null);
@@ -143,48 +117,47 @@ export function ResetPasswordForm() {
 
     if (done) {
         return (
-            <div className="text-center space-y-6 py-6">
-                <p className="text-white text-sm leading-relaxed">Password updated. Sign in with the new one.</p>
-                <Button variant="glass" className={submitClass} onClick={() => router.push('/auth/sign-in')}>
-                    Sign in
-                </Button>
+            <div className="space-y-6">
+                <p role="status" className="diri-body text-ink">Password updated. Sign in with the new one.</p>
+                <Button size="lg" className="w-full" onClick={() => router.push('/auth/sign-in')}>Sign in</Button>
             </div>
         );
     }
 
     if (linkError) {
         return (
-            <div className="text-center space-y-6 py-6">
-                <p className="text-bullshit-crimson text-xs font-mono ">{linkError}</p>
-                <Link href="/auth/forgot-password" className={linkClass}>Request a new link</Link>
+            <div className="space-y-6">
+                <FormError message={linkError} />
+                <Button asChild size="lg" className="w-full">
+                    <Link href="/auth/forgot-password">Request a new link</Link>
+                </Button>
             </div>
         );
     }
 
     return (
         <form method="post" onSubmit={handleSubmit} className="space-y-5">
-            <ErrorBox message={error} />
-            <div className="space-y-2">
-                <Label htmlFor="password" className={fieldLabel}>New password</Label>
-                <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
-                    <Input id="password" name="password" type="password" placeholder="At least 8 characters"
-                        autoComplete="new-password" minLength={8}
-                        className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-focus-violet/30" required />
-                </div>
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="confirm" className={fieldLabel}>Repeat new password</Label>
-                <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
-                    <Input id="confirm" name="confirm" type="password" placeholder="••••••••"
-                        autoComplete="new-password" minLength={8}
-                        className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-focus-violet/30" required />
-                </div>
-            </div>
-            <Button type="submit" variant="glass" className={submitClass} disabled={isLoading || !token}>
-                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : 'Set new access key'}
-            </Button>
+            <Field
+                id="password"
+                label="New password"
+                name="password"
+                type="password"
+                placeholder="At least 8 characters"
+                autoComplete="new-password"
+                minLength={8}
+                required
+            />
+            <Field
+                id="confirm"
+                label="Repeat new password"
+                name="confirm"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+            />
+            <FormError message={error} />
+            <SubmitButton pending={isLoading} disabled={!token}>Set new password</SubmitButton>
         </form>
     );
 }

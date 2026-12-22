@@ -12,6 +12,7 @@ import { SprintWithDetails } from "@/lib/types";
 import { normalizeDate } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
 import { getCurrentReviewAndPlanningYears, appNow, dayKey } from "@/lib/date-utils";
+import { getGoalChoices } from "@/queries/year";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 
 function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
@@ -75,7 +76,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
                 eq(promiseLog.userId, userId),
                 gte(promiseLog.date, sevenDaysAgo)
             )
-        })
+        }),
+        getGoalChoices(userId, now)
     ]);
 
     // Extract results with graceful fallbacks
@@ -137,12 +139,17 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         };
     });
 
+    // The yearly goals the running experiment serves, with what was said about them
+    const choices = results[9].status === 'fulfilled' ? results[9].value : [];
+    const servedIds = new Set(runningSprints.flatMap(s => s.goals.map(g => g.goalId)));
+    const servedGoals = choices.filter(c => servedIds.has(c.id));
+
     // Calculate progress for each promise (the new Focus Priorities) - Aggregate from ONLY RUNNING sprints
     const prioritiesWithProgress = runningSprints.flatMap(sprint =>
         (sprint.goals || []).flatMap((goal) =>
             goal.promises?.map((p) => ({
                 ...p,
-                goalText: goal.goalText,
+                yearGoal: servedGoals.find((g) => g.id === goal.goalId)?.text,
                 sprintName: sprint.name // Add context
             })) || []
         )
@@ -160,7 +167,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         return {
             key: promise.id,
             label: promise.text,
-            goalText: promise.goalText,
+            yearGoal: promise.yearGoal,
             type: promise.type,
             unitsThisWeek: completionsThisWeek,
             weeklyTarget,
@@ -232,6 +239,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, _dayKey?: st
         sprintProgress,
         consistencyData,
         prioritiesWithProgress,
+        servedGoals,
         timeMetrics,
         datesWithLogs,
         userId,

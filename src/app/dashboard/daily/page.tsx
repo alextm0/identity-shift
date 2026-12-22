@@ -1,9 +1,13 @@
 
+import type { Metadata } from "next";
 import { getDailyData } from "@/queries/daily";
 import { DailyLogForm } from "@/components/daily/daily-log-form";
+import { Page } from "@/components/layout/page";
 import { getDashboardData } from "@/queries/dashboard";
 import { appNow, toStoredDay } from "@/lib/date-utils";
 import { getUserTimeZone } from "@/lib/user-time-zone";
+
+export const metadata: Metadata = { title: "Log" };
 
 export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const params = await searchParams;
@@ -19,15 +23,14 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const [{ todayLog }, { activeSprint }] = await Promise.all([
+  const [{ todayLog }, { activeSprint, servedGoals }] = await Promise.all([
     getDailyData(targetDate),
     getDashboardData(),
   ]);
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} />
-    </div>
+    <Page>
+      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} yearGoals={servedGoals} />
+    </Page>
   );
 }
-

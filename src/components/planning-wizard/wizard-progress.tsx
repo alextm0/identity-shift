@@ -1,71 +1,47 @@
-"use client";
-
+import { DotLoader } from "@/components/motion/dot-loader";
 import { cn } from "@/lib/utils";
 
 interface WizardProgressProps {
     currentStep: number;
     totalSteps: number;
-    currentStepName?: string;
     currentStepTime?: string;
     isSaving?: boolean;
-    className?: string;
+    children?: React.ReactNode;
 }
 
-export function WizardProgress({
-    currentStep,
-    totalSteps,
-    currentStepName,
-    currentStepTime,
-    isSaving,
-    className
-}: WizardProgressProps) {
-    const percentage = (currentStep / totalSteps) * 100;
-
+export function WizardProgress({ currentStep, totalSteps, currentStepTime, isSaving, children }: WizardProgressProps) {
     return (
-        <div className={cn("w-full space-y-3", className)}>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-xs font-mono text-white/60 truncate max-w-[120px] md:max-w-none">
-                        {currentStepName || `Step ${currentStep}`}
-                    </span>
-                    <span className="text-xs font-mono text-focus-violet whitespace-nowrap">
-                        Step {currentStep}/{totalSteps}
-                    </span>
-                    {currentStepTime && (
-                        <span className="text-xs font-mono text-white/20 whitespace-nowrap">
-                            ~{currentStepTime}
+        <div className="space-y-2">
+            <div className="flex min-h-[var(--control-h)] items-center justify-between gap-4">
+                <p className="diri-caption flex items-center gap-2 tabular-nums text-ink-secondary">
+                    <span>Step {currentStep} of {totalSteps}</span>
+                    {currentStepTime && <span className="text-ink-muted">{currentStepTime}</span>}
+                </p>
+                <div className="flex items-center gap-3">
+                    {isSaving && (
+                        <span className="diri-caption flex items-center gap-2 text-ink-muted">
+                            <DotLoader size={12} label="" /> Saving
                         </span>
                     )}
-                </div>
-
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <div className={cn(
-                            "w-1.5 h-1.5 rounded-full transition-all duration-500",
-                            isSaving ? "bg-focus-violet animate-pulse shadow-[0_0_8px_rgba(139,92,246,0.5)]" : "bg-action-emerald/40"
-                        )} />
-                        <span className="text-xs font-mono text-white/20 whitespace-nowrap">
-                            {isSaving ? "Saving..." : "Saved automatically"}
-                        </span>
-                    </div>
-                    <span className="hidden md:inline text-xs font-mono text-white/40 ">
-                        {Math.round(percentage)}%
-                    </span>
+                    {children}
                 </div>
             </div>
 
-            {/* Segmented progress bar */}
-            <div className="flex gap-1 h-1">
-                {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => (
-                    <div
-                        key={step}
+            <div
+                role="progressbar"
+                aria-label="Yearly plan"
+                aria-valuemin={1}
+                aria-valuemax={totalSteps}
+                aria-valuenow={currentStep}
+                aria-valuetext={`Step ${currentStep} of ${totalSteps}`}
+                className="flex gap-1"
+            >
+                {Array.from({ length: totalSteps }, (_, i) => (
+                    <span
+                        key={i}
                         className={cn(
-                            "flex-1 rounded-full transition-all duration-500",
-                            step < currentStep
-                                ? "bg-action-emerald/40"
-                                : step === currentStep
-                                    ? "bg-action-emerald shadow-[0_0_12px_rgba(16,185,129,0.3)]"
-                                    : "bg-white/5"
+                            "h-1 flex-1 rounded-full transition-colors duration-280",
+                            i < currentStep ? "bg-primary" : "bg-fill-active"
                         )}
                     />
                 ))}
@@ -73,4 +49,3 @@ export function WizardProgress({
         </div>
     );
 }
-

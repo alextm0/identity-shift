@@ -13,10 +13,12 @@
  */
 import { revalidateDashboard } from "@/lib/revalidate";
 import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, getActiveSprints } from "@/data-access/sprints";
+import { setSprintGoalLink } from "@/data-access/sprint-goals";
+import { getGoalChoices } from "@/queries/year";
 import { appNow } from "@/lib/date-utils";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { buildExperiment } from "@/use-cases/experiment";
-import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, MAX_PROMISES } from "@/lib/validators";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -33,18 +35,43 @@ async function requireNoOpenExperiment(userId: string) {
     }
 }
 
+async function requireOwnGoal(userId: string, goalId: string, now: Date) {
+    const goal = (await getGoalChoices(userId, now)).find((g) => g.id === goalId);
+    if (!goal) throw new NotFoundError("That goal is no longer in your plan");
+    return goal;
+}
+
+export const attachGoalAction = createAction(
+    AttachGoalSchema,
+    async (userId, { sprintGoalId, goalId }) => {
+        if (goalId) await requireOwnGoal(userId, goalId, appNow(await getUserTimeZone()));
+        await setSprintGoalLink(sprintGoalId, userId, goalId ?? randomUUID());
+
+        revalidateSprintPaths();
+        return success({ sprintGoalId }, { message: goalId ? "Goal attached" : "Goal removed" });
+    },
+    {
+        rateLimit: { key: 'attach-goal', limit: 30, windowMs: 60000 },
+        errorMessage: "Could not attach the goal. Please try again.",
+        returnErrors: true
+    }
+);
+
 export const startExperimentAction = createAction(
     ExperimentFormSchema,
     async (userId, validated) => {
         await requireNoOpenExperiment(userId);
 
+        const now = appNow(await getUserTimeZone());
+        const goal = validated.goalId ? await requireOwnGoal(userId, validated.goalId, now) : undefined;
         const experiment = buildExperiment(
             {
                 ...validated,
                 why: sanitizeText(validated.why, 200),
                 promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200) })),
             },
-            appNow(await getUserTimeZone())
+            now,
+            goal?.text
         );
         const id = randomUUID();
         await createSprint({ id, userId, active: true, ...experiment });
@@ -107,14 +134,14 @@ export const startSprintAction = createAction(
         return success(
             { id: sprintId },
             {
-                message: "Sprint started successfully",
+                message: "Experiment started successfully",
                 redirect: "sprint"
             }
         );
     },
     {
         rateLimit: { key: 'create-sprint', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to start sprint. Please try again.",
+        errorMessage: "Failed to start the experiment. Please try again.",
         returnErrors: true
     }
 );
@@ -125,7 +152,7 @@ export const updateSprintAction = createActionWithParam(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         // If updating dates, validate them
@@ -165,14 +192,15 @@ export const updateSprintAction = createActionWithParam(
         return success(
             { id: sprintId },
             {
-                message: "Sprint updated successfully",
+                message: "Experiment updated successfully",
                 redirect: "sprint"
             }
         );
     },
     {
         rateLimit: { key: 'update-sprint', limit: 10, windowMs: 60000 },
-        errorMessage: "Failed to update sprint. Please try again."
+        errorMessage: "Failed to save the experiment. Please try again.",
+        returnErrors: true
     }
 );
 
@@ -181,7 +209,7 @@ export const deleteSprintAction = createActionWithoutValidation(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         await deleteSprint(sprintId, userId);
@@ -191,14 +219,14 @@ export const deleteSprintAction = createActionWithoutValidation(
         return success(
             { deleted: true },
             {
-                message: "Sprint deleted successfully",
+                message: "Experiment deleted successfully",
                 redirect: "dashboard/sprint" // Redirect back to sprint control
             }
         );
     },
     {
         rateLimit: { key: 'delete-sprint', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to delete sprint. Please try again."
+        errorMessage: "Failed to delete the experiment. Please try again."
     }
 );
 
@@ -208,11 +236,11 @@ export const closeSprintAction = createAction(
         // Verify ownership
         const sprint = await getSprintById(sprintId, userId);
         if (!sprint) {
-            throw new NotFoundError("Sprint not found");
+            throw new NotFoundError("Experiment not found");
         }
 
         if (!sprint.active) {
-            throw new BusinessRuleError("Sprint is already inactive");
+            throw new BusinessRuleError("This experiment has already ended");
         }
 
         await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null);
@@ -222,14 +250,14 @@ export const closeSprintAction = createAction(
         return success(
             { id: sprintId },
             {
-                message: "Sprint closed successfully",
+                message: "Experiment ended",
                 redirect: "dashboard/sprint"
             }
         );
     },
     {
         rateLimit: { key: 'close-sprint', limit: 10, windowMs: 3600000 },
-        errorMessage: "Failed to close sprint. Please try again.",
+        errorMessage: "Failed to end the experiment. Please try again.",
         returnErrors: true
     }
 );

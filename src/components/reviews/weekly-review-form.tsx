@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { endOfWeek, format } from "date-fns";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
+import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { OneChangeSelector } from "./one-change-selector";
+import { OneChangeSelector, oneChangeLabel } from "./one-change-selector";
 import { useWeeklyReview } from "@/hooks/use-weekly-review";
 import { calculateABS } from "@/use-cases/anti-bullshit";
 import { generateAlerts } from "@/use-cases/alerts";
@@ -37,16 +38,16 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
 
   if (thisWeeksReview) {
     return (
-      <GlassPanel className="p-6 space-y-2">
-        <p className="text-xs font-mono text-white/60 ">This week&apos;s one change</p>
-        <p className="text-lg font-bold text-focus-violet">
-          {thisWeeksReview.oneChange.replace(/_/g, " ")}
-        </p>
-        {thisWeeksReview.changeReason && (
-          <p className="text-sm text-white/60">{thisWeeksReview.changeReason}</p>
-        )}
-        <p className="text-xs font-mono text-white/60 ">Review saved</p>
-      </GlassPanel>
+      <section aria-labelledby="change-title" className="space-y-3">
+        <h2 id="change-title" className="diri-title text-ink">This week&apos;s one change</h2>
+        <div className="diri-surface-2 rounded-2xl px-4 py-3.5">
+          <p className="diri-body text-ink">{oneChangeLabel(thisWeeksReview.oneChange)}</p>
+          {thisWeeksReview.changeReason && (
+            <p className="diri-body mt-0.5 break-words text-ink-secondary">{thisWeeksReview.changeReason}</p>
+          )}
+          <p className="diri-caption mt-2 text-ink-secondary">Review saved</p>
+        </div>
+      </section>
     );
   }
 
@@ -71,27 +72,34 @@ export function WeeklyReviewForm({ activeSprint, weeklyLogs, summary, allReviews
   };
 
   return (
-    <GlassPanel className="p-6 space-y-6">
+    <section className="space-y-4">
       <div>
-        <h3 className="font-mono text-xs text-white/60">One change for next week</h3>
-        <p className="text-sm text-white/60 mt-2">Pick exactly one. A bad week does not need a new plan.</p>
+        <h2 id="change-title" className="diri-title text-ink">One change for next week</h2>
+        <p className="diri-body mt-0.5 text-ink-secondary">Pick exactly one. A bad week does not need a new plan.</p>
       </div>
-      <OneChangeSelector value={oneChange} onChange={setOneChange} />
-      <Textarea
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        maxLength={500}
-        placeholder="Why this change? (optional)"
-        className="bg-white/5 border-white/10 text-sm text-white rounded-xl"
-      />
+      <OneChangeSelector labelledBy="change-title" value={oneChange} onChange={setOneChange} />
+      <div className="space-y-2">
+        <Label htmlFor="change-reason" className="block">
+          Why this change? <span className="font-normal text-ink-muted">Optional</span>
+        </Label>
+        <Textarea
+          id="change-reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
+        />
+      </div>
       <Button
         type="button"
+        size="lg"
         onClick={handleSave}
         disabled={!oneChange || isPending}
-        className="w-full md:w-auto h-14 px-12 font-bold rounded-2xl bg-action-emerald hover:bg-action-emerald/90 text-[#09090b] "
+        aria-busy={isPending}
+        className="w-full sm:w-auto"
       >
-        {isPending ? "Saving..." : "Save weekly review"}
+        {isPending && <DotLoader label="Saving" />}
+        Save weekly review
       </Button>
-    </GlassPanel>
+    </section>
   );
 }

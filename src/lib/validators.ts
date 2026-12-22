@@ -142,7 +142,7 @@ export type CreateSprintGoalData = z.infer<typeof CreateSprintGoalSchema>;
 
 // Sprint Form
 export const BaseSprintFormSchema = z.object({
-    name: z.string().min(3, "Sprint name is required"),
+    name: z.string().min(3, "The name needs at least 3 characters"),
     startDate: z.string().min(1, "Start date is required"),
     endDate: z.string().min(1, "End date is required"),
     goals: z.array(CreateSprintGoalSchema)
@@ -184,6 +184,13 @@ export const ExperimentFormSchema = z.object({
     })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
     weeks: z.number().int().min(1).max(12),
     why: z.string().trim().max(200).optional(),
+    goalId: z.string().uuid().optional(), // the yearly goal it serves
+});
+
+/** Attaches a goal of an experiment to a yearly goal, or lets it stand alone again. */
+export const AttachGoalSchema = z.object({
+    sprintGoalId: z.string().min(1).max(100),
+    goalId: z.string().uuid().nullable(),
 });
 export type ExperimentFormData = z.infer<typeof ExperimentFormSchema>;
 

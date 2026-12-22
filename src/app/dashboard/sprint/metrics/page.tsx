@@ -1,137 +1,66 @@
-import { getSprintMetricsData } from "@/queries/sprint-metrics";
-import { SprintMetricsPanel } from "@/components/sprints/sprint-metrics-panel";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, BarChart3, ChevronRight, Activity } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Metadata } from "next";
-import { cn } from "@/lib/utils";
+import { ArrowLeft } from "lucide-react";
+import { getSprintMetricsData } from "@/queries/sprint-metrics";
+import { Page, PageHeader } from "@/components/layout/page";
+import { SprintMetricsPanel } from "@/components/sprints/sprint-metrics-panel";
+import { Button } from "@/components/ui/button";
+import { LinkList } from "@/components/ui/link-list";
 
 export const metadata: Metadata = {
-    title: 'Numbers',
-    description: 'Track your sprint performance and commitment consistency',
+  title: 'Numbers',
+  description: 'What you kept and logged in each experiment',
 };
 
 export default async function SprintMetricsPage({
-    searchParams,
+  searchParams,
 }: {
-    searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string }>;
 }) {
-    const params = await searchParams;
-    const { sprint, dailyLogs, promiseLogs, allSprints } = await getSprintMetricsData(params.id);
+  const params = await searchParams;
+  const { sprint, dailyLogs, promiseLogs, allSprints } = await getSprintMetricsData(params.id);
+  const others = allSprints.filter((s) => s.id !== sprint?.id);
 
-    if (!sprint) {
-        return (
-            <div className="max-w-4xl mx-auto py-24 px-4 md:px-0">
-                <GlassPanel className="p-16 text-center space-y-8 border-dashed border-white/10">
-                    <div className="h-20 w-20 bg-white/5 rounded-3xl flex items-center justify-center mx-auto mb-4">
-                        <BarChart3 className="h-10 w-10 text-white/60" />
-                    </div>
-                    <div className="space-y-2">
-                        <h2 className="text-3xl font-bold text-white ">No numbers yet</h2>
-                        <p className="text-white/60 max-w-sm mx-auto">
-                            Start an experiment and log a few days.
-                        </p>
-                    </div>
-                    <Link href="/dashboard/sprint" className="inline-block px-10 py-4 bg-focus-violet border border-focus-violet/40 text-white font-mono text-xs rounded-2xl hover:bg-focus-violet/80 transition-all shadow-[0_0_30px_rgba(139,92,246,0.3)]">
-                        Go to Experiment
-                    </Link>
-                </GlassPanel>
-            </div>
-        );
-    }
+  return (
+    <Page>
+      <div>
+        <Button asChild variant="ghost" className="-mt-2 mb-1 -ml-3">
+          <Link href="/dashboard/sprint">
+            <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
+            Experiment
+          </Link>
+        </Button>
+        <PageHeader title="Numbers" description={sprint?.name} />
+      </div>
 
-    return (
-        <div className="max-w-7xl mx-auto py-12 px-4 md:px-0 space-y-12">
-            {/* Page Header */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-white/5 pb-12">
-                <div className="space-y-6">
-                    <Link href="/dashboard/sprint">
-                        <Button variant="ghost" className="text-white/60 hover:text-white -ml-4">
-                            <ArrowLeft className="h-4 w-4 mr-2" />
-                            Experiment
-                        </Button>
-                    </Link>
+      {sprint ? (
+        <SprintMetricsPanel sprint={sprint} dailyLogs={dailyLogs} promiseLogs={promiseLogs} />
+      ) : (
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">{others.length > 0 ? "Nothing is running" : "No numbers yet"}</h2>
+          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">Start an experiment and log a few days.</p>
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link href="/dashboard/start">Start an experiment</Link>
+          </Button>
+        </section>
+      )}
 
-                    <div>
-                        <h1 className="text-5xl md:text-7xl font-bold text-white leading-none">
-                            The <span className="text-focus-violet">numbers</span>
-                        </h1>
-                        <p className="font-mono text-xs md:text-xs text-white/60 mt-6 flex items-center gap-3">
-                            <span className="text-focus-violet">Experiment</span>
-                            <span className="h-px w-12 bg-white/10" />
-                            <span>{sprint.name}</span>
-                        </p>
-                    </div>
-                </div>
+      {others.length > 0 && (
+        <section aria-labelledby="others-title" className="space-y-3">
+          <h2 id="others-title" className="diri-title text-ink">Other experiments</h2>
+          <LinkList links={others.map((s) => ({ href: `/dashboard/sprint/metrics?id=${s.id}`, label: s.name }))} />
+        </section>
+      )}
 
-                {/* Sprint Selector (Simple dropdown or list) */}
-                {allSprints.length > 1 && (
-                    <div className="flex flex-col items-end gap-3">
-                        <span className="text-xs font-mono text-white/60">Show another experiment</span>
-                        <div className="flex gap-2 flex-wrap justify-end">
-                            {allSprints.slice(0, 3).map(s => (
-                                <Link
-                                    key={s.id}
-                                    href={`/dashboard/sprint/metrics?id=${s.id}`}
-                                    className={cn(
-                                        "px-3 py-1.5 rounded-lg border text-xs font-mono transition-all",
-                                        s.id === sprint.id
-                                            ? "bg-focus-violet/10 border-focus-violet/40 text-focus-violet"
-                                            : "bg-white/5 border-white/5 text-white/60 hover:text-white hover:border-white/20"
-                                    )}
-                                >
-                                    {s.name}
-                                </Link>
-                            ))}
-                            {allSprints.length > 3 && (
-                                <span className="flex items-center px-2 text-xs font-mono text-white/60 italic">
-                                    + {allSprints.length - 3} more in history
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            <SprintMetricsPanel
-                sprint={sprint}
-                dailyLogs={dailyLogs}
-                promiseLogs={promiseLogs}
-            />
-
-            {/* Footer Navigation */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-12 border-t border-white/5">
-                <Link href="/dashboard/weekly" className="group">
-                    <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-colors border-white/5">
-                        <div className="flex items-center gap-4">
-                            <div className="p-2 rounded-lg bg-focus-violet/10 text-focus-violet group-hover:scale-110 transition-transform">
-                                <BarChart3 className="h-4 w-4" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-mono text-white/60">Navigate to</p>
-                                <p className="text-sm font-bold text-white ">Weekly Review</p>
-                            </div>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                    </GlassPanel>
-                </Link>
-
-                <Link href="/dashboard/monthly" className="group">
-                    <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-colors border-white/5">
-                        <div className="flex items-center gap-4">
-                            <div className="p-2 rounded-lg bg-focus-violet/10 text-focus-violet group-hover:scale-110 transition-transform">
-                                <Activity className="h-4 w-4" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-mono text-white/60">Navigate to</p>
-                                <p className="text-sm font-bold text-white ">Monthly Mirror</p>
-                            </div>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                    </GlassPanel>
-                </Link>
-            </div>
-        </div>
-    );
+      <section aria-labelledby="lookback-title" className="space-y-3">
+        <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
+        <LinkList
+          links={[
+            { href: "/dashboard/weekly", label: "Weekly review" },
+            { href: "/dashboard/monthly", label: "Monthly review" },
+          ]}
+        />
+      </section>
+    </Page>
+  );
 }

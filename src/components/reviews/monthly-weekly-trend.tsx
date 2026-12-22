@@ -1,90 +1,30 @@
 "use client";
 
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { TrendingUp } from "lucide-react";
-import { WeeklySummaryForMonth } from "@/use-cases/monthly-summary";
-import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import type { WeeklySummaryForMonth } from "@/use-cases/monthly-summary";
+import { KeptBarChart, type KeptBar } from "./kept-bar-chart";
 
-interface MonthlyWeeklyTrendProps {
-  weeklySummaries: WeeklySummaryForMonth[];
-}
+/** The share of promises kept in each week of the month. */
+export function MonthlyWeeklyTrend({ weeklySummaries }: { weeklySummaries: WeeklySummaryForMonth[] }) {
+  if (weeklySummaries.every((week) => week.committed === 0)) return null;
 
-export function MonthlyWeeklyTrend({ weeklySummaries }: MonthlyWeeklyTrendProps) {
+  const bars: KeptBar[] = weeklySummaries.map((week) => {
+    const planned = week.committed > 0;
+    const percent = `${Math.round(week.ratio * 100)}%`;
+    return {
+      tick: format(week.weekStart, "MMM d"),
+      subtick: planned ? `${week.kept} of ${week.committed}` : "–",
+      value: Math.min(1, week.ratio),
+      cap: planned ? percent : "",
+      title: `Week ${week.weekNumber}, from ${format(week.weekStart, "MMMM d")}`,
+      detail: planned ? `${week.kept} of ${week.committed} kept, ${percent}` : "Nothing planned",
+    };
+  });
+
   return (
-    <GlassPanel className="p-6 lg:p-7">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <TrendingUp className="h-4 w-4 text-white/60" />
-          <h3 className="font-mono text-xs text-white/60">Week by week</h3>
-        </div>
-        <p className="text-xs font-mono text-white/60 ">Promises kept</p>
-      </div>
-
-      <div className="space-y-6">
-        {/* Chart */}
-        <div className="flex items-end justify-between gap-3 lg:gap-4 h-40 lg:h-48 px-1">
-          {weeklySummaries.map((week, i) => {
-            const heightPercent = Math.min(100, week.ratio * 100);
-            const isLatest = i === weeklySummaries.length - 1;
-
-            return (
-              <div key={i} className="flex-1 h-full flex flex-col items-center gap-2 min-w-0">
-                {/* Bar */}
-                <div className="relative w-full flex-1 min-h-0 flex flex-col justify-end">
-                  {/* Target line */}
-                  <div className="absolute top-0 left-0 right-0 h-px bg-white/10" />
-
-                  {/* Actual bar */}
-                  <div
-                    className={cn(
-                      "w-full rounded-t-md transition-all relative group cursor-default",
-                      week.ratio >= 0.7 && "bg-action-emerald",
-                      week.ratio < 0.7 && week.ratio >= 0.5 && "bg-motion-amber",
-                      week.ratio < 0.5 && "bg-bullshit-crimson/60",
-                      isLatest && "ring-2 ring-focus-violet/40"
-                    )}
-                    style={{ height: `${Math.max(heightPercent, 5)}%` }}
-                  >
-                    {/* Tooltip on hover */}
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 rounded text-xs text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                      {week.kept}/{week.committed}
-                      <div className="text-xs text-white/60">{format(week.weekStart, 'MMM d')}</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Week label */}
-                <div className="text-center">
-                  <p className={cn(
-                    "text-xs lg:text-xs font-mono ",
-                    isLatest && "text-focus-violet font-bold",
-                    !isLatest && "text-white/60"
-                  )}>
-                    W{week.weekNumber}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Legend */}
-        <div className="flex items-center justify-center gap-4 pt-2 border-t border-white/5">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-action-emerald" />
-            <span className="text-xs text-white/60 font-mono ">≥70%</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-motion-amber" />
-            <span className="text-xs text-white/60 font-mono ">50-69%</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-bullshit-crimson/60" />
-            <span className="text-xs text-white/60 font-mono ">&lt;50%</span>
-          </div>
-        </div>
-      </div>
-    </GlassPanel>
+    <section aria-labelledby="weeks-title" className="space-y-3">
+      <h2 id="weeks-title" className="diri-title text-ink">Week by week</h2>
+      <KeptBarChart bars={bars} target={1} targetLabel="Every promise kept" />
+    </section>
   );
 }

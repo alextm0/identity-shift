@@ -3,18 +3,20 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
-import { ChevronRight } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
 import { DayStrip } from '@/components/today/day-strip';
 import { WeekPromises } from '@/components/today/week-promises';
 import { appNow, getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
+import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { LinkList } from '@/components/ui/link-list';
 import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
+import { wordsForToday } from '@/use-cases/year';
 import { PRINCIPLES } from '@/lib/content/manifesto';
 
 export const metadata: Metadata = {
   title: 'Today',
-  description: 'Track your daily progress, sprint status, and priorities',
+  description: 'Track your daily progress, your experiment, and priorities',
   robots: {
     index: false,
     follow: false,
@@ -30,6 +32,7 @@ async function DashboardContent() {
     planning,
     consistencyData,
     prioritiesWithProgress,
+    servedGoals,
     timeZone,
     endedSprint,
     hasAnySprint,
@@ -41,7 +44,11 @@ async function DashboardContent() {
   const now = appNow(timeZone);
   // One idea from the manifesto, the same one all day
   const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];
-  const { planningYear } = getCurrentReviewAndPlanningYears();
+  // Their own reason comes first, the manifesto only when there is none
+  const words = wordsForToday(servedGoals, now);
+  const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
+  const turning = (now.getMonth() === 11 || now.getMonth() === 0)
+    && !(completedYearlyReview && planning?.status === 'completed');
   const logged = todayStatus === 'completed';
 
   const experiment = activeSprintsWithMetrics.length > 1
@@ -51,67 +58,49 @@ async function DashboardContent() {
 
   const lookBack = [
     { href: '/dashboard/weekly', label: 'Weekly review' },
-    { href: '/dashboard/monthly', label: 'Monthly mirror' },
+    { href: '/dashboard/monthly', label: 'Monthly review' },
     { href: '/dashboard/sprint/metrics', label: 'Experiment numbers' },
-    {
-      href: completedYearlyReview ? `/review/${completedYearlyReview.year}` : '/review',
-      label: completedYearlyReview ? `${completedYearlyReview.year} review` : 'Yearly review',
-    },
-    {
-      href: planning?.status === 'completed' ? '/dashboard/planning/view' : '/dashboard/planning',
-      label: `${planningYear} plan`,
-    },
+    { href: '/dashboard/year', label: turning ? `Your year: review ${reviewYear}, plan ${planningYear}` : 'Your year' },
   ];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <header>
-        <h1 className="page-title">{format(now, 'EEEE, MMMM d')}</h1>
-        <p className="mt-1 text-[0.9375rem] text-white/65">
-          Week {getISOWeek(now)}
-          {experiment ? `. ${experiment}` : ''}
-          {day && day.currentDay > 0 ? `, day ${day.currentDay} of ${day.sprintDuration}` : ''}
-        </p>
-      </header>
+    <Page>
+      <PageHeader
+        title={format(now, 'EEEE, MMMM d')}
+        description={
+          <>
+            Week {getISOWeek(now)}
+            {experiment ? `. ${experiment}` : ''}
+            {day && day.currentDay > 0 ? `, day ${day.currentDay} of ${day.sprintDuration}` : ''}
+          </>
+        }
+      />
 
       {endedSprint && (
-        <section className="glass-panel p-5">
-          <h2 className="text-[1.0625rem] font-semibold text-white">“{endedSprint.name}” is finished</h2>
-          <p className="mt-1 mb-4 text-[0.9375rem] text-white/65">What did you learn? Decide what happens next.</p>
-          <CloseSprintButton
-            sprintId={endedSprint.id}
-            label="Persist, pause or pivot"
-            className="h-12 w-full border-transparent bg-action-emerald text-[0.9375rem] text-[#09090b] hover:bg-action-emerald/90 sm:w-auto"
-          />
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">“{endedSprint.name}” is finished</h2>
+          <p className="diri-body mt-1 mb-4 text-ink-secondary">What did you learn? Decide what happens next.</p>
+          <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto" />
         </section>
       )}
 
       {activeSprintsWithMetrics.length > 0 ? (
-        <section className="glass-panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-serif text-[1.75rem] leading-tight text-white">
-              {logged ? 'Today is logged' : 'Today is not logged yet'}
-            </h2>
-            <p className="mt-1 text-[0.9375rem] text-white/65">
+            <h2 className="diri-title text-ink">{logged ? 'Today is logged' : 'Today is not logged yet'}</h2>
+            <p className="diri-body mt-0.5 text-ink-secondary">
               {logged ? 'You can still change it.' : 'Kept or not kept, proof, one thing you noticed.'}
             </p>
           </div>
-          <Button
-            asChild
-            className={
-              logged
-                ? 'h-12 shrink-0 rounded-lg border border-white/15 bg-transparent px-6 text-[0.9375rem] normal-case text-white hover:bg-white/5'
-                : 'h-12 shrink-0 rounded-lg bg-action-emerald px-6 text-[0.9375rem] normal-case text-[#09090b] hover:bg-action-emerald/90'
-            }
-          >
+          <Button asChild size="lg" variant={logged ? 'outline' : 'default'}>
             <Link href="/dashboard/daily">{logged ? 'Edit today' : 'Log today'}</Link>
           </Button>
         </section>
       ) : (
-        <section className="glass-panel p-5">
-          <h2 className="font-serif text-[1.75rem] leading-tight text-white">Nothing is running</h2>
-          <p className="mt-1 mb-4 text-[0.9375rem] text-white/65">When you are ready, pick one small thing to try.</p>
-          <Button asChild className="h-12 rounded-lg bg-action-emerald px-6 text-[0.9375rem] normal-case text-[#09090b] hover:bg-action-emerald/90">
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">Nothing is running</h2>
+          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">When you are ready, pick one small thing to try.</p>
+          <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href="/dashboard/start">Start an experiment</Link>
           </Button>
         </section>
@@ -122,47 +111,30 @@ async function DashboardContent() {
       {prioritiesWithProgress.length > 0 && <WeekPromises promises={prioritiesWithProgress} />}
 
       <section aria-labelledby="lookback-title" className="space-y-3">
-        <h2 id="lookback-title" className="text-[1.0625rem] font-semibold text-white">Look back</h2>
-        <ul className="glass-panel divide-y divide-white/[0.08] overflow-hidden">
-          {lookBack.map((link) => (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className="flex h-12 items-center justify-between px-4 text-[0.9375rem] text-white/85 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-violet"
-              >
-                {link.label}
-                <ChevronRight className="h-4 w-4 text-white/45" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
+        <LinkList links={lookBack} />
       </section>
 
-      <Link
-        href="/docs"
-        className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet"
-      >
-        <p className="font-serif text-xl text-white">{principle.title}</p>
-        <p className="mt-1 text-[0.9375rem] leading-relaxed text-white/65">{principle.text}</p>
-      </Link>
-    </div>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="mx-auto max-w-2xl space-y-8 animate-pulse" aria-label="Loading">
-      <div className="h-12 w-72 rounded-lg bg-white/5" />
-      <div className="h-32 rounded-[14px] bg-white/5" />
-      <div className="h-32 rounded-[14px] bg-white/5" />
-      <div className="h-48 rounded-[14px] bg-white/5" />
-    </div>
+      <div className="border-t border-border pt-6">
+        {words ? (
+          <Link href="/dashboard/year" className="block rounded-lg">
+            <p className="diri-title wrap-anywhere text-pretty text-ink">“{words.why}”</p>
+            <p className="diri-body mt-0.5 wrap-anywhere text-ink-secondary">What you said about: {words.text}</p>
+          </Link>
+        ) : (
+          <Link href="/docs" className="block rounded-lg">
+            <p className="diri-title text-ink">{principle.title}</p>
+            <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
+          </Link>
+        )}
+      </div>
+    </Page>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
+    <Suspense fallback={<PageLoading />}>
       <DashboardContent />
     </Suspense>
   );

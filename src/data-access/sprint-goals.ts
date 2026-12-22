@@ -32,6 +32,18 @@ export const getSprintGoals = unstable_cache(
     { tags: ['active-sprint'] }
 );
 
+/** Points a goal of someone's own experiment at another yearly goal. Promises and their record stay as they are. */
+export async function setSprintGoalLink(sprintGoalId: string, userId: string, goalId: string) {
+    const [row] = await db.select({ id: sprintGoal.id })
+        .from(sprintGoal)
+        .innerJoin(sprint, eq(sprintGoal.sprintId, sprint.id))
+        .where(and(eq(sprintGoal.id, sprintGoalId), eq(sprint.userId, userId)))
+        .limit(1);
+    if (!row) throw new NotFoundError("Experiment not found");
+
+    await db.update(sprintGoal).set({ goalId }).where(eq(sprintGoal.id, row.id));
+}
+
 /**
  * Creates a new sprint goal and its associated promises.
  *
@@ -214,8 +226,8 @@ export async function syncSprintGoalsWithPromises(
                 const changed = cp && (
                     cp.text !== p.text ||
                     cp.type !== p.type ||
-                    JSON.stringify(cp.scheduleDays) !== JSON.stringify(p.scheduleDays) ||
-                    cp.weeklyTarget !== p.weeklyTarget
+                    JSON.stringify(cp.scheduleDays) !== JSON.stringify(pData.scheduleDays) ||
+                    cp.weeklyTarget !== pData.weeklyTarget
                 );
 
                 if (changed) {

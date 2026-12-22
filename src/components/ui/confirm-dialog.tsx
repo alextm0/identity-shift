@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { DotLoader } from "@/components/motion/dot-loader";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -43,39 +43,18 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] bg-background/95 backdrop-blur-2xl border-white/10">
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-white ">{title}</DialogTitle>
-          <DialogDescription className="text-white/60">
-            {description}
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => onOpenChange(false)}
-            disabled={isLoading}
-            className="text-white/60 hover:text-white"
-          >
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={isLoading}>
             {cancelText}
           </Button>
-          <Button
-            onClick={handleConfirm}
-            disabled={isLoading}
-            className={
-              variant === "destructive"
-                ? "bg-bullshit-crimson/20 border border-bullshit-crimson/30 text-bullshit-crimson hover:bg-bullshit-crimson/30 disabled:opacity-50"
-                : "bg-action-emerald/20 border border-action-emerald/30 text-action-emerald hover:bg-action-emerald/30 disabled:opacity-50"
-            }
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              confirmText
-            )}
+          <Button variant={variant} onClick={handleConfirm} disabled={isLoading} aria-busy={isLoading}>
+            {isLoading && <DotLoader label="Working" />}
+            {confirmText}
           </Button>
         </DialogFooter>
       </DialogContent>

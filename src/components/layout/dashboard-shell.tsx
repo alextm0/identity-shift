@@ -1,16 +1,30 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { AppNav } from "./app-nav";
 
-interface DashboardShellProps {
-  children: React.ReactNode;
+interface ShellProps {
+  children: ReactNode;
 }
 
-export function DashboardShell({ children }: DashboardShellProps) {
+/** The sheet lies on the frame. A phone has no room for a frame, so there the sheet fills the screen. */
+const sheet = "bg-surface-1 md:m-2 md:min-h-[calc(100svh-1rem)] md:rounded-2xl md:border md:border-border";
+
+export function DashboardShell({ children }: ShellProps) {
   return (
-    <div className="min-h-screen bg-[#14141F] text-white selection:bg-emerald-500/30">
+    <div className="flex min-h-svh flex-col max-md:bg-surface-1">
       <AppNav />
-      <div className="flex min-h-screen flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-60">
-        <main className="flex-1 px-4 py-6 sm:px-6 md:px-10 md:py-10">{children}</main>
+      <div className="flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] transition-[padding] duration-280 ease-diri md:pb-0 md:pl-[var(--sidebar-w)] print:p-0">
+        <main className={cn(sheet, "px-4 py-6 sm:px-6 md:ml-0 md:px-10 md:py-10")}>{children}</main>
       </div>
+    </div>
+  );
+}
+
+/** The same sheet without navigation, for guided flows. */
+export function FocusShell({ children }: ShellProps) {
+  return (
+    <div className="flex min-h-svh flex-col max-md:bg-surface-1">
+      <main className={cn(sheet, "flex flex-1 flex-col px-4 py-6 sm:px-6 md:px-10 md:py-10")}>{children}</main>
     </div>
   );
 }

@@ -1,21 +1,27 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { verifySession } from "@/lib/auth/server";
-import { getOrCreatePlanning } from "@/data-access/planning";
-import { toPlanningWithTypedFields } from "@/lib/type-helpers";
-import { PlanningView } from "@/components/planning-wizard/planning-view";
+import { getOrCreatePlanning, getPlanningByUserIdAndYear } from "@/data-access/planning";
+import { appNow, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getUserTimeZone } from "@/lib/user-time-zone";
+import { PlanningView } from "@/components/planning-view/planning-view";
 
-export default async function PlanningViewPage() {
+export const metadata: Metadata = { title: "Yearly plan" };
+
+export default async function PlanningViewPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
     const session = await verifySession();
     const userId = session.user.id;
 
-    // Get planning for user (consistent with main planning page)
-    const planning = await getOrCreatePlanning(userId);
+    const { planningYear } = getCurrentReviewAndPlanningYears(appNow(await getUserTimeZone()));
+    const year = Number((await searchParams).year) || planningYear;
 
-    // No need to check !planning as getOrCreatePlanning always returns something that is persisted or new
-
-    const typedPlanning = toPlanningWithTypedFields(planning);
+    // Only the plan being written now is created on the way. Older ones are there or not.
+    const planning = year === planningYear
+        ? await getOrCreatePlanning(userId, year)
+        : await getPlanningByUserIdAndYear(userId, year);
+    if (!planning) redirect("/dashboard/year");
 
     return (
-        <PlanningView planning={typedPlanning} />
+        <PlanningView planning={planning} canEdit={year === planningYear} />
     );
 }
-

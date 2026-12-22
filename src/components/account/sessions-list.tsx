@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { getUserSessionsAction, revokeSessionAction } from "@/app/account/actions";
-import { Button } from "@/components/ui/button";
-import { Trash2, Loader2, Monitor } from "lucide-react";
+import { format } from "date-fns";
+import { Monitor } from "lucide-react";
 import { toast } from "sonner";
+import { getUserSessionsAction, revokeSessionAction } from "@/app/account/actions";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { Button } from "@/components/ui/button";
 
 interface Session {
     id: string;
@@ -14,108 +16,99 @@ interface Session {
     expiresAt: Date;
 }
 
-export function SessionsList() {
-    const [sessions, setSessions] = useState<Session[]>([]);
-    const [loading, setLoading] = useState(true);
+/** Edge also calls itself Chrome, and Chrome also calls itself Safari, so the order matters. */
+const BROWSERS = [["Edg", "Edge"], ["Chrome", "Chrome"], ["Firefox", "Firefox"], ["Safari", "Safari"]];
+
+function browserName(userAgent: string | null) {
+    if (!userAgent) return "Unknown device";
+    return BROWSERS.find(([mark]) => userAgent.includes(mark))?.[1] ?? "Unknown browser";
+}
+
+export function SessionsList({ currentId }: { currentId: string }) {
+    const [sessions, setSessions] = useState<Session[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [revokingId, setRevokingId] = useState<string | null>(null);
     const [isPending, startTransition] = useTransition();
 
     const loadSessions = async () => {
-        setLoading(true);
-        const result = await getUserSessionsAction();
-        if (result.success) {
-            setSessions(result.data.sessions);
-        } else {
-            toast.error(result.error);
+        try {
+            const result = await getUserSessionsAction();
+            if (result.success) setSessions(result.data.sessions);
+            setFailed(!result.success);
+        } catch {
+            setFailed(true);
         }
-        setLoading(false);
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
         loadSessions();
     }, []);
 
-    const handleRevokeSession = async (sessionId: string) => {
+    const handleRevokeSession = (sessionId: string) => {
+        setRevokingId(sessionId);
         startTransition(async () => {
-            const result = await revokeSessionAction(sessionId);
-            if (result.success) {
-                toast.success("Session revoked successfully");
+            try {
+                const result = await revokeSessionAction(sessionId);
+                if (!result.success) throw new Error(result.error);
+                toast.success("Session revoked");
                 await loadSessions();
-            } else {
-                toast.error(result.error);
+            } catch (error) {
+                console.error(error);
+                toast.error("Could not revoke this session. Try again.");
             }
         });
     };
 
-    const formatUserAgent = (userAgent: string | null) => {
-        if (!userAgent) return "Unknown device";
-
-        // Simple parsing - you can enhance this
-        if (userAgent.includes("Chrome")) return "Chrome Browser";
-        if (userAgent.includes("Firefox")) return "Firefox Browser";
-        if (userAgent.includes("Safari")) return "Safari Browser";
-        if (userAgent.includes("Edge")) return "Edge Browser";
-        return "Unknown Browser";
-    };
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-white/60" />
+    let content;
+    if (sessions === null) {
+        content = (
+            <div className="flex h-16 items-center justify-center text-ink-muted">
+                {failed
+                    ? <p className="diri-body text-ink-secondary">Your sessions did not load. Reload the page to try again.</p>
+                    : <DotLoader size={20} />}
             </div>
         );
-    }
-
-    return (
-        <div className="space-y-4">
-            <p className="text-white/60 text-sm mb-4">
-                You have <span className="text-focus-violet font-semibold">{sessions.length}</span> active session{sessions.length !== 1 ? "s" : ""}
-            </p>
-
-            {sessions.length === 0 ? (
-                <p className="text-white/60 text-sm">No active sessions found.</p>
-            ) : (
-                <div className="space-y-3">
-                    {sessions.map((session) => (
-                        <div
-                            key={session.id}
-                            className="flex items-center justify-between p-4 rounded-lg bg-white/5 border border-white/10"
-                        >
-                            <div className="flex items-center gap-3">
-                                <Monitor className="h-4 w-4 text-focus-violet" />
-                                <div>
-                                    <p className="text-white text-sm font-medium">
-                                        {formatUserAgent(session.userAgent)}
-                                    </p>
-                                    <p className="text-white/60 text-xs font-mono">
-                                        {session.ipAddress || "Unknown IP"} • Created {new Date(session.createdAt).toLocaleDateString()}
-                                    </p>
-                                </div>
+    } else if (sessions.length === 0) {
+        content = <p className="diri-body px-4 py-3 text-ink-secondary">No active sessions found.</p>;
+    } else {
+        content = (
+            <ul className="divide-y divide-border">
+                {sessions.map((session) => {
+                    const browser = browserName(session.userAgent);
+                    const since = `since ${format(new Date(session.createdAt), "MMM d, yyyy")}`;
+                    const details = [session.id === currentId && "This device", session.ipAddress, since];
+                    return (
+                        <li key={session.id} className="flex items-center gap-3 py-2.5 pr-2 pl-4">
+                            <Monitor className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+                            <div className="min-w-0 flex-1">
+                                <p className="diri-body text-ink">{browser}</p>
+                                <p className="diri-caption tabular-nums text-ink-secondary">{details.filter(Boolean).join(", ")}</p>
                             </div>
                             <Button
                                 onClick={() => handleRevokeSession(session.id)}
                                 disabled={isPending}
+                                aria-label={`Revoke ${browser}, ${since}`}
                                 size="sm"
                                 variant="ghost"
-                                className="text-bullshit-crimson hover:text-bullshit-crimson hover:bg-bullshit-crimson/10"
                             >
-                                {isPending ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Trash2 className="h-4 w-4" />
-                                )}
+                                {isPending && revokingId === session.id && <DotLoader label="Working" />}
+                                Revoke
                             </Button>
-                        </div>
-                    ))}
-                </div>
-            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        );
+    }
 
-            {sessions.length > 1 && (
-                <div className="pt-4 border-t border-white/5">
-                    <p className="text-white/60 text-xs mb-3">
-                        Each login creates a new session. Revoke sessions from devices you don't recognize.
-                    </p>
-                </div>
+    return (
+        <div className="space-y-2">
+            <h3 className="diri-body text-ink">Active sessions</h3>
+            <div className="diri-surface-2 rounded-2xl">{content}</div>
+            {sessions !== null && sessions.length > 1 && (
+                <p className="diri-caption text-ink-secondary">
+                    Each sign-in creates a new session. Revoke the ones you don&apos;t recognize.
+                </p>
             )}
         </div>
     );

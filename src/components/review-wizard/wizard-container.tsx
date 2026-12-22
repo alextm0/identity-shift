@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { saveYearlyReviewProgressAction } from "@/actions/yearly-reviews";
+import { Page, PageHeader } from "@/components/layout/page";
+import { SPRING_SHEET } from "@/lib/motion/springs";
 import { WizardProgress } from "./wizard-progress";
 import { WizardNavigation } from "./wizard-navigation";
 import { StepWheelRating } from "./step-wheel-rating";
@@ -13,13 +16,34 @@ import { REVIEW_WIZARD_STEPS } from "@/lib/constants/review";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useWizardNavigation } from "@/hooks/use-wizard-navigation";
 
+const STEP_TEXT: Record<number, { title: string; description: (year: number) => string }> = {
+    1: {
+        title: "Look back",
+        description: (year) => `What you set out to do in ${year}, and what you did.`,
+    },
+    2: {
+        title: "Wheel of life",
+        description: (year) => `How was each part of your life in ${year}? 1 is struggling, 5 is baseline, 10 is thriving.`,
+    },
+    3: {
+        title: "Wins",
+        description: (year) => `Short, concrete entries of what went well in ${year}.`,
+    },
+    4: {
+        title: "Year snapshot",
+        description: (year) => `Your ${year} in one place. You can change it later.`,
+    },
+};
+
 interface ReviewWizardContainerProps {
     initialReview: YearlyReviewWithTypedFields;
     year: number;
     isEditMode?: boolean;
+    /** The first step: the plan and the record of the year. */
+    lookBack: ReactNode;
 }
 
-export function ReviewWizardContainer({ initialReview, year, isEditMode = false }: ReviewWizardContainerProps) {
+export function ReviewWizardContainer({ initialReview, year, isEditMode = false, lookBack }: ReviewWizardContainerProps) {
     const {
         currentStep,
         reviewId,
@@ -99,13 +123,31 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false 
         autoSave
     });
 
+    // Until the draft is in the store, the store still holds the first step or an older review.
+    const step = reviewId === initialReview.id ? currentStep : initialReview.currentStep;
+
+    // Steps slide the way you go. The first one is simply there.
+    const [shown, setShown] = useState({ step, direction: 0 });
+    if (shown.step !== step) {
+        setShown({ step, direction: step > shown.step ? 1 : -1 });
+    }
+
+    // A step begins at its title, also when the one before it was scrolled down.
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [step]);
+
+    const { title, description } = STEP_TEXT[step] ?? STEP_TEXT[1];
+
     const renderStep = () => {
-        switch (currentStep) {
+        switch (step) {
             case 1:
-                return <StepWheelRating />;
+                return lookBack;
             case 2:
-                return <StepWins />;
+                return <StepWheelRating />;
             case 3:
+                return <StepWins />;
+            case 4:
                 return <StepYearSnapshot year={year} />;
             default:
                 return null;
@@ -113,36 +155,31 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false 
     };
 
     return (
-        <div className="min-h-screen flex flex-col p-6 md:p-12">
-            {/* Progress bar */}
-            <div className="mb-8">
-                <WizardProgress currentStep={currentStep} totalSteps={REVIEW_WIZARD_STEPS} />
-            </div>
+        <Page className="flex flex-1 flex-col gap-8 space-y-0">
+            <WizardProgress currentStep={step} totalSteps={REVIEW_WIZARD_STEPS} onExit={handleExit} />
 
-            {/* Step content */}
-            <div className="flex-1 flex items-center justify-center">
-                <div className="w-full max-w-4xl">
-                    <div className="glass-pane p-8 md:p-12">
-                        {renderStep()}
-                    </div>
-                </div>
-            </div>
+            <motion.div
+                key={step}
+                initial={shown.direction === 0 ? false : { opacity: 0, x: 16 * shown.direction }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={SPRING_SHEET}
+                className="space-y-8"
+            >
+                <PageHeader title={title} description={description(year)} />
+                {renderStep()}
+            </motion.div>
 
-            {/* Navigation */}
-            <div className="mt-8">
-                <WizardNavigation
-                    currentStep={currentStep}
-                    totalSteps={REVIEW_WIZARD_STEPS}
-                    onBack={handleBack}
-                    onNext={handleNext}
-                    onExit={handleExit}
-                    canGoBack={canGoBack()}
-                    canGoNext={canGoNext()}
-                    isSaving={isSaving}
-                    disabledHint={currentStep === 1 ? "Rate every life area to continue" : undefined}
-                    isEditMode={isEditMode}
-                />
-            </div>
-        </div>
+            <WizardNavigation
+                currentStep={step}
+                totalSteps={REVIEW_WIZARD_STEPS}
+                onBack={handleBack}
+                onNext={handleNext}
+                canGoBack={canGoBack()}
+                canGoNext={canGoNext()}
+                isSaving={isSaving}
+                disabledHint={step === 2 ? "Rate every life area to continue" : undefined}
+                isEditMode={isEditMode}
+            />
+        </Page>
     );
 }

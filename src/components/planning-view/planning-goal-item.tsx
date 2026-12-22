@@ -1,52 +1,54 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronUp, ChevronDown, Edit2, Save, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { updateGoalDetailsAction } from "@/actions/planning";
+import { usePlanningStore } from "@/hooks/stores/use-planning-store";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { SimplifiedGoal, AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS } from "@/lib/validators/yearly-review";
 import type { LifeDimension } from "@/lib/validators/yearly-review";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { updateGoalDetailsAction } from "@/actions/planning";
-import { toast } from "sonner";
-import { useRouter } from "next/navigation";
-import { Label } from "@/components/ui/label";
 
 interface PlanningGoalItemProps {
     goal: AnnualGoal | SimplifiedGoal;
-    index: number;
     planningId: string;
 }
 
-export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemProps) {
+export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
+    const { definitionOfDone = "", whyMatters = "" } = goal as Partial<AnnualGoal>;
     const [isExpanded, setIsExpanded] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const router = useRouter();
-
-    // Form state
     const [editedText, setEditedText] = useState(goal.text);
-    const [editedDoD, setEditedDoD] = useState((goal as AnnualGoal).definitionOfDone || "");
-    const [editedWhy, setEditedWhy] = useState((goal as AnnualGoal).whyMatters || "");
+    const [editedDoD, setEditedDoD] = useState(definitionOfDone);
+    const [editedWhy, setEditedWhy] = useState(whyMatters);
+    const router = useRouter();
+    const id = useId();
+    const editButton = useRef<HTMLButtonElement>(null);
+    const wasEditing = useRef(false);
 
-    const toggleGoal = (e?: React.MouseEvent) => {
-        // Prevent toggle when clicking interactions in the header
-        if (e && (e.target as HTMLElement).closest('button.no-toggle')) {
-            return;
-        }
-        setIsExpanded(!isExpanded);
-    };
+    useEffect(() => {
+        if (wasEditing.current && !isEditing && document.activeElement === document.body) editButton.current?.focus();
+        wasEditing.current = isEditing;
+    }, [isEditing]);
 
-    const startEditing = (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const startEditing = () => {
         setIsExpanded(true);
         setIsEditing(true);
     };
 
-    const handleSave = async (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleSave = async () => {
+        if (!editedText.trim()) {
+            toast.error("A goal needs a name");
+            return;
+        }
         setIsSaving(true);
         try {
             const result = await updateGoalDetailsAction(planningId, {
@@ -60,198 +62,113 @@ export function PlanningGoalItem({ goal, index, planningId }: PlanningGoalItemPr
 
             if (result.success) {
                 toast.success("Goal updated");
+                // "Edit plan" would otherwise start from the goal as it was, and save that
+                usePlanningStore.getState().reset();
                 setIsEditing(false);
                 router.refresh();
             } else {
                 toast.error(result.error || "Failed to update goal");
             }
-        } catch (err) {
-            toast.error("An error occurred");
+        } catch {
+            toast.error("Could not save. Check your connection and try again.");
         } finally {
             setIsSaving(false);
         }
     };
 
-    const handleCancel = (e: React.MouseEvent) => {
-        e.stopPropagation();
+    const handleCancel = () => {
         setEditedText(goal.text);
-        setEditedDoD((goal as AnnualGoal).definitionOfDone || "");
-        setEditedWhy((goal as AnnualGoal).whyMatters || "");
+        setEditedDoD(definitionOfDone);
+        setEditedWhy(whyMatters);
         setIsEditing(false);
     };
 
+    if (isEditing) {
+        return (
+            <li className="space-y-5 p-4">
+                <div className="space-y-2">
+                    <Label className="block" htmlFor={`${id}-text`}>Goal</Label>
+                    <Input
+                        id={`${id}-text`}
+                        value={editedText}
+                        onChange={(e) => setEditedText(e.target.value)}
+                        placeholder="Goal title"
+                        autoFocus
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label className="block" htmlFor={`${id}-done`}>Success criteria</Label>
+                    <Textarea
+                        id={`${id}-done`}
+                        value={editedDoD}
+                        onChange={(e) => setEditedDoD(e.target.value)}
+                        placeholder="What does done look like?"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label className="block" htmlFor={`${id}-why`}>Why this matters</Label>
+                    <Textarea
+                        id={`${id}-why`}
+                        value={editedWhy}
+                        onChange={(e) => setEditedWhy(e.target.value)}
+                        placeholder="Why is this important to you?"
+                    />
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button onClick={handleCancel} variant="ghost">Cancel</Button>
+                    <Button onClick={handleSave} disabled={isSaving}>
+                        {isSaving && <DotLoader label="Saving" />}
+                        Save
+                    </Button>
+                </div>
+            </li>
+        );
+    }
+
     return (
-        <div
-            className={cn(
-                "group relative border rounded-xl transition-all duration-300 overflow-hidden",
-                "bg-gradient-to-br from-white/[0.02] to-white/[0.01]",
-                "shadow-[0_1px_2px_rgba(0,0,0,0.3)]",
-                isExpanded || isEditing
-                    ? "border-white/15 bg-white/[0.05] shadow-[0_4px_12px_rgba(0,0,0,0.4),0_0_1px_rgba(255,255,255,0.1)]"
-                    : "border-white/5 hover:border-white/12 hover:bg-white/[0.04] hover:shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
-            )}
-        >
-            <div
-                onClick={toggleGoal}
-                className="w-full text-left p-6 flex items-start sm:items-center justify-between gap-6 relative z-10 cursor-pointer"
-            >
-                <div className="flex items-start sm:items-center gap-5 flex-1 min-w-0">
-                    <div className={cn(
-                        "flex items-center justify-center w-8 h-8 rounded-lg border transition-all duration-300 shrink-0",
-                        isExpanded || isEditing
-                            ? "bg-white/10 border-white/20"
-                            : "bg-white/5 border-white/10 group-hover:bg-white/10 group-hover:border-white/15"
-                    )}>
-                        <span className={cn(
-                            "text-xs font-mono font-bold transition-colors duration-300",
-                            isExpanded || isEditing ? "text-white/80" : "text-white/50 group-hover:text-white/70"
-                        )}>
-                            {String(index + 1).padStart(2, '0')}
+        <li>
+            {/* The toggle covers the whole row; the edit button lies on top of it. */}
+            <div className="relative flex items-center gap-2 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover">
+                <button
+                    type="button"
+                    onClick={() => setIsExpanded(!isExpanded)}
+                    aria-expanded={isExpanded}
+                    aria-controls={isExpanded ? id : undefined}
+                    className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                >
+                    <span className="diri-body block text-pretty text-ink">{goal.text}</span>
+                    {goal.category && (
+                        <span className="diri-caption block text-ink-secondary">
+                            {DIMENSION_LABELS[goal.category as LifeDimension]}
                         </span>
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-0 flex-1">
-                        {isEditing ? (
-                            <div onClick={e => e.stopPropagation()} className="cursor-default">
-                                <Label htmlFor={`goal-text-${goal.id}`} className="sr-only">Goal Title</Label>
-                                <Input
-                                    id={`goal-text-${goal.id}`}
-                                    value={editedText}
-                                    onChange={(e) => setEditedText(e.target.value)}
-                                    className="bg-white/10 border-white/10 text-lg font-semibold h-auto py-2"
-                                    placeholder="Goal title"
-                                />
-                            </div>
-                        ) : (
-                            <h4 className={cn(
-                                "text-lg font-semibold leading-tight transition-colors duration-300",
-                                isExpanded ? "text-white" : "text-white/95 group-hover:text-white"
-                            )}>
-                                {goal.text}
-                            </h4>
-                        )}
-
-                        {goal.category && !isExpanded && !isEditing && (
-                            <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-1.5 rounded-full bg-white/30 group-hover:bg-white/40 transition-colors duration-300" />
-                                <span className="text-xs font-mono text-white/50 group-hover:text-white/60 transition-colors duration-300">
-                                    {DIMENSION_LABELS[goal.category as LifeDimension]}
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0 pt-1 sm:pt-0">
-                    <div className="flex items-center gap-2">
-                        {isEditing ? (
-                            <>
-                                <Button
-                                    onClick={handleCancel}
-                                    variant="outline"
-                                    size="sm"
-                                    className="no-toggle font-mono text-xs h-7 bg-white/5 hover:bg-white/10 border-white/10 text-white/70"
-                                >
-                                    <X className="h-3 w-3 mr-1" />
-                                    Cancel
-                                </Button>
-                                <Button
-                                    onClick={handleSave}
-                                    disabled={isSaving}
-                                    variant="violet"
-                                    size="sm"
-                                    className="no-toggle font-mono text-xs h-7 "
-                                >
-                                    <Save className="h-3 w-3 mr-1" />
-                                    {isSaving ? "Saving..." : "Save"}
-                                </Button>
-                            </>
-                        ) : (
-                            <>
-                                <Button
-                                    onClick={startEditing}
-                                    variant="ghost"
-                                    size="icon"
-                                    className="no-toggle h-7 w-7 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors"
-                                >
-                                    <Edit2 className="h-3.5 w-3.5" />
-                                </Button>
-                                <div className={cn(
-                                    "p-1.5 rounded-lg transition-all duration-300",
-                                    isExpanded
-                                        ? "bg-white/10 rotate-180"
-                                        : "bg-white/5 group-hover:bg-white/10"
-                                )}>
-                                    {isExpanded ? (
-                                        <ChevronUp className="h-4 w-4 text-white/60" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4 text-white/30 group-hover:text-white/50 transition-colors" />
-                                    )}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {(isExpanded || isEditing) && (
-                <div className="px-6 pb-8 pt-4 space-y-6 animate-in fade-in slide-in-from-top-3 duration-500 border-t border-white/10 mt-2 relative z-10 cursor-default" onClick={e => e.stopPropagation()}>
-                    {/* Success Criteria Section */}
-                    <div className="space-y-3">
-                        <div className="flex items-center gap-2">
-                            <div className="h-px w-6 bg-gradient-to-r from-emerald-500/60 to-transparent" />
-                            <p className="text-xs font-mono text-emerald-500/70 font-semibold">
-                                Success Criteria
-                            </p>
-                        </div>
-                        <div className="pl-8">
-                            {isEditing ? (
-                                <Textarea
-                                    value={editedDoD}
-                                    onChange={(e) => setEditedDoD(e.target.value)}
-                                    placeholder="What does done look like?"
-                                    className="min-h-[100px] bg-white/5 border-white/10 text-white leading-relaxed p-4 focus:border-emerald-500/50"
-                                />
-                            ) : (
-                                <p className="text-sm text-white/75 font-sans leading-relaxed">
-                                    {(goal as AnnualGoal).definitionOfDone || "No definition provided."}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Why Matters Section */}
-                    {isEditing ? (
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                                <div className="h-px w-6 bg-gradient-to-r from-violet-500/60 to-transparent" />
-                                <p className="text-xs font-mono text-violet-500/70 font-semibold">
-                                    Why This Matters
-                                </p>
-                            </div>
-                            <div className="pl-8">
-                                <Textarea
-                                    value={editedWhy}
-                                    onChange={(e) => setEditedWhy(e.target.value)}
-                                    placeholder="Why is this important to you?"
-                                    className="min-h-[100px] bg-white/5 border-white/10 text-white leading-relaxed p-4 focus:border-violet-500/50"
-                                />
-                            </div>
-                        </div>
-                    ) : (
-                        ('whyMatters' in goal) && (goal as AnnualGoal).whyMatters ? (
-                            <div className="relative p-5 rounded-xl bg-gradient-to-br from-white/[0.03] to-white/[0.01] border border-emerald-500/15 shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] flex items-start gap-4 group/why">
-                                <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-emerald-500/40 via-emerald-500/30 to-emerald-500/40 rounded-l-xl" />
-                                <div className="space-y-2 pl-3">
-                                    <p className="text-xs font-mono text-emerald-500/60 font-semibold">Why This Matters</p>
-                                    <p className="text-sm text-white/70 font-sans leading-relaxed">
-                                        &quot;{(goal as AnnualGoal).whyMatters}&quot;
-                                    </p>
-                                </div>
-                            </div>
-                        ) : null
                     )}
-                </div>
-            )}
-        </div>
+                </button>
+                <Button
+                    ref={editButton}
+                    onClick={startEditing}
+                    variant="ghost"
+                    size="icon"
+                    className="relative z-10"
+                    aria-label={`Edit goal: ${goal.text}`}
+                >
+                    <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
+                </Button>
+                <DisclosureChevron open={isExpanded} />
+            </div>
+            <Collapse id={id} open={isExpanded}>
+                <dl className="diri-body space-y-3 px-4 pb-4 pt-1">
+                    <div>
+                        <dt className="diri-caption text-ink-muted">Success criteria</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{definitionOfDone || "No definition provided."}</dd>
+                    </div>
+                    {whyMatters && (
+                        <div>
+                            <dt className="diri-caption text-ink-muted">Why this matters</dt>
+                            <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{whyMatters}</dd>
+                        </div>
+                    )}
+                </dl>
+            </Collapse>
+        </li>
     );
 }

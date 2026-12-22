@@ -1,24 +1,28 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { revokeOtherSessionsAction } from "@/app/account/actions";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, Loader2 } from "lucide-react";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 
 export function LogoutAllButton() {
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
+    const [asks, setAsks] = useState(false);
 
-    const handleLogoutAll = async () => {
-        if (!confirm("This will sign you out on all devices. Continue?")) {
-            return;
-        }
-
+    const handleLogoutAll = () => {
         startTransition(async () => {
             try {
-                // Sign out - this will invalidate all sessions
+                // Signing out ends only this session, so the others go first
+                const others = await revokeOtherSessionsAction();
+                if (!others.success) {
+                    toast.error(others.error);
+                    return;
+                }
                 const { error } = await authClient.signOut({
                     fetchOptions: {
                         onSuccess: () => {
@@ -42,23 +46,19 @@ export function LogoutAllButton() {
     };
 
     return (
-        <Button
-            onClick={handleLogoutAll}
-            disabled={isPending}
-            variant="outline"
-            className="h-10 px-4 bg-transparent border border-bullshit-crimson/30 text-bullshit-crimson hover:bg-bullshit-crimson/10 hover:border-bullshit-crimson/40 font-mono text-xs rounded-lg transition-all duration-300"
-        >
-            {isPending ? (
-                <>
-                    <Loader2 className="h-3 w-3 mr-2 animate-spin" />
-                    Signing Out...
-                </>
-            ) : (
-                <>
-                    <LogOut className="h-3 w-3 mr-2" />
-                    Sign Out All Devices
-                </>
-            )}
-        </Button>
+        <>
+            <Button variant="ghost" onClick={() => setAsks(true)} disabled={isPending} aria-busy={isPending}>
+                {isPending && <DotLoader label="Working" />}
+                Sign out everywhere
+            </Button>
+            <ConfirmDialog
+                open={asks}
+                onOpenChange={setAsks}
+                title="Sign out everywhere?"
+                description="This will sign you out on all devices."
+                confirmText="Sign out everywhere"
+                onConfirm={handleLogoutAll}
+            />
+        </>
     );
 }

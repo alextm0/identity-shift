@@ -4,122 +4,175 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import {
-  BookOpen,
-  Bot,
-  CalendarDays,
-  CalendarRange,
-  House,
-  Menu,
-  PenLine,
-  Settings,
-  Sparkles,
-  Target,
-  X,
-} from "lucide-react";
+import { Menu, PanelLeft, Search, X } from "lucide-react";
+import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
+import { Tooltip } from "@/components/ui/tooltip";
+import { useModKey } from "@/hooks/use-mod-key";
+import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
+import { mainItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
+import { toggleSidebar, useSidebarRail } from "./sidebar-state";
 
-interface NavItem {
-  icon: React.ElementType;
-  label: string;
-  href: string;
-}
+const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
+  href === "/dashboard"
+    ? pathname === href
+    : [href, ...covers].some((place) => pathname === place || pathname.startsWith(`${place}/`));
 
-const today: NavItem = { icon: House, label: "Today", href: "/dashboard" };
-const log: NavItem = { icon: PenLine, label: "Log", href: "/dashboard/daily" };
-const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
-const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
-const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint" };
-const plan: NavItem = { icon: Sparkles, label: "Yearly plan", href: "/dashboard/planning" };
-const exportAi: NavItem = { icon: Bot, label: "Export for AI", href: "/dashboard/export" };
-const manifesto: NavItem = { icon: BookOpen, label: "Manifesto", href: "/docs" };
-const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings" };
+const openPalette = () => useThemeStore.getState().openPalette("root");
 
-const mainItems = [today, log, week, month, experiment];
-const quietItems = [plan, exportAi, manifesto, settings];
-const phoneTabs = [today, log, week, experiment];
-const phoneMenuItems = [month, plan, exportAi, manifesto, settings];
+const sideRow = "diri-body diri-focus flex h-[var(--row-h)] w-full items-center gap-2.5 overflow-hidden rounded-lg px-3 rail:gap-0";
+const sideIcon = "size-4 shrink-0";
 
-const isActive = (href: string, pathname: string) =>
-  href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet";
-
-function SideLink({ item, pathname, quiet }: { item: NavItem; pathname: string; quiet?: boolean }) {
-  const active = isActive(item.href, pathname);
+/** Names the icon while the sidebar is folded. */
+function RailTip({ label, children }: { label: string; children: React.ReactNode }) {
+  const rail = useSidebarRail();
   return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors",
-        focusRing,
-        active
-          ? "bg-focus-violet/15 font-medium text-white"
-          : quiet
-            ? "text-white/65 hover:bg-white/5 hover:text-white"
-            : "text-white/80 hover:bg-white/5 hover:text-white"
-      )}
-    >
-      <item.icon className={cn("h-5 w-5 shrink-0", active ? "text-focus-violet" : "text-white/55")} aria-hidden />
-      {item.label}
-    </Link>
+    <Tooltip content={label} side="right" disabled={!rail}>
+      {children}
+    </Tooltip>
   );
 }
 
+function SideLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const active = isActive(item, pathname);
+  return (
+    <li>
+      <RailTip label={item.label}>
+        <FluidHoverItem
+          as={Link}
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          className={cn(sideRow, active ? "bg-fill-active text-ink" : "text-ink-secondary hover:text-ink")}
+        >
+          <item.icon className={sideIcon} strokeWidth={1.75} aria-hidden />
+          <span className="truncate rail:sr-only">{item.label}</span>
+        </FluidHoverItem>
+      </RailTip>
+    </li>
+  );
+}
+
+function Sidebar({ pathname }: { pathname: string }) {
+  const rail = useSidebarRail();
+  const mod = useModKey();
+  const foldLabel = rail ? "Open sidebar" : "Fold sidebar";
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] flex-col overflow-x-hidden overflow-y-auto overscroll-contain py-4 pr-3 pl-[calc(0.75rem+env(safe-area-inset-left))] transition-[width] duration-280 ease-diri md:flex print:hidden">
+      <div className="mb-4 flex h-9 shrink-0 items-center justify-between gap-2">
+        <Link href="/dashboard" className="diri-focus truncate rounded-md px-3 font-medium text-ink rail:hidden">
+          Identity Shifter
+        </Link>
+        <Tooltip content={foldLabel} side="right">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-expanded={!rail}
+            aria-label={foldLabel}
+            className="diri-focus flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink rail:w-10"
+          >
+            <PanelLeft className={sideIcon} strokeWidth={1.75} aria-hidden />
+          </button>
+        </Tooltip>
+      </div>
+
+      <FluidHoverList pillRadius={8} className="flex flex-auto shrink-0 flex-col">
+        <RailTip label="Search">
+          <FluidHoverItem
+            as="button"
+            type="button"
+            onClick={openPalette}
+            aria-keyshortcuts="Meta+K Control+K"
+            className={cn(sideRow, "mb-3 text-ink-muted hover:text-ink")}
+          >
+            <Search className={sideIcon} strokeWidth={1.75} aria-hidden />
+            <span className="flex-1 truncate text-left rail:sr-only">Search</span>
+            <kbd className="diri-kbd rail:hidden" aria-hidden>{mod === "⌘" ? "⌘K" : "Ctrl K"}</kbd>
+          </FluidHoverItem>
+        </RailTip>
+        <nav aria-label="Main">
+          <ul className="space-y-0.5">
+            {mainItems.map((item) => (
+              <SideLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label="More" className="mt-auto pt-4">
+          <ul className="space-y-0.5">
+            {quietItems.map((item) => (
+              <SideLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </ul>
+        </nav>
+      </FluidHoverList>
+    </aside>
+  );
+}
+
+const tab = "diri-micro flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+
+function TabIcon({ icon: Icon, active }: { icon: React.ElementType; active: boolean }) {
+  return (
+    <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-fill-active")}>
+      <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+    </span>
+  );
+}
+
+const menuRow = "diri-subtitle diri-focus flex h-12 w-full items-center gap-4 rounded-lg px-3 active:bg-fill-pressed";
+
 function PhoneMenu({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
-  const menuActive = phoneMenuItems.some((item) => isActive(item.href, pathname));
+  const menuActive = phoneMenuItems.some((item) => isActive(item, pathname));
+
+  const search = () => {
+    setOpen(false);
+    openPalette();
+  };
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger
-        className={cn(
-          "relative flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-violet",
-          menuActive ? "font-medium text-white" : "text-white/70"
-        )}
-      >
-        {menuActive && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-focus-violet" />}
-        <Menu className={cn("h-6 w-6", menuActive ? "text-focus-violet" : "text-white/55")} aria-hidden />
+      <DialogPrimitive.Trigger className={cn(tab, menuActive ? "text-ink" : "text-ink-muted")}>
+        <TabIcon icon={Menu} active={menuActive} />
         Menu
       </DialogPrimitive.Trigger>
 
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60" />
-        <DialogPrimitive.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-white/10 bg-[#1B1B2A] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_rgba(0,0,0,0.5)] focus:outline-none">
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden />
-          <div className="mb-2 flex items-center justify-between px-1">
-            <DialogPrimitive.Title className="text-base font-semibold text-white">Menu</DialogPrimitive.Title>
+        <DialogPrimitive.Overlay className="diri-overlay fixed inset-0 z-50 bg-backdrop" />
+        <DialogPrimitive.Content className="diri-sheet diri-shadow-3 fixed inset-x-0 bottom-0 z-50 max-h-[85svh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border-strong bg-surface-5 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink outline-none">
+          <div className="mb-1 flex items-center justify-between pl-3">
+            <DialogPrimitive.Title className="diri-title">Menu</DialogPrimitive.Title>
             <DialogPrimitive.Close
-              className={cn("flex h-11 w-11 items-center justify-center rounded-lg text-white/70 hover:bg-white/5", focusRing)}
+              className="diri-focus flex size-11 items-center justify-center rounded-lg text-ink-muted active:bg-fill-pressed"
               aria-label="Close menu"
             >
-              <X className="h-5 w-5" />
+              <X className="size-5" strokeWidth={1.75} aria-hidden />
             </DialogPrimitive.Close>
           </div>
           <DialogPrimitive.Description className="sr-only">Other places in the app</DialogPrimitive.Description>
           <ul>
             {phoneMenuItems.map((item) => {
-              const active = isActive(item.href, pathname);
+              const active = isActive(item, pathname);
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex h-14 items-center gap-4 rounded-xl px-3 text-base",
-                      focusRing,
-                      active ? "bg-focus-violet/15 font-medium text-white" : "text-white/85 active:bg-white/5"
-                    )}
+                    className={cn(menuRow, active && "bg-fill-active")}
                   >
-                    <item.icon className={cn("h-5 w-5", active ? "text-focus-violet" : "text-white/55")} aria-hidden />
+                    <item.icon className="size-5 text-ink-muted" strokeWidth={1.75} aria-hidden />
                     {item.label}
                   </Link>
                 </li>
               );
             })}
+            <li className="mt-1 border-t border-border pt-1">
+              <button type="button" onClick={search} className={menuRow}>
+                <Search className="size-5 text-ink-muted" strokeWidth={1.75} aria-hidden />
+                Search
+              </button>
+            </li>
           </ul>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
@@ -132,41 +185,21 @@ export function AppNav() {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-white/[0.08] bg-[#14141F] px-3 py-6 md:flex">
-        <Link href="/dashboard" className={cn("mb-8 rounded px-3 font-serif text-2xl leading-none text-white", focusRing)}>
-          Identity Shifter
-        </Link>
-        <nav aria-label="Main" className="flex flex-col gap-1">
-          {mainItems.map((item) => (
-            <SideLink key={item.href} item={item} pathname={pathname} />
-          ))}
-        </nav>
-        <nav aria-label="More" className="mt-auto flex flex-col gap-1 border-t border-white/[0.08] pt-4">
-          {quietItems.map((item) => (
-            <SideLink key={item.href} item={item} pathname={pathname} quiet />
-          ))}
-        </nav>
-      </aside>
-
+      <Sidebar pathname={pathname} />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-white/[0.1] bg-[#14141F] pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-border-strong bg-surface-3 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
         {phoneTabs.map((item) => {
-          const active = isActive(item.href, pathname);
+          const active = isActive(item, pathname);
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-violet",
-                active ? "font-medium text-white" : "text-white/70"
-              )}
+              className={cn(tab, active ? "text-ink" : "text-ink-muted")}
             >
-              {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-focus-violet" />}
-              <item.icon className={cn("h-6 w-6", active ? "text-focus-violet" : "text-white/55")} aria-hidden />
+              <TabIcon icon={item.icon} active={active} />
               {item.label}
             </Link>
           );

@@ -147,7 +147,7 @@ describe('closeSprintAction', () => {
     vi.mocked(getSprintById).mockResolvedValue(undefined);
 
     const result = await closeSprintAction({ sprintId: 'non-existent', decision: 'pause' });
-    expect(result).toMatchObject({ success: false, error: 'Sprint not found' });
+    expect(result).toMatchObject({ success: false, error: 'Experiment not found' });
   });
 });
 

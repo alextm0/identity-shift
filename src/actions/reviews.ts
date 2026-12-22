@@ -95,7 +95,7 @@ export const createMonthlyReviewAction = createAction(
             const { getSprintById } = await import("@/data-access/sprints");
             const sprint = await getSprintById(validated.sprintId, userId);
             if (!sprint) {
-                return failure("Sprint not found or access denied", "SPRINT_NOT_FOUND", 404);
+                return failure("Experiment not found", "SPRINT_NOT_FOUND", 404);
             }
         }
 
@@ -125,8 +125,9 @@ export const createMonthlyReviewAction = createAction(
         );
     },
     {
-        rateLimit: { key: 'create-monthly-review', limit: 2, windowMs: 3600000 },
-        errorMessage: "Failed to save monthly review. Please try again."
+        rateLimit: { key: 'create-monthly-review', limit: 20, windowMs: 3600000 },
+        errorMessage: "Failed to save monthly review. Please try again.",
+        returnErrors: true
     }
 );
 

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { dailyLog, promiseLog } from "@/lib/db/schema";
-import { eq, and, desc, gte, lt } from "drizzle-orm";
+import { eq, and, asc, desc, gte, lt, lte } from "drizzle-orm";
 import { DailyLog, DailyLogWithRelations } from "@/lib/types";
 import { ProofOfWork } from "@/lib/validators";
 import { normalizeDate, createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
@@ -113,6 +113,28 @@ export async function deleteDailyLog(id: string, userId: string) {
         "Failed to delete daily log"
     );
 }
+
+/** Logs of a longer stretch, oldest first. */
+export const getDailyLogsBetween = unstable_cache(
+    async (userId: string, from: Date, to: Date): Promise<DailyLog[]> => {
+        return await withDatabaseErrorHandling(
+            async () => {
+                const rows = await db.select()
+                    .from(dailyLog)
+                    .where(and(
+                        createOwnershipCondition(dailyLog.userId, userId),
+                        gte(dailyLog.date, from),
+                        lte(dailyLog.date, to)
+                    ))
+                    .orderBy(asc(dailyLog.date));
+                return rows.map(withStableDate);
+            },
+            "Failed to fetch daily logs"
+        );
+    },
+    ['daily-logs-between'],
+    { tags: ['daily-logs'], revalidate: 60 }
+);
 
 /** Logs from `weekStart` (a Monday, normalized) up to and including the Sunday after it. */
 export const getWeekLogs = unstable_cache(

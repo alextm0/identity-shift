@@ -1,140 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { format, startOfWeek } from "date-fns";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { Button } from "@/components/ui/button";
-import { Edit2, Calendar, Zap, Trophy } from "lucide-react";
-import { DailyLog, PromiseLog } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { addDays, format, startOfDay, startOfWeek } from "date-fns";
+import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { getTotalUnits } from "@/lib/type-helpers";
+import type { DailyLog, PromiseLog } from "@/lib/types";
 
 interface WeeklyEntriesTableProps {
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
 }
 
-export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTableProps) {
-  // Create a map of logs by date for quick lookup
-  const logsByDate = new Map<string, DailyLog>();
-  weeklyLogs.forEach(log => {
-    const dateKey = format(new Date(log.date), "yyyy-MM-dd");
-    logsByDate.set(dateKey, log);
-  });
+const key = (date: Date | string) => format(new Date(date), "yyyy-MM-dd");
 
-  // Generate current calendar week (Monday to Sunday)
+/** Every day of this week so far. A row opens that day's log. */
+export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTableProps) {
+  const logsByDate = new Map(weeklyLogs.map((log) => [key(log.date), log]));
   const today = new Date();
-  const monday = startOfWeek(today, { weekStartsOn: 1 });
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + i);
-    date.setHours(0, 0, 0, 0);
-    return date;
-  });
+  const monday = startOfDay(startOfWeek(today, { weekStartsOn: 1 }));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((date) => date <= today);
 
   return (
-    <>
-      <GlassPanel className="p-5 sm:p-5 md:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 mb-5 sm:mb-6">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-focus-violet flex-shrink-0" />
-            <h3 className="text-lg sm:text-xl font-bold text-white ">This week, day by day</h3>
-          </div>
-          <p className="text-xs sm:text-xs font-mono text-white/60 ">
-            {weeklyLogs.length} / 7 Days Logged
-          </p>
-        </div>
+    <FluidHoverList pillRadius={8} className="diri-surface-2 rounded-2xl p-1.5">
+      <ul>
+        {days.map((date) => {
+          const dateKey = key(date);
+          const log = logsByDate.get(dateKey);
+          const completed = promiseLogs.filter((p) => p.completed && key(p.date) === dateKey).length;
+          const kept = completed || (log ? getTotalUnits(log) : 0);
+          const proof = log?.proof || log?.win;
 
-        <div className="space-y-2.5 sm:space-y-3">
-          {days.filter((date) => date <= today).map((date) => {
-            const dateKey = format(date, "yyyy-MM-dd");
-            const log = logsByDate.get(dateKey);
-            const isToday = format(date, "yyyy-MM-dd") === format(today, "yyyy-MM-dd");
-
-            // Map units from promiseLogs for this day
-            const dayPromiseCompletions = promiseLogs.filter(pl =>
-              format(new Date(pl.date), "yyyy-MM-dd") === dateKey && pl.completed
-            ).length;
-
-            const totalUnits = dayPromiseCompletions || (log ? getTotalUnits(log) : 0);
-
-            return (
-              <div
-                key={dateKey}
-                className={cn(
-                  "flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border transition-all",
-                  log
-                    ? "bg-white/5 border-white/10 hover:border-white/20"
-                    : "bg-white/[0.02] border-white/5 border-dashed"
-                )}
+          return (
+            <li key={dateKey}>
+              <FluidHoverItem
+                as={Link}
+                href={`/dashboard/daily?date=${dateKey}`}
+                className="diri-focus flex items-center justify-between gap-4 rounded-lg px-2.5 py-2.5"
               >
-                <div className="flex-1 min-w-0 w-full sm:w-auto">
-                  <div className="flex items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2 flex-wrap">
-                    <span className="text-xs sm:text-xs font-mono text-white/60 ">
-                      {format(date, "EEE")}
-                    </span>
-                    <span className="text-xs sm:text-sm font-mono text-white/60">
-                      {format(date, "MMM d")}
-                    </span>
-                    {isToday && (
-                      <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-xs sm:text-xs font-mono text-action-emerald ">
-                        Today
-                      </span>
-                    )}
-                  </div>
-
-                  {log ? (
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:gap-4 mt-1.5 sm:mt-2">
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <Zap className="h-3 w-3 text-white/60 flex-shrink-0" />
-                        <span className="text-xs sm:text-xs font-mono text-white/60">
-                          Energy: {log.energy === null ? "–" : `${log.energy}/5`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <Trophy className="h-3 w-3 text-action-emerald/60 flex-shrink-0" />
-                        <span className="text-xs sm:text-xs font-mono text-action-emerald/80">
-                          Kept: {totalUnits}
-                        </span>
-                      </div>
-                      {log.mainFocusCompleted && (
-                        <span className="px-1.5 sm:px-2 py-0.5 rounded bg-action-emerald/10 border border-action-emerald/20 text-xs sm:text-xs font-mono text-action-emerald ">
-                          Focus ✓
-                        </span>
-                      )}
-                      {(log.proof || log.win) && (
-                        <div className="flex items-center gap-1 text-xs sm:text-xs text-white/50 truncate max-w-full sm:max-w-[200px]">
-                          <Trophy className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-action-emerald/60 flex-shrink-0" />
-                          <span className="truncate">{log.proof || log.win}</span>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-xs sm:text-xs font-mono text-white/60 mt-1.5 sm:mt-2">
-                      Not logged
-                    </p>
-                  )}
-                </div>
-
-                {date <= today && (
-                  <Button
-                    asChild
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 sm:h-8 px-3 text-white/60 hover:text-white hover:bg-white/10 w-full sm:w-auto justify-center sm:justify-start"
-                  >
-                    <Link href={`/dashboard/daily?date=${dateKey}`}>
-                      <Edit2 className="h-3.5 w-3.5 sm:h-3 sm:w-3 mr-2" />
-                      {log ? "Edit" : "Add"}
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </GlassPanel>
-    </>
+                <span className="min-w-0">
+                  <span className="diri-body block text-ink">
+                    {format(date, "EEEE, MMM d")}
+                    {dateKey === key(today) && <span className="text-ink-secondary"> (today)</span>}
+                  </span>
+                  <span className="diri-caption block tabular-nums text-ink-secondary">
+                    {log
+                      ? [
+                          `${kept} kept`,
+                          `energy ${log.energy === null ? "not set" : `${log.energy} of 5`}`,
+                          log.mainFocusCompleted && "main focus done",
+                        ].filter(Boolean).join(", ")
+                      : "Not logged"}
+                  </span>
+                  {proof && <span className="diri-caption block truncate text-ink-secondary">{proof}</span>}
+                </span>
+                <span className="diri-body shrink-0 text-ink-secondary">{log ? "Edit" : "Add"}</span>
+              </FluidHoverItem>
+            </li>
+          );
+        })}
+      </ul>
+    </FluidHoverList>
   );
 }
-

@@ -16,6 +16,10 @@ export enum PlanningStatus {
 export const WheelOfLifeCategorySchema = z.enum(LIFE_DIMENSIONS as unknown as [LifeDimension, ...LifeDimension[]]);
 export type WheelOfLifeCategory = z.infer<typeof WheelOfLifeCategorySchema>;
 
+/** How a goal ended, answered in the yearly review. */
+export const GOAL_OUTCOMES = ["reached", "partly", "missed"] as const;
+export type GoalOutcome = (typeof GOAL_OUTCOMES)[number];
+
 /**
  * Annual Goal Schema (Strict)
  * Goals with definition of done, progress signal, and optional why
@@ -27,6 +31,7 @@ export const AnnualGoalSchema = z.object({
     definitionOfDone: z.string().min(1, "Definition of done is required").max(1000).transform(val => sanitizeText(val, 1000)),
     progressSignal: z.string().max(500).optional().transform(val => val ? sanitizeText(val, 500) : val),
     whyMatters: z.string().max(1000).optional().transform(val => val ? sanitizeText(val, 1000) : val),
+    outcome: z.enum(GOAL_OUTCOMES).nullish(),
     createdAt: z.date().or(z.string().transform(str => new Date(str))),
     updatedAt: z.date().or(z.string().transform(str => new Date(str))).optional(),
 });
@@ -110,7 +115,7 @@ export const PlanningFormSchema = z.object({
     }),
 
     // Step 3: Letter from Future You
-    futureYouLetter: z.string().max(2000).optional().transform(val => val ? sanitizeText(val, 2000) : val),
+    futureYouLetter: z.string().max(5000).optional().transform(val => val ? sanitizeText(val, 5000) : val),
 
     // Step 4-6: Goals
     goals: z.array(SimplifiedGoalSchema).optional(), // Full backlog

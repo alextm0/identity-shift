@@ -28,7 +28,7 @@ export function generateAlerts(logs: DailyLog[], summary: WeeklySummary) {
 
   // Promises at risk
   if (summary.promisesAtRisk > 0) {
-    alerts.push(`PROMISE_AT_RISK: ${summary.promisesAtRisk} promises are behind this week.`);
+    alerts.push(`PROMISE_AT_RISK: ${summary.promisesAtRisk === 1 ? '1 promise is' : `${summary.promisesAtRisk} promises are`} behind this week.`);
   }
 
   // Keep max 3 alerts as per design

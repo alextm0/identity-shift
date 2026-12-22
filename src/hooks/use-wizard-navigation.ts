@@ -131,18 +131,18 @@ export function useWizardNavigation({
   }, [reviewId, initialReview.id, isDirty, autoSave, router]);
 
   const canGoNext = useCallback((): boolean => {
-    // For step 3 (Year Snapshot), always allow completion
+    // For the last step (Year Snapshot), always allow completion
     if (currentStep === REVIEW_WIZARD_STEPS) {
       return true;
     }
 
-    // For step 2 (Wins), always allow proceeding (0 wins allowed - hard years happen)
-    if (currentStep === 2) {
+    // Looking back asks nothing, and 0 wins are allowed (hard years happen)
+    if (currentStep === 1 || currentStep === 3) {
       return true;
     }
 
-    // For step 1 (Wheel of Life), check if all dimensions are rated
-    if (currentStep === 1) {
+    // For the wheel, check if all dimensions are rated
+    if (currentStep === 2) {
       const ratings = getFormData().wheelRatings;
       return !!(ratings && Object.keys(ratings).length === LIFE_DIMENSIONS.length);
     }

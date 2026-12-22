@@ -1,10 +1,12 @@
 "use client";
 
-import { useReviewStore } from "@/hooks/stores/use-review-store";
+import { useMemo } from "react";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
+import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { prepareWheelValues } from "@/lib/utils/dimension-analysis";
-import { useCallback, useMemo } from "react";
+import { WinList } from "./win-list";
 
 interface StepYearSnapshotProps {
     year: number;
@@ -12,86 +14,44 @@ interface StepYearSnapshotProps {
 
 export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
     const { wheelRatings, wins, otherDetails, setOtherDetails } = useReviewStore();
-
-    const handleOtherDetailsChange = useCallback((value: string) => {
-        setOtherDetails(value);
-    }, [setOtherDetails]);
-
-    // Convert wheelRatings to format expected by WheelOfLife component
-    const wheelValues = useMemo(() => {
-        return prepareWheelValues(wheelRatings);
-    }, [wheelRatings]);
-
-    // Filter out empty wins for display
-    const nonEmptyWins = useMemo(() => {
-        return wins.filter(w => w && w.trim());
-    }, [wins]);
+    const wheelValues = useMemo(() => prepareWheelValues(wheelRatings), [wheelRatings]);
+    const nonEmptyWins = useMemo(() => wins.filter(w => w && w.trim()), [wins]);
 
     return (
         <div className="space-y-8">
-            <div className="text-center space-y-4">
-                <h2 className="text-2xl md:text-3xl font-bold text-white ">
-                    Year Snapshot
-                </h2>
-                <p className="text-white/80">
-                    Your {year} review snapshot. You can revisit this anytime.
-                </p>
-                <div className="pt-2">
-                    <p className="text-sm text-action-emerald font-mono ">
-                        ✓ Review Complete
-                    </p>
-                </div>
-            </div>
-
-            {/* Wheel of Life Visualization */}
-            <div className="flex justify-center">
-                <WheelOfLife
-                    values={wheelValues}
-                    showWeakStrong={false}
-                    useDimensionLabels={true}
-                />
-            </div>
-
-            {/* Wins List */}
-            {nonEmptyWins.length > 0 && (
-                <div className="space-y-6 pt-8 border-t border-white/5">
-                    <h3 className="text-sm font-mono text-white/40 text-center">
-                        Wins
-                    </h3>
-                    <div className="grid grid-cols-1 gap-3">
-                        {nonEmptyWins.map((win, i) => (
-                            <div key={i} className="flex items-start gap-4 p-4 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-                                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-action-emerald/10 border border-action-emerald/20 flex items-center justify-center">
-                                    <span className="text-action-emerald text-xs font-mono">{i + 1}</span>
-                                </div>
-                                <p className="text-sm text-white/80 leading-relaxed">{win}</p>
-                            </div>
-                        ))}
+            <section aria-labelledby="snapshot-wheel" className="space-y-3">
+                <h2 id="snapshot-wheel" className="diri-title text-ink">Wheel of life</h2>
+                <div className="diri-surface-2 rounded-2xl">
+                    <div className="mx-auto max-w-lg p-2">
+                        <WheelOfLife
+                            values={wheelValues}
+                            showWeakStrong={false}
+                            useDimensionLabels={true}
+                        />
                     </div>
                 </div>
+            </section>
+
+            {nonEmptyWins.length > 0 && (
+                <section aria-labelledby="snapshot-wins" className="space-y-3">
+                    <h2 id="snapshot-wins" className="diri-title text-ink">Wins</h2>
+                    <WinList wins={nonEmptyWins} />
+                </section>
             )}
 
-            {/* Other Details - Subsection */}
-            <div className="space-y-6 pt-8 border-t border-white/5">
-                <div className="text-center space-y-2">
-                    <h3 className="text-sm font-mono text-white/40 ">
-                        Other Details
-                    </h3>
-                    <p className="text-xs text-white/40 italic">
-                        Anything else you want to remember from {year}?
-                    </p>
-                </div>
-
-                <div className="relative">
-                    <Textarea
-                        value={otherDetails}
-                        onChange={(e) => handleOtherDetailsChange(e.target.value)}
-                        placeholder="Reflections, context, or notes for your future self..."
-                        className="min-h-[120px] bg-white/[0.02] border-white/10 rounded-xl text-sm text-white/80 placeholder:text-white/20 resize-none focus-visible:ring-action-emerald/30 transition-all"
-                    />
-                </div>
+            <div className="space-y-3">
+                <Label htmlFor="other-details" className="diri-title block">
+                    Anything else you want to remember from {year}?{" "}
+                    <span className="diri-body font-normal text-ink-muted">Optional</span>
+                </Label>
+                <Textarea
+                    id="other-details"
+                    value={otherDetails}
+                    onChange={(e) => setOtherDetails(e.target.value)}
+                    placeholder="Reflections, context, or notes for your future self..."
+                    className="min-h-32"
+                />
             </div>
         </div>
     );
 }
-

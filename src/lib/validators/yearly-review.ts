@@ -22,10 +22,10 @@ export type LifeDimension = typeof LIFE_DIMENSIONS[number];
  */
 export const DIMENSION_LABELS: Record<LifeDimension, string> = {
     health: "Health",
-    mental_clarity: "Mental Clarity",
+    mental_clarity: "Mental clarity",
     career: "Career",
-    learning_building: "Learning & Building",
-    family_friends: "Family & Friends",
+    learning_building: "Learning and building",
+    family_friends: "Family and friends",
     romance: "Romance",
     finances: "Finances",
     recreation: "Recreation",
@@ -87,7 +87,7 @@ export type Wins = z.infer<typeof WinsSchema>;
  */
 export const YearlyReviewFormSchema = z.object({
     year: z.number().int().min(2020).max(2100).optional(),
-    currentStep: z.number().int().min(1).max(3).optional(), // Updated to 3 steps
+    currentStep: z.number().int().min(1).max(4).optional(),
     wheelRatings: WheelRatingsSchema.optional(),
     wheelWins: WheelAuditSchema.optional(),
     wheelGaps: WheelAuditSchema.optional(),

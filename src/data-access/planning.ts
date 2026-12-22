@@ -53,6 +53,31 @@ export const getPlanningByUserIdAndYear = async (userId: string, year: number): 
     }
 };
 
+/** Every year this person has a plan for. */
+export async function getPlanYears(userId: string): Promise<number[]> {
+    return await withDatabaseErrorHandling(
+        async () => {
+            const rows = await db.select({ year: planning.year })
+                .from(planning)
+                .where(createOwnershipCondition(planning.userId, userId));
+            return rows.map((r) => r.year);
+        },
+        "Failed to fetch plan years"
+    );
+}
+
+/** The wheel a year ends with is the wheel the next plan starts from. */
+export async function startPlanFromWheel(userId: string, year: number, wheelOfLife: Record<string, number>) {
+    return await withDatabaseErrorHandling(
+        async () => {
+            await db.update(planning)
+                .set({ wheelOfLife, updatedAt: new Date() })
+                .where(and(createOwnershipCondition(planning.userId, userId), eq(planning.year, year)));
+        },
+        "Failed to update the plan's wheel"
+    );
+}
+
 export async function getPlanningById(id: string, userId: string): Promise<PlanningWithTypedFields | undefined> {
     return await withDatabaseErrorHandling(
         async () => {

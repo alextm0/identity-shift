@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AiExportPanel } from "@/components/export/ai-export-panel";
+import { Page, PageHeader } from "@/components/layout/page";
 import { getFullRecord } from "@/queries/export";
 import { buildAiExport } from "@/use-cases/ai-export";
 
@@ -17,15 +18,14 @@ export default async function ExportPage() {
   const logged = record.dailyLogs.length;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 py-4 md:py-12">
-      <div>
-        <h1 className="text-4xl font-bold ">Ask an AI what it sees</h1>
-        <p className="mt-4 leading-relaxed text-white/70">
-          This puts your whole record into one text, with the instructions already at the top. Paste it into Claude,
-          ChatGPT or any other AI and send it.
-        </p>
+    <Page>
+      <div className="space-y-2">
+        <PageHeader
+          title="Export for AI"
+          description="Your whole record as one text, with instructions for the AI at the top. Paste it into Claude, ChatGPT or any other AI."
+        />
         {logged < 14 && (
-          <p className="mt-3 leading-relaxed text-white/70">
+          <p className="diri-body text-ink-secondary">
             You have {logged} logged {logged === 1 ? "day" : "days"}. Patterns start to mean something after about 14.
           </p>
         )}
@@ -33,17 +33,17 @@ export default async function ExportPage() {
 
       <AiExportPanel text={buildAiExport(record)} fileName={`my-record-${record.today}.md`} />
 
-      <div>
-        <h2 className="text-lg font-bold">Good questions to ask next</h2>
-        <ul className="mt-3 space-y-2 text-white/70">
+      <section>
+        <h2 className="diri-title text-ink">Good questions to ask next</h2>
+        <ul className="diri-body mt-2 space-y-1.5 text-ink-secondary">
           {LATER_QUESTIONS.map((q) => <li key={q}>{q}</li>)}
         </ul>
-      </div>
+      </section>
 
-      <p className="border-t border-white/10 pt-6 text-sm leading-relaxed text-white/60">
+      <p className="diri-caption border-t border-border pt-6 text-ink-secondary">
         Your name, email, signature, brain dump and letter are left out. Everything you typed in your daily lines,
         reviews and goals is included, so check it if you mention other people.
       </p>
-    </div>
+    </Page>
   );
 }

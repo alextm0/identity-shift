@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { format, startOfWeek, endOfWeek, getWeek } from "date-fns";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Figures } from "./figures";
 import { WeeklyEntriesTable } from "./weekly-entries-table";
 import { PromisesByGoalTable } from "./promises-by-goal-table";
 import { WeeklyProgressChart } from "./weekly-progress-chart";
@@ -10,120 +11,64 @@ import { WeeklyReviewForm } from "./weekly-review-form";
 import { WeeklyHistory } from "./weekly-history";
 import { averageEnergy } from "@/use-cases/energy";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
-import { Calendar, Zap as ZapIcon, Target } from "lucide-react";
 import { DailyLog, SprintWithDetails, WeeklyReview, PromiseLog } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 interface WeeklyReviewPanelProps {
   activeSprint?: SprintWithDetails;
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
-  latestReview?: WeeklyReview | null;
   allReviews?: WeeklyReview[];
 }
 
 export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews = [] }: WeeklyReviewPanelProps) {
-  const summary = useMemo(() => activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : {
-    prioritySummary: {},
-    goalSummaries: [],
-    avgEnergy: averageEnergy(weeklyLogs),
-    totalActualUnits: 0,
-    motionUnits: 0,
-    actionUnits: 0,
-    logsCount: weeklyLogs.length,
-    totalPromisesKept: 0,
-    totalPromisesTarget: 0,
-    promisesAtRisk: 0,
-  }, [weeklyLogs, activeSprint, promiseLogs]);
-
-  // Calculate week date range with Monday as start
-  const today = new Date();
-  const weekStartDate = startOfWeek(today, { weekStartsOn: 1 }); // Monday
-  const weekEndDate = endOfWeek(today, { weekStartsOn: 1 }); // Sunday
-  const weekNumber = getWeek(today, { weekStartsOn: 1 });
-  const weekRange = `Week ${weekNumber}: ${format(weekStartDate, "MMM d")} - ${format(weekEndDate, "MMM d, yyyy")}`;
+  const summary = useMemo(
+    () => (activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs) : null),
+    [weeklyLogs, activeSprint, promiseLogs]
+  );
+  const avgEnergy = averageEnergy(weeklyLogs);
+  const hasRecord = weeklyLogs.length > 0 || promiseLogs.some((p) => p.completed);
 
   return (
-    <div className="space-y-10 md:space-y-12 lg:space-y-16">
-      {/* Week Date Range */}
-      <div className="flex items-center gap-3 text-white/60">
-        <Calendar className="h-4 w-4" />
-        <p className="font-mono text-xs ">{weekRange}</p>
-      </div>
-
-      {/* Week Summary - Top Priority */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
-        <GlassPanel className="p-6 lg:p-7 hover:border-action-emerald/20 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Promises Kept</p>
-            <Target className="h-4 w-4 text-action-emerald/40 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold leading-tight">
-            <span className={cn(
-              summary.totalPromisesTarget > 0 && summary.totalPromisesKept / summary.totalPromisesTarget >= 0.7
-                ? "text-action-emerald"
-                : "text-white"
-            )}>
-              {summary.totalPromisesKept}
-            </span>
-            <span className="text-lg lg:text-xl text-white/60"> / {summary.totalPromisesTarget}</span>
-          </p>
-        </GlassPanel>
-
-        <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Days Logged</p>
-            <Calendar className="h-4 w-4 text-white/60 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {weeklyLogs.length}<span className="text-lg lg:text-xl text-white/60"> / 7</span>
-          </p>
-        </GlassPanel>
-
-        <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Avg Energy</p>
-            <ZapIcon className="h-4 w-4 text-white/60 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/60">/5</span>
-          </p>
-        </GlassPanel>
-      </div>
-
-      {/* Weekly Progress Chart - Full Width */}
-      <WeeklyProgressChart
-        weeklyLogs={weeklyLogs}
-        promiseLogs={promiseLogs}
-        totalTarget={activeSprint ? summary.totalPromisesTarget / 7 : 0}
+    <>
+      <Figures
+        label="This week in numbers"
+        figures={[
+          { label: "Promises kept", value: summary?.totalPromisesKept ?? 0, unit: `of ${summary?.totalPromisesTarget ?? 0}` },
+          { label: "Days logged", value: weeklyLogs.length, unit: "of 7" },
+          { label: "Average energy", value: avgEnergy?.toFixed(1) ?? "–", unit: "of 5" },
+        ]}
       />
 
-      {/* Main Content: Promises Table */}
-      {activeSprint && summary.goalSummaries.length > 0 && (
+      <section aria-labelledby="days-title" className="space-y-4">
+        <h2 id="days-title" className="diri-title text-ink">Day by day</h2>
+        {hasRecord && (
+          <WeeklyProgressChart promiseLogs={promiseLogs} weeklyLogs={weeklyLogs} weekTarget={summary?.totalPromisesTarget ?? 0} />
+        )}
+        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} />
+      </section>
+
+      {summary && summary.goalSummaries.length > 0 && (
         <PromisesByGoalTable goalSummaries={summary.goalSummaries} />
       )}
 
-      {/* The one decision of the week */}
-      {activeSprint ? (
+      {activeSprint && summary ? (
         <WeeklyReviewForm
           activeSprint={activeSprint}
           weeklyLogs={weeklyLogs}
           summary={summary}
           allReviews={allReviews}
         />
-      ) : (<p className="text-sm text-white/60 italic">Start an experiment to save a weekly review.</p>)}
+      ) : (
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">Nothing is running</h2>
+          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">Start an experiment to save a weekly review.</p>
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link href="/dashboard/start">Start an experiment</Link>
+          </Button>
+        </section>
+      )}
 
       <WeeklyHistory reviews={allReviews} />
-
-      {/* Daily Entries Table - Full Width */}
-      <div className="space-y-5 pt-4 lg:pt-6">
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-white/60" />
-          <h3 className="font-mono text-xs text-white/60">Daily Entries</h3>
-        </div>
-        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} />
-      </div>
-    </div>
+    </>
   );
 }
-

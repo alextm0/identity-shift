@@ -1,67 +1,66 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { useId } from "react";
+import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { OneChangeOption } from "@/lib/enums";
-import { 
-  Scissors, 
-  Battery, 
-  Sunrise, 
-  ZapOff, 
-  RefreshCcw 
-} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const OPTIONS: { id: string; label: string; description: string }[] = [
+  { id: OneChangeOption.CUT_SCOPE, label: "Cut scope", description: "Fewer promises, or smaller ones." },
+  { id: OneChangeOption.ADD_RECOVERY, label: "Add recovery", description: "More sleep and more rest." },
+  { id: OneChangeOption.FIX_MORNING, label: "Fix the morning", description: "No distractions in the first two hours." },
+  { id: OneChangeOption.REMOVE_DISTRACTION, label: "Remove a distraction", description: "One app or habit that drains you." },
+  { id: OneChangeOption.KEEP_SAME, label: "Keep it the same", description: "Nothing needs to change." },
+];
+
+export const oneChangeLabel = (id: string) => OPTIONS.find((o) => o.id === id)?.label ?? id;
 
 interface OneChangeSelectorProps {
+  labelledBy: string;
   value: string;
   onChange: (val: string) => void;
 }
 
-const OPTIONS = [
-  { id: OneChangeOption.CUT_SCOPE, label: 'Cut Scope', icon: Scissors, desc: 'Reduce the number of priorities or targets.' },
-  { id: OneChangeOption.ADD_RECOVERY, label: 'Add Recovery', icon: Battery, desc: 'Prioritize sleep and rest to restore energy.' },
-  { id: OneChangeOption.FIX_MORNING, label: 'Fix Morning', icon: Sunrise, desc: 'Eliminate distraction in the first 2 hours.' },
-  { id: OneChangeOption.REMOVE_DISTRACTION, label: 'Purge Leaks', icon: ZapOff, desc: 'Identify and remove energy-draining apps/habits.' },
-  { id: OneChangeOption.KEEP_SAME, label: 'Hold Line', icon: RefreshCcw, desc: 'Maintenance phase. No changes required.' },
-];
-
-export function OneChangeSelector({ value, onChange }: OneChangeSelectorProps) {
+export function OneChangeSelector({ labelledBy, value, onChange }: OneChangeSelectorProps) {
+  const name = useId();
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <p className="text-xs font-mono text-white/60 ">Choose one</p>
-        {!value && (
-          <span className="text-xs font-mono text-bullshit-crimson ">*</span>
-        )}
+    <FluidHoverList pillRadius={8} className="diri-surface-2 rounded-2xl p-1.5">
+      <div role="radiogroup" aria-labelledby={labelledBy} aria-required className="space-y-0.5">
+        {OPTIONS.map((option) => {
+          const checked = option.id === value;
+          return (
+            <FluidHoverItem
+              as="label"
+              key={option.id}
+              className={cn(
+                "flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2",
+                "has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                checked && "bg-fill-active"
+              )}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={option.id}
+                checked={checked}
+                onChange={() => onChange(option.id)}
+                className="sr-only"
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  "size-4 shrink-0 rounded-full border transition-[border-width,border-color] duration-140 ease-diri",
+                  checked ? "border-5 border-primary" : "border-ink-muted"
+                )}
+              />
+              <span>
+                <span className="diri-body block text-ink">{option.label}</span>
+                <span className="diri-caption block text-ink-secondary">{option.description}</span>
+              </span>
+            </FluidHoverItem>
+          );
+        })}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-1 gap-3">
-        {OPTIONS.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => onChange(opt.id)}
-            className={cn(
-              "flex items-center gap-4 p-4 rounded-2xl border transition-all duration-300 text-left group",
-              value === opt.id 
-                ? "bg-focus-violet/10 border-focus-violet/40 text-focus-violet shadow-[0_0_20px_rgba(139,92,246,0.15)]" 
-                : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10"
-            )}
-          >
-            <div className={cn(
-              "p-2 rounded-lg transition-colors",
-              value === opt.id ? "bg-focus-violet/20" : "bg-white/5"
-            )}>
-              <opt.icon className="h-4 w-4" />
-            </div>
-            <div className="flex-1">
-              <p className="text-xs font-bold ">{opt.label}</p>
-              <p className="text-xs opacity-60 font-mono mt-0.5">{opt.desc}</p>
-            </div>
-            {value === opt.id && (
-              <div className="h-2 w-2 rounded-full bg-focus-violet" />
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
+    </FluidHoverList>
   );
 }
-

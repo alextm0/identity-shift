@@ -20,6 +20,7 @@ import {
   getCompletedYearlyReview,
   deleteYearlyReview
 } from '@/data-access/yearly-reviews';
+import { startPlanFromWheel } from '@/data-access/planning';
 import { NotFoundError } from '@/lib/errors';
 import type { YearlyReview } from '@/lib/types';
 
@@ -32,6 +33,7 @@ vi.mock('@/lib/auth/server', async () => {
   };
 });
 vi.mock('@/data-access/yearly-reviews');
+vi.mock('@/data-access/planning');
 vi.mock('@/lib/rate-limit', () => ({
   enforceRateLimit: vi.fn(),
 }));
@@ -207,6 +209,8 @@ describe('completeYearlyReviewAction', () => {
       'user-1',
       expect.objectContaining({ status: 'completed' })
     );
+    // The next plan starts where this year ended
+    expect(startPlanFromWheel).toHaveBeenCalledWith('user-1', 2026, expect.objectContaining({ health: 7, career: 9 }));
   });
 
   it('should throw NotFoundError when review does not exist', async () => {

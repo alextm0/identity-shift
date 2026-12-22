@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Download } from "lucide-react";
+import { Check, ChevronRight, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -29,19 +29,31 @@ export function AiExportPanel({ text, fileName }: { text: string; fileName: stri
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Button onClick={copy} className="h-14 rounded-xl bg-action-emerald text-base normal-case text-[#09090b] hover:bg-action-emerald/90">
-          {copied ? <Check className="mr-2 h-5 w-5" /> : <Copy className="mr-2 h-5 w-5" />}
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button onClick={copy} size="lg">
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           {copied ? "Copied" : "Copy for AI"}
         </Button>
-        <Button onClick={download} variant="outline" className="h-14 rounded-xl border-white/15 text-base normal-case text-white">
-          <Download className="mr-2 h-5 w-5" /> Download file
+        <Button onClick={download} size="lg" variant="outline">
+          <Download className="size-4" /> Download file
         </Button>
       </div>
-      <details className="rounded-xl border border-white/10 bg-white/[0.03]">
-        <summary className="cursor-pointer p-4 font-semibold text-white">See exactly what is shared</summary>
-        <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words border-t border-white/10 p-4 text-xs leading-relaxed text-white/70">{text}</pre>
+      <details className="group diri-surface-2 rounded-2xl">
+        <summary className="diri-body flex min-h-11 list-none items-center justify-between rounded-2xl px-4 text-ink [&::-webkit-details-marker]:hidden">
+          See exactly what is shared
+          <ChevronRight
+            className="size-4 text-ink-muted transition-transform duration-140 group-open:rotate-90"
+            strokeWidth={1.75}
+            aria-hidden
+          />
+        </summary>
+        <pre
+          tabIndex={0}
+          className="diri-caption max-h-[50vh] overflow-auto border-t border-border p-4 font-mono break-words whitespace-pre-wrap text-ink-secondary"
+        >
+          {text}
+        </pre>
       </details>
     </div>
   );

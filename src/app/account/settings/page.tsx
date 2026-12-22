@@ -1,112 +1,77 @@
-import { getRequiredSession } from "@/lib/auth/server";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { ExportDataButton } from "@/components/account/export-data-button";
-import { LogoutButton } from "@/components/account/logout-button";
-import { LogoutAllButton } from "@/components/account/logout-all-button";
-import { SessionsList } from "@/components/account/sessions-list";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { ExportDataButton } from "@/components/account/export-data-button";
+import { LogoutAllButton } from "@/components/account/logout-all-button";
+import { LogoutButton } from "@/components/account/logout-button";
+import { SessionsList } from "@/components/account/sessions-list";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { Page, PageHeader } from "@/components/layout/page";
+import { AppearanceSettings } from "@/components/theme/appearance-settings";
 import { Button } from "@/components/ui/button";
-import { User, Shield, Database } from "lucide-react";
+import { getRequiredSession } from "@/lib/auth/server";
 
 export const dynamic = 'force-dynamic';
 
+export const metadata: Metadata = { title: "Settings" };
+
 export default async function AccountSettingsPage() {
     const session = await getRequiredSession();
+    const profile = [
+        { label: "Name", value: session.user.name },
+        { label: "Email", value: session.user.email },
+    ];
 
     return (
         <DashboardShell>
-            <div className="max-w-4xl mx-auto space-y-8 py-12 px-4 md:px-0">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                    <div>
-                        <h1 className="text-5xl md:text-6xl font-bold text-white ">
-                            Account <span className="text-white/60 font-light">{"//"}</span> <span className="text-focus-violet">Settings</span>
-                        </h1>
-                        <p className="font-mono text-xs text-white/60 mt-4">
-                            Manage your account and data
+            <Page>
+                <PageHeader title="Settings" />
+
+                <AppearanceSettings />
+
+                <section aria-labelledby="profile-title" className="space-y-3">
+                    <h2 id="profile-title" className="diri-title text-ink">Profile</h2>
+                    <dl className="diri-surface-2 divide-y divide-border rounded-2xl">
+                        {profile.map(({ label, value }) => (
+                            <div key={label} className="diri-body flex items-baseline justify-between gap-6 px-4 py-3">
+                                <dt className="shrink-0 text-ink">{label}</dt>
+                                <dd className="min-w-0 text-right wrap-anywhere text-ink-secondary">{value || "Not set"}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </section>
+
+                <section aria-labelledby="data-title" className="space-y-3">
+                    <div className="space-y-1">
+                        <h2 id="data-title" className="diri-title text-ink">Your data</h2>
+                        <p className="diri-body text-ink-secondary">
+                            For patterns, use the version written for an AI. The JSON file is a full backup.
                         </p>
                     </div>
-                </div>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/dashboard/export">Export for AI</Link>
+                        </Button>
+                        <ExportDataButton />
+                    </div>
+                </section>
 
-                <div className="space-y-6">
-                    {/* Profile Section */}
-                    <GlassPanel className="p-6 md:p-8">
-                        <div className="flex items-center gap-3 mb-6">
-                            <User className="h-5 w-5 text-focus-violet" />
-                            <h2 className="text-xl font-bold text-white ">Profile</h2>
-                        </div>
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-xs font-mono text-white/60 mb-2 block">
-                                    Name
-                                </label>
-                                <p className="text-white text-lg">{session.user.name || 'Not set'}</p>
-                            </div>
-                            <div>
-                                <label className="text-xs font-mono text-white/60 mb-2 block">
-                                    Email
-                                </label>
-                                <p className="text-white text-lg">{session.user.email || 'Not set'}</p>
-                            </div>
-                        </div>
-                    </GlassPanel>
-
-                    {/* Your data Section */}
-                    <GlassPanel className="p-6 md:p-8">
-                        <div className="flex items-center gap-3 mb-6">
-                            <Database className="h-5 w-5 text-action-emerald" />
-                            <h2 className="text-xl font-bold text-white ">Your data</h2>
-                        </div>
-                        <div className="space-y-4">
-                            <div>
-                                <p className="text-white/60 mb-4">
-                                    For patterns, use the version written for an AI. The JSON file is a full backup.
-                                </p>
-                                <div className="flex flex-wrap gap-3">
-                                    <Button asChild className="bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
-                                        <Link href="/dashboard/export">Export for AI</Link>
-                                    </Button>
-                                    <ExportDataButton />
-                                </div>
-                            </div>
-                        </div>
-                    </GlassPanel>
-
-                    {/* Security Section */}
-                    <GlassPanel className="p-6 md:p-8">
-                        <div className="flex items-center gap-3 mb-6">
-                            <Shield className="h-5 w-5 text-bullshit-crimson" />
-                            <h2 className="text-xl font-bold text-white ">Security</h2>
-                        </div>
-                        <div className="space-y-6">
-                            <div className="space-y-2">
-                                <p className="text-white/60 text-sm">
-                                    Only you can see your record in the app. Whoever runs this app can reach the database behind it.
-                                </p>
-                                <p className="text-white/60 text-xs font-mono">
-                                    Last login: {new Date().toLocaleDateString()}
-                                </p>
-                            </div>
-                            <div className="pt-4 border-t border-white/5">
-                                <p className="text-xs font-mono text-white/60 mb-4">
-                                    Active Sessions
-                                </p>
-                                <SessionsList />
-                            </div>
-                            <div className="pt-4 border-t border-white/5">
-                                <p className="text-xs font-mono text-white/60 mb-4">
-                                    Sign Out
-                                </p>
-                                <div className="flex flex-wrap gap-3">
-                                    <LogoutButton />
-                                    <LogoutAllButton />
-                                </div>
-                            </div>
-                        </div>
-                    </GlassPanel>
-                </div>
-            </div>
+                <section aria-labelledby="security-title" className="space-y-3">
+                    <div className="space-y-1">
+                        <h2 id="security-title" className="diri-title text-ink">Security</h2>
+                        <p className="diri-body text-ink-secondary">
+                            Only you can see your record in the app. Whoever runs this app can reach the database behind it.
+                        </p>
+                    </div>
+                    <SessionsList currentId={session.id} />
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/account/security">Change password</Link>
+                        </Button>
+                        <LogoutButton />
+                        <LogoutAllButton />
+                    </div>
+                </section>
+            </Page>
         </DashboardShell>
     );
 }
-

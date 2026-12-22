@@ -1,11 +1,12 @@
 "use client";
 
+import { useId, useState } from "react";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
-import { Textarea } from "@/components/ui/textarea";
-import { StepHeader } from "../ui/step-header";
+import { PageHeader } from "@/components/layout/page";
+import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
+import { Button } from "@/components/ui/button";
 import { ItemListInput } from "../ui/item-list-input";
-import { StepContainer } from "../ui/step-container";
-import { OptionalSection } from "../ui/optional-section";
+import { WizardTextarea } from "../wizard-textarea";
 
 export function AntiVisionStep() {
     const {
@@ -17,52 +18,50 @@ export function AntiVisionStep() {
         updateAntiGoal,
         year,
     } = usePlanningStore();
+    const [isStoryOpen, setIsStoryOpen] = useState(Boolean(antiVision));
+    const storyId = useId();
 
     return (
-        <StepContainer>
-            <StepHeader
-                title="Anti-goals"
-                subtitle={`In Dec ${year}, I refuse to become…`}
-                description="Define what you're not doing and who you're not becoming. This provides clarity through contrast."
-            >
-                <div className="flex flex-col items-center gap-2 mt-4">
-                    <p className="text-xs text-white/40 font-mono ">
-                        {antiGoals.length} {antiGoals.length === 1 ? 'item' : 'items'} added
-                    </p>
-                    {antiGoals.length < 3 && (
-                        <p className="text-xs text-focus-violet font-mono ">
-                            Need at least 3 to continue
-                        </p>
-                    )}
-                </div>
-            </StepHeader>
-
+        <>
+            <PageHeader title="Anti-goals" description="Name what you will not do, and who you will not become." />
             <ItemListInput
+                label={`In December ${year}, I refuse to be someone who`}
                 items={antiGoals}
                 onAdd={addAntiGoal}
                 onRemove={removeAntiGoal}
                 onUpdate={updateAntiGoal}
-                placeholder="I refuse to become someone who …"
-                emptyStateMessage="No anti-goals yet. Add your first one above."
-                addButtonText="Add"
+                placeholder="starts ten things and finishes none"
             />
 
-            {antiGoals.length >= 3 && (
-                <p className="text-sm text-action-emerald text-center font-mono pt-4">
-                    ✓ Strong boundaries set. Ready to proceed.
-                </p>
-            )}
-
-            <OptionalSection title="Optional: Write the failure story (2 min)">
-                <Textarea
-                    value={antiVision || ""}
-                    onChange={(e) => setAntiVision(e.target.value)}
-                    placeholder={`It’s Dec ${year}, and things went wrong because…`}
-                    className="bg-white/5 border-white/10 text-white placeholder:text-white/30 min-h-[160px] text-sm focus:border-focus-violet/30 focus:ring-focus-violet/10 transition-all"
-                    maxLength={2000}
-                />
-            </OptionalSection>
-        </StepContainer>
+            <div>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsStoryOpen(!isStoryOpen)}
+                    aria-expanded={isStoryOpen}
+                    aria-controls={isStoryOpen ? storyId : undefined}
+                    className="-ml-[var(--control-pad-x)]"
+                >
+                    Write the failure story
+                    <DisclosureChevron open={isStoryOpen} />
+                </Button>
+                {/* The extra width leaves room for the focus ring, which Collapse would cut. */}
+                <div className="-mx-1">
+                    <Collapse id={storyId} open={isStoryOpen}>
+                        <div className="px-1 pb-1 pt-3">
+                            <WizardTextarea
+                                id="antiVision"
+                                label={`It’s December ${year}, and things went wrong because`}
+                                optional
+                                value={antiVision || ""}
+                                onChange={setAntiVision}
+                                maxLength={2000}
+                                rows={6}
+                            />
+                        </div>
+                    </Collapse>
+                </div>
+            </div>
+        </>
     );
 }
-
