@@ -1,0 +1,32 @@
+# Identity Shifter
+
+A two-minutes-a-day accountability app, used on a phone first. Next.js 16, React 19, Tailwind v4, Drizzle on Neon.
+
+## Interface work
+
+Read both skills before you change anything a person sees:
+
+- `.claude/skills/diri-design-system/SKILL.md`: colours, surfaces, type, density, motion and interaction rules.
+- `.claude/skills/anti-slop/SKILL.md`: what not to ship, and the checklist every screen must pass.
+
+Where this repo differs from those files:
+
+- Contrast floors win over the listed hex values. Some muted, status and link colours are a little lighter or darker than the table.
+- Focus rings use `--focus-ring-solid`, because the translucent ring is too faint on some surfaces.
+- On phones, body, caption and micro text are 15, 13 and 12px, and every control is at least 44px high. The listed sizes apply from 768px.
+- Colour as text: use `--status-active-ink`, `--status-waiting-ink` and `--status-danger-ink`. The plain status colours are for dots, bars and fills.
+- Pages say "experiment", never "sprint". "Sprint" is only the name in code and in the database.
+
+How it fits together:
+
+- `src/lib/theme/` derives every colour. `ThemeProvider` writes them to `<html>` as CSS variables. The inline script in `src/app/layout.tsx` does the same before first paint and needs the nonce from `src/proxy.ts`.
+- `src/app/globals.css` holds the neutral theme as the fallback, plus the type, surface and density classes. Components use its Tailwind names (`bg-surface-2`, `text-ink-muted`, `border-border`), never hex values.
+- `src/lib/motion/springs.ts` has every duration. `src/components/motion/` has the gliding hover pill, the list keyboard logic and the overlay stack.
+
+The look is inspired by [Diri](https://github.com/cristicretu/diri), which is AGPL-3.0. Never copy or translate its source into this repo. Work from the design rules above.
+
+## Checks
+
+`npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`. If types fail inside `.next/types`, delete that folder and run `npx next typegen`.
+
+Merging to `main` deploys to production.

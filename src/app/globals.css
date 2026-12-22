@@ -1,705 +1,520 @@
 @import "tailwindcss";
 @import "@neondatabase/neon-js/ui/tailwind";
 
+/* The rules behind this file: .claude/skills/diri-design-system/SKILL.md
+ * Colours are set on <html>, first by the inline script in layout.tsx, then by ThemeProvider.
+ * The two blocks of values below are the neutral theme, for when neither has run. */
+
 @theme inline {
-  /* Design System Colors - HSL components for better utility support */
-  --color-primary: #10B981;
-  /* Action Emerald */
-  --color-primary-foreground: hsl(0 0% 100%);
-  --color-primary-hover: #059669;
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-surface-5: var(--surface-5);
+  --color-surface-6: var(--surface-6);
+  --color-surface-7: var(--surface-7);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fill-hover: var(--fill-hover);
+  --color-fill-active: var(--fill-active);
+  --color-fill-pressed: var(--fill-pressed);
+  --color-primary: var(--primary-bg);
+  --color-primary-foreground: var(--primary-fg);
+  --color-focus: var(--focus-ring-solid);
+  --color-backdrop: var(--backdrop);
+  --color-tooltip: var(--tooltip-bg);
+  --color-tooltip-foreground: var(--tooltip-fg);
+  --color-status-active: var(--status-active);
+  --color-status-active-ink: var(--status-active-ink);
+  --color-status-active-fg: var(--status-active-fg);
+  --color-status-waiting: var(--status-waiting);
+  --color-status-waiting-ink: var(--status-waiting-ink);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-ink: var(--status-danger-ink);
+  --color-status-danger-fg: var(--status-danger-fg);
+  --color-link: var(--link);
 
-  --color-action-emerald: #10B981;
-  --color-motion-amber: #F59E0B;
-  --color-bullshit-crimson: #EF4444;
-  --color-focus-violet: #8B5CF6;
-  --color-telemetry-slate: #94A3B8;
+  /* Names Neon Auth's own screens use */
+  --color-background: var(--surface-1);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface-2);
+  --color-card-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-muted);
 
-  --color-background: #14141F;
-  /* Deep Slate - optimized visibility */
-  --color-surface: rgba(255, 255, 255, 0.04);
-  --color-secondary: #94A3B8;
+  /* Removed at the end of the port */
+  --color-surface: var(--surface-2);
+  --color-action-emerald: var(--status-active);
+  --color-motion-amber: var(--status-waiting);
+  --color-bullshit-crimson: var(--status-danger);
+  --color-focus-violet: var(--focus-ring-solid);
+  --color-telemetry-slate: var(--ink-muted);
 
-  --color-foreground: #FFFFFF;
-  --color-muted: rgba(255, 255, 255, 0.05);
-  --color-muted-foreground: #A6A6B8;
-
-  --color-card: #1B1B2A;
-  --color-card-foreground: #FFFFFF;
-
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-light: rgba(255, 255, 255, 0.12);
-
-  /* Fonts */
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
-  --font-serif: var(--font-serif);
 
-  /* Typography Scale - Font Sizes */
-  --text-h1: 4rem;        /* 64px */
-  --text-h2: 3rem;        /* 48px */
-  --text-h3: 2rem;        /* 32px */
-  --text-h4: 1.5rem;      /* 24px */
-  --text-h5: 1.25rem;     /* 20px */
-  --text-h6: 1rem;        /* 16px */
-  --text-body-lg: 1.125rem; /* 18px */
-  --text-body: 1rem;      /* 16px */
-  --text-body-sm: 0.875rem; /* 14px */
-  --text-label: 0.75rem;  /* 12px */
-  --text-label-sm: 0.625rem; /* 10px */
-  --text-caption: 0.6875rem; /* 11px */
-
-  /* Radius: 8px controls, 14px cards */
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-2xl: 14px;
   --radius-3xl: 14px;
 
-  /* Transitions & Animations */
-  --transition-liquid: cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow-1: var(--shadow-tier-1);
+  --shadow-2: var(--shadow-tier-2);
+  --shadow-3: var(--shadow-tier-3);
 
-  --animate-fade-blur: fade-blur 0.4s var(--transition-liquid);
-  --animate-scan: scan 3s linear infinite;
+  --ease-diri: cubic-bezier(0.16, 1, 0.3, 1);
+}
 
-  @keyframes scan {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
-  }
+/* The app's own switch decides, not the system or the class next-themes sets. */
+@custom-variant dark (&:where(:root:not([data-mode="light"]) *));
 
-  @keyframes fade-blur {
-    from {
-      opacity: 0;
-      filter: blur(8px);
-    }
+/* Typed, so a theme change can fade from one colour to the next. */
+@property --surface-0 { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
+@property --surface-1 { syntax: '<color>'; inherits: true; initial-value: #161617; }
+@property --surface-2 { syntax: '<color>'; inherits: true; initial-value: #1E1E20; }
+@property --surface-3 { syntax: '<color>'; inherits: true; initial-value: #252528; }
+@property --surface-4 { syntax: '<color>'; inherits: true; initial-value: #2C2C30; }
+@property --surface-5 { syntax: '<color>'; inherits: true; initial-value: #1B1B1D; }
+@property --surface-6 { syntax: '<color>'; inherits: true; initial-value: #343438; }
+@property --surface-7 { syntax: '<color>'; inherits: true; initial-value: #404045; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #F5F5F7; }
+@property --ink-secondary { syntax: '<color>'; inherits: true; initial-value: #BDBDC2; }
+@property --ink-muted { syntax: '<color>'; inherits: true; initial-value: #9F9FA4; }
+@property --border { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.09); }
+@property --border-strong { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.17); }
+@property --fill-hover { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.06); }
+@property --fill-active { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.11); }
+@property --fill-pressed { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.15); }
+@property --primary-bg { syntax: '<color>'; inherits: true; initial-value: #F5F5F7; }
+@property --primary-fg { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
+@property --focus-ring { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.3); }
+@property --focus-ring-solid { syntax: '<color>'; inherits: true; initial-value: #9F9FA4; }
+@property --backdrop { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0.62); }
+@property --tooltip-bg { syntax: '<color>'; inherits: true; initial-value: #2A2A2E; }
+@property --tooltip-fg { syntax: '<color>'; inherits: true; initial-value: #F5F5F7; }
+@property --status-active { syntax: '<color>'; inherits: true; initial-value: #4ADE80; }
+@property --status-waiting { syntax: '<color>'; inherits: true; initial-value: #FBBF24; }
+@property --status-danger { syntax: '<color>'; inherits: true; initial-value: #F87171; }
+@property --status-active-ink { syntax: '<color>'; inherits: true; initial-value: #4ADE80; }
+@property --status-waiting-ink { syntax: '<color>'; inherits: true; initial-value: #FBBF24; }
+@property --status-danger-ink { syntax: '<color>'; inherits: true; initial-value: #FD7575; }
+@property --status-active-fg { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
+@property --status-danger-fg { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
+@property --link { syntax: '<color>'; inherits: true; initial-value: #75B8FC; }
+@property --chart-1 { syntax: '<color>'; inherits: true; initial-value: #F5F5F7; }
+@property --chart-2 { syntax: '<color>'; inherits: true; initial-value: #4ADE80; }
+@property --chart-3 { syntax: '<color>'; inherits: true; initial-value: #FBBF24; }
+@property --chart-4 { syntax: '<color>'; inherits: true; initial-value: #75B8FC; }
+@property --wash-a { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
+@property --wash-b { syntax: '<color>'; inherits: true; initial-value: #0F0F10; }
 
-    to {
-      opacity: 1;
-      filter: blur(0);
-    }
-  }
+:root {
+  color-scheme: dark !important;
+  --surface-0: #0F0F10;
+  --surface-1: #161617;
+  --surface-2: #1E1E20;
+  --surface-3: #252528;
+  --surface-4: #2C2C30;
+  --surface-5: #1B1B1D;
+  --surface-6: #343438;
+  --surface-7: #404045;
+  --ink: #F5F5F7;
+  --ink-secondary: #BDBDC2;
+  --ink-muted: #9F9FA4;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --fill-hover: rgba(255, 255, 255, 0.06);
+  --fill-active: rgba(255, 255, 255, 0.11);
+  --fill-pressed: rgba(255, 255, 255, 0.15);
+  --primary-bg: #F5F5F7;
+  --primary-fg: #0F0F10;
+  --focus-ring: rgba(255, 255, 255, 0.3);
+  --focus-ring-solid: #9F9FA4;
+  --backdrop: rgba(0, 0, 0, 0.62);
+  --tooltip-bg: #2A2A2E;
+  --tooltip-fg: #F5F5F7;
+  --status-active: #4ADE80;
+  --status-waiting: #FBBF24;
+  --status-danger: #F87171;
+  --status-active-ink: #4ADE80;
+  --status-waiting-ink: #FBBF24;
+  --status-danger-ink: #FD7575;
+  --status-active-fg: #0F0F10;
+  --status-danger-fg: #0F0F10;
+  --link: #75B8FC;
+  --chart-1: #F5F5F7;
+  --chart-2: #4ADE80;
+  --chart-3: #FBBF24;
+  --chart-4: #75B8FC;
+  --grain-opacity: 0.000;
+  --frame-alpha: 1.000;
+  --wash-a: #0F0F10;
+  --wash-b: #0F0F10;
 
-  @keyframes accordion-down {
-    from {
-      height: 0
-    }
+  --shadow-tier-1: 0 4px 14px rgb(0 0 0 / 0.26);
+  --shadow-tier-2: 0 8px 20px rgb(0 0 0 / 0.42), 0 1px 4px rgb(0 0 0 / 0.22);
+  --shadow-tier-3: 0 14px 32px rgb(0 0 0 / 0.56), 0 2px 6px rgb(0 0 0 / 0.28);
 
-    to {
-      height: var(--radix-accordion-content-height)
-    }
-  }
+  --control-h: 36px;
+  --row-h: 35px;
+  --control-pad-x: 14px;
+  --control-gap: 8px;
+  --icon-sz: 14px;
+  --text-shrink: 0px;
+}
 
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height)
-    }
+:root[data-mode="light"] {
+  color-scheme: light !important;
+  --surface-0: #F2F2F4;
+  --surface-1: #FFFFFF;
+  --surface-2: #F7F7F9;
+  --surface-3: #FFFFFF;
+  --surface-4: #FFFFFF;
+  --surface-5: #FFFFFF;
+  --surface-6: #FFFFFF;
+  --surface-7: #FFFFFF;
+  --ink: #111111;
+  --ink-secondary: #48484D;
+  --ink-muted: #606067;
+  --border: rgba(0, 0, 0, 0.085);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --fill-hover: rgba(0, 0, 0, 0.055);
+  --fill-active: rgba(0, 0, 0, 0.095);
+  --fill-pressed: rgba(0, 0, 0, 0.13);
+  --primary-bg: #171717;
+  --primary-fg: #FFFFFF;
+  --focus-ring: rgba(0, 0, 0, 0.24);
+  --focus-ring-solid: #606067;
+  --backdrop: rgba(0, 0, 0, 0.24);
+  --tooltip-bg: #171717;
+  --tooltip-fg: #FAFAFA;
+  --status-active: #15803D;
+  --status-waiting: #B45309;
+  --status-danger: #DC2626;
+  --status-active-ink: #007031;
+  --status-waiting-ink: #9E4700;
+  --status-danger-ink: #C40012;
+  --status-active-fg: #FFFFFF;
+  --status-danger-fg: #FFFFFF;
+  --link: #1B6CD7;
+  --chart-1: #171717;
+  --chart-2: #15803D;
+  --chart-3: #B45309;
+  --chart-4: #1F70DB;
+  --grain-opacity: 0.000;
+  --frame-alpha: 1.000;
+  --wash-a: #F2F2F4;
+  --wash-b: #F2F2F4;
 
-    to {
-      height: 0
-    }
-  }
+  --shadow-tier-1: 0 3px 12px rgb(0 0 0 / 0.04), 0 1px 2.5px rgb(0 0 0 / 0.03);
+  --shadow-tier-2: 0 6px 20px rgb(0 0 0 / 0.08), 0 1px 4px rgb(0 0 0 / 0.04);
+  --shadow-tier-3: 0 12px 30px rgb(0 0 0 / 0.11), 0 2px 5px rgb(0 0 0 / 0.05);
+}
 
-  @keyframes shimmer {
-    0% {
-      background-position: -1000px 0;
-    }
+:root[data-density="compact"] {
+  --control-h: 28px;
+  --row-h: 29px;
+  --control-pad-x: 10px;
+  --control-gap: 6px;
+  --icon-sz: 12px;
+  --text-shrink: 1px;
+}
 
-    100% {
-      background-position: 1000px 0;
-    }
-  }
-
-  @keyframes glow {
-
-    0%,
-    100% {
-      opacity: 1;
-    }
-
-    50% {
-      opacity: 0.8;
-    }
-  }
-
-  @keyframes shake {
-
-    0%,
-    100% {
-      transform: translateX(0);
-    }
-
-    25% {
-      transform: translateX(-4px);
-    }
-
-    75% {
-      transform: translateX(4px);
-    }
-  }
-
-  @keyframes cursor-pulse {
-
-    0%,
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    50% {
-      opacity: 0.7;
-      transform: scale(1.1);
-    }
+/* Fingers need 44px, whatever the density. */
+@media (pointer: coarse) {
+  :root,
+  :root[data-density="compact"] {
+    --control-h: 44px;
+    --row-h: 44px;
+    --icon-sz: 16px;
   }
 }
 
-:root {
-  /* Neon Auth & UI Variables */
-  --background: 240 20% 4%;
-  --foreground: 0 0% 100%;
-  --primary: 161 72% 39%;
-  --primary-foreground: 0 0% 100%;
-  --muted: 215 20% 65% / 0.1;
-  --muted-foreground: 215 20% 65%;
-  --card: 0 0% 100% / 0.04;
-  --card-foreground: 0 0% 100%;
-  --border: 0 0% 100% / 0.06;
-  --input: 0 0% 100% / 0.04;
-  --ring: 259 91% 66%;
+/* Neon Auth's screens read these. Its .dark block would win without the doubled selector. */
+:root:root {
+  --background: var(--surface-1);
+  --foreground: var(--ink);
+  --card: var(--surface-2);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-3);
+  --popover-foreground: var(--ink);
+  --primary: var(--primary-bg);
+  --primary-foreground: var(--primary-fg);
+  --secondary: var(--fill-active);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--fill-active);
+  --accent-foreground: var(--ink);
+  --destructive: var(--status-danger);
+  --destructive-foreground: var(--status-danger-fg);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring-solid);
   --radius: 8px;
 }
 
+html {
+  background: linear-gradient(135deg, var(--wash-a), var(--wash-b)) fixed;
+}
+
+:root[data-theme-transition="true"] {
+  transition:
+    --surface-0 180ms ease,
+    --surface-1 180ms ease,
+    --surface-2 180ms ease,
+    --surface-3 180ms ease,
+    --surface-4 180ms ease,
+    --surface-5 180ms ease,
+    --surface-6 180ms ease,
+    --surface-7 180ms ease,
+    --ink 180ms ease,
+    --ink-secondary 180ms ease,
+    --ink-muted 180ms ease,
+    --border 180ms ease,
+    --border-strong 180ms ease,
+    --fill-hover 180ms ease,
+    --fill-active 180ms ease,
+    --fill-pressed 180ms ease,
+    --primary-bg 180ms ease,
+    --primary-fg 180ms ease,
+    --focus-ring 180ms ease,
+    --focus-ring-solid 180ms ease,
+    --backdrop 180ms ease,
+    --tooltip-bg 180ms ease,
+    --tooltip-fg 180ms ease,
+    --status-active 180ms ease,
+    --status-waiting 180ms ease,
+    --status-danger 180ms ease,
+    --status-active-ink 180ms ease,
+    --status-waiting-ink 180ms ease,
+    --status-danger-ink 180ms ease,
+    --status-active-fg 180ms ease,
+    --status-danger-fg 180ms ease,
+    --link 180ms ease,
+    --chart-1 180ms ease,
+    --chart-2 180ms ease,
+    --chart-3 180ms ease,
+    --chart-4 180ms ease,
+    --wash-a 180ms ease,
+    --wash-b 180ms ease;
+}
+/* The colours under a finger must not lag behind it. */
+:root[data-theme-dragging="true"] {
+  transition: none;
+}
+
 body {
-  background: #14141F;
-  color: #FFFFFF;
-  font-family: var(--font-sans), Inter, system-ui, sans-serif;
-  @apply antialiased selection:bg-primary/20;
-  min-height: 100vh;
+  isolation: isolate;
+  min-height: 100svh;
+  background: color-mix(in srgb, var(--surface-0) calc(var(--frame-alpha) * 100%), transparent);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  @apply diri-body antialiased;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--link) 30%, transparent);
+}
+
+/* Still film grain on the frame. The sheet covers it, so text stays clean. */
+.diri-grain {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(var(--grain-opacity) * 4);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.4 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Type: six roles. One step larger on a phone, where the text is held closer to the thumb than the eye. */
+@utility diri-display {
+  font-size: calc(25px - var(--text-shrink));
+  line-height: 33px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+@utility diri-title {
+  font-size: calc(17px - var(--text-shrink));
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+@utility diri-subtitle {
+  font-size: calc(15px - var(--text-shrink));
+  line-height: 21px;
+}
+@utility diri-body {
+  font-size: calc(14.5px - var(--text-shrink));
+  line-height: 22px;
+  @media (width < 48rem) {
+    font-size: 15px;
+    line-height: 23px;
+  }
+}
+@utility diri-caption {
+  font-size: calc(12.5px - var(--text-shrink) / 2);
+  line-height: 18px;
+  @media (width < 48rem) {
+    font-size: 13px;
+  }
+}
+@utility diri-micro {
+  font-size: calc(11.5px - var(--text-shrink) / 2);
+  line-height: 16px;
+  @media (width < 48rem) {
+    font-size: 12px;
+  }
+}
+
+@utility diri-surface-1 {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+@utility diri-surface-2 {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+@utility diri-surface-3 {
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+}
+@utility diri-surface-4 {
+  background: var(--surface-4);
+  border: 1px solid var(--border-strong);
+}
+@utility diri-surface-5 {
+  background: var(--surface-5);
+  border: 1px solid var(--border-strong);
+}
+@utility diri-shadow-1 {
+  box-shadow: var(--shadow-tier-1);
+}
+@utility diri-shadow-2 {
+  box-shadow: var(--shadow-tier-2);
+}
+@utility diri-shadow-3 {
+  box-shadow: var(--shadow-tier-3);
+}
+@utility diri-kbd {
+  display: inline-flex;
+  align-items: center;
+  min-width: 20px;
+  height: 20px;
+  justify-content: center;
+  padding-inline: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--ink-muted);
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 11px;
+  line-height: 1;
+}
+/* One focus ring for every control. */
+@utility diri-focus {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring-solid);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring-solid);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  a,
+  button,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 /* NeonAuthUIProvider mounts a second toaster, so every notice showed twice. */
 [data-sonner-toaster]:not(.app-toaster) {
   display: none;
 }
-
-/* Page background: flat, no glow. */
-.bg-blooms {
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  background: #14141F;
+.app-toaster {
+  --normal-bg: var(--surface-3);
+  --normal-text: var(--ink);
+  --normal-border: var(--border-strong);
 }
-.bloom-violet,
-.bloom-emerald {
-  display: none;
+.app-toaster [data-type="success"] [data-icon] {
+  color: var(--status-active);
+}
+.app-toaster [data-type="warning"] [data-icon] {
+  color: var(--status-waiting);
+}
+.app-toaster [data-type="error"] [data-icon] {
+  color: var(--status-danger);
 }
 
-/* Surfaces. One card: flat fill, 1px line, 14px corners, no blur, no shadow.
- * The older class names stay so existing screens pick up the new look. */
+/* Old class names, until every screen is ported. */
 .glass-pane,
 .glass-panel,
 .glass-audit-card {
-  background: #1B1B2A;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
 }
-
-.glass-pane-hover {
-  @apply hover:border-white/20 hover:bg-[#242436] transition-colors;
-}
-
-.glass-icon-box {
-  background: #242436;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/* Inputs */
 .input-audit {
-  @apply bg-[#14141F] border-white/[0.14] transition-colors rounded-lg;
+  background: var(--surface-2);
+  border-color: var(--border-strong);
 }
-
-.input-audit:focus {
-  @apply border-[var(--color-focus-violet)] ring-2 ring-[var(--color-focus-violet)]/30 outline-none;
-}
-
-/* Old effect classes: kept as no-ops so nothing breaks. */
-.forensic-telemetry {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-muted-foreground);
-}
-.emerald-glow,
-.violet-glow,
-.shimmer {
-  box-shadow: none;
-  animation: none;
-  background: none;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
-  border-radius: 4px;
-  transition: background 0.2s ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.4);
-}
-
-/* Range Slider Styling */
-input[type="range"].slider-violet {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-input[type="range"].slider-violet::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: rgb(139, 92, 246);
-  cursor: pointer;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
-  transition: all 0.3s var(--transition-liquid);
-}
-
-input[type="range"].slider-violet::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
-}
-
-input[type="range"].slider-violet::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: rgb(139, 92, 246);
-  cursor: pointer;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
-  transition: all 0.3s var(--transition-liquid);
-}
-
-input[type="range"].slider-violet::-moz-range-thumb:hover {
-  transform: scale(1.2);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
-}
-
-/* Unified Pane System */
-.unified-pane {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.3s var(--transition-liquid);
-  overflow: hidden;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
-}
-
-.vertical-separator {
-  @apply w-[1px] bg-white/5 self-stretch;
-}
-
-.horizontal-separator {
-  @apply h-[1px] w-full bg-white/5;
-}
-
-.ethereal-arc {
-  @apply stroke-white/[0.05] fill-none stroke-[1px];
-}
-
-.ethereal-arc-active {
-  @apply stroke-action-emerald fill-none stroke-[1px];
-  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.4));
-}
-
-.ethereal-arc-inactive {
-  @apply stroke-white/[0.03] fill-none stroke-[1px];
-  stroke-dasharray: 2 4;
-}
-
-/* 8px Grid Helpers */
-.p-grid {
-  padding: 32px;
-}
-
-.gap-grid {
-  gap: 16px;
-}
-
-.m-grid {
-  margin: 48px;
-}
-
-.text-action-emerald {
-  color: #10B981;
-}
-
-.text-motion-amber {
-  color: #F59E0B;
-}
-
-.text-bullshit-crimson {
-  color: #EF4444;
-}
-
-.text-focus-violet {
-  color: #8B5CF6;
-}
-
-.text-telemetry-slate {
-  color: #94A3B8;
-}
-
-.bg-action-emerald {
-  background-color: #10B981;
-}
-
-.bg-motion-amber {
-  background-color: #F59E0B;
-}
-
-.bg-bullshit-crimson {
-  background-color: #EF4444;
-}
-
-.bg-focus-violet {
-  background-color: #8B5CF6;
-}
-
-/* Suggestive Cursor Animation for Buttons */
-button:not(:disabled),
-[role="button"]:not(:disabled),
-a[href] {
-  cursor: pointer;
-  transition: all 0.2s var(--transition-liquid);
-}
-
-button:not(:disabled):hover,
-[role="button"]:not(:disabled):hover,
-a[href]:hover {
-  cursor: pointer;
-}
-
-button:not(:disabled):active,
-[role="button"]:not(:disabled):active {
-  transform: scale(0.98);
-}
-
-/* Neon Auth Account View Styling */
-.account-view-wrapper {
-  @apply space-y-6;
-}
-
-/* Style all cards/containers */
-.account-view-wrapper [class*="card"],
-.account-view-wrapper [class*="Card"],
-.account-view-wrapper [class*="container"] {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(24px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.3s var(--transition-liquid);
-  @apply p-6 md:p-8;
-}
-
-/* Headings */
-.account-view-wrapper h1,
-.account-view-wrapper h2,
-.account-view-wrapper h3,
-.account-view-wrapper [class*="card"] h2,
-.account-view-wrapper [class*="Card"] h2,
-.account-view-wrapper [class*="card"] h3,
-.account-view-wrapper [class*="Card"] h3 {
-  @apply text-white font-bold uppercase tracking-tight;
-}
-
-/* Text and labels */
-.account-view-wrapper p,
-.account-view-wrapper label,
-.account-view-wrapper span:not([class*="icon"]),
-.account-view-wrapper [class*="card"] p,
-.account-view-wrapper [class*="Card"] p,
-.account-view-wrapper [class*="card"] label,
-.account-view-wrapper [class*="Card"] label {
-  @apply text-white/60;
-}
-
-/* Inputs */
-.account-view-wrapper input,
-.account-view-wrapper textarea,
-.account-view-wrapper select,
-.account-view-wrapper [class*="Input"] {
-  @apply bg-white/5 border-white/10 text-white;
-  @apply placeholder:text-white/20;
-  @apply focus:border-focus-violet/50 focus:ring-2 focus:ring-focus-violet/20;
-  @apply rounded-xl px-4 py-2;
-}
-
-/* Primary buttons */
-.account-view-wrapper button[type="submit"],
-.account-view-wrapper [class*="Button"][type="submit"],
-.account-view-wrapper [class*="button-primary"] {
-  @apply bg-focus-violet/90 hover:bg-focus-violet text-white;
-  @apply font-mono text-xs uppercase tracking-widest;
-  @apply rounded-xl px-6 py-2;
-  @apply transition-all duration-300;
-}
-
-/* Secondary buttons */
-.account-view-wrapper button:not([type="submit"]),
-.account-view-wrapper [class*="Button"]:not([type="submit"]) {
-  @apply bg-white/5 border border-white/10 hover:bg-white/10 text-white;
-  @apply font-mono text-xs uppercase tracking-widest;
-  @apply rounded-xl px-4 py-2;
-  @apply transition-all duration-300;
-}
-
-/* Links */
-.account-view-wrapper a {
-  @apply text-focus-violet hover:text-focus-violet/80;
-  @apply transition-colors duration-300;
-}
-
-/* Dividers */
-.account-view-wrapper hr,
-.account-view-wrapper [class*="separator"] {
-  @apply border-white/5;
-}
-
-/* Error messages */
-.account-view-wrapper [class*="error"],
-.account-view-wrapper [class*="Error"] {
-  @apply text-bullshit-crimson;
-}
-
-/* Success messages */
-.account-view-wrapper [class*="success"],
-.account-view-wrapper [class*="Success"] {
-  @apply text-action-emerald;
-}
-
-/* ============================================
-   TYPOGRAPHY SYSTEM
-   Centralized, reusable typography classes
-
-   Usage Guide:
-   -----------
-   HEADINGS: Use .heading-1 through .heading-6 for all headings
-   - .heading-1: Large page titles (64px / 4rem)
-   - .heading-2: Section headers (48px / 3rem)
-   - .heading-3: Subsection headers (32px / 2rem)
-   - .heading-4: Card titles (24px / 1.5rem)
-   - .heading-5: Small headings (20px / 1.25rem)
-   - .heading-6: Smallest headings (16px / 1rem)
-
-   BODY TEXT: Use .body-* for all readable content
-   - .body-lg: Large body text (18px)
-   - .body: Standard body text (16px)
-   - .body-sm: Small body text (14px)
-
-   LABELS: Use .label-* for form labels and UI labels
-   - .label: Standard monospace labels (12px)
-   - .label-sm: Small monospace labels (10px)
-   - .metric-label: Dashboard metric labels
-
-   SPECIALIZED:
-   - .caption: Subtle, de-emphasized text (11px)
-   - .metric-value: Large dashboard metric values
-   - .accent-serif: Italic serif for special emphasis
-   - .button-text: Sans-serif button text
-   - .button-text-mono: Monospace button text
-   - .field-label: Form field labels
-
-   FONTS:
-   - Inter (font-sans): Primary UI font - Use for ALL body text, headings, and standard UI
-   - JetBrains Mono (font-mono): Technical font - ONLY for metrics, IDs, and technical labels
-   - Instrument Serif (font-serif): Accent font - Use sparingly for special emphasis
-
-   IMPORTANT: Avoid using arbitrary font sizes like text-[10px].
-   Always use the semantic classes above for consistency.
-   ============================================ */
-
-/* Heading Hierarchy */
-.heading-1 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h1);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  @apply text-white;
-}
-
-.heading-2 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h2);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  @apply text-white;
-}
-
-.heading-3 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h3);
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  @apply text-white;
-}
-
-.heading-4 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h4);
-  font-weight: 600;
-  line-height: 1.4;
-  @apply text-white;
-}
-
-.heading-5 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h5);
-  font-weight: 600;
-  line-height: 1.4;
-  @apply text-white;
-}
-
-.heading-6 {
-  font-family: var(--font-sans);
-  font-size: var(--text-h6);
-  font-weight: 600;
-  line-height: 1.5;
-  @apply text-white;
-}
-
-/* Body Text */
-.body-lg {
-  font-family: var(--font-sans);
-  font-size: var(--text-body-lg);
-  line-height: 1.6;
-  @apply text-white/80;
-}
-
-.body {
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  line-height: 1.6;
-  @apply text-white/80;
-}
-
-.body-sm {
-  font-family: var(--font-sans);
-  font-size: var(--text-body-sm);
-  line-height: 1.5;
-  @apply text-white/70;
-}
-
-/* Labels - Use monospace for technical/metric labels */
-.label {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  @apply text-white/70;
-}
-
-.label-sm {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  @apply text-white/70;
-}
-
-/* Caption - For subtle, de-emphasized text */
-.caption {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  @apply text-white/65;
-}
-
-/* Metric Display - For dashboard metrics and stats */
-.metric-value {
-  font-family: var(--font-sans);
-  font-size: var(--text-h3);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  @apply text-white;
-}
-
-.metric-label {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  @apply text-white/70;
-}
-
-/* Accent Text - For special emphasis */
-.accent-serif {
-  font-family: var(--font-serif);
-  @apply text-white/90;
-}
-
-/* Button Text Variants */
-.button-text {
-  font-family: var(--font-sans);
-  font-size: var(--text-body-sm);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.button-text-mono {
-  font-family: var(--font-sans);
-  font-size: var(--text-body-sm);
-  font-weight: 600;
-}
-
-/* Form Field Labels */
-.field-label {
-  font-family: var(--font-sans);
-  font-size: var(--text-body-sm);
-  font-weight: 500;
-  @apply text-white/70;
-}
-
-/* Responsive Typography Utilities */
-@media (max-width: 768px) {
-  .heading-1 {
-    font-size: 2.5rem; /* 40px on mobile */
-  }
-
-  .heading-2 {
-    font-size: 2rem; /* 32px on mobile */
-  }
-
-  .heading-3 {
-    font-size: 1.5rem; /* 24px on mobile */
-  }
-}
-/* Page title: the one serif moment on each screen. */
 .page-title {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: 2rem;
-  line-height: 1.15;
-  @apply text-white;
+  @apply diri-display;
 }
-@media (min-width: 768px) {
-  .page-title { font-size: 2.5rem; }
+
+/* Neon Auth account screens */
+.account-view-wrapper [data-slot="card"] {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body {
+    background: var(--surface-0);
+  }
+  .diri-grain {
+    display: none;
+  }
 }

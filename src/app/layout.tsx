@@ -1,9 +1,11 @@
 import { authClient } from '@/lib/auth/client';
 import { NeonAuthUIProvider } from '@neondatabase/neon-js/auth/react/ui';
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
-import { Toaster } from "sonner";
+import { headers } from "next/headers";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { TimeZoneSync } from "@/components/layout/time-zone-sync";
+import { ThemeProvider } from "@/components/theme/theme-provider";
+import { buildThemeBootstrapScript } from "@/lib/theme/storage";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,18 +18,14 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-serif",
-  weight: "400",
-  subsets: ["latin"],
-});
+const themeBootstrap = buildThemeBootstrapScript();
 
 // The security policy in src/proxy.ts puts a fresh nonce on every request, and a
 // page built ahead of time can't carry it: the browser then blocks its scripts.
 export const dynamic = 'force-dynamic';
 
 export const viewport: Viewport = {
-  themeColor: '#14141F',
+  themeColor: '#0F0F10',
   viewportFit: 'cover',
 };
 
@@ -76,27 +74,23 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} antialiased`}>
+      <head>
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
+      <body className={`${inter.variable} ${jetbrainsMono.variable}`}>
         <NeonAuthUIProvider
           authClient={authClient}
           redirectTo="/account/settings"
           emailOTP
         >
-          <TimeZoneSync />
-          <div className="min-h-screen">
-            <main>
-              {children}
-            </main>
-          </div>
-          <Toaster
-            className="app-toaster"
-            position="top-center"
-            theme="dark"
-            richColors
-            closeButton
-          />
+          <ThemeProvider>
+            <TimeZoneSync />
+            <main className="min-h-screen">{children}</main>
+          </ThemeProvider>
         </NeonAuthUIProvider>
       </body>
     </html>
