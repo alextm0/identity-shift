@@ -184,6 +184,13 @@ export const ExperimentFormSchema = z.object({
     })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
     weeks: z.number().int().min(1).max(12),
     why: z.string().trim().max(200).optional(),
+    goalId: z.string().uuid().optional(), // the yearly goal it serves
+});
+
+/** Attaches a goal of an experiment to a yearly goal, or lets it stand alone again. */
+export const AttachGoalSchema = z.object({
+    sprintGoalId: z.string().min(1).max(100),
+    goalId: z.string().uuid().nullable(),
 });
 export type ExperimentFormData = z.infer<typeof ExperimentFormSchema>;
 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ExperimentForm, type ExperimentDraft } from "@/components/experiment/experiment-form";
 import { MANIFESTO_TITLE, RHYTHM } from "@/lib/content/manifesto";
 import { MAX_PROMISES } from "@/lib/validators";
+import { getMyGoalChoices } from "@/queries/year";
 import type { SprintWithDetails } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Start an experiment" };
@@ -19,13 +20,14 @@ function toDraft(sprint: SprintWithDetails): ExperimentDraft {
       timesPerWeek: p.type === "weekly" ? Math.min(7, p.weeklyTarget ?? 3) : p.scheduleDays?.length || 7,
     })),
     why: goal && goal.goalText !== sprint.name ? goal.goalText : "",
+    goalId: goal?.goalId,
   };
 }
 
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { user } = await getRequiredSession();
   const { from } = await searchParams;
-  const [[open], all] = await Promise.all([getActiveSprints(user.id), getSprints(user.id)]);
+  const [[open], all, choices] = await Promise.all([getActiveSprints(user.id), getSprints(user.id), getMyGoalChoices()]);
 
   if (open) {
     return (
@@ -61,7 +63,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </div>
-      <ExperimentForm initial={draft?.promises.length ? draft : undefined} />
+      <ExperimentForm initial={draft?.promises.length ? draft : undefined} choices={choices} />
     </Page>
   );
 }

@@ -13,7 +13,7 @@
  */
 
 import { revalidateTag } from "next/cache";
-import { getOrCreatePlanning, updatePlanning } from "@/data-access/planning";
+import { getOrCreatePlanning, getPlanningById, updatePlanning } from "@/data-access/planning";
 import { PlanningFormSchema, CompletePlanningSchema, type PlanningFormData, type CompletePlanningData, PlanningStatus, DraftAnnualGoalSchema, type DraftAnnualGoal, type SimplifiedGoal } from "@/lib/validators";
 import { success, failure } from "@/lib/actions/result";
 import { createActionWithParam, createActionWithoutValidation } from "@/lib/actions/middleware";
@@ -119,7 +119,9 @@ export const updateGoalDetailsAction = createActionWithParam(
         updates: DraftAnnualGoalSchema.partial()
     }),
     async (userId, planningId: string, { goalId, updates }) => {
-        const planning = await getOrCreatePlanning(userId);
+        // The plan that was asked for. In December that is not always the one being written.
+        const planning = await getPlanningById(planningId, userId);
+        if (!planning) return failure("Plan not found", "NOT_FOUND");
 
         // Initialize annualGoals from fallback if empty
         let annualGoals = planning.annualGoals as DraftAnnualGoal[] || [];
@@ -171,6 +173,7 @@ export const updateGoalDetailsAction = createActionWithParam(
         });
 
         revalidateTag("planning", { expire: 0 });
+        revalidateTag("dashboard", { expire: 0 }); // Today and Log quote the goal
 
         return success(
             { planningId },

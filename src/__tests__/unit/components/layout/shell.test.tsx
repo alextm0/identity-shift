@@ -28,7 +28,7 @@ describe('DashboardShell', () => {
             ['Week', '/dashboard/weekly'],
             ['Month', '/dashboard/monthly'],
             ['Experiment', '/dashboard/sprint'],
-            ['Yearly plan', '/dashboard/planning'],
+            ['Year', '/dashboard/year'],
             ['Export for AI', '/dashboard/export'],
             ['Manifesto', '/docs'],
             ['Settings', '/account/settings'],
@@ -43,6 +43,16 @@ describe('DashboardShell', () => {
         render(<DashboardShell>Content</DashboardShell>);
         const current = within(sidebar()).getAllByRole('link', { current: 'page' });
         expect(current.map((link) => link.textContent)).toEqual(['Today']);
+    });
+
+    it('marks Year on the plan and the review too', () => {
+        for (const pathname of ['/dashboard/planning/view', '/review/2026']) {
+            route.pathname = pathname;
+            const { unmount } = render(<DashboardShell>Content</DashboardShell>);
+            const current = within(sidebar()).getAllByRole('link', { current: 'page' });
+            expect(current.map((link) => link.textContent)).toEqual(['Year']);
+            unmount();
+        }
     });
 
     it('opens the palette from the sidebar', async () => {
@@ -67,7 +77,7 @@ describe('DashboardShell', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const menu = screen.getByRole('dialog', { name: 'Menu' });
         expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Month', 'Yearly plan', 'Export for AI', 'Manifesto', 'Settings',
+            'Month', 'Experiment', 'Export for AI', 'Manifesto', 'Settings',
         ]);
         await userEvent.click(within(menu).getByRole('button', { name: 'Search' }));
         expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();

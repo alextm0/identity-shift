@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SPRING_FAST } from "@/lib/motion/springs";
+import { wordsForToday, type GoalChoice } from "@/use-cases/year";
 import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,9 +35,11 @@ interface DailyLogFormProps {
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
   timeZone: string;
+  /** The goals of the year this experiment serves. */
+  yearGoals?: GoalChoice[];
 }
 
-export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -57,8 +60,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
   const goals = useMemo(() => activeSprint?.goals || [], [activeSprint?.goals]);
 
   const scheduledPromises = useMemo(() => goals.flatMap((goal) =>
-    goal.promises?.filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, goalText: goal.goalText })) || []
-  ), [goals, today]);
+    goal.promises?.filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === goal.goalId)?.text })) || []
+  ), [goals, today, yearGoals]);
+  const words = wordsForToday(yearGoals, today);
 
   const form = useForm<DailyAuditData>({
     resolver: zodResolver(DailyAuditSchema),
@@ -280,7 +284,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
 
           {scheduledPromises.length > 0 ? (
             <FluidHoverList pillRadius={8} className="diri-surface-2 space-y-0.5 rounded-2xl p-1.5">
-              {scheduledPromises.map((promise: SprintPromise) => (
+              {scheduledPromises.map((promise) => (
                 <Controller
                   key={promise.id}
                   control={form.control}
@@ -306,7 +310,10 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
                           strokeWidth={2.5}
                         />
                       </span>
-                      <span className="min-w-0 flex-1 wrap-anywhere text-ink">{promise.text}</span>
+                      <span className="min-w-0 flex-1 wrap-anywhere text-ink">
+                        {promise.text}
+                        {promise.yearGoal && <span className="diri-caption block text-ink-secondary">For: {promise.yearGoal}</span>}
+                      </span>
                       <span
                         aria-hidden
                         className={cn("diri-caption w-14 shrink-0 text-right transition-colors duration-140", field.value ? "text-status-active-ink" : "text-ink-muted")}
@@ -321,6 +328,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
           ) : (
             <p className="diri-body text-ink-secondary">Nothing planned for this day.</p>
           )}
+          {words && <p className="diri-body wrap-anywhere text-ink-secondary"><span className="text-ink-muted">You said: </span>“{words.why}”</p>}
         </section>
 
         <div className="space-y-2">

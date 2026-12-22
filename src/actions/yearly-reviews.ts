@@ -14,6 +14,7 @@
 
 import { revalidateTag } from "next/cache";
 import { getOrCreateYearlyReview, getYearlyReviewById, updateYearlyReview, getCompletedYearlyReview, deleteYearlyReview } from "@/data-access/yearly-reviews";
+import { startPlanFromWheel } from "@/data-access/planning";
 import { YearlyReviewFormSchema, CompleteYearlyReviewSchema, WheelRatingsSchema, WinsSchema } from "@/lib/validators/yearly-review";
 import { NotFoundError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -110,6 +111,7 @@ export const completeYearlyReviewAction = createActionWithParam(
         updateData.wins = validated.wins.filter(w => w && w.trim());
 
         await updateYearlyReview(reviewId, userId, updateData);
+        await startPlanFromWheel(userId, review.year + 1, validated.wheelRatings);
 
         revalidateTag("yearly-reviews", { expire: 0 });
         revalidateTag("dashboard", { expire: 0 });
@@ -119,7 +121,7 @@ export const completeYearlyReviewAction = createActionWithParam(
             { reviewId },
             {
                 message: "Review completed successfully",
-                redirect: "/dashboard"
+                redirect: `/dashboard/year?year=${review.year}`
             }
         );
     },
@@ -193,6 +195,10 @@ export const updateWheelRatingsAction = createActionWithParam(
             wheelRatings: validated,
             updatedAt: new Date(),
         });
+        if (review.status === 'completed') {
+            await startPlanFromWheel(userId, review.year + 1, validated);
+            revalidateTag("planning", { expire: 0 });
+        }
 
         revalidateTag("yearly-reviews", { expire: 0 });
         revalidateTag("dashboard", { expire: 0 });

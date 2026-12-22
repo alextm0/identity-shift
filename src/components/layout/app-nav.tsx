@@ -13,8 +13,10 @@ import { cn } from "@/lib/utils";
 import { mainItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
 
-const isActive = (href: string, pathname: string) =>
-  href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
+  href === "/dashboard"
+    ? pathname === href
+    : [href, ...covers].some((place) => pathname === place || pathname.startsWith(`${place}/`));
 
 const openPalette = () => useThemeStore.getState().openPalette("root");
 
@@ -32,7 +34,7 @@ function RailTip({ label, children }: { label: string; children: React.ReactNode
 }
 
 function SideLink({ item, pathname }: { item: NavItem; pathname: string }) {
-  const active = isActive(item.href, pathname);
+  const active = isActive(item, pathname);
   return (
     <li>
       <RailTip label={item.label}>
@@ -121,7 +123,7 @@ const menuRow = "diri-subtitle diri-focus flex h-12 w-full items-center gap-4 ro
 
 function PhoneMenu({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
-  const menuActive = phoneMenuItems.some((item) => isActive(item.href, pathname));
+  const menuActive = phoneMenuItems.some((item) => isActive(item, pathname));
 
   const search = () => {
     setOpen(false);
@@ -150,7 +152,7 @@ function PhoneMenu({ pathname }: { pathname: string }) {
           <DialogPrimitive.Description className="sr-only">Other places in the app</DialogPrimitive.Description>
           <ul>
             {phoneMenuItems.map((item) => {
-              const active = isActive(item.href, pathname);
+              const active = isActive(item, pathname);
               return (
                 <li key={item.href}>
                   <Link
@@ -189,7 +191,7 @@ export function AppNav() {
         className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-border-strong bg-surface-3 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
       >
         {phoneTabs.map((item) => {
-          const active = isActive(item.href, pathname);
+          const active = isActive(item, pathname);
           return (
             <Link
               key={item.href}

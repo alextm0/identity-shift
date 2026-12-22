@@ -87,7 +87,7 @@ export type Wins = z.infer<typeof WinsSchema>;
  */
 export const YearlyReviewFormSchema = z.object({
     year: z.number().int().min(2020).max(2100).optional(),
-    currentStep: z.number().int().min(1).max(3).optional(), // Updated to 3 steps
+    currentStep: z.number().int().min(1).max(4).optional(),
     wheelRatings: WheelRatingsSchema.optional(),
     wheelWins: WheelAuditSchema.optional(),
     wheelGaps: WheelAuditSchema.optional(),

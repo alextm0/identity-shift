@@ -10,6 +10,8 @@ import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
+import { GoalSelect } from "@/components/year/goal-select";
+import type { GoalChoice } from "@/use-cases/year";
 import { MAX_PROMISES } from "@/lib/validators";
 
 const WEEK_CHOICES = [2, 4, 6, 8];
@@ -17,17 +19,21 @@ const WEEK_CHOICES = [2, 4, 6, 8];
 export interface ExperimentDraft {
   promises: { text: string; timesPerWeek: number }[];
   why: string;
+  /** The yearly goal the last one served. */
+  goalId?: string;
 }
 
 const often = (n: number) => (n === 7 ? "every day" : n === 1 ? "once a week" : `${n} times a week`);
 
-export function ExperimentForm({ initial }: { initial?: ExperimentDraft }) {
+export function ExperimentForm({ initial, choices = [] }: { initial?: ExperimentDraft; choices?: GoalChoice[] }) {
   const router = useRouter();
   const [promises, setPromises] = useState(initial?.promises ?? [{ text: "", timesPerWeek: 7 }]);
   const [weeks, setWeeks] = useState(4);
   const [why, setWhy] = useState(initial?.why ?? "");
+  const [goalId, setGoalId] = useState(choices.some((c) => c.id === initial?.goalId) ? initial?.goalId : undefined);
   const [isPending, setIsPending] = useState(false);
 
+  const words = choices.find((c) => c.id === goalId)?.why;
   const ready = promises.every((p) => p.text.trim().length >= 3);
   const lastDay = addDays(new Date(), weeks * 7 - 1);
 
@@ -39,7 +45,7 @@ export function ExperimentForm({ initial }: { initial?: ExperimentDraft }) {
     if (!ready || isPending) return;
     setIsPending(true);
     try {
-      const result = await startExperimentAction({ promises, weeks, why: why.trim() || undefined });
+      const result = await startExperimentAction({ promises, weeks, why: why.trim() || undefined, goalId });
       if (result.success) {
         toast.success("Started. Now log your first day.");
         router.push("/dashboard/daily");
@@ -121,8 +127,18 @@ export function ExperimentForm({ initial }: { initial?: ExperimentDraft }) {
         </p>
       </div>
 
+      {choices.length > 0 && (
+        <div className="space-y-2">
+          <label htmlFor="goal" className="block diri-title text-ink">
+            Which goal is it for? <span className="diri-body font-normal text-ink-muted">Optional</span>
+          </label>
+          <GoalSelect id="goal" value={goalId ?? null} choices={choices} onChange={(id) => setGoalId(id ?? undefined)} />
+          {words && <p className="diri-caption wrap-anywhere text-ink-secondary">You said: “{words}”</p>}
+        </div>
+      )}
+
       <div className="space-y-2">
-        <label htmlFor="why" className="diri-title text-ink">
+        <label htmlFor="why" className="block diri-title text-ink">
           What do you want to find out? <span className="diri-body font-normal text-ink-muted">Optional</span>
         </label>
         <Input

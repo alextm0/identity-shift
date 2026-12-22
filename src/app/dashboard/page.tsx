@@ -11,6 +11,7 @@ import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { LinkList } from '@/components/ui/link-list';
 import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
+import { wordsForToday } from '@/use-cases/year';
 import { PRINCIPLES } from '@/lib/content/manifesto';
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ async function DashboardContent() {
     planning,
     consistencyData,
     prioritiesWithProgress,
+    servedGoals,
     timeZone,
     endedSprint,
     hasAnySprint,
@@ -42,7 +44,11 @@ async function DashboardContent() {
   const now = appNow(timeZone);
   // One idea from the manifesto, the same one all day
   const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];
-  const { planningYear } = getCurrentReviewAndPlanningYears();
+  // Their own reason comes first, the manifesto only when there is none
+  const words = wordsForToday(servedGoals, now);
+  const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
+  const turning = (now.getMonth() === 11 || now.getMonth() === 0)
+    && !(completedYearlyReview && planning?.status === 'completed');
   const logged = todayStatus === 'completed';
 
   const experiment = activeSprintsWithMetrics.length > 1
@@ -54,14 +60,7 @@ async function DashboardContent() {
     { href: '/dashboard/weekly', label: 'Weekly review' },
     { href: '/dashboard/monthly', label: 'Monthly review' },
     { href: '/dashboard/sprint/metrics', label: 'Experiment numbers' },
-    {
-      href: completedYearlyReview ? `/review/${completedYearlyReview.year}` : '/review',
-      label: completedYearlyReview ? `${completedYearlyReview.year} review` : 'Yearly review',
-    },
-    {
-      href: planning?.status === 'completed' ? '/dashboard/planning/view' : '/dashboard/planning',
-      label: `${planningYear} plan`,
-    },
+    { href: '/dashboard/year', label: turning ? `Your year: review ${reviewYear}, plan ${planningYear}` : 'Your year' },
   ];
 
   return (
@@ -117,10 +116,17 @@ async function DashboardContent() {
       </section>
 
       <div className="border-t border-border pt-6">
-        <Link href="/docs" className="block rounded-lg">
-          <p className="diri-title text-ink">{principle.title}</p>
-          <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
-        </Link>
+        {words ? (
+          <Link href="/dashboard/year" className="block rounded-lg">
+            <p className="diri-title wrap-anywhere text-pretty text-ink">“{words.why}”</p>
+            <p className="diri-body mt-0.5 wrap-anywhere text-ink-secondary">What you said about: {words.text}</p>
+          </Link>
+        ) : (
+          <Link href="/docs" className="block rounded-lg">
+            <p className="diri-title text-ink">{principle.title}</p>
+            <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
+          </Link>
+        )}
       </div>
     </Page>
   );

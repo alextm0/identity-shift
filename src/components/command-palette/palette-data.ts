@@ -1,5 +1,5 @@
 import {
-    ChartNoAxesColumn, Moon, Palette, Plus, Rows3, Settings, Sun, type LucideIcon,
+    ChartNoAxesColumn, Moon, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon,
 } from 'lucide-react';
 import { mainItems, quietItems } from '@/components/layout/nav-items';
 import { customChoices, presetChoices, type ThemeChoice } from '@/components/theme/theme-choices';
@@ -49,7 +49,7 @@ const PAGE_KEYWORDS: Record<string, string> = {
     '/dashboard/weekly': 'weekly review',
     '/dashboard/monthly': 'monthly review',
     '/dashboard/sprint': 'promises start',
-    '/dashboard/planning': 'goals year',
+    '/dashboard/year': 'goals yearly wheel life consistency',
     '/dashboard/export': 'claude chatgpt download',
     '/docs': 'ideas about help',
     '/account/settings': 'account profile preferences',
@@ -82,6 +82,24 @@ function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
             group: 'Go to',
             keywords: 'metrics charts statistics',
             action: { type: 'go', href: '/dashboard/sprint/metrics' },
+            searchOnly: true,
+        },
+        {
+            id: '/dashboard/planning',
+            label: 'Yearly plan',
+            icon: Sparkles,
+            group: 'Go to',
+            keywords: 'goals year letter identity',
+            action: { type: 'go', href: '/dashboard/planning' },
+            searchOnly: true,
+        },
+        {
+            id: '/review',
+            label: 'Yearly review',
+            icon: Sparkles,
+            group: 'Go to',
+            keywords: 'year wins wheel',
+            action: { type: 'go', href: '/review' },
             searchOnly: true,
         },
         { ...colorTheme, group: 'Appearance' },

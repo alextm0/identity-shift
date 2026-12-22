@@ -13,10 +13,12 @@
  */
 import { revalidateDashboard } from "@/lib/revalidate";
 import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, getActiveSprints } from "@/data-access/sprints";
+import { setSprintGoalLink } from "@/data-access/sprint-goals";
+import { getGoalChoices } from "@/queries/year";
 import { appNow } from "@/lib/date-utils";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { buildExperiment } from "@/use-cases/experiment";
-import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, MAX_PROMISES } from "@/lib/validators";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -33,18 +35,43 @@ async function requireNoOpenExperiment(userId: string) {
     }
 }
 
+async function requireOwnGoal(userId: string, goalId: string, now: Date) {
+    const goal = (await getGoalChoices(userId, now)).find((g) => g.id === goalId);
+    if (!goal) throw new NotFoundError("That goal is no longer in your plan");
+    return goal;
+}
+
+export const attachGoalAction = createAction(
+    AttachGoalSchema,
+    async (userId, { sprintGoalId, goalId }) => {
+        if (goalId) await requireOwnGoal(userId, goalId, appNow(await getUserTimeZone()));
+        await setSprintGoalLink(sprintGoalId, userId, goalId ?? randomUUID());
+
+        revalidateSprintPaths();
+        return success({ sprintGoalId }, { message: goalId ? "Goal attached" : "Goal removed" });
+    },
+    {
+        rateLimit: { key: 'attach-goal', limit: 30, windowMs: 60000 },
+        errorMessage: "Could not attach the goal. Please try again.",
+        returnErrors: true
+    }
+);
+
 export const startExperimentAction = createAction(
     ExperimentFormSchema,
     async (userId, validated) => {
         await requireNoOpenExperiment(userId);
 
+        const now = appNow(await getUserTimeZone());
+        const goal = validated.goalId ? await requireOwnGoal(userId, validated.goalId, now) : undefined;
         const experiment = buildExperiment(
             {
                 ...validated,
                 why: sanitizeText(validated.why, 200),
                 promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200) })),
             },
-            appNow(await getUserTimeZone())
+            now,
+            goal?.text
         );
         const id = randomUUID();
         await createSprint({ id, userId, active: true, ...experiment });

@@ -23,14 +23,14 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const [{ todayLog }, { activeSprint }] = await Promise.all([
+  const [{ todayLog }, { activeSprint, servedGoals }] = await Promise.all([
     getDailyData(targetDate),
     getDashboardData(),
   ]);
 
   return (
     <Page>
-      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} />
+      <DailyLogForm activeSprint={activeSprint ?? undefined} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} yearGoals={servedGoals} />
     </Page>
   );
 }

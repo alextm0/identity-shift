@@ -4,16 +4,20 @@ import { Button } from "@/components/ui/button";
 
 interface PlanningHeaderProps {
     year: number;
+    /** Only the plan being written now opens in the planning steps. */
+    canEdit: boolean;
     futureIdentity?: string;
 }
 
-export function PlanningHeader({ year, futureIdentity }: PlanningHeaderProps) {
+export function PlanningHeader({ year, canEdit, futureIdentity }: PlanningHeaderProps) {
     return (
         <div className="space-y-6">
             <PageHeader title="Yearly plan" description={year}>
-                <Button asChild variant="outline">
-                    <Link href="/dashboard/planning?edit=true">Edit plan</Link>
-                </Button>
+                {canEdit && (
+                    <Button asChild variant="outline">
+                        <Link href="/dashboard/planning?edit=true">Edit plan</Link>
+                    </Button>
+                )}
             </PageHeader>
             {futureIdentity && (
                 <section aria-labelledby="identity-title" className="max-w-2xl">

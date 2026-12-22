@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useRef, useCallback, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { saveYearlyReviewProgressAction } from "@/actions/yearly-reviews";
@@ -18,14 +18,18 @@ import { useWizardNavigation } from "@/hooks/use-wizard-navigation";
 
 const STEP_TEXT: Record<number, { title: string; description: (year: number) => string }> = {
     1: {
+        title: "Look back",
+        description: (year) => `What you set out to do in ${year}, and what you did.`,
+    },
+    2: {
         title: "Wheel of life",
         description: (year) => `How was each part of your life in ${year}? 1 is struggling, 5 is baseline, 10 is thriving.`,
     },
-    2: {
+    3: {
         title: "Wins",
         description: (year) => `Short, concrete entries of what went well in ${year}.`,
     },
-    3: {
+    4: {
         title: "Year snapshot",
         description: (year) => `Your ${year} in one place. You can change it later.`,
     },
@@ -35,9 +39,11 @@ interface ReviewWizardContainerProps {
     initialReview: YearlyReviewWithTypedFields;
     year: number;
     isEditMode?: boolean;
+    /** The first step: the plan and the record of the year. */
+    lookBack: ReactNode;
 }
 
-export function ReviewWizardContainer({ initialReview, year, isEditMode = false }: ReviewWizardContainerProps) {
+export function ReviewWizardContainer({ initialReview, year, isEditMode = false, lookBack }: ReviewWizardContainerProps) {
     const {
         currentStep,
         reviewId,
@@ -136,10 +142,12 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false 
     const renderStep = () => {
         switch (step) {
             case 1:
-                return <StepWheelRating />;
+                return lookBack;
             case 2:
-                return <StepWins />;
+                return <StepWheelRating />;
             case 3:
+                return <StepWins />;
+            case 4:
                 return <StepYearSnapshot year={year} />;
             default:
                 return null;
@@ -169,7 +177,7 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false 
                 canGoBack={canGoBack()}
                 canGoNext={canGoNext()}
                 isSaving={isSaving}
-                disabledHint={step === 1 ? "Rate every life area to continue" : undefined}
+                disabledHint={step === 2 ? "Rate every life area to continue" : undefined}
                 isEditMode={isEditMode}
             />
         </Page>

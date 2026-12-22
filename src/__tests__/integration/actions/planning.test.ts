@@ -6,11 +6,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   getOrCreatePlanningAction,
   savePlanningProgressAction,
-  completePlanningAction
+  completePlanningAction,
+  updateGoalDetailsAction
 } from '@/actions/planning';
 import { getRequiredSession } from '@/lib/auth/server';
 import {
   getOrCreatePlanning,
+  getPlanningById,
   updatePlanning
 } from '@/data-access/planning';
 import { createMockPlanning } from '@/__tests__/mocks/db';
@@ -125,3 +127,33 @@ describe('completePlanningAction', () => {
   });
 });
 
+
+describe('updateGoalDetailsAction', () => {
+  const goalId = '8d1f4b8e-0000-4000-8000-000000000002';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getRequiredSession).mockResolvedValue({ user: { id: 'user-1' } } as never);
+  });
+
+  it('answers for a goal in the plan that was asked for, not in the one being written', async () => {
+    const goal = { id: goalId, text: 'Finish the thesis', definitionOfDone: 'Handed in', whyMatters: 'To prove it', createdAt: new Date() };
+    vi.mocked(getPlanningById).mockResolvedValue(createMockPlanning({ id: 'plan-2026', annualGoals: [goal] }) as never);
+
+    const result = await updateGoalDetailsAction('plan-2026', { goalId, updates: { outcome: 'partly' } });
+
+    expect(result.success).toBe(true);
+    expect(getPlanningById).toHaveBeenCalledWith('plan-2026', 'user-1');
+    expect(getOrCreatePlanning).not.toHaveBeenCalled();
+    const [planId, , data] = vi.mocked(updatePlanning).mock.calls[0];
+    expect(planId).toBe('plan-2026');
+    expect(data.annualGoals).toEqual([expect.objectContaining({ text: 'Finish the thesis', whyMatters: 'To prove it', outcome: 'partly' })]);
+  });
+
+  it('refuses a plan of somebody else', async () => {
+    vi.mocked(getPlanningById).mockResolvedValue(undefined);
+    const result = await updateGoalDetailsAction('plan-x', { goalId, updates: { outcome: 'reached' } });
+    expect(result.success).toBe(false);
+    expect(updatePlanning).not.toHaveBeenCalled();
+  });
+});

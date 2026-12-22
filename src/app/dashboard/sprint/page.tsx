@@ -3,6 +3,7 @@ import Link from "next/link";
 import { differenceInCalendarDays, format } from "date-fns";
 import { getSprintsData } from "@/queries/sprints";
 import { getPlanningData } from "@/queries/planning";
+import { getMyGoalChoices } from "@/queries/year";
 import { Page, PageHeader } from "@/components/layout/page";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
@@ -35,7 +36,7 @@ function whereItStands(sprint: SprintWithDetails, today: string) {
 
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
-  const { planning } = await getPlanningData();
+  const [{ planning }, choices] = await Promise.all([getPlanningData(), getMyGoalChoices()]);
   const today = format(appNow(await getUserTimeZone()), 'yyyy-MM-dd');
   // Combine all goal sources to ensure legacy data is available
   let annualGoals = parseAnnualGoals(planning);
@@ -80,7 +81,7 @@ export default async function SprintControlPage() {
                 {dateRange(sprint.startDate, sprint.endDate)}. {whereItStands(sprint, today)}
               </p>
             </div>
-            <PromiseList sprint={sprint} />
+            <PromiseList sprint={sprint} choices={choices} />
             <div className="flex items-center gap-2 px-5 py-4">
               <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
               <CloseSprintButton sprintId={sprint.id} />

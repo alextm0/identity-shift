@@ -4,7 +4,7 @@
  * Centralized configuration for the review wizard and related functionality.
  */
 
-export const REVIEW_WIZARD_STEPS = 3;
+export const REVIEW_WIZARD_STEPS = 4;
 export const DIMENSIONS_COUNT = 8;
 export const AUTO_SAVE_DEBOUNCE_MS = 2000;
 export const DEFAULT_RATING = 5;

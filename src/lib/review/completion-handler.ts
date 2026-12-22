@@ -1,3 +1,4 @@
+import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { saveYearlyReviewProgressAction, completeYearlyReviewAction } from "@/actions/yearly-reviews";
 import type { YearlyReviewFormData, CompleteYearlyReviewData } from "@/lib/validators/yearly-review";
 
@@ -81,6 +82,8 @@ export async function handleReviewCompletion({
       } as CompleteYearlyReviewData);
 
       if (result.success) {
+        // A plan opened before this still holds the wheel from before the review
+        usePlanningStore.getState().reset();
         onSavingChange(false);
         const redirectPath = result.redirect || "/dashboard";
         onSuccess(redirectPath);

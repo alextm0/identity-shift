@@ -9,7 +9,10 @@ import { ReviewWizardContainer } from "@/components/review-wizard/wizard-contain
 import { EditableWheelSection } from "@/components/review-wizard/editable-wheel-section";
 import { EditableWinsSection } from "@/components/review-wizard/editable-wins-section";
 import { EditableDetailsSection } from "@/components/review-wizard/editable-details-section";
-import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { LookBack } from "@/components/year/look-back";
+import { getYearRecord } from "@/queries/year";
+import { getUserTimeZone } from "@/lib/user-time-zone";
+import { appNow, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
 
 export const metadata: Metadata = {
     title: 'Yearly review',
@@ -28,7 +31,8 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
     const session = await verifySession();
     const userId = session.user.id;
     const params = await searchParams;
-    const { reviewYear: CURRENT_YEAR } = getCurrentReviewAndPlanningYears();
+    const now = appNow(await getUserTimeZone());
+    const { reviewYear: CURRENT_YEAR } = getCurrentReviewAndPlanningYears(now);
     const editMode = params.edit === 'true';
     const yearParam = params.year ? parseInt(params.year, 10) : CURRENT_YEAR;
     const reviewYear = isNaN(yearParam) ? CURRENT_YEAR : yearParam;
@@ -39,9 +43,9 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
         redirect('/dashboard');
     }
 
-    // If review is already completed and not in edit mode, redirect to dashboard
+    // A finished review opens as it is, not at step one
     if (review.status === 'completed' && !editMode) {
-        redirect('/dashboard');
+        redirect(`/review/${reviewYear}`);
     }
 
     // Convert to typed format and ensure only serializable data is passed to Client Components
@@ -58,12 +62,15 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
         );
     }
 
+    const { plan, record } = await getYearRecord(userId, reviewYear, now);
+
     // Otherwise, render the step-by-step wizard
     return (
         <ReviewWizardContainer
             initialReview={serializableReview}
             year={reviewYear}
             isEditMode={editMode}
+            lookBack={<LookBack year={reviewYear} plan={plan} record={record} />}
         />
     );
 }

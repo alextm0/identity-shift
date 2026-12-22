@@ -9,22 +9,16 @@ import { PlanningSidebar } from "@/components/planning-view/planning-sidebar";
 import { PlanningSummarySections } from "@/components/planning-view/planning-summary-sections";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import type { SimplifiedGoal } from "@/lib/validators";
+import { yearGoals } from "@/use-cases/year";
 import { LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
 
-const isAnnual = (goal: SimplifiedGoal, annualGoalIds: string[]) =>
-    annualGoalIds.includes(goal.id) || (goal as SimplifiedGoal & { isAnnualGoal?: boolean }).isAnnualGoal === true;
-
-export function PlanningView({ planning }: { planning: PlanningWithTypedFields }) {
+export function PlanningView({ planning, canEdit }: { planning: PlanningWithTypedFields; canEdit: boolean }) {
     const { annualGoals, backlogGoals } = useMemo(() => {
         const goals: SimplifiedGoal[] = (planning.goals as SimplifiedGoal[] | undefined) || planning.activeGoals || [];
-        const annualGoalIds: string[] = (planning.annualGoalIds as string[] | undefined) || [];
-        const detailed = planning.annualGoals || [];
-        return {
-            // Only the detailed goals have a definition of done, so they come first.
-            annualGoals: detailed.length > 0 ? detailed : goals.filter((g) => isAnnual(g, annualGoalIds)),
-            backlogGoals: goals.filter((g) => !isAnnual(g, annualGoalIds)),
-        };
-    }, [planning.goals, planning.activeGoals, planning.annualGoalIds, planning.annualGoals]);
+        const annual = yearGoals(planning);
+        const chosen = new Set([...annual.map((g) => g.id), ...(planning.annualGoalIds ?? [])]);
+        return { annualGoals: annual, backlogGoals: goals.filter((g) => !chosen.has(g.id)) };
+    }, [planning]);
 
     const { currentWheel, targetWheel } = useMemo(() => {
         const current: Record<string, number> = {};
@@ -48,7 +42,7 @@ export function PlanningView({ planning }: { planning: PlanningWithTypedFields }
 
     return (
         <Page width="wide">
-            <PlanningHeader year={planning.year} futureIdentity={futureIdentity} />
+            <PlanningHeader canEdit={canEdit} year={planning.year} futureIdentity={futureIdentity} />
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
                 <div className="space-y-8">
                     {annualGoals.length > 0 && <PlanningAnnualGoals goals={annualGoals} planningId={planning.id} />}
