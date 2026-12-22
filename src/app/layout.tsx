@@ -3,6 +3,7 @@ import { NeonAuthUIProvider } from '@neondatabase/neon-js/auth/react/ui';
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { SIDEBAR_BOOTSTRAP } from "@/components/layout/sidebar-bootstrap";
 import { TimeZoneSync } from "@/components/layout/time-zone-sync";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { buildThemeBootstrapScript } from "@/lib/theme/storage";
@@ -18,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
-const themeBootstrap = buildThemeBootstrapScript();
+const bootstrap = `${buildThemeBootstrapScript()};${SIDEBAR_BOOTSTRAP}`;
 
 // The security policy in src/proxy.ts puts a fresh nonce on every request, and a
 // page built ahead of time can't carry it: the browser then blocks its scripts.
@@ -79,7 +80,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
       <body className={`${inter.variable} ${jetbrainsMono.variable}`}>
         <NeonAuthUIProvider
@@ -89,7 +90,7 @@ export default async function RootLayout({
         >
           <ThemeProvider>
             <TimeZoneSync />
-            <main className="min-h-screen">{children}</main>
+            {children}
           </ThemeProvider>
         </NeonAuthUIProvider>
       </body>

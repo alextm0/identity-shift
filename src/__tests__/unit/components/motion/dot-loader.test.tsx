@@ -16,7 +16,7 @@ describe('DotLoader', () => {
         expect(status).toHaveClass('text-ink');
         expect(dots).toHaveLength(9);
         expect(dots[0].style.width).toBe('8px');
-        expect(dots[0].style.backgroundColor).toBe('currentcolor');
+        expect(dots[0]).toHaveClass('bg-current');
         expect(dots[0].parentElement).toHaveAttribute('aria-hidden', 'true');
     });
 });

@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Link from 'next/link';
+import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, RefreshCw } from 'lucide-react';
 
 /**
  * Error boundary for dashboard page.
@@ -36,75 +36,30 @@ export default function DashboardError({
 
     if (isUnauthorized) {
         return (
-            <div className="container mx-auto px-4 py-8 max-w-7xl">
-                <Card className="max-w-md mx-auto">
-                    <CardHeader>
-                        <div className="flex items-center gap-2 mb-2">
-                            <AlertCircle className="h-5 w-5 text-muted-foreground" />
-                            <CardTitle>Authentication Required</CardTitle>
-                        </div>
-                        <CardDescription>
-                            You need to be signed in to access the dashboard.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                            <p className="text-sm text-muted-foreground">
-                                Redirecting you to the sign-in page...
-                            </p>
-                            <Button
-                                onClick={() => router.push('/auth/sign-in')}
-                                className="w-full"
-                            >
-                                Go to Sign In
-                            </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+            <Page className="md:pt-16">
+                <PageHeader title="You are signed out" description="Taking you to the sign-in page." />
+                <Button onClick={() => router.push('/auth/sign-in')}>Sign in</Button>
+            </Page>
         );
     }
 
     return (
-        <div className="container mx-auto px-4 py-8 max-w-7xl">
-            <Card className="max-w-md mx-auto">
-                <CardHeader>
-                    <div className="flex items-center gap-2 mb-2">
-                        <AlertCircle className="h-5 w-5 text-destructive" />
-                        <CardTitle>Something went wrong</CardTitle>
-                    </div>
-                    <CardDescription>
-                        An error occurred while loading the dashboard.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        <div className="p-3 bg-destructive/10 rounded-md">
-                            <p className="text-sm text-destructive font-mono">
-                                {process.env.NODE_ENV === 'development' ? error.message : 'An error occurred. Please try again or contact support.'}
-                            </p>
-                        </div>
-                        <div className="flex gap-2">
-                            <Button
-                                onClick={reset}
-                                variant="outline"
-                                className="flex-1"
-                            >
-                                <RefreshCw className="h-4 w-4 mr-2" />
-                                Try Again
-                            </Button>
-                            <Button
-                                onClick={() => router.push('/')}
-                                variant="outline"
-                                className="flex-1"
-                            >
-                                Go Home
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
+        <Page className="md:pt-16">
+            <PageHeader
+                title="This page did not load"
+                description="Your record is safe. Check your connection and try again."
+            />
+            {process.env.NODE_ENV === 'development' && (
+                <pre className="diri-caption overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono whitespace-pre-wrap text-status-danger-ink">
+                    {error.message}
+                </pre>
+            )}
+            <div className="flex gap-2">
+                <Button onClick={reset}>Try again</Button>
+                <Button asChild variant="ghost">
+                    <Link href="/dashboard">Go to Today</Link>
+                </Button>
+            </div>
+        </Page>
     );
 }
-

@@ -1,34 +1,31 @@
-"use client";
-
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
-import { motion, HTMLMotionProps } from "framer-motion"
 import { cn } from "@/lib/utils"
 
+const primary = "bg-primary text-primary-foreground hover:bg-primary/90"
+const outline = "border border-border-strong text-ink hover:bg-fill-hover active:bg-fill-pressed"
+
 const buttonVariants = cva(
-    "inline-flex items-center justify-center whitespace-nowrap rounded-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-violet)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)] active:scale-95 disabled:pointer-events-none disabled:opacity-50 font-bold ",
+    "diri-focus inline-flex shrink-0 select-none items-center justify-center gap-[var(--control-gap)] whitespace-nowrap rounded-lg font-medium transition-[background-color,border-color,color,opacity,scale] duration-140 ease-diri active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:shrink-0",
     {
         variants: {
             variant: {
-                default:
-                    "bg-[var(--color-action-emerald)]/90 text-white hover:bg-[var(--color-action-emerald)]",
-                destructive:
-                    "bg-[var(--color-bullshit-crimson)] text-white hover:bg-[var(--color-bullshit-crimson)]/90",
-                outline:
-                    "border border-[var(--color-border)] bg-[var(--color-surface)] backdrop-blur-md hover:bg-white/10 text-foreground",
-                secondary:
-                    "bg-[var(--color-surface)] backdrop-blur-sm text-foreground hover:bg-white/10",
-                ghost: "hover:bg-white/10 text-foreground",
-                link: "text-[var(--color-primary)] underline-offset-4 hover:underline",
-                glass: "glass-panel border-[var(--color-border)] hover:bg-white/10 text-foreground",
-                violet: "bg-[var(--color-focus-violet)]/90 text-white hover:bg-[var(--color-focus-violet)]",
+                default: primary,
+                destructive: "bg-status-danger text-status-danger-fg hover:bg-status-danger/90",
+                outline,
+                secondary: "bg-fill-active text-ink hover:bg-fill-pressed",
+                ghost: "text-ink-secondary hover:bg-fill-hover hover:text-ink active:bg-fill-pressed",
+                link: "text-link underline-offset-4 hover:underline",
+                /** Old names, until every screen is ported. */
+                glass: outline,
+                violet: primary,
             },
             size: {
-                default: "h-10 px-4 py-2",
-                sm: "h-8 rounded-md px-3",
-                lg: "h-12 rounded-xl px-8",
-                icon: "h-10 w-10",
+                default: "diri-body h-[var(--control-h)] px-[var(--control-pad-x)]",
+                sm: "diri-caption h-[var(--control-h-sm)] px-3",
+                lg: "diri-body h-11 px-5",
+                icon: "size-[var(--control-h)]",
             },
         },
         defaultVariants: {
@@ -44,31 +41,10 @@ export interface ButtonProps
     asChild?: boolean
 }
 
-type MotionButtonProps = ButtonProps & HTMLMotionProps<"button">
-
-const Button = React.forwardRef<HTMLButtonElement, MotionButtonProps>(
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ({ className, variant, size, asChild = false, ...props }, ref) => {
-        const classes = cn(buttonVariants({ variant, size, className }));
-
-        if (asChild) {
-            return (
-                <Slot
-                    className={classes}
-                    ref={ref}
-                    {...props}
-                />
-            );
-        }
-
-        return (
-            <motion.button
-                className={classes}
-                ref={ref}
-                whileTap={{ scale: 0.98 }}
-                whileHover={{ scale: 1.02 }}
-                {...props}
-            />
-        );
+        const Component = asChild ? Slot : "button"
+        return <Component className={cn(buttonVariants({ variant, size }), className)} ref={ref} {...props} />
     }
 )
 Button.displayName = "Button"

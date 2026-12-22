@@ -1,3 +1,4 @@
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { cn } from '@/lib/utils';
 
 export interface PromiseProgress {
@@ -16,29 +17,20 @@ export function WeekPromises({ promises }: { promises: PromiseProgress[] }) {
 
   return (
     <section aria-labelledby="promises-title" className="space-y-3">
-      <h2 id="promises-title" className="text-[1.0625rem] font-semibold text-white">This week</h2>
-      <ul className="glass-panel divide-y divide-white/[0.08]">
+      <h2 id="promises-title" className="diri-title text-ink">This week</h2>
+      <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
         {promises.map((p) => (
-          <li key={p.key} className="space-y-2 p-4">
+          <li key={p.key} className="space-y-2.5 px-4 py-3.5">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[0.9375rem] text-white">{p.label}</p>
-                {severalExperiments && <p className="text-[0.8125rem] text-white/65">{p.sprintName}</p>}
+                <p className="diri-body text-ink">{p.label}</p>
+                {severalExperiments && <p className="diri-caption text-ink-secondary">{p.sprintName}</p>}
               </div>
-              <p className={cn('shrink-0 text-[0.9375rem] tabular-nums', p.isComplete ? 'text-action-emerald' : 'text-white/65')}>
+              <p className={cn('diri-body shrink-0 tabular-nums', p.isComplete ? 'text-status-active-ink' : 'text-ink-secondary')}>
                 {p.unitsThisWeek} of {p.weeklyTarget}
               </p>
             </div>
-            <div
-              role="progressbar"
-              aria-label={`${p.label}: ${p.unitsThisWeek} of ${p.weeklyTarget} this week`}
-              aria-valuenow={Math.round(p.progress)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-1.5 overflow-hidden rounded-full bg-white/10"
-            >
-              <div className="h-full rounded-full bg-action-emerald" style={{ width: `${p.progress}%` }} />
-            </div>
+            <ProgressBar label={`${p.label}: ${p.unitsThisWeek} of ${p.weeklyTarget} this week`} value={p.progress} />
           </li>
         ))}
       </ul>
