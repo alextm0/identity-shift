@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
+import Link from "next/link";
+import { differenceInCalendarDays, format } from "date-fns";
 import { getSprintsData } from "@/queries/sprints";
 import { getPlanningData } from "@/queries/planning";
-import { SprintForm } from "@/components/sprints/sprint-form";
+import { Page, PageHeader } from "@/components/layout/page";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { Button } from "@/components/ui/button";
-import { Target, ArrowLeft, BarChart3 } from "lucide-react";
-import Link from "next/link";
-import { format } from "date-fns";
-import { parseAnnualGoals } from "@/lib/type-helpers";
-import { SprintPromise } from "@/lib/types";
-import { appNow, dayKey } from "@/lib/date-utils";
-import { getUserTimeZone } from "@/lib/user-time-zone";
-
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
+import { PromiseList, dateRange } from "@/components/sprints/promise-list";
+import { SprintForm } from "@/components/sprints/sprint-form";
+import { Button } from "@/components/ui/button";
+import { appNow, dayKey } from "@/lib/date-utils";
+import { parseAnnualGoals } from "@/lib/type-helpers";
+import type { SprintWithDetails } from "@/lib/types";
+import { getUserTimeZone } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
 
 export const metadata: Metadata = {
@@ -24,6 +23,15 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
+/** `today` and the stored days are compared as YYYY-MM-DD. */
+function whereItStands(sprint: SprintWithDetails, today: string) {
+  const first = dayKey(sprint.startDate);
+  const last = dayKey(sprint.endDate);
+  if (first > today) return "Not started yet.";
+  if (last < today) return "It is over and waits for your decision.";
+  return `Day ${differenceInCalendarDays(today, first) + 1} of ${differenceInCalendarDays(last, first) + 1}.`;
+}
 
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
@@ -53,139 +61,51 @@ export default async function SprintControlPage() {
     }
   }
 
-
   return (
-    <div className="max-w-7xl mx-auto space-y-12 py-12 px-4 md:px-0">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-5xl md:text-6xl font-bold text-white ">
-            Your <span className="text-action-emerald">experiment</span>
-          </h1>
-          <p className="font-mono text-xs text-white/60 mt-4">
-            One at a time. Three promises at most.
-          </p>
-        </div>
+    <Page>
+      <PageHeader title="Experiment">
+        {allSprints.length > 0 && (
+          <Button asChild variant="outline">
+            <Link href="/dashboard/sprint/metrics">Numbers</Link>
+          </Button>
+        )}
+      </PageHeader>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <Link href="/dashboard/sprint/metrics">
-            <Button variant="outline" className="text-white/60 hover:text-white border-white/10">
-              <BarChart3 className="h-4 w-4 mr-2 text-action-emerald" />
-              Numbers
-            </Button>
-          </Link>
-
-          <Link href="/dashboard">
-            <Button variant="ghost" className="text-white/60 hover:text-white">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Home
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {activeSprints && activeSprints.length > 0 ? (
-        <div className="space-y-8">
-          {activeSprints.map((sprint) => {
-            const startDate = new Date(sprint.startDate);
-            const endDate = new Date(sprint.endDate);
-            const isUpcoming = dayKey(startDate) > today;
-
-            return (
-              <GlassPanel key={sprint.id} className="p-6 border-white/5">
-                <div className="space-y-6">
-                  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`h-2 w-2 rounded-full ${isUpcoming ? "bg-focus-violet animate-pulse" : "bg-action-emerald animate-pulse"}`} />
-                      <div>
-                        <h2 className="text-xl font-bold text-white ">
-                          {sprint.name}
-                        </h2>
-                        <p className="font-mono text-xs text-telemetry-slate mt-1">
-                          {format(startDate, "MMM d")} — {format(endDate, "MMM d, yyyy")}
-                        </p>
-                      </div>
-                      <span className="px-2 py-1 rounded bg-white/5 border border-white/10">
-                        <p className={`text-xs font-mono font-bold ${isUpcoming ? "text-focus-violet" : "text-white/60"}`}>
-                          {isUpcoming ? "UPCOMING" : "ACTIVE"}
-                        </p>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <SprintForm activeSprint={sprint} sprintToEdit={sprint} annualGoals={annualGoals} />
-                      <CloseSprintButton sprintId={sprint.id} />
-                      <DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} />
-                    </div>
-                  </div>
-
-                  {/* ... goals section ... */}
-                  <div className="pt-6 border-t border-white/5">
-                    <h3 className="text-xs font-mono text-white/60 mb-4">
-                      What you promised
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {sprint.goals?.map((goal) => (
-                        <div key={goal.id} className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-colors">
-                          <div className="flex items-start gap-2 mb-4">
-                            <div className="h-2 w-2 rounded-full bg-focus-violet mt-1.5 shrink-0" />
-                            <p className="text-sm font-bold text-white leading-tight">{goal.goalText}</p>
-                          </div>
-
-                          <div className="space-y-3">
-                            {goal.promises?.map((promise: SprintPromise) => (
-                              <div key={promise.id} className="pl-4 border-l border-white/10">
-                                <p className="text-xs text-telemetry-slate leading-relaxed">
-                                  {promise.text}
-                                </p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-white/[0.03] text-white/60">
-                                    {promise.type}
-                                  </span>
-                                  {promise.type === 'weekly' && promise.weeklyTarget && (
-                                    <span className="text-xs font-mono text-action-emerald ">
-                                      Target: {promise.weeklyTarget}x
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </GlassPanel>
-            );
-          })}
-        </div>
-      ) : (
-        <GlassPanel className="p-12 border-dashed border-white/10 text-center">
-          <div className="space-y-6 max-w-2xl mx-auto">
-            <Target className="h-16 w-16 text-white/60 mx-auto" />
-            <div>
-              <h2 className="text-2xl font-bold text-white mb-2">
-                Nothing is running
-              </h2>
-              <p className="text-sm text-telemetry-slate mb-8">
-                Pick one small thing to try, for a set number of weeks.
+      {activeSprints.length > 0 ? (
+        activeSprints.map((sprint) => (
+          <section key={sprint.id} className="diri-surface-2 divide-y divide-border rounded-2xl">
+            <div className="p-5">
+              <h2 className="diri-title wrap-anywhere text-ink">{sprint.name}</h2>
+              <p className="diri-body mt-0.5 tabular-nums text-ink-secondary">
+                {dateRange(sprint.startDate, sprint.endDate)}. {whereItStands(sprint, today)}
               </p>
-              <div className="flex flex-col items-center gap-4">
-                <Button asChild className="h-12 bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90">
-                  <Link href="/dashboard/start">Start an experiment</Link>
-                </Button>
-                {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} />}
+            </div>
+            <PromiseList sprint={sprint} />
+            <div className="flex items-center gap-2 px-5 py-4">
+              <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
+              <CloseSprintButton sprintId={sprint.id} />
+              <div className="-mr-2 ml-auto">
+                <DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} />
               </div>
             </div>
+          </section>
+        ))
+      ) : (
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">Nothing is running</h2>
+          <p className="diri-body mt-0.5 mb-4 text-pretty text-ink-secondary">
+            Pick one small thing to try, for a set number of weeks. One at a time, three promises at most.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button asChild size="lg">
+              <Link href="/dashboard/start">Start an experiment</Link>
+            </Button>
+            {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} />}
           </div>
-        </GlassPanel>
+        </section>
       )}
 
-      {/* Sprint History / Archive */}
-      <div className="pt-12 border-t border-white/5">
-        <SprintHistory sprints={allSprints} />
-      </div>
-    </div>
+      <SprintHistory sprints={allSprints} />
+    </Page>
   );
 }
-
-

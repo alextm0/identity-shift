@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { exportUserDataAction } from "@/actions/export";
-import { Download, Loader2 } from "lucide-react";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 export function ExportDataButton() {
@@ -13,7 +14,7 @@ export function ExportDataButton() {
         setIsExporting(true);
         try {
             const data = await exportUserDataAction();
-            
+
             // Create a blob and download
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -24,7 +25,7 @@ export function ExportDataButton() {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            
+
             toast.success("Data exported successfully");
         } catch (error) {
             console.error("Export error:", error);
@@ -35,23 +36,11 @@ export function ExportDataButton() {
     }
 
     return (
-        <Button
-            onClick={handleExport}
-            disabled={isExporting}
-            className="bg-action-emerald/20 border border-action-emerald/30 text-action-emerald hover:bg-action-emerald/30 font-mono text-xs "
-        >
-            {isExporting ? (
-                <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Exporting...
-                </>
-            ) : (
-                <>
-                    <Download className="h-4 w-4 mr-2" />
-                    Backup (JSON)
-                </>
-            )}
+        <Button variant="outline" onClick={handleExport} disabled={isExporting} aria-busy={isExporting}>
+            {isExporting
+                ? <DotLoader label="Working" />
+                : <Download className="size-4" strokeWidth={1.75} aria-hidden />}
+            Backup (JSON)
         </Button>
     );
 }
-

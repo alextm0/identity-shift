@@ -2,13 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, Loader2, User } from 'lucide-react';
 import { authClient } from '@/lib/auth/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FormError, FormLink, SubmitButton } from './form-parts';
 
 interface AuthFormProps {
     type: 'sign-in' | 'sign-up';
@@ -33,7 +28,7 @@ export function AuthForm({ type }: AuthFormProps) {
 
         try {
             if (isSignIn) {
-const result = await authClient.signIn.email({
+                const result = await authClient.signIn.email({
                     email,
                     password,
                 }, {
@@ -78,104 +73,42 @@ const result = await authClient.signIn.email({
     };
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-4">
             <form method="post" onSubmit={handleSubmit} className="space-y-5">
-                <AnimatePresence mode="wait">
-                    {error && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -10 }}
-                            className="p-4 rounded-xl bg-bullshit-crimson/5 border border-bullshit-crimson/20 text-bullshit-crimson text-xs font-mono mb-6"
-                        >
-                            {error}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-
                 {type === 'sign-up' && (
-                    <div className="space-y-2">
-                        <Label htmlFor="name" className="text-telemetry-slate ml-1 text-xs ">Your name</Label>
-                        <div className="relative group">
-                            <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
-                            <Input
-                                id="name"
-                                name="name"
-                                placeholder="What should we call you?"
-                                className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-action-emerald/30"
-                                required
-                            />
-                        </div>
-                    </div>
+                    <Field id="name" label="Your name" name="name" placeholder="What should we call you?" required />
                 )}
-
-                <div className="space-y-2">
-                    <Label htmlFor="email" className="text-telemetry-slate ml-1 text-xs ">Email</Label>
-                    <div className="relative group">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-action-emerald transition-colors" />
-                        <Input
-                            id="email"
-                            name="email"
-                            type="email"
-                            autoComplete="email"
-                            placeholder="m@example.com"
-                            className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-action-emerald/30"
-                            required
-                        />
-                    </div>
-                </div>
-
-                <div className="space-y-2">
-                    <Label htmlFor="password" className="text-telemetry-slate ml-1 text-xs ">Password</Label>
-                    <div className="relative group">
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-telemetry-slate opacity-50 group-focus-within:text-focus-violet transition-colors" />
-                        <Input
-                            id="password"
-                            name="password"
-                            type="password"
-                            placeholder={isSignIn ? "Your password" : "At least 8 characters"}
-                            minLength={isSignIn ? undefined : 8}
-                            autoComplete={isSignIn ? "current-password" : "new-password"}
-                            className="pl-12 h-12 rounded-xl input-audit group-focus-within:border-focus-violet/30"
-                            required
-                        />
-                    </div>
-                </div>
-
-                <Button
-                    type="submit"
-                    variant="glass"
-                    className="w-full h-14 rounded-xl mt-4 font-mono text-xs bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 emerald-glow"
-                    disabled={isLoading}
-                >
-                    {isLoading ? (
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    ) : (
-                        isSignIn ? 'Sign in' : 'Create account'
-                    )}
-                </Button>
+                <Field
+                    id="email"
+                    label="Email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="m@example.com"
+                    required
+                />
+                <Field
+                    id="password"
+                    label="Password"
+                    name="password"
+                    type="password"
+                    placeholder={isSignIn ? "Your password" : "At least 8 characters"}
+                    minLength={isSignIn ? undefined : 8}
+                    autoComplete={isSignIn ? "current-password" : "new-password"}
+                    required
+                />
+                <FormError message={error} />
+                <SubmitButton pending={isLoading}>{isSignIn ? 'Sign in' : 'Create account'}</SubmitButton>
             </form>
 
-            {isSignIn && (
-                <div className="text-center">
-                    <Link
-                        href="/auth/forgot-password"
-                        className="text-xs text-telemetry-slate hover:text-white transition-colors"
-                    >
-                        Forgot your password?
-                    </Link>
-                </div>
-            )}
-
-            <div className="text-center">
-                <Link
-                    href={isSignIn ? '/auth/sign-up' : '/auth/sign-in'}
-                    className="text-xs text-telemetry-slate hover:text-white transition-colors"
-                >
-                    {isSignIn ? "New here? Create an account" : "Already have an account? Sign in"}
-                </Link>
+            <div>
+                {isSignIn && <FormLink href="/auth/forgot-password">Forgot your password?</FormLink>}
+                {isSignIn ? (
+                    <FormLink href="/auth/sign-up" lead="New here?">Create an account</FormLink>
+                ) : (
+                    <FormLink href="/auth/sign-in" lead="Already have an account?">Sign in</FormLink>
+                )}
             </div>
         </div>
     );
 }
-

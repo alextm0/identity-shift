@@ -2,54 +2,57 @@
 
 import { useEffect, useCallback, lazy, Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { savePlanningProgressAction } from "@/actions/planning";
 import { usePlanningCompletion } from "@/hooks/use-planning-completion";
+import { Page, PageLoading } from "@/components/layout/page";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SPRING_SHEET } from "@/lib/motion/springs";
 import { WizardProgress } from "./wizard-progress";
 import { WizardNavigation } from "./wizard-navigation";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { PLANNING_STEPS } from "@/lib/constants/planning";
-import { Loader2 } from "lucide-react";
+import { PlanningStatus } from "@/lib/validators/planning";
 
 interface PlanningWizardContainerProps {
     initialPlanning?: PlanningWithTypedFields;
     isEditMode?: boolean;
 }
 
-// Lazy load all step components for better performance
-const BrainDumpStep = lazy(() => import('./steps/brain-dump').then(module => ({ default: module.BrainDumpStep })));
-const FutureIdentityStep = lazy(() => import('./steps/future-identity').then(module => ({ default: module.FutureIdentityStep })));
-const WheelVisionStep = lazy(() => import('./steps/wheel-vision').then(module => ({ default: module.WheelVisionStep })));
-const FutureLetterStep = lazy(() => import('./steps/future-you-letter').then(module => ({ default: module.FutureLetterStep })));
-const GoalBacklogStep = lazy(() => import('./steps/goal-backlog').then(module => ({ default: module.GoalBacklogStep })));
-const AnnualGoalsStep = lazy(() => import('./steps/annual-goals').then(module => ({ default: module.AnnualGoalsStep })));
-const GoalDetailsStep = lazy(() => import('./steps/goal-details').then(module => ({ default: module.GoalDetailsStep })));
-const AntiVisionStep = lazy(() => import('./steps/anti-vision').then(module => ({ default: module.AntiVisionStep })));
-const CommitmentStep = lazy(() => import('./steps/commitment').then(module => ({ default: module.CommitmentStep })));
+const STEP_LOADERS: Record<number, () => Promise<{ default: React.ComponentType }>> = {
+    1: () => import('./steps/brain-dump').then(module => ({ default: module.BrainDumpStep })),
+    2: () => import('./steps/future-identity').then(module => ({ default: module.FutureIdentityStep })),
+    3: () => import('./steps/wheel-vision').then(module => ({ default: module.WheelVisionStep })),
+    4: () => import('./steps/goal-backlog').then(module => ({ default: module.GoalBacklogStep })),
+    5: () => import('./steps/annual-goals').then(module => ({ default: module.AnnualGoalsStep })),
+    6: () => import('./steps/goal-details').then(module => ({ default: module.GoalDetailsStep })),
+    7: () => import('./steps/anti-vision').then(module => ({ default: module.AntiVisionStep })),
+    8: () => import('./steps/future-you-letter').then(module => ({ default: module.FutureLetterStep })),
+    9: () => import('./steps/commitment').then(module => ({ default: module.CommitmentStep })),
+};
 
-// Step registry - maps step number to component
-interface StepComponentProps {
-    onNext: () => void;
-    onBack: () => void;
-    onComplete?: () => void;
-}
+const STEP_COMPONENTS = Object.fromEntries(
+    Object.entries(STEP_LOADERS).map(([step, load]) => [step, lazy(load)])
+);
 
-const STEP_COMPONENTS: Record<number, React.ComponentType<StepComponentProps>> = {
-    1: BrainDumpStep,
-    2: FutureIdentityStep,
-    3: WheelVisionStep,
-    4: GoalBacklogStep,
-    5: AnnualGoalsStep,
-    6: GoalDetailsStep,
-    7: AntiVisionStep,
-    8: FutureLetterStep,
-    9: CommitmentStep,
+/** Why Next is disabled */
+const DISABLED_HINTS: Record<number, string> = {
+    4: "Add at least one goal to continue",
+    5: "Select at least one goal to continue",
+    6: "Every goal needs a definition of done",
+    7: "Add at least 3 to continue",
+    9: "Sign to complete the plan",
 };
 
 export function PlanningWizardContainer({ initialPlanning, isEditMode = false }: PlanningWizardContainerProps) {
     const router = useRouter();
     const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+    const [showExitDialog, setShowExitDialog] = useState(false);
+    const [isCompleting, setIsCompleting] = useState(false);
+    const [direction, setDirection] = useState(0);
 
     // Actions are stable and don't need re-renders
     const loadFromServer = usePlanningStore(state => state.loadFromServer);
@@ -72,11 +75,13 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
         currentStep: state.currentStep,
         isDirty: state.isDirty,
         isSaving: state.isSaving,
-        canGoNext: state.canGoNext,
-        canGoBack: state.canGoBack,
+        canGoNext: state.canGoNext(),
+        canGoBack: state.canGoBack(),
     })));
 
-    const { complete, error } = usePlanningCompletion({
+    const isLastStep = currentStep === PLANNING_STEPS.length;
+
+    const { complete, error, setError } = usePlanningCompletion({
         planningId,
         initialPlanningId: initialPlanning?.id,
         isEditMode,
@@ -89,6 +94,10 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
         }
     }, [initialPlanning, planningId, loadFromServer]);
 
+    // The next step is ready before it is asked for
+    useEffect(() => {
+        void STEP_LOADERS[currentStep + 1]?.();
+    }, [currentStep]);
 
     // Auto-save on step change (debounced)
     const autoSave = useCallback(async () => {
@@ -103,14 +112,14 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
             markAsSaved();
         } catch (error) {
             console.error("Failed to auto-save:", error);
-            setAutoSaveError("Auto-save failed. Your changes may not be saved.");
+            setAutoSaveError("Your last changes aren’t saved.");
             markSaving(false);
         }
     }, [planningId, isDirty, getFormData, markSaving, markAsSaved]);
 
     // Auto-save when step changes (not during typing)
     useEffect(() => {
-        if (currentStep > 1 && isDirty) {
+        if (currentStep > 1 && isDirty && !isCompleting) {
             const timeoutId = setTimeout(() => {
                 autoSave();
             }, 2000); // Debounce 2 seconds to avoid interrupting typing
@@ -118,22 +127,42 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
             return () => clearTimeout(timeoutId);
         }
         return undefined;
-    }, [currentStep, autoSave, isDirty]);
+    }, [currentStep, autoSave, isDirty, isCompleting]);
 
-    const handleNext = useCallback(async () => {
-        if (currentStep === PLANNING_STEPS.length) {
-            await complete();
+    /** A new step starts at its title, not where the last one was scrolled to. */
+    const turnPage = (to: 1 | -1) => {
+        setDirection(to);
+        setError(null);
+        window.scrollTo(0, 0);
+    };
+
+    const handleNext = async () => {
+        if (isLastStep) {
+            setIsCompleting(true);
+            if (await complete()) {
+                // The store still says draft, and an auto-save would write that over the finished plan
+                usePlanningStore.setState({ status: PlanningStatus.COMPLETED, isDirty: false, isSaving: false });
+            } else {
+                setIsCompleting(false);
+            }
         } else {
+            turnPage(1);
             nextStep();
             if (isDirty && planningId) {
                 await autoSave();
             }
         }
-    }, [currentStep, complete, nextStep, isDirty, planningId, autoSave]);
+    };
 
-    const handleBack = useCallback(() => {
+    const handleSkip = () => {
+        turnPage(1);
+        nextStep();
+    };
+
+    const handleBack = () => {
+        turnPage(-1);
         prevStep();
-    }, [prevStep]);
+    };
 
     const handleExit = async () => {
         if (isDirty && planningId) {
@@ -146,76 +175,67 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
         router.push("/dashboard");
     };
 
-    const isLastStep = currentStep === PLANNING_STEPS.length;
-
-    // Why Continue is disabled (step 7 already explains itself in-page)
-    const disabledHint =
-        currentStep === 4 ? "Add at least one goal to continue"
-        : currentStep === 5 ? "Select at least one goal to continue"
-        : undefined;
-
-    // Render step using registry pattern with lazy loading
-    // Render step using registry pattern with lazy loading
     const StepComponent = STEP_COMPONENTS[currentStep];
-    const renderStep = StepComponent ? (
-        <StepComponent
-            onNext={handleNext}
-            onBack={handleBack}
-            onComplete={isLastStep ? complete : undefined}
-        />
-    ) : null;
+
+    if (!planningId) return <PageLoading />;
 
     return (
-        <div className="min-h-screen flex flex-col p-6 md:p-12">
-            <div className="mb-8">
-                <WizardProgress
-                    currentStep={currentStep}
-                    totalSteps={PLANNING_STEPS.length}
-                    currentStepName={PLANNING_STEPS[currentStep - 1]?.name}
-                    currentStepTime={PLANNING_STEPS[currentStep - 1]?.time}
-                    isSaving={isSaving}
-                />
-            </div>
+        <Page>
+            <WizardProgress
+                currentStep={currentStep}
+                totalSteps={PLANNING_STEPS.length}
+                currentStepTime={PLANNING_STEPS[currentStep - 1]?.time}
+                isSaving={isSaving && !isCompleting}
+            >
+                <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setShowExitDialog(true)}>
+                    Exit
+                </Button>
+            </WizardProgress>
 
-            <div className="flex-1 flex items-center justify-center">
-                <div className="w-full max-w-4xl">
-                    <div className="glass-pane p-8 md:p-12">
-                        <Suspense fallback={<div className="flex items-center justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-white/40" /></div>}>
-                            {renderStep}
-                        </Suspense>
-                    </div>
+            <Suspense fallback={<PageLoading />}>
+                <motion.div
+                    key={currentStep}
+                    initial={direction === 0 ? false : { opacity: 0, x: 12 * direction }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={SPRING_SHEET}
+                    className="space-y-8"
+                >
+                    {StepComponent && <StepComponent />}
+                </motion.div>
+            </Suspense>
 
-                    {autoSaveError && (
-                        <div className="mt-4 p-4 bg-bullshit-crimson/10 border border-bullshit-crimson/30 rounded-xl">
-                            <p className="text-bullshit-crimson text-sm font-mono ">
-                                {autoSaveError}
-                            </p>
-                        </div>
-                    )}
+            {error && <p role="alert" className="diri-body text-status-danger-ink">{error}</p>}
 
-                    {error && (
-                        <div className="mt-4 p-4 bg-bullshit-crimson/10 border border-bullshit-crimson/30 rounded-xl">
-                            <p className="text-bullshit-crimson text-sm font-mono ">
-                                {error}
-                            </p>
-                        </div>
-                    )}
+            {autoSaveError && (
+                <div role="alert" className="flex items-center justify-between gap-4">
+                    <p className="diri-body text-status-danger-ink">{autoSaveError}</p>
+                    <Button variant="outline" size="sm" onClick={autoSave}>
+                        Try again
+                    </Button>
                 </div>
-            </div>
+            )}
 
-            <div className="mt-8">
-                <WizardNavigation
-                    isLastStep={isLastStep}
-                    onBack={handleBack}
-                    onNext={handleNext}
-                    onExit={handleExit}
-                    onSkip={currentStep === 2 || currentStep === 8 ? nextStep : undefined}
-                    canGoBack={canGoBack()}
-                    canGoNext={canGoNext()}
-                    isSaving={isSaving}
-                    disabledHint={disabledHint}
-                />
-            </div>
-        </div>
+            <WizardNavigation
+                isLastStep={isLastStep}
+                onBack={handleBack}
+                onNext={handleNext}
+                onSkip={currentStep === 2 || currentStep === 8 ? handleSkip : undefined}
+                canGoBack={canGoBack}
+                canGoNext={canGoNext}
+                isSaving={isSaving}
+                isCompleting={isCompleting}
+                disabledHint={DISABLED_HINTS[currentStep]}
+            />
+
+            <ConfirmDialog
+                open={showExitDialog}
+                onOpenChange={setShowExitDialog}
+                title="Exit planning?"
+                description="Your progress is saved when you exit, so you can carry on later."
+                confirmText="Exit"
+                cancelText="Keep planning"
+                onConfirm={handleExit}
+            />
+        </Page>
     );
 }

@@ -1,28 +1,19 @@
 import Link from 'next/link';
+import { Page, PageHeader } from '@/components/layout/page';
+import { Button } from '@/components/ui/button';
 
 export default function ReviewNotFound() {
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="text-center max-w-md mx-auto px-4">
-        <h2 className="text-2xl font-bold mb-4 text-white">Review Not Found</h2>
-        <p className="text-white/60 mb-6">
-          The review you're looking for doesn't exist or hasn't been created yet.
-        </p>
-        <div className="flex gap-4 justify-center">
-          <Link
-            href="/review"
-            className="inline-block px-6 py-3 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
-          >
-            Back to Reviews
-          </Link>
-          <Link
-            href="/dashboard"
-            className="inline-block px-6 py-3 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-colors"
-          >
-            Dashboard
-          </Link>
-        </div>
+    <Page>
+      <PageHeader title="Review not found" description="There is no review for this year." />
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
+          <Link href="/review">Yearly review</Link>
+        </Button>
+        <Button asChild variant="ghost">
+          <Link href="/dashboard">Back to Today</Link>
+        </Button>
       </div>
-    </div>
+    </Page>
   );
 }

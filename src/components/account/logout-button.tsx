@@ -1,16 +1,10 @@
-/**
- * Logout Button Component
- * 
- * Provides a logout button that signs out the user and redirects to sign-in page.
- */
-
 "use client";
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
-import { LogOut, Loader2 } from "lucide-react";
+import { DotLoader } from "@/components/motion/dot-loader";
 import { toast } from "sonner";
 
 export function LogoutButton() {
@@ -25,7 +19,7 @@ export function LogoutButton() {
                 const { error } = await authClient.signOut({
                     fetchOptions: {
                         onSuccess: () => {
-                            toast.success("Signed out successfully");
+                            toast.success("Signed out");
                             router.push("/auth/sign-in");
                             router.refresh();
                         },
@@ -45,23 +39,9 @@ export function LogoutButton() {
     };
 
     return (
-        <Button
-            onClick={handleLogout}
-            disabled={isPending}
-            className="h-12 px-6 bg-bullshit-crimson/10 border border-bullshit-crimson/20 text-bullshit-crimson hover:bg-bullshit-crimson/20 hover:border-bullshit-crimson/30 font-mono rounded-xl transition-all duration-300"
-        >
-            {isPending ? (
-                <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Signing Out...
-                </>
-            ) : (
-                <>
-                    <LogOut className="h-4 w-4 mr-2" />
-                    Sign Out
-                </>
-            )}
+        <Button variant="outline" onClick={handleLogout} disabled={isPending} aria-busy={isPending}>
+            {isPending && <DotLoader label="Working" />}
+            Sign out
         </Button>
     );
 }
-

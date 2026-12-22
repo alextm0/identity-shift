@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useCallback, useRef } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
-import { DIMENSION_LABELS } from "@/lib/validators/yearly-review";
+import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
 import { WEAK_DIMENSION_THRESHOLD, STRONG_DIMENSION_THRESHOLD, WHEEL_MIN_VALUE, WHEEL_MAX_VALUE } from "@/lib/constants/thresholds";
 
 interface WheelOfLifeProps {
@@ -10,9 +10,46 @@ interface WheelOfLifeProps {
   targetValues?: Record<string, number>;
   highlightedArea?: string | null;
   showWeakStrong?: boolean;
+  /** Moves the target values when there are any, otherwise the values. */
   interactive?: boolean;
   onChange?: (dimension: string, value: number) => void;
-  useDimensionLabels?: boolean; // If true, uses DIMENSION_LABELS for labels
+  useDimensionLabels?: boolean;
+}
+
+const WIDTH = 400;
+const HEIGHT = 304;
+const CX = WIDTH / 2;
+const CY = HEIGHT / 2;
+const RADIUS = 120;
+const LABEL_RADIUS = RADIUS + 9;
+
+const DOT_COLORS = {
+  weak: "fill-status-waiting",
+  strong: "fill-status-active",
+  normal: "fill-primary",
+};
+
+const clamp = (value: number) => Math.max(WHEEL_MIN_VALUE, Math.min(WHEEL_MAX_VALUE, value));
+const onSpoke = (angle: number, distance: number) => ({
+  x: CX + distance * Math.cos(angle),
+  y: CY + distance * Math.sin(angle),
+});
+const outline = (spokes: { angle: number }[], scores: number[]) =>
+  spokes.map(({ angle }, i) => {
+    const { x, y } = onSpoke(angle, (scores[i] / WHEEL_MAX_VALUE) * RADIUS);
+    return `${x.toFixed(2)},${y.toFixed(2)}`;
+  }).join(" ");
+
+/** The box hangs outwards from the rim, so a long name wraps instead of leaving the picture. */
+function labelPlace(angle: number) {
+  const { x, y } = onSpoke(angle, LABEL_RADIUS);
+  const side = Math.abs(Math.cos(angle)) < 0.1 ? "middle" : Math.cos(angle) > 0 ? "right" : "left";
+  const top = `${(y / HEIGHT) * 100}%`;
+  if (side === "middle") {
+    return { side, style: { top, left: 0, right: 0, translate: Math.sin(angle) < 0 ? "0 -100%" : undefined } };
+  }
+  const inset = `${((side === "right" ? x : WIDTH - x) / WIDTH) * 100}%`;
+  return { side, style: { top, [side === "right" ? "left" : "right"]: inset, translate: "0 -50%" } };
 }
 
 export function WheelOfLife({
@@ -24,360 +61,238 @@ export function WheelOfLife({
   onChange,
   useDimensionLabels = false,
 }: WheelOfLifeProps) {
-  const dimensions = Object.keys(values);
-  const size = 600;
-  const center = size / 2;
-  const radius = size * 0.4;
-  const angleStep = (Math.PI * 2) / dimensions.length;
-  const viewBoxPadding = 120;
-
-  const [activeDimension, setActiveDimension] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ dimension: string; isTap: boolean } | null>(null);
+  const [activeDimension, setActiveDimension] = useState<string | null>(null);
 
-  // Get status for coloring
-  const getDimensionStatus = (dimension: string): 'weak' | 'strong' | 'normal' => {
-    if (!showWeakStrong) return 'normal';
-    const score = values[dimension] || 0;
-    if (score < WEAK_DIMENSION_THRESHOLD) return 'weak';
-    if (score >= STRONG_DIMENSION_THRESHOLD) return 'strong';
-    return 'normal';
+  const step = (Math.PI * 2) / Object.keys(values).length;
+  const spokes = Object.keys(values).map((dimension, i) => {
+    const value = values[dimension] || 0;
+    return {
+      dimension,
+      label: (useDimensionLabels && DIMENSION_LABELS[dimension as LifeDimension]) || dimension,
+      angle: i * step - Math.PI / 2,
+      value,
+      target: targetValues ? targetValues[dimension] || value : null,
+    };
+  });
+
+  const canEdit = interactive && Boolean(onChange);
+  const scoreOf = (spoke: (typeof spokes)[number]) => spoke.target ?? spoke.value;
+
+  const dotColor = (value: number) => {
+    if (!showWeakStrong) return DOT_COLORS.normal;
+    if (value < WEAK_DIMENSION_THRESHOLD) return DOT_COLORS.weak;
+    return value >= STRONG_DIMENSION_THRESHOLD ? DOT_COLORS.strong : DOT_COLORS.normal;
   };
 
-  // Calculate value from mouse position projected onto spoke (for interactive mode)
-  const getValueFromMouse = useCallback((dimensionIndex: number, clientX: number, clientY: number): number => {
-    if (!svgRef.current || !interactive) return (WHEEL_MIN_VALUE + WHEEL_MAX_VALUE) / 2;
+  const setScore = (dimension: string, score: number) => {
+    const spoke = spokes.find((s) => s.dimension === dimension);
+    if (spoke && score !== scoreOf(spoke)) onChange?.(dimension, score);
+  };
 
-    const svg = svgRef.current;
-    const rect = svg.getBoundingClientRect();
-    const viewBoxSize = size + viewBoxPadding * 2;
+  const pointerOffset = (e: PointerEvent) => {
+    const rect = svgRef.current!.getBoundingClientRect();
+    return {
+      dx: ((e.clientX - rect.left) / rect.width) * WIDTH - CX,
+      dy: ((e.clientY - rect.top) / rect.height) * HEIGHT - CY,
+    };
+  };
 
-    // Convert to SVG coordinates
-    const svgX = (clientX - rect.left) / rect.width * viewBoxSize;
-    const svgY = (clientY - rect.top) / rect.height * viewBoxSize;
+  /** How far along the spoke the pointer is, as a score. */
+  const scoreAt = (e: PointerEvent, dimension: string) => {
+    const { dx, dy } = pointerOffset(e);
+    const angle = spokes.find((s) => s.dimension === dimension)!.angle;
+    return clamp(Math.round(((dx * Math.cos(angle) + dy * Math.sin(angle)) / RADIUS) * WHEEL_MAX_VALUE));
+  };
 
-    // Adjusted center (accounting for viewBox padding)
-    const adjustedCenter = center + viewBoxPadding;
+  /** Near the hub the spokes overlap, so the nearest one counts, not the one drawn last. */
+  const spokeAt = (e: PointerEvent) => {
+    const { dx, dy } = pointerOffset(e);
+    return spokes[Math.round((Math.atan2(dy, dx) + Math.PI / 2 + Math.PI * 2) / step) % spokes.length].dimension;
+  };
 
-    // Vector from center to mouse
-    const dx = svgX - adjustedCenter;
-    const dy = svgY - adjustedCenter;
-
-    // The spoke's angle
-    const spokeAngle = dimensionIndex * angleStep - Math.PI / 2;
-
-    // Unit vector along the spoke
-    const spokeX = Math.cos(spokeAngle);
-    const spokeY = Math.sin(spokeAngle);
-
-    // Project mouse vector onto spoke (dot product)
-    const projection = dx * spokeX + dy * spokeY;
-
-    // Convert projection distance to value
-    const clampedProjection = Math.max(0, Math.min(radius, projection));
-    const value = Math.round((clampedProjection / radius) * (WHEEL_MAX_VALUE - WHEEL_MIN_VALUE) + WHEEL_MIN_VALUE);
-
-    return Math.max(WHEEL_MIN_VALUE, Math.min(WHEEL_MAX_VALUE, value));
-  }, [interactive, angleStep, radius, size, center, viewBoxPadding]);
-
-  // Pointer handlers (for interactive mode)
-  const handlePointerDown = useCallback((dimension: string, e: React.PointerEvent) => {
-    if (!interactive || !onChange) return;
-    e.preventDefault();
-    (e.target as Element).setPointerCapture(e.pointerId);
+  const startDrag = (e: PointerEvent, on: "spoke" | "dot") => {
+    if (e.button !== 0) return;
+    const dimension = spokeAt(e);
+    // A finger on a spoke may be about to scroll the page. It only counts once it lifts.
+    const isTap = on === "spoke" && e.pointerType === "touch";
+    drag.current = { dimension, isTap };
     setActiveDimension(dimension);
-    setIsDragging(true);
+    if (isTap) return;
+    svgRef.current?.setPointerCapture(e.pointerId);
+    if (on === "spoke") setScore(dimension, scoreAt(e, dimension));
+  };
 
-    const dimIndex = dimensions.indexOf(dimension);
-    const value = getValueFromMouse(dimIndex, e.clientX, e.clientY);
-    onChange(dimension, value);
-  }, [interactive, onChange, dimensions, getValueFromMouse]);
+  const moveDrag = (e: PointerEvent) => {
+    if (drag.current && !drag.current.isTap) setScore(drag.current.dimension, scoreAt(e, drag.current.dimension));
+  };
 
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!interactive || !isDragging || !activeDimension || !onChange) return;
-
-    const dimIndex = dimensions.indexOf(activeDimension);
-    const value = getValueFromMouse(dimIndex, e.clientX, e.clientY);
-    onChange(activeDimension, value);
-  }, [interactive, isDragging, activeDimension, onChange, dimensions, getValueFromMouse]);
-
-  const handlePointerUp = useCallback(() => {
-    if (!interactive) return;
-    setIsDragging(false);
+  const endDrag = () => {
+    drag.current = null;
     setActiveDimension(null);
-  }, [interactive]);
+  };
 
-  // Compute points for rendering
-  const adjustedCenter = center + viewBoxPadding;
+  const finishDrag = (e: PointerEvent) => {
+    if (drag.current) setScore(drag.current.dimension, scoreAt(e, drag.current.dimension));
+    endDrag();
+  };
 
-  const currentPoints = useMemo(() => {
-    return dimensions.map((key, i) => {
-      const val = values[key] || 0;
-      const angle = i * angleStep - Math.PI / 2;
-      const r = (val / WHEEL_MAX_VALUE) * radius;
-      return {
-        x: adjustedCenter + r * Math.cos(angle),
-        y: adjustedCenter + r * Math.sin(angle),
-        angle,
-        dimension: key,
-        value: val,
-      };
-    });
-  }, [values, radius, adjustedCenter, angleStep, dimensions]);
+  const handleKeyDown = (e: KeyboardEvent, spoke: (typeof spokes)[number]) => {
+    const score = scoreOf(spoke);
+    const next = {
+      ArrowUp: score + 1,
+      ArrowRight: score + 1,
+      ArrowDown: score - 1,
+      ArrowLeft: score - 1,
+      Home: WHEEL_MIN_VALUE,
+      End: WHEEL_MAX_VALUE,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setScore(spoke.dimension, clamp(next));
+  };
 
-  const targetPoints = useMemo(() => {
-    if (!targetValues) return null;
-    return dimensions.map((key, i) => {
-      const val = targetValues[key] || values[key];
-      const angle = i * angleStep - Math.PI / 2;
-      const r = (val / WHEEL_MAX_VALUE) * radius;
-      return {
-        x: adjustedCenter + r * Math.cos(angle),
-        y: adjustedCenter + r * Math.sin(angle),
-        angle,
-        dimension: key,
-      };
-    });
-  }, [targetValues, values, radius, adjustedCenter, angleStep, dimensions]);
+  const hover = (dimension: string) => ({
+    onPointerEnter: () => !drag.current && setActiveDimension(dimension),
+    onPointerLeave: () => !drag.current && setActiveDimension(null),
+  });
 
-  const currentPolygonPoints = currentPoints.map(p => `${p.x},${p.y}`).join(" ");
-  const targetPolygonPoints = targetPoints ? targetPoints.map(p => `${p.x},${p.y}`).join(" ") : null;
-
-  const viewBoxSize = size + viewBoxPadding * 2;
-  const viewBox = `0 0 ${viewBoxSize} ${viewBoxSize}`;
+  const isMarked = (dimension: string) => highlightedArea === dimension || activeDimension === dimension;
 
   return (
-    <div className="relative w-full max-w-[800px] aspect-square mx-auto overflow-visible">
-      <svg
-        ref={svgRef}
-        viewBox={viewBox}
-        className="w-full h-full drop-shadow-[0_0_20px_rgba(139,92,246,0.2)]"
-        style={{ overflow: 'visible', touchAction: interactive ? 'none' : 'auto' }}
-        onPointerMove={interactive ? handlePointerMove : undefined}
-        onPointerUp={interactive ? handlePointerUp : undefined}
-        onPointerLeave={interactive ? handlePointerUp : undefined}
-      >
-        {/* Background Circles */}
-        {[2, 4, 6, 8, WHEEL_MAX_VALUE].map((level) => (
-          <circle
-            key={level}
-            cx={adjustedCenter}
-            cy={adjustedCenter}
-            r={(level / WHEEL_MAX_VALUE) * radius}
-            className="fill-none stroke-white/5 stroke-1"
-          />
-        ))}
-
-        {/* Axis Lines / Spokes */}
-        {dimensions.map((dimension, i) => {
-          const angle = i * angleStep - Math.PI / 2;
-          const isHighlighted = highlightedArea === dimension || (interactive && activeDimension === dimension);
-          const endX = adjustedCenter + radius * Math.cos(angle);
-          const endY = adjustedCenter + radius * Math.sin(angle);
-
-          return (
-            <g key={`spoke-${i}`}>
-              {/* Invisible hit area for interactive mode */}
-              {interactive && (
-                <line
-                  x1={adjustedCenter}
-                  y1={adjustedCenter}
-                  x2={endX}
-                  y2={endY}
-                  stroke="transparent"
-                  strokeWidth={40}
-                  className="cursor-pointer"
-                  onPointerDown={(e) => handlePointerDown(dimension, e)}
-                  onPointerEnter={() => !isDragging && setActiveDimension(dimension)}
-                  onPointerLeave={() => !isDragging && setActiveDimension(null)}
-                />
-              )}
-
-              {/* Visible spoke line */}
-              <line
-                x1={adjustedCenter}
-                y1={adjustedCenter}
-                x2={endX}
-                y2={endY}
-                className={cn(
-                  "stroke-1 transition-all duration-300",
-                  interactive && "pointer-events-none",
-                  isHighlighted
-                    ? "stroke-focus-violet/40"
-                    : "stroke-white/5"
-                )}
-              />
-            </g>
-          );
-        })}
-
-        {/* Current Status Polygon */}
-        <polygon
-          points={currentPolygonPoints}
-          className={cn(
-            "fill-white/10 stroke-white/20 stroke-1 transition-all duration-500 ease-in-out",
-            interactive && "pointer-events-none"
-          )}
-        />
-
-        {/* Target Status Polygon */}
-        {targetPolygonPoints && (
-          <polygon
-            points={targetPolygonPoints}
-            className="fill-none stroke-focus-violet stroke-2 transition-all duration-500 ease-in-out pointer-events-none"
-            style={{
-              filter: "drop-shadow(0 0 8px rgba(139, 92, 246, 0.6))",
-            }}
-          />
-        )}
-
-        {/* Current Data Points */}
-        {currentPoints.map((p, i) => {
-          const isHighlighted = highlightedArea === p.dimension || (interactive && activeDimension === p.dimension);
-          const status = getDimensionStatus(p.dimension);
-
-          return (
-            <g key={`current-${i}`}>
-              {/* Hit area for interactive mode */}
-              {interactive && (
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={20}
-                  fill="transparent"
-                  className="cursor-grab active:cursor-grabbing"
-                  onPointerDown={(e) => handlePointerDown(p.dimension, e)}
-                  onPointerEnter={() => !isDragging && setActiveDimension(p.dimension)}
-                  onPointerLeave={() => !isDragging && setActiveDimension(null)}
-                />
-              )}
-
-              {/* Visible data point */}
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={isHighlighted && interactive ? 6 : 4}
-                className={cn(
-                  "shadow-lg transition-all duration-500 ease-in-out",
-                  interactive && "pointer-events-none",
-                  isHighlighted
-                    ? (status === 'weak' ? "fill-bullshit-crimson" : status === 'strong' ? "fill-action-emerald" : "fill-focus-violet")
-                    : status === 'weak'
-                      ? "fill-bullshit-crimson/60"
-                      : status === 'strong'
-                        ? "fill-action-emerald/60"
-                        : "fill-white/40"
-                )}
-                style={isHighlighted && interactive ? {
-                  filter: `drop-shadow(0 0 8px ${status === 'weak' ? 'rgba(239, 68, 68, 0.8)' : status === 'strong' ? 'rgba(16, 185, 129, 0.8)' : 'rgba(139, 92, 246, 0.8)'})`,
-                } : undefined}
-              />
-
-              {/* Value label when active (interactive mode) */}
-              {interactive && isHighlighted && (
-                <text
-                  x={p.x}
-                  y={p.y - 18}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  className="fill-focus-violet font-mono text-sm font-bold pointer-events-none"
-                  style={{
-                    filter: "drop-shadow(0 0 4px rgba(139, 92, 246, 0.6))",
-                  }}
-                >
-                  {p.value}
-                </text>
-              )}
-            </g>
-          );
-        })}
-
-        {/* Target Data Points */}
-        {targetPoints?.map((p, i) => {
-          const isHighlighted = highlightedArea === p.dimension;
-          return (
+    <div className="@container mx-auto w-full max-w-lg select-none">
+      <div className="relative" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          className="size-full overflow-visible"
+          aria-hidden={canEdit ? undefined : true}
+          onPointerMove={canEdit ? moveDrag : undefined}
+          onPointerUp={canEdit ? finishDrag : undefined}
+          onPointerCancel={canEdit ? endDrag : undefined}
+        >
+          {[2, 4, 6, 8, WHEEL_MAX_VALUE].map((level) => (
             <circle
-              key={`target-${i}`}
-              cx={p.x}
-              cy={p.y}
-              r="5"
-              className={cn(
-                "fill-focus-violet shadow-lg transition-all duration-500 ease-in-out pointer-events-none",
-              )}
-              style={{
-                filter: "drop-shadow(0 0 6px rgba(139, 92, 246, 0.8))",
-                transform: isHighlighted ? 'scale(1.25)' : 'scale(1)',
-                transformOrigin: `${p.x}px ${p.y}px`,
-              }}
+              key={level}
+              cx={CX}
+              cy={CY}
+              r={(level / WHEEL_MAX_VALUE) * RADIUS}
+              vectorEffect="non-scaling-stroke"
+              className={cn("fill-none", level === WHEEL_MAX_VALUE ? "stroke-border-strong" : "stroke-border")}
             />
-          );
-        })}
+          ))}
 
-        {/* Labels */}
-        {currentPoints.map((p, i) => {
-          const label = useDimensionLabels
-            ? (DIMENSION_LABELS[dimensions[i] as keyof typeof DIMENSION_LABELS] || dimensions[i])
-            : dimensions[i];
-          const isHighlighted = highlightedArea === p.dimension || (interactive && activeDimension === p.dimension);
+          {spokes.map(({ dimension, angle }) => {
+            const end = onSpoke(angle, RADIUS);
+            const line = { x1: CX, y1: CY, x2: end.x, y2: end.y };
+            return (
+              <g key={dimension}>
+                <line
+                  {...line}
+                  vectorEffect="non-scaling-stroke"
+                  className={cn("transition-colors duration-140", isMarked(dimension) ? "stroke-ink-muted" : "stroke-border")}
+                />
+                {canEdit && (
+                  <line
+                    {...line}
+                    stroke="transparent"
+                    strokeWidth={36}
+                    className="cursor-pointer touch-pan-y"
+                    onPointerDown={(e) => startDrag(e, "spoke")}
+                    {...hover(dimension)}
+                  />
+                )}
+              </g>
+            );
+          })}
 
-          const currentVal = values[p.dimension];
-          const targetVal = targetValues ? (targetValues[p.dimension] ?? currentVal) : null;
-          const ratingText = targetVal !== null && targetVal !== currentVal
-            ? `${currentVal} → ${targetVal}`
-            : `${currentVal}`;
+          <polygon
+            points={outline(spokes, spokes.map((s) => s.value))}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={targetValues ? 1 : 2}
+            strokeLinejoin="round"
+            className={cn("pointer-events-none fill-ink/8", targetValues ? "stroke-ink-muted" : "stroke-primary")}
+          />
+          {targetValues && (
+            <polygon
+              points={outline(spokes, spokes.map(scoreOf))}
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={2}
+              strokeLinejoin="round"
+              className="pointer-events-none fill-none stroke-primary"
+            />
+          )}
 
-          // Calculate a centered label position further out to avoid wheel overlap
-          const angle = p.angle;
-          const labelRadius = radius + 75;
-          const labelX = adjustedCenter + labelRadius * Math.cos(angle);
-          const labelY = adjustedCenter + labelRadius * Math.sin(angle);
+          {spokes.map((spoke) => {
+            const { dimension, label, angle, value } = spoke;
+            const score = scoreOf(spoke);
+            const { x, y } = onSpoke(angle, (score / WHEEL_MAX_VALUE) * RADIUS);
+            const dot = <circle cx={x} cy={y} r={isMarked(dimension) ? 6 : 4} className={dotColor(value)} />;
+            if (!canEdit) return <g key={dimension}>{dot}</g>;
+            return (
+              <g
+                key={dimension}
+                role="slider"
+                tabIndex={0}
+                aria-label={spoke.target === null ? label : `${label}, target`}
+                aria-valuemin={WHEEL_MIN_VALUE}
+                aria-valuemax={WHEEL_MAX_VALUE}
+                aria-valuenow={score}
+                onKeyDown={(e) => handleKeyDown(e, spoke)}
+                onPointerDown={(e) => startDrag(e, "dot")}
+                onFocus={(e) => e.currentTarget.matches(":focus-visible") && setActiveDimension(dimension)}
+                onBlur={() => setActiveDimension(null)}
+                {...hover(dimension)}
+                className="group cursor-grab touch-none outline-none active:cursor-grabbing"
+              >
+                <circle cx={x} cy={y} r={24} fill="transparent" />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={11}
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  className="fill-none stroke-focus opacity-0 group-focus-visible:opacity-100"
+                />
+                {dot}
+              </g>
+            );
+          })}
+        </svg>
 
-          return (
-            <g key={i} className="pointer-events-none transition-all duration-300">
-              {/* Main Label */}
-              <text
-                x={labelX}
-                y={labelY - 6}
-                textAnchor="middle"
-                dominantBaseline="middle"
+        <ul aria-hidden={canEdit || undefined} className="diri-micro pointer-events-none text-ink-secondary @md:diri-caption">
+          {spokes.map(({ dimension, label, angle, value, target }) => {
+            const { side, style } = labelPlace(angle);
+            return (
+              <li
+                key={dimension}
+                style={style}
                 className={cn(
-                  "font-mono text-xs transition-all duration-300",
-                  isHighlighted
-                    ? "fill-focus-violet font-semibold"
-                    : "fill-white/60"
+                  "absolute transition-colors duration-140",
+                  side === "middle" && "text-center",
+                  side === "left" && "text-right",
+                  isMarked(dimension) && "text-ink"
                 )}
               >
-                {label}
-              </text>
-              {/* Rating Value */}
-              <text
-                x={labelX}
-                y={labelY + 8}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                className={cn(
-                  "font-mono text-xs font-bold transition-all duration-300",
-                  isHighlighted
-                    ? "fill-white"
-                    : "fill-white/30"
-                )}
-              >
-                {ratingText}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+                {label}{" "}
+                <span className={cn("whitespace-nowrap tabular-nums text-ink", side !== "middle" && "block")}>
+                  {target === null || target === value ? value : (
+                    <>
+                      <span aria-hidden>{value} → {target}</span>
+                      <span className="sr-only">{value}, target {target}</span>
+                    </>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
-      {/* Instructions for interactive mode */}
-      {interactive && (
-        <div className="mt-6 text-center">
-          <p className="text-xs font-mono text-white/40 ">
-            Click or drag on any spoke to adjust values
-          </p>
-        </div>
+      {canEdit && (
+        <p className="diri-caption mt-4 text-center text-ink-secondary">Drag a point, or press a line where you want it.</p>
       )}
     </div>
   );
 }
-

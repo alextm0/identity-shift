@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { closeSprintAction } from "@/actions/sprints";
+import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { SPRING_FAST } from "@/lib/motion/springs";
 import { cn } from "@/lib/utils";
 import type { ExperimentDecision } from "@/lib/validators";
 
@@ -26,6 +28,7 @@ interface CloseSprintButtonProps {
 /** Ends an experiment. It always asks for one decision, never a score. */
 export function CloseSprintButton({ sprintId, label = "End experiment", className }: CloseSprintButtonProps) {
   const router = useRouter();
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [decision, setDecision] = useState<ExperimentDecision | null>(null);
   const [note, setNote] = useState("");
@@ -53,44 +56,63 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
 
   return (
     <>
-      <Button
-        onClick={() => setOpen(true)}
-        variant="outline"
-        className={cn("h-10 rounded-xl border-white/15 px-4 text-xs normal-case text-white", className)}
-      >
+      <Button onClick={() => setOpen(true)} variant="outline" className={className}>
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="border-white/10 bg-[#14141F] sm:max-w-[440px]">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-white">What did you decide?</DialogTitle>
-            <DialogDescription className="text-white/60">
-              This ends the experiment. Your record stays.
-            </DialogDescription>
+            <DialogTitle>What did you decide?</DialogTitle>
+            <DialogDescription>This ends the experiment. Your record stays.</DialogDescription>
           </DialogHeader>
-          <div role="radiogroup" aria-label="Decision" className="space-y-2">
-            {CHOICES.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                role="radio"
-                aria-checked={decision === c.value}
-                onClick={() => setDecision(c.value)}
-                className={cn(
-                  "w-full rounded-xl border p-4 text-left transition-colors",
-                  decision === c.value
-                    ? "border-action-emerald bg-action-emerald/10"
-                    : "border-white/10 bg-white/5 hover:border-white/25"
-                )}
-              >
-                <span className="block font-semibold text-white">{c.label}</span>
-                <span className="block text-sm text-white/60">{c.text}</span>
-              </button>
-            ))}
+          <div role="radiogroup" aria-label="Decision" className="-mx-3 space-y-0.5">
+            {CHOICES.map((c) => {
+              const checked = decision === c.value;
+              return (
+                <label
+                  key={c.value}
+                  className={cn(
+                    "relative isolate flex cursor-pointer gap-3 rounded-lg px-3 py-2.5 transition-colors duration-140",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                    !checked && "hover:bg-fill-hover"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={id}
+                    value={c.value}
+                    checked={checked}
+                    onChange={() => setDecision(c.value)}
+                    className="sr-only"
+                  />
+                  {checked && (
+                    <motion.span
+                      layoutId={id}
+                      transition={SPRING_FAST}
+                      aria-hidden
+                      className="absolute inset-0 -z-10 rounded-lg bg-fill-active"
+                    />
+                  )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-140",
+                      checked ? "border-primary bg-primary" : "border-ink-muted"
+                    )}
+                  >
+                    {checked && <span className="size-1.5 rounded-full bg-primary-foreground" />}
+                  </span>
+                  <span>
+                    <span className="diri-body block text-ink">{c.label}</span>
+                    <span className="diri-caption block text-ink-secondary">{c.text}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
           <div className="space-y-2">
-            <label htmlFor="learned" className="text-sm font-semibold text-white">
-              What did you learn? <span className="font-normal text-white/50">Optional</span>
+            <label htmlFor="learned" className="diri-body block font-medium text-ink">
+              What did you learn? <span className="font-normal text-ink-muted">Optional</span>
             </label>
             <Textarea
               id="learned"
@@ -98,16 +120,15 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
               maxLength={280}
               rows={2}
               onChange={(e) => setNote(e.target.value)}
-              className="resize-none rounded-xl border-white/10 bg-white/5 text-base text-white md:text-sm"
+              className="resize-none"
             />
           </div>
-          <Button
-            onClick={handleEnd}
-            disabled={!decision || isPending}
-            className="h-12 w-full rounded-xl bg-action-emerald normal-case text-[#09090b] hover:bg-action-emerald/90"
-          >
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save decision"}
-          </Button>
+          <DialogFooter>
+            <Button onClick={handleEnd} disabled={!decision || isPending} aria-busy={isPending}>
+              {isPending && <DotLoader label="Saving" />}
+              Save decision
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

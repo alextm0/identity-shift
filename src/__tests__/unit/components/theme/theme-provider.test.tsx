@@ -8,7 +8,7 @@ import { resolvePresetTheme, themeToCssVars } from '@/lib/theme/derive';
 import { DEFAULT_PREFERENCES, THEME_STORAGE_KEY, serializeThemePreferences } from '@/lib/theme/storage';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/dashboard', useRouter: () => ({ push: vi.fn() }) }));
 
 const root = document.documentElement;
 const surface = () => root.style.getPropertyValue('--surface-0');

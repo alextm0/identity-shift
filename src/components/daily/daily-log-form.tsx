@@ -4,25 +4,30 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DailyAuditSchema, type DailyAuditData, BlockerTag } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
+import { PageHeader } from "@/components/layout/page";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { SPRING_FAST } from "@/lib/motion/springs";
 import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
-import { Check, Loader2, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-const LINE_FIELD = "min-h-[72px] resize-none rounded-lg border-white/[0.14] bg-[#14141F] px-3 py-3 text-base text-white focus-visible:border-focus-violet focus-visible:ring-2 focus-visible:ring-focus-violet/30";
-const FIELD_TITLE = "text-[1.0625rem] font-semibold text-white";
-const OPTIONAL = <span className="font-normal text-white/65">, optional</span>;
+const FIELD_TITLE = "diri-title block text-ink";
+const OPTIONAL = <span className="diri-body font-normal text-ink-muted">Optional</span>;
+
+/** Keeps a field that gets focus clear of the save bar and the tab bar on a phone. */
+const CLEAR_OF_BARS = "max-md:scroll-mb-36";
 
 interface DailyLogFormProps {
   activeSprint?: SprintWithDetails;
@@ -153,23 +158,27 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
     };
   }, [watchedData, isPending, isSaving, activeSprint, goals.length, isNewEntry]);
 
-  // Handle early returns AFTER hooks
-  if (!activeSprint) {
-    return (
-      <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="mb-6 text-white/65">There is nothing to log yet. Start an experiment first.</p>
-        <Button asChild className="bg-action-emerald text-[#09090b] hover:bg-action-emerald/90 font-bold">
-          <Link href="/dashboard/start">Start an experiment</Link>
-        </Button>
-      </GlassPanel>
-    );
-  }
+  const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-  if (goals.length === 0) {
+  // Handle early returns AFTER hooks
+  if (!activeSprint || goals.length === 0) {
     return (
-      <GlassPanel className="p-8 text-center border-dashed border-white/10">
-        <p className="text-white/60">This experiment has no promises yet. Add one with Edit on the Experiment page.</p>
-      </GlassPanel>
+      <>
+        <PageHeader title={title} />
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">There is nothing to log yet</h2>
+          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">
+            {activeSprint
+              ? "This experiment has no promises yet. Add one with Edit on the Experiment page."
+              : "Start an experiment first."}
+          </p>
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link href={activeSprint ? "/dashboard/sprint" : "/dashboard/start"}>
+              {activeSprint ? "Go to the experiment" : "Start an experiment"}
+            </Link>
+          </Button>
+        </section>
+      </>
     );
   }
 
@@ -231,201 +240,191 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone }
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <header className="flex items-start justify-between gap-4 pb-2">
-          <div>
-            <h1 className="page-title">
-              {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}
-            </h1>
-            <p className="mt-1 text-[0.9375rem] text-white/65" aria-live="polite">
-              {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
-            </p>
-          </div>
-
-          {/* Delete Button (Only visible if log exists) */}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 md:space-y-8">
+        <div className="flex items-start justify-between gap-2">
+          <PageHeader
+            title={title}
+            description={
+              <span aria-live="polite" className="tabular-nums">
+                {isSaving ? "Saving..." : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
+              </span>
+            }
+          />
+          {/* Only when there is a saved day to delete */}
           {currentLogId && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
               aria-label="Delete this day"
-              className="h-11 w-11 shrink-0 rounded-lg text-white/65 hover:bg-bullshit-crimson/10 hover:text-bullshit-crimson"
+              className="-mt-1 -mr-2.5"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isPending || isSaving || isDeleting}
             >
-              <Trash2 className="h-5 w-5" />
+              <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
             </Button>
           )}
-        </header>
+        </div>
 
-        {/* Promises kept */}
-        <section className="glass-panel space-y-3 p-4 sm:p-5">
+        <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={FIELD_TITLE}>Did you keep it?</h2>
-            <p className="text-[0.9375rem] tabular-nums text-white/65">{keptCount} of {totalCount} kept</p>
+            <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>
           </div>
 
-          <div className="grid gap-2">
-            {scheduledPromises.length > 0 ? scheduledPromises.map((promise: SprintPromise) => (
-              <Controller
-                key={promise.id}
-                control={form.control}
-                name={`promiseCompletions.${promise.id}`}
-                render={({ field }) => (
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={!!field.value}
-                    onClick={() => field.onChange(!field.value)}
-                    className={cn(
-                      "flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet",
-                      field.value
-                        ? "border-action-emerald bg-action-emerald/10"
-                        : "border-white/[0.14] hover:bg-white/5"
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2",
-                        field.value ? "border-action-emerald bg-action-emerald text-[#09090b]" : "border-white/40"
-                      )}
-                    >
-                      {field.value && <Check className="h-4 w-4" strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0 flex-1 text-[0.9375rem] text-white">{promise.text}</span>
-                    <span aria-hidden className={cn("shrink-0 text-[0.8125rem]", field.value ? "text-action-emerald" : "text-white/65")}>
-                      {field.value ? "Kept" : "Not kept"}
-                    </span>
-                  </button>
-                )}
-              />
-            )) : (
-              <p className="py-4 text-[0.9375rem] text-white/65">Nothing planned for this day.</p>
-            )}
-          </div>
-        </section>
-
-        {/* Proof and noticing */}
-        <section className="glass-panel space-y-5 p-4 sm:p-5">
-          <div className="space-y-2">
-            <Label htmlFor="proof" className={FIELD_TITLE}>What is the proof?</Label>
-            <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={LINE_FIELD} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="noticed" className={FIELD_TITLE}>What did you notice?</Label>
-            <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={LINE_FIELD} />
-          </div>
-        </section>
-
-        <section className="glass-panel space-y-5 p-4 sm:p-5">
-          {/* Main focus: only a question when there is more than one goal */}
-          {goals.length > 1 && (
-            <div className="space-y-2">
-              <Label className={FIELD_TITLE}>Main focus</Label>
-              <Controller
-                control={form.control}
-                name="mainGoalId"
-                render={({ field }) => (
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger aria-label="Main focus" className="h-12 w-full rounded-lg border-white/[0.14] bg-[#14141F] text-base text-white">
-                      <SelectValue placeholder="Pick today's focus" />
-                    </SelectTrigger>
-                    <SelectContent className="border-white/10 bg-[#242436]">
-                      {goals.map((g: SprintGoal) => (
-                        <SelectItem key={g.id} value={g.id}>{g.goalText}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <p className={FIELD_TITLE}>Energy today{OPTIONAL}</p>
-            <Controller
-              control={form.control}
-              name="energy"
-              render={({ field }) => (
-                <div className="grid grid-cols-5 gap-2">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <button
-                      key={i}
+          {scheduledPromises.length > 0 ? (
+            <FluidHoverList pillRadius={8} className="diri-surface-2 space-y-0.5 rounded-2xl p-1.5">
+              {scheduledPromises.map((promise: SprintPromise) => (
+                <Controller
+                  key={promise.id}
+                  control={form.control}
+                  name={`promiseCompletions.${promise.id}`}
+                  render={({ field }) => (
+                    <FluidHoverItem
+                      as="button"
                       type="button"
-                      aria-label={`Energy ${i} of 5`}
-                      aria-pressed={field.value === i}
-                      onClick={() => field.onChange(field.value === i ? null : i)}
-                      className={cn(
-                        "h-11 rounded-lg border text-[0.9375rem] tabular-nums transition-colors",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-violet",
-                        field.value === i
-                          ? "border-white bg-white font-semibold text-[#09090b]"
-                          : "border-white/[0.14] text-white/85 hover:bg-white/5"
-                      )}
+                      role="checkbox"
+                      aria-checked={!!field.value}
+                      onClick={() => field.onChange(!field.value)}
+                      className={cn("diri-body diri-focus flex min-h-13 w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left active:bg-fill-pressed", CLEAR_OF_BARS)}
                     >
-                      {i}
-                    </button>
-                  ))}
-                </div>
-              )}
-            />
-            <div className="flex justify-between text-[0.8125rem] text-white/65">
-              <span>Low</span>
-              <span>High</span>
-            </div>
-          </div>
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-140",
+                          field.value ? "border-status-active bg-status-active text-status-active-fg" : "border-ink-muted"
+                        )}
+                      >
+                        <Check
+                          className={cn("size-4 transition-[opacity,scale] duration-140 ease-diri", !field.value && "scale-50 opacity-0")}
+                          strokeWidth={2.5}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1 wrap-anywhere text-ink">{promise.text}</span>
+                      <span
+                        aria-hidden
+                        className={cn("diri-caption w-14 shrink-0 text-right transition-colors duration-140", field.value ? "text-status-active-ink" : "text-ink-muted")}
+                      >
+                        {field.value ? "Kept" : "Not kept"}
+                      </span>
+                    </FluidHoverItem>
+                  )}
+                />
+              ))}
+            </FluidHoverList>
+          ) : (
+            <p className="diri-body text-ink-secondary">Nothing planned for this day.</p>
+          )}
+        </section>
 
+        <div className="space-y-2">
+          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof?</label>
+          <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={cn("resize-none", CLEAR_OF_BARS)} />
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice?</label>
+          <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
+        </div>
+
+        {/* Only a question when there is more than one goal */}
+        {goals.length > 1 && (
           <div className="space-y-2">
-            <p className={FIELD_TITLE}>What got in the way?{OPTIONAL}</p>
+            <p className={FIELD_TITLE}>Main focus</p>
             <Controller
               control={form.control}
-              name="blockerTag"
+              name="mainGoalId"
               render={({ field }) => (
-                <Select
-                  onValueChange={(val) => field.onChange(val !== "NONE" ? val as BlockerTag : undefined)}
-                  value={field.value || "NONE"}
-                >
-                  <SelectTrigger aria-label="What got in the way" className="h-12 w-full rounded-lg border-white/[0.14] bg-[#14141F] text-base text-white">
-                    <SelectValue placeholder="Nothing" />
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <SelectTrigger aria-label="Main focus" className={cn("w-full", CLEAR_OF_BARS)}>
+                    <SelectValue placeholder="Pick today's focus" />
                   </SelectTrigger>
-                  <SelectContent className="border-white/10 bg-[#242436]">
-                    <SelectItem value="NONE">Nothing</SelectItem>
-                    <SelectItem value={BlockerTag.ENERGY}>Energy</SelectItem>
-                    <SelectItem value={BlockerTag.TIME}>Time</SelectItem>
-                    <SelectItem value={BlockerTag.MOTIVATION}>Motivation</SelectItem>
-                    <SelectItem value={BlockerTag.EXTERNAL}>External</SelectItem>
+                  <SelectContent className="max-w-[var(--radix-select-trigger-width)]">
+                    {goals.map((g: SprintGoal) => (
+                      <SelectItem key={g.id} value={g.id}>{g.goalText}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
             />
           </div>
+        )}
 
-          {/* Notes: replaced by proof and noticed, still editable on older days */}
-          {initialData?.note && (
-            <div className="space-y-2">
-              <Label htmlFor="note" className={FIELD_TITLE}>Notes{OPTIONAL}</Label>
-              <Textarea id="note" {...form.register("note")} maxLength={140} className={LINE_FIELD} />
-            </div>
-          )}
-        </section>
+        <div className="space-y-2">
+          <p id="energy-label" className={FIELD_TITLE}>Energy today {OPTIONAL}</p>
+          <Controller
+            control={form.control}
+            name="energy"
+            render={({ field }) => (
+              <div role="group" aria-labelledby="energy-label" className="diri-surface-2 grid grid-cols-5 gap-0.5 rounded-xl p-0.5">
+                {[1, 2, 3, 4, 5].map((i) => {
+                  const chosen = field.value === i;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`Energy ${i} of 5`}
+                      aria-pressed={chosen}
+                      onClick={() => field.onChange(chosen ? null : i)}
+                      className={cn(
+                        "diri-body diri-focus relative h-[var(--control-h)] rounded-lg tabular-nums transition-colors duration-140",
+                        chosen ? "text-ink" : "text-ink-secondary hover:text-ink",
+                        CLEAR_OF_BARS
+                      )}
+                    >
+                      {chosen && (
+                        <motion.span layoutId="energy" transition={SPRING_FAST} aria-hidden className="absolute inset-0 rounded-lg bg-fill-active" />
+                      )}
+                      <span className="relative">{i}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          />
+          <div className="diri-caption flex justify-between text-ink-muted">
+            <span>Low</span>
+            <span>High</span>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
+          <Controller
+            control={form.control}
+            name="blockerTag"
+            render={({ field }) => (
+              <Select
+                onValueChange={(val) => field.onChange(val !== "NONE" ? val as BlockerTag : undefined)}
+                value={field.value || "NONE"}
+              >
+                <SelectTrigger aria-label="What got in the way" className={cn("w-full", CLEAR_OF_BARS)}>
+                  <SelectValue placeholder="Nothing" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NONE">Nothing</SelectItem>
+                  <SelectItem value={BlockerTag.ENERGY}>Energy</SelectItem>
+                  <SelectItem value={BlockerTag.TIME}>Time</SelectItem>
+                  <SelectItem value={BlockerTag.MOTIVATION}>Motivation</SelectItem>
+                  <SelectItem value={BlockerTag.EXTERNAL}>External</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </div>
+
+        {/* Notes: replaced by proof and noticed, still editable on older days */}
+        {initialData?.note && (
+          <div className="space-y-2">
+            <label htmlFor="note" className={FIELD_TITLE}>Notes {OPTIONAL}</label>
+            <Textarea id="note" {...form.register("note")} maxLength={140} rows={2} className={cn("resize-none", CLEAR_OF_BARS)} />
+          </div>
+        )}
 
         {/* Save stays in reach: it sticks above the phone tab bar */}
-        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 bg-[#14141F] px-4 py-3 md:static md:mx-0 md:px-0">
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="h-12 w-full rounded-lg bg-action-emerald px-8 text-base font-semibold normal-case text-[#09090b] hover:bg-action-emerald/90 md:w-auto"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              "Save my day"
-            )}
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-border bg-surface-1 px-4 py-3 max-md:-mb-6 sm:-mx-6 sm:px-6 md:static md:mx-0 md:border-0 md:p-0">
+          <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="w-full md:w-auto">
+            {isPending && <DotLoader label="Saving" />}
+            Save my day
           </Button>
         </div>
       </form>

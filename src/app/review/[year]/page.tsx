@@ -14,7 +14,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { year } = await params;
   return {
-    title: `${year} Year Review`,
+    title: `${year} review`,
     description: `Review your progress and achievements for ${year}`,
     robots: {
       index: false,
@@ -46,4 +46,3 @@ export default async function ReviewYearPage({ params }: ReviewYearPageProps) {
         <YearlyReviewView review={typedReview} year={yearNum} />
     );
 }
-

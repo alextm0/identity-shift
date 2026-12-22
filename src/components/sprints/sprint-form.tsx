@@ -1,37 +1,57 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, useFieldArray, Controller, Control, UseFormRegister, UseFormWatch, FieldErrors } from "react-hook-form";
+import { useForm, useFieldArray, Controller, Control, UseFormRegister, UseFormSetValue, UseFormWatch, FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
-import { SprintFormSchema, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
-import { SprintWithDetails } from "@/lib/types";
+import { addDays, format, parseISO } from "date-fns";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { toast } from "sonner";
 import { startSprintAction, updateSprintAction } from "@/actions/sprints";
+import { DotLoader } from "@/components/motion/dot-loader";
+import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
-import { Plus, Trash2, Loader2, Target, Edit2, CheckSquare, ChevronRight, ChevronLeft } from "lucide-react";
+import { SprintWithDetails } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SprintFormSchema, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
+import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
+import { dateRange, howOften } from "./promise-list";
 
+const DAY = "yyyy-MM-dd";
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
-interface SprintFormProps {
-  activeSprint?: SprintWithDetails | null;
-  sprintToEdit?: SprintWithDetails | null;
-  annualGoals?: AnnualGoal[];
-  onSuccess?: () => void;
+function toFormValues(sprint?: SprintWithDetails | null): SprintFormData {
+  if (!sprint) {
+    return {
+      name: "",
+      startDate: format(new Date(), DAY),
+      endDate: format(addDays(new Date(), 14), DAY),
+      goals: [],
+    };
+  }
+  return {
+    name: sprint.name || "",
+    startDate: format(new Date(sprint.startDate), DAY),
+    endDate: format(new Date(sprint.endDate), DAY),
+    goals: sprint.goals.map((g) => ({
+      id: g.id,
+      goalId: g.goalId,
+      goalText: g.goalText,
+      promises: g.promises.map((p) => ({
+        id: p.id,
+        text: p.text,
+        type: p.type as PromiseType,
+        scheduleDays: p.scheduleDays || undefined,
+        weeklyTarget: p.weeklyTarget || undefined,
+      })),
+    })),
+  };
 }
-
-// --- Nested Components moved outside to prevent re-creation on every render ---
 
 interface PromiseInputProps {
   goalIndex: number;
@@ -40,38 +60,37 @@ interface PromiseInputProps {
   control: Control<SprintFormData>;
   register: UseFormRegister<SprintFormData>;
   watch: UseFormWatch<SprintFormData>;
+  setValue: UseFormSetValue<SprintFormData>;
 }
 
-function PromiseInput({
-  goalIndex,
-  promiseIndex,
-  remove,
-  control,
-  register,
-  watch
-}: PromiseInputProps) {
-  const type = watch(`goals.${goalIndex}.promises.${promiseIndex}.type`);
+function PromiseInput({ goalIndex, promiseIndex, remove, control, register, watch, setValue }: PromiseInputProps) {
+  const path = `goals.${goalIndex}.promises.${promiseIndex}` as const;
+  const promise = watch(path);
+  const number = promiseIndex + 1;
 
   return (
-    <div className="p-3 bg-white/5 rounded-lg border border-white/10 space-y-3">
-      <div className="flex justify-between items-start gap-2">
-        <Input
-          {...register(`goals.${goalIndex}.promises.${promiseIndex}.text`)}
-          placeholder="I will..."
-          className="flex-1 bg-transparent border-white/10 text-sm"
-        />
-        <Button type="button" variant="ghost" size="icon" onClick={remove} className="h-8 w-8 text-white/60 hover:text-bullshit-crimson">
-          <Trash2 className="h-4 w-4" />
+    <li className="space-y-2">
+      <div className="flex items-center gap-1">
+        <Input {...register(`${path}.text`)} aria-label={`Promise ${number}`} placeholder="I will..." autoComplete="off" />
+        <Button type="button" variant="ghost" size="icon" aria-label={`Remove promise ${number}`} onClick={remove} className="-mr-2">
+          <X className="size-4" strokeWidth={1.75} aria-hidden />
         </Button>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Controller
           control={control}
-          name={`goals.${goalIndex}.promises.${promiseIndex}.type`}
+          name={`${path}.type`}
           render={({ field }) => (
-            <Select onValueChange={field.onChange} value={field.value}>
-              <SelectTrigger className="w-[100px] h-8 text-xs bg-white/5 border-white/10">
+            <Select
+              onValueChange={(type) => {
+                field.onChange(type);
+                // A weekly promise has no days yet, and a daily one is refused without them
+                if (type === PromiseType.DAILY && !promise?.scheduleDays?.length) setValue(`${path}.scheduleDays`, EVERY_DAY);
+              }}
+              value={field.value}
+            >
+              <SelectTrigger aria-label={`How often, promise ${number}`} className="w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -82,24 +101,25 @@ function PromiseInput({
           )}
         />
 
-        {type === PromiseType.WEEKLY ? (
-          <div className="flex items-center gap-2">
-            <Label className="text-xs text-white/60">Target:</Label>
+        {promise?.type === PromiseType.WEEKLY ? (
+          <>
             <Input
               type="number"
-              {...register(`goals.${goalIndex}.promises.${promiseIndex}.weeklyTarget`, { valueAsNumber: true })}
-              className="w-16 h-8 text-xs bg-white/5 border-white/10"
+              inputMode="numeric"
               min={1}
+              aria-label={`Times a week, promise ${number}`}
+              {...register(`${path}.weeklyTarget`, { valueAsNumber: true })}
+              className="w-16 tabular-nums"
             />
-            <span className="text-xs text-white/60">times/week</span>
-          </div>
+            <span className="diri-body text-ink-secondary">times a week</span>
+          </>
         ) : (
-          <div className="flex items-center gap-1">
-            <span className="text-xs text-white/60 italic px-2">Every day</span>
-          </div>
+          (promise?.scheduleDays?.length ?? 7) < 7 && (
+            <span className="diri-body text-ink-secondary">{howOften(promise)}</span>
+          )
         )}
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -108,117 +128,75 @@ interface GoalPromiseSectionProps {
   control: Control<SprintFormData>;
   register: UseFormRegister<SprintFormData>;
   watch: UseFormWatch<SprintFormData>;
+  setValue: UseFormSetValue<SprintFormData>;
 }
 
-function GoalPromiseSection({ goalIndex, control, register, watch }: GoalPromiseSectionProps) {
-  const { fields: promiseFields, append: appendPromise, remove: removePromise } = useFieldArray({
-    control: control,
-    name: `goals.${goalIndex}.promises`
-  });
-
-  const goalText = watch(`goals.${goalIndex}.goalText`);
+function GoalPromiseSection({ goalIndex, control, register, watch, setValue }: GoalPromiseSectionProps) {
+  const { fields, append, remove } = useFieldArray({ control, name: `goals.${goalIndex}.promises` });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-1 h-4 bg-action-emerald rounded-full" />
-          <h4 className="text-sm font-medium text-white truncate max-w-[300px]" title={goalText}>{goalText}</h4>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => appendPromise({
-            text: "",
-            type: PromiseType.DAILY,
-            scheduleDays: [0, 1, 2, 3, 4, 5, 6],
-            weeklyTarget: undefined
-          })}
-          className="text-xs text-action-emerald hover:text-action-emerald/80"
-        >
-          <Plus className="h-3 w-3 mr-1" /> Add Promise
-        </Button>
-      </div>
-
-      <div className="space-y-3 pl-3 border-l border-white/10 ml-1.5">
-        {promiseFields.map((field, idx) => (
-          <PromiseInput
-            key={field.id}
-            goalIndex={goalIndex}
-            promiseIndex={idx}
-            remove={() => removePromise(idx)}
-            control={control}
-            register={register}
-            watch={watch}
-          />
-        ))}
-        {promiseFields.length === 0 && (
-          <p className="text-xs text-white/60 italic">No promises defined yet.</p>
-        )}
-      </div>
-    </div>
+    <section className="space-y-3">
+      <h3 className="diri-body font-medium wrap-anywhere text-ink">{watch(`goals.${goalIndex}.goalText`)}</h3>
+      {fields.length > 0 && (
+        <ul className="space-y-4">
+          {fields.map((field, idx) => (
+            <PromiseInput
+              key={field.id}
+              goalIndex={goalIndex}
+              promiseIndex={idx}
+              remove={() => remove(idx)}
+              control={control}
+              register={register}
+              watch={watch}
+              setValue={setValue}
+            />
+          ))}
+        </ul>
+      )}
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => append({
+          text: "",
+          type: PromiseType.DAILY,
+          scheduleDays: EVERY_DAY,
+          weeklyTarget: undefined
+        })}
+        className="-ml-3"
+      >
+        <Plus className="size-4" aria-hidden /> Add a promise
+      </Button>
+    </section>
   );
 }
 
-export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: SprintFormProps) {
+interface SprintFormProps {
+  /** Edits this one. Without it, the form starts a new experiment from the yearly plan. */
+  sprintToEdit?: SprintWithDetails;
+  annualGoals?: AnnualGoal[];
+  iconOnly?: boolean;
+}
+
+export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }: SprintFormProps) {
   const router = useRouter();
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
-  const [step, setStep] = useState(1); // 1: Setup & Goals, 2: Promises, 3: Review
+  const [step, setStep] = useState(1);
 
   const isEditMode = !!sprintToEdit;
 
   const form = useForm<SprintFormData>({
     resolver: zodResolver(SprintFormSchema),
-    defaultValues: {
-      name: sprintToEdit?.name || "",
-      startDate: (sprintToEdit ? format(new Date(sprintToEdit.startDate), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd')),
-      endDate: (sprintToEdit ? format(new Date(sprintToEdit.endDate), 'yyyy-MM-dd') : format(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd')), // Default 2 weeks
-      goals: sprintToEdit?.goals?.map((g) => ({
-        id: g.id,
-        goalId: g.goalId,
-        goalText: g.goalText,
-        promises: g.promises?.map((p) => ({
-          id: p.id,
-          text: p.text,
-          type: p.type as PromiseType,
-          scheduleDays: p.scheduleDays || undefined,
-          weeklyTarget: p.weeklyTarget || undefined
-        })) || []
-      })) || []
-    }
+    defaultValues: toFormValues(sprintToEdit),
   });
-  // Sync form when sprintToEdit changes or dialog opens
+  const { errors } = form.formState;
+
+  // Start from what is saved each time the dialog opens
   useEffect(() => {
-    if (open && sprintToEdit) {
-      form.reset({
-        name: sprintToEdit.name || "",
-        startDate: format(new Date(sprintToEdit.startDate), 'yyyy-MM-dd'),
-        endDate: format(new Date(sprintToEdit.endDate), 'yyyy-MM-dd'),
-        goals: sprintToEdit.goals?.map((g) => ({
-          id: g.id,
-          goalId: g.goalId,
-          goalText: g.goalText,
-          promises: g.promises?.map((p) => ({
-            id: p.id,
-            text: p.text,
-            type: p.type as PromiseType,
-            scheduleDays: p.scheduleDays || undefined,
-            weeklyTarget: p.weeklyTarget || undefined
-          })) || []
-        })) || []
-      });
-      setStep(1);
-    } else if (open && !sprintToEdit) {
-      form.reset({
-        name: "",
-        startDate: format(new Date(), 'yyyy-MM-dd'),
-        endDate: format(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
-        goals: []
-      });
-      setStep(1);
-    }
+    if (!open) return;
+    form.reset(toFormValues(sprintToEdit));
+    setStep(1);
   }, [open, sprintToEdit, form]);
   const { fields: goalFields, append: appendGoal, remove: removeGoal } = useFieldArray({
     control: form.control,
@@ -251,7 +229,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
         if (result.success) {
           toast.success("Saved");
           setOpen(false);
-          onSuccess?.();
+          router.refresh();
         } else {
           toast.error(result.error || "Could not save");
         }
@@ -261,16 +239,13 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
         if (result.success) {
           toast.success("Experiment started");
           setOpen(false);
-          form.reset();
-          setStep(1);
           router.refresh();
-          onSuccess?.();
         } else {
           toast.error(result.error || "Could not start");
         }
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "An unexpected error occurred");
+      toast.error(error instanceof Error ? error.message : "Could not save. Check your connection and try again.");
     } finally {
       setIsPending(false);
     }
@@ -279,255 +254,209 @@ export function SprintForm({ sprintToEdit, annualGoals = [], onSuccess }: Sprint
   const onInvalid = (errors: FieldErrors<SprintFormData>) => {
     // Help the user identify which goal is missing promises
     if (errors.goals) {
-      toast.error("Please add at least one promise to every goal.");
+      toast.error("Add at least one promise to every goal.");
     } else {
-      toast.error("Please check all fields and try again.");
+      toast.error("Check all fields and try again.");
     }
   };
 
-  // Nested components moved outside
+  async function next() {
+    if (!(await form.trigger(["name", "startDate", "endDate"]))) return;
 
+    // Goals and promises by hand: trigger() does not cover field arrays well
+    if (step === 1 && goalFields.length === 0) {
+      toast.error("Select at least one goal.");
+      return;
+    }
+
+    if (step === 2) {
+      const goals = form.getValues("goals");
+      if (!goals.every((g) => g.promises?.length > 0)) {
+        toast.error("Every goal must have at least one promise.");
+        return;
+      }
+      const promises = goals.flatMap((g) => g.promises);
+      if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1))) {
+        toast.error("Set how many times a week for every weekly promise.");
+        return;
+      }
+      if (!promises.every((p) => p.text?.trim())) {
+        toast.error("All promises must have text.");
+        return;
+      }
+    }
+
+    setStep((prev) => prev + 1);
+  }
+
+  const values = step === STEPS ? form.getValues() : null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {!isEditMode && (
-        <DialogTrigger asChild>
-          <Button
-            variant="glass"
-            className="bg-action-emerald/10 border-action-emerald/20 text-action-emerald hover:bg-action-emerald/20 h-10 px-4 rounded-xl emerald-glow text-xs font-semibold"
-          >
-            <Plus className="h-3 w-3 mr-2" />
-            From my yearly plan
+      <DialogTrigger asChild>
+        {iconOnly ? (
+          <Button variant="ghost" size="icon" aria-label={`Edit “${sprintToEdit?.name}”`}>
+            <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
           </Button>
-        </DialogTrigger>
-      )}
-      {isEditMode && (
-        <DialogTrigger asChild>
-          <Button
-            variant="glass"
-            className="bg-white/5 border-white/10 text-white hover:bg-white/10 h-10 px-4 rounded-xl text-xs font-semibold"
-          >
-            <Edit2 className="h-3 w-3 mr-2" />
-            Edit
+        ) : (
+          <Button variant="outline" size={isEditMode ? "default" : "lg"}>
+            {isEditMode ? "Edit" : "From my yearly plan"}
           </Button>
-        </DialogTrigger>
-      )}
+        )}
+      </DialogTrigger>
 
-      <DialogContent className="max-w-2xl bg-[#09090b] border-white/10 text-white sm:rounded-[24px] overflow-hidden p-0 gap-0">
-        <div className="px-6 py-4 border-b border-white/5 bg-white/[0.02]">
-          <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <Target className="h-5 w-5 text-action-emerald" />
-            {isEditMode ? "Edit experiment" : "Start from my yearly plan"}
-          </DialogTitle>
-          <div className="flex items-center gap-1 mt-2">
-            {[1, 2, 3].map(s => (
-              <div key={s} className={cn("h-1 flex-1 rounded-full transition-colors", step >= s ? "bg-action-emerald" : "bg-white/10")} />
-            ))}
-          </div>
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0">
+        <div className="shrink-0 border-b border-border py-4 pr-14 pl-5 sm:pl-6">
+          <DialogTitle>{isEditMode ? "Edit experiment" : "Start from my yearly plan"}</DialogTitle>
+          <DialogDescription className="diri-caption tabular-nums" aria-live="polite">
+            Step {step} of {STEPS}
+          </DialogDescription>
         </div>
 
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <div className="max-h-[60vh] overflow-y-auto p-6">
-            {/* STEP 1: SETUP & GOALS */}
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (step < STEPS) next();
+            else form.handleSubmit(onSubmit, onInvalid)(e);
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
             {step === 1 && (
-              <div className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-6">
+                <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-xs font-mono text-white/60">Name</Label>
-                    <Input {...form.register("name")} placeholder="Evening reading" className="bg-white/5 border-white/10 text-sm" />
-                    {form.formState.errors.name && <p className="text-bullshit-crimson text-xs">{form.formState.errors.name.message}</p>}
+                    <Label htmlFor={`${id}-name`} className="block">Name</Label>
+                    <Input
+                      id={`${id}-name`}
+                      {...form.register("name")}
+                      autoComplete="off"
+                      placeholder="Evening reading"
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? `${id}-name-error` : undefined}
+                    />
+                    {errors.name && (
+                      <p id={`${id}-name-error`} className="diri-caption text-status-danger-ink">Use at least 3 characters.</p>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2">
-                      <Label className="text-xs font-mono text-white/60">Start</Label>
-                      <Input type="date" {...form.register("startDate")} className="bg-white/5 border-white/10 text-xs" />
+                    <div className="min-w-0 space-y-2">
+                      <Label htmlFor={`${id}-start`} className="block">Start</Label>
+                      <Input id={`${id}-start`} type="date" {...form.register("startDate")} aria-invalid={!!errors.startDate} />
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-xs font-mono text-white/60">End</Label>
-                      <Input type="date" {...form.register("endDate")} className="bg-white/5 border-white/10 text-xs" />
+                    <div className="min-w-0 space-y-2">
+                      <Label htmlFor={`${id}-end`} className="block">End</Label>
+                      <Input id={`${id}-end`} type="date" {...form.register("endDate")} aria-invalid={!!errors.endDate} />
                     </div>
                   </div>
+                  {(errors.startDate || errors.endDate) && (
+                    <p className="diri-caption text-status-danger-ink">
+                      {errors.startDate?.message ?? errors.endDate?.message}
+                    </p>
+                  )}
                 </div>
 
-                {(
-                  <div className="space-y-4">
-                    <Label className="text-xs font-mono text-white/60">
-                      {isEditMode ? "Goals in this experiment" : "Select Focus Goals (Max 3)"}
-                    </Label>
-                    <div className="grid gap-3">
-                      {annualGoals.map(goal => {
-                        const isSelected = goalFields.some(g => g.goalId === goal.id);
-                        return (
-                          <div
-                            key={goal.id}
-                            onClick={() => toggleGoalSelection(goal)}
-                            className={cn(
-                              "p-4 rounded-xl border cursor-pointer transition-all hover:bg-white/5 flex items-start gap-4",
-                              isSelected ? "bg-action-emerald/5 border-action-emerald/30" : "bg-transparent border-white/10"
-                            )}
-                          >
-                            {/* Custom Checkbox to avoid Dialog focus trap issues */}
-                            <div className={cn(
-                              "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border ring-offset-background",
-                              isSelected ? "bg-action-emerald border-action-emerald text-primary-foreground" : "border-primary"
-                            )}>
-                              {isSelected && <CheckSquare className="h-3 w-3 text-black fill-current" />}
-                            </div>
-                            <div className="space-y-1 text-left">
-                              <p className={cn("text-sm font-medium leading-none", isSelected ? "text-white" : "text-white/60")}>{goal.text}</p>
-                              <div className="flex gap-2 mt-1">
-                                <span className="text-xs bg-white/5 px-2 py-0.5 rounded text-white/60">{goal.category}</span>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                      {annualGoals.length === 0 && !isEditMode && (
-                        <p className="text-sm text-white/60 italic p-4 text-center border border-dashed border-white/10 rounded-xl">
-                          No goals found. Add goals in Planning first, then come back.
-                        </p>
-                      )}
-                    </div>
-                    {form.formState.errors.goals && <p className="text-bullshit-crimson text-xs">{form.formState.errors.goals.message}</p>}
+                {annualGoals.length > 0 && (
+                  <div className="space-y-2">
+                    <p id={`${id}-goals`} className="diri-body font-medium text-ink">
+                      Goals from your yearly plan <span className="font-normal text-ink-muted">3 at most</span>
+                    </p>
+                    <FluidHoverList pillRadius={8} className="diri-surface-2 rounded-2xl p-1.5">
+                      <div role="group" aria-labelledby={`${id}-goals`} className="space-y-0.5">
+                        {annualGoals.map((goal) => {
+                          const isSelected = goalFields.some((g) => g.goalId === goal.id);
+                          return (
+                            <FluidHoverItem
+                              as="button"
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isSelected}
+                              key={goal.id}
+                              onClick={() => toggleGoalSelection(goal)}
+                              className="diri-body diri-focus flex min-h-11 w-full gap-3 rounded-lg px-2.5 py-2.5 text-left active:bg-fill-pressed"
+                            >
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-140",
+                                  isSelected ? "border-primary bg-primary text-primary-foreground" : "border-ink-muted"
+                                )}
+                              >
+                                {isSelected && <Check className="size-3" strokeWidth={3} />}
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block wrap-anywhere text-ink">{goal.text}</span>
+                                <span className="diri-caption block text-ink-muted">
+                                  {DIMENSION_LABELS[goal.category as LifeDimension] ?? goal.category}
+                                </span>
+                              </span>
+                            </FluidHoverItem>
+                          );
+                        })}
+                      </div>
+                    </FluidHoverList>
                   </div>
                 )}
               </div>
             )}
 
-            {/* STEP 2: PROMISES */}
             {step === 2 && (
-              <div className="space-y-8">
-                <div className="space-y-2">
-                  <h3 className="text-lg font-bold text-white">What will you do?</h3>
-                  <p className="text-sm text-white/60">Add one or more promises per goal, three in total. Each is either kept or not.</p>
-                </div>
-
-                <div className="space-y-8">
-                  {goalFields.map((field, index) => (
-                    <GoalPromiseSection
-                      key={field.id}
-                      goalIndex={index}
-                      control={form.control}
-                      register={form.register}
-                      watch={form.watch}
-                    />
-                  ))}
-                </div>
+              <div className="space-y-6">
+                <p className="diri-body text-ink-secondary">
+                  Add one or more promises per goal, three in total. Each is either kept or not.
+                </p>
+                {goalFields.map((field, index) => (
+                  <GoalPromiseSection
+                    key={field.id}
+                    goalIndex={index}
+                    control={form.control}
+                    register={form.register}
+                    watch={form.watch}
+                    setValue={form.setValue}
+                  />
+                ))}
               </div>
             )}
 
-            {/* STEP 3: REVIEW */}
-            {step === 3 && (
-              <div className="space-y-6">
-                <div className="bg-action-emerald/10 border border-action-emerald/20 p-4 rounded-xl">
-                  <h3 className="text-action-emerald font-bold text-xs mb-2">Your experiment</h3>
-                  <p className="text-xl font-bold text-white">"{form.getValues("name")}"</p>
-                  <p className="text-sm text-white/60 mt-1">
-                    {new Date(form.getValues("startDate")).toLocaleDateString()} — {new Date(form.getValues("endDate")).toLocaleDateString()}
+            {values && (
+              <div className="space-y-5">
+                <div>
+                  <p className="diri-title wrap-anywhere text-ink">{values.name}</p>
+                  <p className="diri-body tabular-nums text-ink-secondary">
+                    {dateRange(parseISO(values.startDate), parseISO(values.endDate), "MMMM d, yyyy")}
                   </p>
                 </div>
-
-                <div className="space-y-6">
-                  {goalFields.map((goal, idx) => (
-                    <div key={goal.id} className="space-y-3">
-                      <h4 className="text-sm font-medium text-white/80 border-b border-white/10 pb-2">{goal.goalText}</h4>
+                <div className="divide-y divide-border border-t border-border">
+                  {values.goals.map((goal) => (
+                    <div key={goal.goalId} className="space-y-2 py-4 last:pb-0">
+                      <p className="diri-caption text-ink-muted">{goal.goalText}</p>
                       <ul className="space-y-2">
-                        {form.getValues(`goals.${idx}.promises`)?.map((p, pIdx) => (
-                          <li key={pIdx} className="flex items-center gap-3 text-sm text-white/60">
-                            <div className={cn("w-1.5 h-1.5 rounded-full", p.type === PromiseType.DAILY ? "bg-blue-400" : "bg-purple-400")} />
-                            <span>{p.text}</span>
-                            <span className="text-xs bg-white/5 px-1.5 py-0.5 rounded text-white/60 ml-auto">
-                              {p.type === PromiseType.WEEKLY ? `${p.weeklyTarget}x/wk` : 'Daily'}
-                            </span>
+                        {goal.promises.map((p, i) => (
+                          <li key={i} className="diri-body flex items-baseline justify-between gap-4">
+                            <span className="min-w-0 wrap-anywhere text-ink">{p.text}</span>
+                            <span className="shrink-0 tabular-nums text-ink-secondary">{howOften(p)}</span>
                           </li>
                         ))}
                       </ul>
                     </div>
                   ))}
                 </div>
-
-                <div className="bg-white/5 p-4 rounded-xl">
-                  <p className="text-xs text-white/60 text-center ">
-                    Check it once, then start.
-                  </p>
-                </div>
               </div>
             )}
           </div>
 
-          <DialogFooter className="p-6 border-t border-white/5 bg-white/[0.02] flex justify-between items-center">
-            {step > 1 ? (
-              <Button type="button" variant="ghost" onClick={() => setStep(s => s - 1)} className="text-white/60 hover:text-white">
-                <ChevronLeft className="h-4 w-4 mr-2" /> Back
-              </Button>
-            ) : (
-              <div />
-            )}
-
-            {step < 3 ? (
-              <Button
-                type="button"
-                onClick={async (e) => {
-                  e.preventDefault(); // Prevent accidental form submission
-                  const isValid = await form.trigger(["name", "startDate", "endDate"]);
-
-                  if (!isValid) {
-                    return;
-                  }
-
-                  if (step === 1) {
-                    // Check goals manually since field array validation can be tricky with trigger
-                    if (goalFields.length === 0) {
-                      toast.error("Select at least one goal.");
-                      return;
-                    }
-                  }
-
-                  if (step === 2) {
-                    const currentGoals = form.getValues("goals");
-                    const goalsWithPromises = currentGoals.every(g => g.promises && g.promises.length > 0);
-                    if (!goalsWithPromises) {
-                      toast.error("Every goal must have at least one promise.");
-                      return;
-                    }
-
-                    const weeklyMissingTarget = currentGoals.some(g =>
-                      g.promises?.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1))
-                    );
-                    if (weeklyMissingTarget) {
-                      toast.error("Set how many times per week for every weekly promise.");
-                      return;
-                    }
-
-                    // Validate that all promises have non-empty text
-                    const allPromisesHaveText = currentGoals.every(g =>
-                      g.promises && g.promises.every((p) => p.text && p.text.trim().length > 0)
-                    );
-                    if (!allPromisesHaveText) {
-                      toast.error("All promises must have text.");
-                      return;
-                    }
-                  }
-
-                  setStep((prev) => prev + 1);
-                }}
-                className="bg-white text-black hover:bg-white/90 rounded-xl"
-              >
-                Next <ChevronRight className="h-4 w-4 ml-2" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                onClick={(e) => {
-                  form.handleSubmit(onSubmit, onInvalid)(e);
-                }}
-                disabled={isPending}
-                className="bg-action-emerald text-white hover:bg-action-emerald/90 rounded-xl emerald-glow px-8"
-              >
-                {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : isEditMode ? "Save" : "Start the experiment"}
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-4 sm:px-6">
+            {step > 1 && (
+              <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={isPending} className="mr-auto -ml-3">
+                Back
               </Button>
             )}
-          </DialogFooter>
+            <Button type="submit" disabled={isPending} aria-busy={isPending}>
+              {isPending && <DotLoader label="Saving" />}
+              {step < STEPS ? "Next" : isEditMode ? "Save" : "Start the experiment"}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

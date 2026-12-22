@@ -1,30 +1,27 @@
-import { getWeeklyData } from "@/queries/weekly";
+import type { Metadata } from "next";
+import { format, getWeek, startOfWeek } from "date-fns";
+import { Page, PageHeader } from "@/components/layout/page";
 import { WeeklyReviewPanel } from "@/components/reviews/weekly-review-panel";
+import { getWeeklyData } from "@/queries/weekly";
+
+export const metadata: Metadata = { title: "Weekly review" };
 
 export default async function WeeklyReviewPage() {
-  const { activeSprint, weeklyLogs, promiseLogs, latestReview, allReviews } = await getWeeklyData();
+  const { activeSprint, weeklyLogs, promiseLogs, allReviews, weekEnd } = await getWeeklyData();
+  const weekStart = startOfWeek(weekEnd, { weekStartsOn: 1 });
 
   return (
-    <div className="max-w-6xl mx-auto py-12 px-4 md:px-0 space-y-12">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
-          <h1 className="text-5xl md:text-6xl font-bold text-white ">
-            Weekly <span className="text-white/60 font-light">{" // "}</span> <span className="text-focus-violet">Review</span>
-          </h1>
-          <p className="font-mono text-xs text-white/60 mt-4">
-            Look at the week. Pick one change.
-          </p>
-        </div>
-      </div>
-
+    <Page>
+      <PageHeader
+        title="Weekly review"
+        description={`Week ${getWeek(weekEnd, { weekStartsOn: 1 })}, ${format(weekStart, "MMM d")} to ${format(weekEnd, "MMM d, yyyy")}`}
+      />
       <WeeklyReviewPanel
         activeSprint={activeSprint || undefined}
         weeklyLogs={weeklyLogs}
         promiseLogs={promiseLogs}
-        latestReview={latestReview}
         allReviews={allReviews || []}
       />
-    </div>
+    </Page>
   );
 }
-

@@ -1,20 +1,36 @@
 "use client";
 
-import { WheelOfLife } from "@/components/ui/WheelOfLife";
-import { Button } from "@/components/ui/button";
-import { Edit2, Save, X } from "lucide-react";
 import { updateWheelRatingsAction } from "@/actions/yearly-reviews";
+import { WheelOfLife } from "@/components/ui/WheelOfLife";
 import { useEditableSection } from "@/hooks/use-editable-section";
-import { prepareWheelValues } from "@/lib/utils/dimension-analysis";
+import { prepareWheelValues, type DimensionInfo } from "@/lib/utils/dimension-analysis";
 import type { WheelRatings } from "@/lib/validators/yearly-review";
+import { EditableSection } from "./editable-section";
 
 interface EditableWheelSectionProps {
     reviewId: string;
     initialRatings: WheelRatings;
     showWeakStrong?: boolean;
     highlightedArea?: string | null;
-    weakDimensions?: { key: string; label: string; score: number }[];
-    strongDimensions?: { key: string; label: string; score: number }[];
+    weakDimensions?: DimensionInfo[];
+    strongDimensions?: DimensionInfo[];
+}
+
+function Areas({ title, areas }: { title: string; areas: DimensionInfo[] }) {
+    if (areas.length === 0) return null;
+    return (
+        <div>
+            <h3 className="diri-caption text-ink-secondary">{title}</h3>
+            <ul className="diri-body mt-1 space-y-0.5 text-ink">
+                {areas.map((area) => (
+                    <li key={area.key} className="flex justify-between gap-4">
+                        {area.label}
+                        <span className="tabular-nums text-ink-secondary">{area.score} of 10</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
 }
 
 export function EditableWheelSection({
@@ -40,54 +56,20 @@ export function EditableWheelSection({
         errorMessage: "Failed to update ratings"
     });
 
-    const wheelValues = prepareWheelValues(ratings);
-
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-white ">
-                    Wheel of Life
-                </h2>
-                <div className="flex items-center gap-2">
-                    {isEditing ? (
-                        <>
-                            <Button
-                                onClick={handleCancel}
-                                variant="outline"
-                                size="sm"
-                                className="font-mono text-xs "
-                            >
-                                <X className="h-4 w-4 mr-2" />
-                                Cancel
-                            </Button>
-                            <Button
-                                onClick={handleSave}
-                                disabled={isSaving}
-                                variant="violet"
-                                size="sm"
-                                className="font-mono text-xs "
-                            >
-                                <Save className="h-4 w-4 mr-2" />
-                                {isSaving ? "Saving..." : "Save"}
-                            </Button>
-                        </>
-                    ) : (
-                        <Button
-                            onClick={() => setIsEditing(true)}
-                            variant="outline"
-                            size="sm"
-                            className="font-mono text-xs "
-                        >
-                            <Edit2 className="h-4 w-4 mr-2" />
-                            Edit
-                        </Button>
-                    )}
-                </div>
-            </div>
-            <div className="glass-pane p-8">
-                <div className="flex justify-center mb-8">
+        <EditableSection
+            title="Wheel of life"
+            editLabel="Edit wheel of life"
+            isEditing={isEditing}
+            isSaving={isSaving}
+            onEdit={() => setIsEditing(true)}
+            onCancel={handleCancel}
+            onSave={handleSave}
+        >
+            <div className="diri-surface-2 rounded-2xl">
+                <div className="mx-auto max-w-lg p-2">
                     <WheelOfLife
-                        values={wheelValues}
+                        values={prepareWheelValues(ratings)}
                         onChange={(dimension, value) => {
                             if (isEditing) {
                                 setRatings(prev => ({ ...prev, [dimension]: value }));
@@ -99,44 +81,13 @@ export function EditableWheelSection({
                         useDimensionLabels={true}
                     />
                 </div>
-
                 {!isEditing && (weakDimensions.length > 0 || strongDimensions.length > 0) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-white/5">
-                        {weakDimensions.length > 0 && (
-                            <div className="space-y-2">
-                                <h3 className="text-sm font-bold text-white ">
-                                    Weakest Areas
-                                </h3>
-                                <div className="space-y-1">
-                                    {weakDimensions.map((dim) => (
-                                        <div key={dim.key} className="text-sm text-white/80">
-                                            <span className="font-semibold">{dim.label}</span>
-                                            <span className="text-white/40 ml-2">({dim.score}/10)</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {strongDimensions.length > 0 && (
-                            <div className="space-y-2">
-                                <h3 className="text-sm font-bold text-white ">
-                                    Strongest Areas
-                                </h3>
-                                <div className="space-y-1">
-                                    {strongDimensions.map((dim) => (
-                                        <div key={dim.key} className="text-sm text-white/80">
-                                            <span className="font-semibold">{dim.label}</span>
-                                            <span className="text-white/40 ml-2">({dim.score}/10)</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
+                    <div className="grid gap-4 border-t border-border p-4 sm:grid-cols-2 sm:gap-8">
+                        <Areas title="Weakest areas" areas={weakDimensions} />
+                        <Areas title="Strongest areas" areas={strongDimensions} />
                     </div>
                 )}
             </div>
-        </div>
+        </EditableSection>
     );
 }
-

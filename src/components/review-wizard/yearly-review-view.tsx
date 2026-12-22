@@ -1,8 +1,7 @@
 "use client";
 
+import { Page } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { deleteYearlyReviewAction } from "@/actions/yearly-reviews";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +11,7 @@ import { analyzeDimensions } from "@/lib/utils/dimension-analysis";
 import { EditableWheelSection } from "./editable-wheel-section";
 import { EditableWinsSection } from "./editable-wins-section";
 import { EditableDetailsSection } from "./editable-details-section";
+import { ReviewHeader } from "./review-header";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 
@@ -30,7 +30,7 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
         try {
             const result = await deleteYearlyReviewAction(review.id);
             if (result.success) {
-                toast.success("Review deleted successfully");
+                toast.success("Review deleted");
                 router.push("/dashboard");
             } else {
                 toast.error(result.error || "Failed to delete review");
@@ -42,85 +42,52 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
         }
     };
 
-    // Analyze dimensions using utility function
     const { weakDimensions, strongDimensions } = analyzeDimensions(review.wheelRatings);
 
     return (
-        <div className="min-h-screen bg-[#14141F] text-white">
-            {/* Background Blooms */}
-            <div className="bg-blooms pointer-events-none fixed inset-0 z-[-1]">
-                <div className="bloom-violet" />
-                <div className="bloom-emerald" />
-            </div>
+        <Page>
+            <ReviewHeader
+                description={
+                    review.completedAt ? `${year}. Completed ${format(new Date(review.completedAt), "MMMM d, yyyy")}` : year
+                }
+            />
 
-            <div className="max-w-4xl mx-auto p-8 space-y-8">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">
-                            {year} Review
-                        </h1>
-                        {review.completedAt && (
-                            <p className="text-sm font-mono text-white/60 ">
-                                Completed {format(new Date(review.completedAt), "MMMM d, yyyy")}
-                            </p>
-                        )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Button
-                            onClick={() => setShowDeleteDialog(true)}
-                            variant="outline"
-                            className="font-mono text-xs text-bullshit-crimson hover:text-bullshit-crimson hover:bg-bullshit-crimson/10"
-                        >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Reset Review
-                        </Button>
-                        <Link href="/dashboard">
-                            <Button variant="outline" className="font-mono text-xs ">
-                                <ArrowLeft className="h-4 w-4 mr-2" />
-                                Back to Dashboard
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
+            <EditableWheelSection
+                reviewId={review.id}
+                initialRatings={review.wheelRatings}
+                showWeakStrong={true}
+                highlightedArea={weakDimensions[0]?.key || null}
+                weakDimensions={weakDimensions}
+                strongDimensions={strongDimensions}
+            />
 
-                {/* Wheel Visualization */}
-                <div className="space-y-4">
-                    <EditableWheelSection
-                        reviewId={review.id}
-                        initialRatings={review.wheelRatings}
-                        showWeakStrong={true}
-                        highlightedArea={weakDimensions[0]?.key || null}
-                        weakDimensions={weakDimensions}
-                        strongDimensions={strongDimensions}
-                    />
-                </div>
+            <EditableWinsSection
+                reviewId={review.id}
+                initialWins={review.wins || []}
+            />
 
-                {/* Wins */}
-                <EditableWinsSection
-                    reviewId={review.id}
-                    initialWins={review.wins || []}
-                />
+            <EditableDetailsSection
+                reviewId={review.id}
+                initialDetails={review.otherDetails ?? null}
+            />
 
-                {/* Other Details */}
-                <EditableDetailsSection
-                    reviewId={review.id}
-                    initialDetails={review.otherDetails ?? null}
-                />
+            <div className="border-t border-border pt-6">
+                <Button onClick={() => setShowDeleteDialog(true)} variant="ghost" className="-ml-[var(--control-pad-x)]">
+                    Reset review
+                </Button>
             </div>
 
             <ConfirmDialog
                 open={showDeleteDialog}
                 onOpenChange={setShowDeleteDialog}
-                title="Reset Review?"
-                description={`Are you sure you want to delete your ${year} review? This will permanently remove all your ratings, wins, and decisions. You'll be able to start fresh from the beginning.`}
-                confirmText="Yes, Reset Review"
+                title="Reset review?"
+                description={`This permanently removes your ${year} ratings, wins and details. You can start again from the beginning.`}
+                confirmText="Reset review"
                 cancelText="Cancel"
                 onConfirm={handleDelete}
                 variant="destructive"
                 isLoading={isDeleting}
             />
-        </div>
+        </Page>
     );
 }
-

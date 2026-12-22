@@ -1,33 +1,35 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { GlassPanel } from "@/components/dashboard/glass-panel";
-import { IntegrityMirror } from "./integrity-mirror";
-import { IdentityCheck } from "./identity-check";
-import { MonthlyWeeklyTrend } from "./monthly-weekly-trend";
-import { MonthlyCalendarHeatmap } from "./monthly-calendar-heatmap";
+import { endOfMonth, parse, startOfMonth } from "date-fns";
+import { toast } from "sonner";
 import { createMonthlyReviewAction } from "@/actions/reviews";
+import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
-import { Save, Loader2, User, Sparkles, Calendar, Target, Flame, TrendingUp } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { DailyLog, SprintWithDetails, MonthlyReviewWithTypedFields, PromiseLog, MonthlyReview } from "@/lib/types";
+import { Segmented } from "@/components/ui/segmented";
+import { Textarea } from "@/components/ui/textarea";
 import { DesiredIdentityStatus } from "@/lib/enums";
+import { DailyLog, SprintWithDetails, MonthlyReviewWithTypedFields, PromiseLog } from "@/lib/types";
 import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
-import { startOfMonth, endOfMonth, format, parse } from "date-fns";
+import { Figures } from "./figures";
+import { IntegrityMirror } from "./integrity-mirror";
+import { MonthlyCalendarHeatmap } from "./monthly-calendar-heatmap";
+import { MonthlyWeeklyTrend } from "./monthly-weekly-trend";
+
+const IDENTITY_OPTIONS = [
+  { value: DesiredIdentityStatus.YES, label: "Yes" },
+  { value: DesiredIdentityStatus.PARTIALLY, label: "Partly" },
+  { value: DesiredIdentityStatus.NO, label: "No" },
+];
 
 interface MonthlyReviewPanelNewProps {
-  activeSprint?: SprintWithDetails;
+  activeSprint: SprintWithDetails;
   monthlyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
   monthStr: string;
   latestReview?: MonthlyReviewWithTypedFields;
-  allReviews?: MonthlyReview[];
 }
 
 export function MonthlyReviewPanelNew({
@@ -36,9 +38,7 @@ export function MonthlyReviewPanelNew({
   promiseLogs,
   monthStr,
   latestReview,
-  allReviews = []
 }: MonthlyReviewPanelNewProps) {
-  const router = useRouter();
   const [isPending, setIsPending] = useState(false);
   const [whoWereYou, setWhoWereYou] = useState("");
   const [desiredIdentity, setDesiredIdentity] = useState<DesiredIdentityStatus>(DesiredIdentityStatus.PARTIALLY);
@@ -61,51 +61,7 @@ export function MonthlyReviewPanelNew({
     }
   }, [latestReview]);
 
-  // Generate list of available months from reviews and current month
-  const availableMonths = useMemo(() => {
-    const months = new Set<string>();
-
-    // Add current month
-    const currentMonth = format(new Date(), "yyyy-MM");
-    months.add(currentMonth);
-
-    // Add every month since the running sprint began, so months with logs but no review can be opened
-    if (activeSprint?.startDate) {
-      const cursor = startOfMonth(new Date(activeSprint.startDate));
-      const end = startOfMonth(new Date());
-      while (cursor <= end) {
-        months.add(format(cursor, "yyyy-MM"));
-        cursor.setMonth(cursor.getMonth() + 1);
-      }
-    }
-
-    // Add all months from existing reviews
-    allReviews.forEach(review => {
-      if (review.month) {
-        months.add(review.month);
-      }
-    });
-
-    // Convert to sorted array (newest first)
-    return Array.from(months).sort((a, b) => b.localeCompare(a));
-  }, [allReviews, activeSprint]);
-
-  const handleMonthChange = (newMonth: string) => {
-    router.push(`/dashboard/monthly?month=${newMonth}`);
-  };
-
-  const getMonthLabel = (monthStr: string) => {
-    try {
-      const date = parse(monthStr, "yyyy-MM", new Date());
-      return format(date, "MMMM yyyy");
-    } catch {
-      return monthStr;
-    }
-  };
-
   const summary = useMemo(() => {
-    if (!activeSprint) return null;
-
     const parsedDate = parse(monthStr, "yyyy-MM", new Date());
     const monthStart = startOfMonth(parsedDate);
     const monthEnd = endOfMonth(parsedDate);
@@ -115,8 +71,6 @@ export function MonthlyReviewPanelNew({
 
   // Calculate reality rating from data
   const realityRating = useMemo(() => {
-    if (!summary) return 5;
-
     const promisesKeptWeight = summary.promisesKeptRatio * 10 * 0.5;
     const daysLoggedWeight = (summary.daysLogged / (summary.daysToLog || 1)) * 10 * 0.3;
     const goalsWeight = summary.goalSummaries.length > 0
@@ -127,8 +81,6 @@ export function MonthlyReviewPanelNew({
   }, [summary]);
 
   async function handleSaveReview() {
-    if (!activeSprint) return;
-
     setIsPending(true);
     try {
       await createMonthlyReviewAction({
@@ -139,7 +91,7 @@ export function MonthlyReviewPanelNew({
         perceivedProgress: { overall: selfRating },
         actualProgress: {
           progressRatio: realityRating / 10,
-          evidenceRatio: (summary?.daysLogged || 0) / (summary?.daysToLog || 1) * 100
+          evidenceRatio: summary.daysLogged / (summary.daysToLog || 1) * 100
         },
         oneChange
       });
@@ -152,178 +104,91 @@ export function MonthlyReviewPanelNew({
     }
   }
 
-  if (!activeSprint || !summary) {
-    return (
-      <div className="text-center text-white/60 py-12">
-        Start an experiment to see your month.
-      </div>
-    );
-  }
+  const percent = (ratio: number) => `${(ratio * 100).toFixed(0)}%`;
+  const nothingLogged = monthlyLogs.length === 0;
 
   return (
-    <div className="space-y-10 lg:space-y-12">
-      {/* Month Selector */}
-      <GlassPanel className="p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Calendar className="h-5 w-5 text-focus-violet" />
-            <Label className="text-xs font-mono text-white/60">Select Month</Label>
-          </div>
-          <Select value={monthStr} onValueChange={handleMonthChange}>
-            <SelectTrigger className="w-[200px] bg-white/5 border-white/10 text-white rounded-xl h-12">
-              <SelectValue placeholder="Select month" />
-            </SelectTrigger>
-            <SelectContent className="bg-zinc-900/95 border-white/10 backdrop-blur-xl">
-              {availableMonths.map((month) => (
-                <SelectItem
-                  key={month}
-                  value={month}
-                  className="text-white hover:bg-white/5 focus:bg-white/5 cursor-pointer"
-                >
-                  {getMonthLabel(month)}
-                  {allReviews.some(r => r.month === month) && (
-                    <span className="ml-2 text-xs text-action-emerald">✓</span>
-                  )}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </GlassPanel>
+    <>
+      <Figures
+        label="This month in numbers"
+        figures={[
+          {
+            label: "Promises kept",
+            value: summary.totalPromisesKept,
+            unit: `of ${summary.totalPromisesTarget}`,
+            note: percent(summary.promisesKeptRatio),
+          },
+          {
+            label: "Days logged",
+            value: summary.daysLogged,
+            unit: `of ${summary.daysToLog}`,
+            note: percent(summary.daysLogged / (summary.daysToLog || 1)),
+          },
+          { label: "Longest streak", value: summary.longestStreak, unit: summary.longestStreak === 1 ? "day" : "days" },
+          { label: "Average energy", value: summary.avgEnergy?.toFixed(1) ?? "–", unit: "of 5" },
+        ]}
+      />
 
-      {/* Month Summary KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-        <GlassPanel className="p-6 lg:p-7 hover:border-action-emerald/20 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Promises Kept</p>
-            <Target className="h-4 w-4 text-action-emerald/40 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold leading-tight">
-            <span className={cn(
-              summary.promisesKeptRatio >= 0.7 ? "text-action-emerald" : "text-white"
-            )}>
-              {summary.totalPromisesKept}
-            </span>
-            <span className="text-lg lg:text-xl text-white/60"> / {summary.totalPromisesTarget}</span>
-          </p>
-          <p className="text-xs font-mono text-white/60 mt-2">
-            {(summary.promisesKeptRatio * 100).toFixed(0)}% completion
-          </p>
-        </GlassPanel>
+      <MonthlyCalendarHeatmap
+        calendarData={summary.calendarData}
+        experimentStart={activeSprint.startDate}
+        experimentEnd={activeSprint.endDate}
+      />
+      <MonthlyWeeklyTrend weeklySummaries={summary.weeklySummaries} />
 
-        <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Days Logged</p>
-            <Calendar className="h-4 w-4 text-white/60 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.daysLogged}<span className="text-lg lg:text-xl text-white/60"> / {summary.daysToLog}</span>
-          </p>
-          <p className="text-xs font-mono text-white/60 mt-2">
-            {((summary.daysLogged / (summary.daysToLog || 1)) * 100).toFixed(0)}% consistency
-          </p>
-        </GlassPanel>
+      <IntegrityMirror
+        selfRating={selfRating}
+        realityRating={realityRating}
+        onSelfRatingChange={setSelfRating}
+      />
 
-        <GlassPanel className="p-6 lg:p-7 hover:border-motion-amber/20 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Longest Streak</p>
-            <Flame className="h-4 w-4 text-motion-amber/40 flex-shrink-0" />
-          </div>
-          <p className={cn(
-            "text-3xl lg:text-4xl font-bold leading-tight",
-            summary.longestStreak >= 7 ? "text-motion-amber" : "text-white"
-          )}>
-            {summary.longestStreak}
-            <span className="text-lg lg:text-xl text-white/60"> days</span>
-          </p>
-        </GlassPanel>
-
-        <GlassPanel className="p-6 lg:p-7 hover:border-white/10 transition-all">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-mono text-white/60 leading-tight">Avg Energy</p>
-            <TrendingUp className="h-4 w-4 text-white/60 flex-shrink-0" />
-          </div>
-          <p className="text-3xl lg:text-4xl font-bold text-white leading-tight">
-            {summary.avgEnergy?.toFixed(1) ?? "–"}<span className="text-lg lg:text-xl text-white/60">/5</span>
-          </p>
-        </GlassPanel>
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-        <MonthlyWeeklyTrend weeklySummaries={summary.weeklySummaries} />
-        <MonthlyCalendarHeatmap calendarData={summary.calendarData} />
-      </div>
-
-      {/* Main Content: Identity Audit + Integrity Mirror */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
-        {/* Left Column: Identity Audit & Evolution */}
-        <div className="lg:col-span-1 space-y-8">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <User className="h-4 w-4 text-focus-violet" />
-              <h3 className="font-mono text-xs text-white/60">Looking back</h3>
-            </div>
-
-            <div className="space-y-4">
-              <Label className="text-xs font-mono text-white/60">Who were you this month?</Label>
-              <Textarea
-                value={whoWereYou}
-                onChange={(e) => setWhoWereYou(e.target.value)}
-                placeholder="Describe your actions, defaults, and identity..."
-                className="min-h-[120px] bg-white/5 border-white/10 p-4 text-sm text-zinc-200 focus:ring-0 placeholder:text-zinc-600 resize-none rounded-xl leading-relaxed"
-              />
-            </div>
-
-            <div className="space-y-4 pt-4 border-t border-white/5">
-              <Label className="text-xs font-mono text-white/60">Alignment</Label>
-              <IdentityCheck value={desiredIdentity} onChange={setDesiredIdentity} />
-            </div>
-          </div>
-
-          <div className="space-y-6 pt-6 border-t border-white/5">
-            <div className="flex items-center gap-3">
-              <Sparkles className="h-4 w-4 text-action-emerald" />
-              <h3 className="font-mono text-xs text-white/60">Looking ahead</h3>
-            </div>
-            <div className="space-y-4">
-              <Label className="text-xs font-mono text-white/60">One change for next month</Label>
-              <Input
-                value={oneChange}
-                onChange={(e) => setOneChange(e.target.value)}
-                placeholder="Single habit or constraint to adjust"
-                className="bg-white/5 border-white/10 text-sm h-12 rounded-xl px-4 text-zinc-200 placeholder:text-zinc-600"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Integrity Mirror */}
-        <div className="lg:col-span-2">
-          <IntegrityMirror
-            selfRating={selfRating}
-            realityRating={realityRating}
-            onSelfRatingChange={setSelfRating}
+      <section aria-labelledby="look-title" className="space-y-5">
+        <h2 id="look-title" className="diri-title text-ink">In your words</h2>
+        <div className="space-y-2">
+          <Label htmlFor="who" className="block">Who were you this month?</Label>
+          <Textarea
+            id="who"
+            value={whoWereYou}
+            onChange={(e) => setWhoWereYou(e.target.value)}
+            placeholder="What you did, and what you put off"
+            className="min-h-28"
           />
-
-          <div className="flex justify-end mt-8">
-            <Button
-              onClick={handleSaveReview}
-              disabled={isPending || monthlyLogs.length === 0}
-              className="h-12 px-10 bg-focus-violet hover:bg-focus-violet/90 text-white font-mono rounded-xl transition-all"
-            >
-              {isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-3" />
-              ) : (
-                <span className="flex items-center gap-3">
-                  <Save className="h-4 w-4" />
-                  Save month
-                </span>
-              )}
-            </Button>
-          </div>
         </div>
-      </div>
-    </div>
+        <div className="space-y-2">
+          <p id="identity-label" className="diri-body font-medium text-ink">Is that who you want to be?</p>
+          <Segmented
+            labelledBy="identity-label"
+            value={desiredIdentity}
+            onChange={setDesiredIdentity}
+            options={IDENTITY_OPTIONS}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="month-change" className="block">One change for next month</Label>
+          <Input
+            id="month-change"
+            value={oneChange}
+            onChange={(e) => setOneChange(e.target.value)}
+            placeholder="One habit or limit to adjust"
+          />
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleSaveReview}
+            disabled={isPending || nothingLogged}
+            aria-busy={isPending}
+            aria-describedby={nothingLogged ? "save-hint" : undefined}
+          >
+            {isPending && <DotLoader label="Saving" />}
+            Save month
+          </Button>
+          {nothingLogged && (
+            <p id="save-hint" className="diri-caption text-ink-secondary">No day was logged in this month.</p>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
