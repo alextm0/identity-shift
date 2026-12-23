@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { dailyLog, promiseLog, promiseAmount, users } from "@/lib/db/schema";
 import { eq, and, asc, desc, gte, lt, lte } from "drizzle-orm";
 import { DailyLog, DailyLogWithRelations } from "@/lib/types";
-import type { PromiseMarkValue } from "@/lib/validators";
+import { MAX_AMOUNT, type PromiseMarkValue } from "@/lib/validators";
 import { normalizeDate, createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { randomUUID } from "crypto";
 import { unstable_cache } from "next/cache";
@@ -201,6 +201,20 @@ async function setAmount(tx: Tx, userId: string, promiseId: string, date: Date, 
     });
 }
 
+/**
+ * The amount of a counted promise follows a tick or an untick in the day form, before the mark is changed.
+ * Ticked is all of it. Unticked takes a full amount away, and leaves a partial one as it is.
+ */
+async function matchAmount(tx: Tx, userId: string, promiseId: string, date: Date, completed: boolean, target: number) {
+    const its = <T extends typeof promiseLog | typeof promiseAmount>(table: T) =>
+        and(eq(table.userId, userId), eq(table.promiseId, promiseId), eq(table.date, date));
+    const was = (await tx.query.promiseLog.findFirst({ where: its(promiseLog) }))?.completed ?? false;
+    if (was === completed) return;
+    const saved = (await tx.query.promiseAmount.findFirst({ where: its(promiseAmount) }))?.amount;
+    if (completed) await setAmount(tx, userId, promiseId, date, Math.max(saved ?? 0, target));
+    else if ((saved ?? 0) >= target) await tx.delete(promiseAmount).where(its(promiseAmount));
+}
+
 async function setMark(tx: Tx, userId: string, promiseId: string, day: Pick<DailyLog, "id" | "date">, completed: boolean) {
     await tx.insert(promiseLog).values({
         id: randomUUID(), userId, promiseId, date: day.date, dailyLogId: day.id, completed,
@@ -223,7 +237,9 @@ export async function saveDailyAudit(
         noticed?: string;
         note?: string;
         promiseCompletions: Record<string, boolean>;
-    }
+    },
+    /** The daily target of each counted promise. */
+    targets: Record<string, number> = {}
 ) {
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
@@ -240,6 +256,8 @@ export async function saveDailyAudit(
             }).where(eq(dailyLog.id, day.id));
 
             for (const [promiseId, completed] of Object.entries(data.promiseCompletions)) {
+                const target = targets[promiseId];
+                if (target) await matchAmount(tx, userId, promiseId, day.date, completed, target);
                 await setMark(tx, userId, promiseId, day, completed);
             }
             return day.id;
@@ -280,28 +298,46 @@ export async function finishDay(
 }
 
 /**
- * One tap on a promise. "none" takes the mark back. With a target, `amount` is how much is done in all that
- * day: reaching it keeps the promise, and less than it leaves the day without an answer.
+ * One tap on a promise. "none" takes the mark back. With a target, `done` is how much is done in all that
+ * day: reaching it keeps the promise, and less than it leaves the day without an answer. `add` is added to what
+ * is saved and never takes anything back: the page that sends it may be out of date. Gives the new total.
  */
 export async function markPromise(
     userId: string,
-    data: { promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue; amount?: { done: number; target: number } }
-) {
+    data: {
+        promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue;
+        amount?: { done: number; target: number } | { add: number; target: number };
+    }
+): Promise<number | undefined> {
     return await withDatabaseErrorHandling(
         async () => {
             const date = normalizeDate(data.date);
             const its = <T extends typeof promiseLog | typeof promiseAmount>(table: T) =>
                 and(eq(table.userId, userId), eq(table.promiseId, data.promiseId), eq(table.date, date));
-            const takingBack = data.amount ? data.amount.done === 0 : data.mark === "none";
+            const { amount } = data;
+            if (amount && "add" in amount) {
+                return await db.transaction(async (tx) => {
+                    const day = await ensureDay(tx, userId, date, data.place); // locks the person, so two quick ones line up
+                    const saved = await tx.query.promiseAmount.findFirst({ where: its(promiseAmount) });
+                    const mark = await tx.query.promiseLog.findFirst({ where: its(promiseLog) });
+                    // Kept is all of it, also when it was kept without a number
+                    const before = Math.max(saved?.amount ?? 0, mark?.completed ? amount.target : 0);
+                    const total = Math.min(before + amount.add, MAX_AMOUNT * 10);
+                    await setAmount(tx, userId, data.promiseId, date, total);
+                    if (total >= amount.target) await setMark(tx, userId, data.promiseId, day, true);
+                    return total;
+                });
+            }
+            const takingBack = amount ? amount.done === 0 : data.mark === "none";
             await db.transaction(async (tx) => {
                 if (!takingBack) {
                     const day = await ensureDay(tx, userId, date, data.place);
-                    if (!data.amount) {
+                    if (!amount) {
                         await setMark(tx, userId, data.promiseId, day, data.mark === "kept");
                         return;
                     }
-                    await setAmount(tx, userId, data.promiseId, date, data.amount.done);
-                    if (data.amount.done >= data.amount.target) await setMark(tx, userId, data.promiseId, day, true);
+                    await setAmount(tx, userId, data.promiseId, date, amount.done);
+                    if (amount.done >= amount.target) await setMark(tx, userId, data.promiseId, day, true);
                     else await tx.delete(promiseLog).where(its(promiseLog));
                     return;
                 }
@@ -318,6 +354,7 @@ export async function markPromise(
                     ?? await tx.query.promiseAmount.findFirst({ where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, date)) });
                 if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
             });
+            return amount?.done;
         },
         "Failed to mark the promise"
     );

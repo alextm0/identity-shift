@@ -9,7 +9,11 @@ export interface Group<T> {
 
 /** Items by their group: the offered ones first, then own names as they appear, then everything without one. */
 export function byGroup<T extends { group?: string | null }>(items: T[]): Group<T>[] {
-  const nameOf = (item: T) => item.group?.trim() || "";
+  // "Anytime" is what no group is called, so a group of that name is the same thing
+  const nameOf = (item: T) => {
+    const name = item.group?.trim() || "";
+    return name.toLowerCase() === "anytime" ? "" : name;
+  };
   if (!items.some(nameOf)) return items.length ? [{ name: null, items }] : [];
   const rank = (name: string) => {
     if (!name) return PROMISE_GROUPS.length + 1;
