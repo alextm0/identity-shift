@@ -123,7 +123,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
           </p>
         )}
         <p className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary">
-          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Missed, not logged"], [MARKS.ahead, "Ahead"], ...(skipped.length > 0 ? [[MARKS.skipped, "Skipped"] as const] : [])] as const).map(([mark, label]) => (
+          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Missed, not logged"], [MARKS.ahead, "Ahead"], ...(record.promises.some((p) => p.days.some((d) => d.state === "skipped")) ? [[MARKS.skipped, "Skipped"] as const] : [])] as const).map(([mark, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-3 rounded-[3px]", mark)} />{label}</span>
           ))}
         </p>

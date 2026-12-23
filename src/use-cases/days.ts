@@ -96,7 +96,7 @@ export const latest = (values: (number | null)[]) =>
   values.filter((value) => value !== null && value > 0).at(-1) ?? values.filter((value) => value !== null).at(-1) ?? null;
 
 export const isEmptyDay = (day: DayRecord) =>
-  !day.logged && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed");
+  !day.logged && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed" || p.state === "skipped");
 
 /** Every day from the first one with a record up to today, newest first. */
 export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: DaysInput): DayRecord[] {
@@ -119,9 +119,10 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
     const checkIns = [...(feelingsOf.get(key) ?? [])].sort((a, b) => a.at.localeCompare(b.at));
 
     const stateOf = (promise: { id: string; type: string; kind?: string | null; skippedOn?: string | null }): DayPromiseState => {
-      // Left open when its experiment was ended that day: nothing was owed for it
-      if (promise.skippedOn === key) return "skipped";
       const answer = answers.get(promise.id);
+      // Left open when its experiment was ended that day: nothing was owed for it. A mark from a page that was
+      // still open counts as what it says
+      if (answer === undefined && promise.skippedOn === key) return "skipped";
       if (answer) return "kept";
       if (answer === false && (isAvoid(promise) || promise.type !== "weekly")) return "missed";
       // A weekly promise is owed on no day in particular, so there is nothing to know about one
