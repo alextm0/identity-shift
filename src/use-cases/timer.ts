@@ -5,6 +5,10 @@
 export interface FocusTimer {
   /** The promise it counts for. */
   id: string;
+  /** Its words, for when it is no longer on Today. */
+  label?: string;
+  /** Set once it has ended: the whole minutes that ran. It stays until they are saved. */
+  done?: number;
   /** The person's day it was started on, YYYY-MM-DD */
   day: string;
   /** What was already done that day when it started, in minutes. */
@@ -17,8 +21,8 @@ export interface FocusTimer {
   pausedMs: number;
 }
 
-export const startTimer = (id: string, day: string, before: number, target: number, now: number): FocusTimer =>
-  ({ id, day, before, minutes: target - before > 0 ? target - before : target, startedAt: now, pausedAt: null, pausedMs: 0 });
+export const startTimer = (id: string, day: string, before: number, target: number, now: number, label?: string): FocusTimer =>
+  ({ id, label, day, before, minutes: target - before > 0 ? target - before : target, startedAt: now, pausedAt: null, pausedMs: 0 });
 
 export const elapsedMs = (timer: FocusTimer, now: number) =>
   Math.max(0, Math.min(timer.minutes * 60_000, (timer.pausedAt ?? now) - timer.startedAt - timer.pausedMs));
@@ -48,7 +52,7 @@ export function readTimer(raw: string | null): FocusTimer | null {
     const t = JSON.parse(raw) as Partial<FocusTimer>;
     const numbers = [t.before, t.minutes, t.startedAt, t.pausedMs].every((value) => Number.isFinite(value));
     if (typeof t.id !== "string" || typeof t.day !== "string" || !numbers || !(t.minutes! > 0)) return null;
-    return { id: t.id, day: t.day, before: t.before!, minutes: t.minutes!, startedAt: t.startedAt!, pausedMs: t.pausedMs!, pausedAt: t.pausedAt ?? null };
+    return { id: t.id, label: typeof t.label === "string" ? t.label : undefined, done: Number.isFinite(t.done) ? t.done : undefined, day: t.day, before: t.before!, minutes: t.minutes!, startedAt: t.startedAt!, pausedMs: t.pausedMs!, pausedAt: t.pausedAt ?? null };
   } catch {
     return null;
   }

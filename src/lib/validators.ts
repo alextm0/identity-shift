@@ -154,7 +154,9 @@ export const QuickPromiseLogSchema = z.object({
     mark: z.enum(PROMISE_MARKS),
     /** For a promise with a target: how much is done in all that day. It decides the mark. */
     amount: z.number().int().min(0).max(MAX_AMOUNT * 10).optional(),
-});
+    /** Or how much to add to what is saved for that day, which may be more than the page knows. */
+    add: z.number().int().min(1).max(MAX_AMOUNT * 10).optional(),
+}).refine((data) => data.amount === undefined || data.add === undefined, "Send an amount or what to add, not both.");
 export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
 
 /** The end of the day on Today. Only what was changed there is sent, so a page that is out of date erases nothing. */

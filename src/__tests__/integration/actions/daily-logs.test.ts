@@ -109,7 +109,7 @@ describe('saveDailyAuditAction', () => {
       proof: 'wrote page 1',
       noticed: "phone wasn't near",
       promiseCompletions: { mine: true },
-    }));
+    }), {});
   });
 
   it('saves a day on which nothing is running', async () => {
@@ -120,7 +120,7 @@ describe('saveDailyAuditAction', () => {
       date: new Date('2024-01-15'), energy: 3, mainGoalId: null, noticed: 'quiet day', promiseCompletions: {},
     });
     expect(result.success).toBe(true);
-    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', null, expect.objectContaining({ energy: 3, noticed: 'quiet day' }));
+    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', null, expect.objectContaining({ energy: 3, noticed: 'quiet day' }), {});
   });
 
   it('refuses a day that has not come yet', async () => {
