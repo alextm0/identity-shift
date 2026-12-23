@@ -130,6 +130,7 @@ export const DailyAuditSchema = z.object({
     promiseCompletions: z.record(z.string(), z.boolean()), // {promiseId: completed}
     energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
+    win: z.string().max(140).optional(),     // the one good thing of the day
     proof: z.string().max(280).optional(),   // one line of evidence
     noticed: z.string().max(280).optional(), // one thing noticed
     note: z.string().max(140).optional(),
@@ -151,6 +152,7 @@ export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
 export const FinishDaySchema = z.object({
     date: z.date(),
     energy: z.number().int().min(1).max(5).nullable(),
+    win: z.string().max(140),
     noticed: z.string().max(280),
 });
 

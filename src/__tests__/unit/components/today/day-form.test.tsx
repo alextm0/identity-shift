@@ -29,18 +29,18 @@ describe('a day', () => {
   it('is finished on Today with energy and one line', async () => {
     const user = userEvent.setup();
     const onFinished = vi.fn();
-    render(<FinishDay day="2026-12-22" saved={{ energy: null, noticed: '', more: false }} onFinished={onFinished} />);
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, win: '', noticed: '', more: false }} onFinished={onFinished} />);
     expect(screen.getByRole('button', { name: 'Finish the day' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Energy 4 of 5' }));
     await user.type(screen.getByLabelText('What did you notice?'), 'good walk');
     await user.click(screen.getByRole('button', { name: 'Finish the day' }));
     await screen.findByRole('heading', { name: 'Today is finished' });
-    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, noticed: 'good walk' });
+    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, win: '', noticed: 'good walk' });
     expect(onFinished).toHaveBeenCalledOnce();
   });
 
   it('can be finished without a word when there is something to count as clean', () => {
-    render(<FinishDay day="2026-12-22" saved={{ energy: null, noticed: '', more: false }} open={1} />);
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, win: '', noticed: '', more: false }} open={1} />);
     expect(screen.getByRole('button', { name: 'Finish the day' })).toBeEnabled();
   });
 });

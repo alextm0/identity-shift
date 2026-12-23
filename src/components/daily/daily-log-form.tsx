@@ -10,6 +10,7 @@ import { isAvoid } from "@/use-cases/commitments";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -70,6 +71,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
       date: today,
       mainGoalId: goals.find((g) => g.id === initialData?.mainGoalId)?.id ?? goals[0]?.id ?? null,
       energy: initialData?.energy ?? null,
+      win: initialData?.win || "",
       proof: initialData?.proof || "",
       noticed: initialData?.noticed || "",
       blockerTag: (initialData?.blockerTag as BlockerTag) || null,
@@ -324,6 +326,10 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
           {words && <p className="diri-body wrap-anywhere text-ink-secondary"><span className="text-ink-muted">You said: </span>“{words.why}”</p>}
         </section>}
 
+        <div className="space-y-2">
+          <label htmlFor="win" className={FIELD_TITLE}>Win of the day {OPTIONAL}</label>
+          <Input id="win" {...form.register("win")} maxLength={140} autoComplete="off" placeholder="One thing you want to remember" className={CLEAR_OF_BARS} />
+        </div>
         <div className="space-y-2">
           <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>
           <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={cn("resize-none", CLEAR_OF_BARS)} />
