@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { weeklyReview, monthlyReview } from "@/lib/db/schema";
+import { weeklyReview, monthlyReview, users } from "@/lib/db/schema";
 import { randomUUID } from "crypto";
 import { addDays, subDays } from "date-fns";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
@@ -39,18 +39,22 @@ export async function saveWeeklyReview(userId: string, week: string, values: Wee
     return await withDatabaseErrorHandling(
         async () => {
             const near = new Date(`${week}T10:00:00Z`);
-            const saved = await db.select({ id: weeklyReview.id, weekEndDate: weeklyReview.weekEndDate })
-                .from(weeklyReview)
-                .where(and(eq(weeklyReview.userId, userId), gte(weeklyReview.weekEndDate, subDays(near, 2)), lte(weeklyReview.weekEndDate, addDays(near, 2))));
-            const same = saved.find((review) => reviewWeek(review.weekEndDate) === week);
-            if (same) {
-                await db.update(weeklyReview).set(values)
-                    .where(createOwnershipAndIdCondition(weeklyReview.id, same.id, weeklyReview.userId, userId));
-                return same.id;
-            }
-            const id = randomUUID();
-            await db.insert(weeklyReview).values({ ...values, id, userId, weekEndDate: near });
-            return id;
+            return await db.transaction(async (tx) => {
+                // Two saves at the same moment would both see no review: one waits for the other
+                await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+                const saved = await tx.select({ id: weeklyReview.id, weekEndDate: weeklyReview.weekEndDate })
+                    .from(weeklyReview)
+                    .where(and(eq(weeklyReview.userId, userId), gte(weeklyReview.weekEndDate, subDays(near, 2)), lte(weeklyReview.weekEndDate, addDays(near, 2))));
+                const same = saved.find((review) => reviewWeek(review.weekEndDate) === week);
+                if (same) {
+                    await tx.update(weeklyReview).set(values)
+                        .where(createOwnershipAndIdCondition(weeklyReview.id, same.id, weeklyReview.userId, userId));
+                    return same.id;
+                }
+                const id = randomUUID();
+                await tx.insert(weeklyReview).values({ ...values, id, userId, weekEndDate: near });
+                return id;
+            });
         },
         "Failed to save the weekly review"
     );

@@ -1,6 +1,6 @@
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { FeelingMark } from "@/components/days/feeling-mark";
-import { ENOUGH_CHECK_INS, type FeelingStatistics, type GroupShare, type TagShare } from "@/use-cases/feeling-statistics";
+import { ENOUGH_CHECK_INS, ENOUGH_DAYS, type FeelingStatistics, type GroupShare, type TagShare } from "@/use-cases/feeling-statistics";
 import { GROUP_LABELS, type FeelingGroup } from "@/use-cases/import/feelings";
 
 /** Where the four groups lie: energy goes up, pleasantness goes right. */
@@ -50,7 +50,7 @@ function compared({ pleasantPercent: now, previousPleasantPercent: before }: Fee
 /** How the person felt, from the check-ins they brought in. */
 export function Feelings({ stats }: { stats: FeelingStatistics }) {
   const { checkIns, days, unsorted, groups, people, places, events, sleep } = stats;
-  const enough = checkIns - unsorted >= ENOUGH_CHECK_INS;
+  const enough = checkIns - unsorted >= ENOUGH_CHECK_INS && days >= ENOUGH_DAYS;
   const tagged = people.length + places.length + events.length > 0;
   return (
     <section aria-labelledby="feelings-title" className="space-y-3">

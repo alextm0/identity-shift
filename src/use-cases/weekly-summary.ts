@@ -86,7 +86,9 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
       endOfWeek(now, { weekStartsOn: 1 }),
       sprint
     );
-    const ratio = weeklyTarget > 0 ? Math.min(1, completionsThisWeek / weeklyTarget) : 0;
+    // What was kept beyond what was owed must not hide what another promise missed
+    const counted = Math.min(completionsThisWeek, weeklyTarget);
+    const ratio = weeklyTarget > 0 ? counted / weeklyTarget : 0;
 
     const status = calculatePromiseStatus(
       completionsThisWeek,
@@ -100,7 +102,7 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
       [promise.id]: {
         promiseId: promise.id,
         label: promise.text,
-        actual: completionsThisWeek,
+        actual: counted,
         target: weeklyTarget,
         ratio,
         status,

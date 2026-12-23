@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { addDays } from "date-fns";
+import { usePersonNow } from "@/components/layout/person-now";
 import { Button } from "@/components/ui/button";
 import type { WeeklyReview } from "@/lib/types";
 import { formatDay } from "@/lib/date-utils";
+import { localKey } from "@/use-cases/promise-days";
 import { reviewWeek } from "@/use-cases/week-review";
 import { changeText } from "./change-text";
 
@@ -27,6 +31,8 @@ function alertText(alert: string) {
 export function WeeklyHistory({ reviews }: { reviews: WeeklyReview[] }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const shown = isExpanded ? reviews : reviews.slice(0, SHOWN);
+  // Recent ones can be opened again, to put a mistake right
+  const recent = localKey(addDays(usePersonNow(), -13));
 
   return (
     <section aria-labelledby="history-title" className="space-y-3">
@@ -51,6 +57,14 @@ export function WeeklyHistory({ reviews }: { reviews: WeeklyReview[] }) {
                     {formatDay(reviewWeek(review.weekEndDate), "MMM d, yyyy")}
                   </p>
                 </div>
+                {reviewWeek(review.weekEndDate) >= recent && (
+                  <Link
+                    href={`/dashboard/weekly/review?week=${reviewWeek(review.weekEndDate)}`}
+                    className="diri-body inline-flex min-h-11 items-center text-link underline-offset-2 hover:underline md:min-h-0"
+                  >
+                    Change your answers
+                  </Link>
+                )}
                 {review.lastChange && (
                   <p className="diri-body text-ink-secondary">{CHANGE_HAPPENED[review.lastChange]}</p>
                 )}

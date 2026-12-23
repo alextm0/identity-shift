@@ -30,9 +30,12 @@ export function weekToReview(now: Date, reviews: SavedReview[], loggedDays: stri
 const isChange = (review: SavedReview) => review.oneChange !== OneChangeOption.KEEP_SAME || Boolean(review.changeText?.trim());
 const byWeek = <R extends SavedReview>(reviews: R[]) => [...reviews].sort((a, b) => reviewWeek(b.weekEndDate).localeCompare(reviewWeek(a.weekEndDate)));
 
-/** The change chosen in the latest review, for as long as its week lasts. */
+/**
+ * The change chosen in the latest review, for as long as its week lasts. A week that is reviewed while it is
+ * still running hands its change on only when it ends.
+ */
 export function changeThisWeek<R extends SavedReview>(reviews: R[], now: Date): R | null {
-  const [latest] = byWeek(reviews);
+  const latest = byWeek(reviews).find((review) => reviewWeek(review.weekEndDate) <= localKey(now));
   if (!latest || !isChange(latest)) return null;
   return reviewWeek(latest.weekEndDate) >= shift(sundayOf(now), -7) ? latest : null;
 }
@@ -76,6 +79,15 @@ export function weekOf(all: DayRecord[], week: string, today: string) {
     daysLogged: days.filter((day) => day.logged).length,
     energy: energies.length > 0 ? energies.reduce((a, b) => a + b, 0) / energies.length : null,
   };
+}
+
+/**
+ * Whether a saved line is still the one the app wrote, whatever the count was then. Such a line is written
+ * again when the review changes. One the person touched stays.
+ */
+export function isFirstShareLine(line: string, change: string | null): boolean {
+  const next = change ? ` (This|Next) week: ${change.replace(/[.!]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.` : "";
+  return new RegExp(`^((This|Last) week I kept \\d+ of \\d+ promises\\.|I looked back at my week\\.)${next}$`).test(line);
 }
 
 /** A first version of the line to send. The person changes it as they like. */

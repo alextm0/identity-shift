@@ -59,15 +59,20 @@ export async function getWeekNumbers(userId: string, week: string) {
 }
 
 /** Everything the review of one week needs. */
-export async function getWeekReview() {
+export async function getWeekReview(asked?: string) {
   const { user } = await getRequiredSession();
   const [now, { today, days }, reviews] = await Promise.all([getUserNow(user.id), getDays(), getWeeklyReviews(user.id)]);
-  const week = weekToReview(now, reviews, days.filter((day) => day.logged).map((day) => day.key));
+  // A week that was reviewed can be opened again, to put something right
+  const week = asked && reviews.some((review) => reviewWeek(review.weekEndDate) === asked)
+    ? asked
+    : weekToReview(now, reviews, days.filter((day) => day.logged).map((day) => day.key));
   const { kept, target } = await getWeekNumbers(user.id, week);
   return {
     week,
     /** The week has ended, so the change is for the one that is running. */
     isOver: week < today,
+    /** It is still running, so its change starts when it ends. */
+    isAhead: week > today,
     kept,
     target,
     record: weekOf(days, week, today),
