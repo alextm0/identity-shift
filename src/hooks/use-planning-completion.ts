@@ -25,6 +25,7 @@ export function usePlanningCompletion({
   const antiGoals = usePlanningStore(state => state.antiGoals);
   const signatureImage = usePlanningStore(state => state.signatureImage);
   const getFormData = usePlanningStore(state => state.getFormData);
+  const getChanges = usePlanningStore(state => state.getChanges);
   const markSaving = usePlanningStore(state => state.markSaving);
   const setSignedAt = usePlanningStore(state => state.setSignedAt);
 
@@ -78,7 +79,7 @@ export function usePlanningCompletion({
     markSaving(true);
 
     try {
-      const formData = getFormData();
+      const formData = { ...getFormData(), ...getChanges() };
       setSignedAt(new Date());
 
       const completeData = {
@@ -141,6 +142,7 @@ export function usePlanningCompletion({
     isEditMode,
     validateCompletion,
     getFormData,
+    getChanges,
     markSaving,
     setSignedAt,
     signatureImage,

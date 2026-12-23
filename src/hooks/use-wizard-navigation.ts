@@ -13,14 +13,15 @@ interface UseWizardNavigationProps {
   initialReview: YearlyReviewWithTypedFields;
   year: number;
   isEditMode: boolean;
-  autoSave: () => Promise<void>;
+  /** False when the changes could not be saved. The page says so itself. */
+  save: () => Promise<boolean>;
 }
 
 export function useWizardNavigation({
   initialReview,
   year,
   isEditMode,
-  autoSave
+  save
 }: UseWizardNavigationProps) {
   const router = useRouter();
   const {
@@ -28,8 +29,9 @@ export function useWizardNavigation({
     setStep,
     markSaving,
     getFormData,
-    reviewId,
-    isDirty
+    getChanges,
+    markAsSaved,
+    reviewId
   } = useReviewStore();
 
   const handleNextNavigation = useCallback(() => {
@@ -58,19 +60,7 @@ export function useWizardNavigation({
 
     // If not on last step, move to next step
     if (currentStep < REVIEW_WIZARD_STEPS) {
-      // Save before moving to next step
-      if (isDirty && effectiveReviewId) {
-        try {
-          markSaving(true);
-          await autoSave();
-          markSaving(false);
-        } catch (error) {
-          markSaving(false);
-          console.error("Auto-save failed during navigation:", error);
-          toast.error("Auto-save failed. Please try again.");
-          return; // Abort navigation
-        }
-      }
+      if (!(await save())) return;
       handleNextNavigation();
     } else {
       // Complete review
@@ -79,7 +69,7 @@ export function useWizardNavigation({
         return;
       }
 
-      const formData = getFormData();
+      const formData = { ...getFormData(), ...getChanges() };
       await handleReviewCompletion({
         reviewId: effectiveReviewId,
         formData,
@@ -87,6 +77,7 @@ export function useWizardNavigation({
         currentStep,
         isEditMode,
         onSuccess: (redirectPath) => {
+          markAsSaved();
           router.push(redirectPath);
         },
         onError: (error) => {
@@ -100,35 +91,27 @@ export function useWizardNavigation({
     currentStep,
     reviewId,
     initialReview.id,
-    isDirty,
-    autoSave,
+    save,
     handleNextNavigation,
     getFormData,
+    getChanges,
+    markAsSaved,
     year,
     isEditMode,
     router,
     markSaving
   ]);
 
-  const handleBack = useCallback(async () => {
-    const effectiveReviewId = reviewId || initialReview.id;
-
-    // Auto-save before moving back
-    if (isDirty && effectiveReviewId) {
-      await autoSave();
-    }
+  const handleBack = useCallback(() => {
+    // The words stay in the browser, and the next save takes them along
     handleBackNavigation();
-  }, [handleBackNavigation, isDirty, reviewId, initialReview.id, autoSave]);
+  }, [handleBackNavigation]);
 
   const handleExit = useCallback(async () => {
-    const effectiveReviewId = reviewId || initialReview.id;
-
-    // Auto-save before exiting
-    if (isDirty && effectiveReviewId) {
-      await autoSave();
-    }
+    // Leaving would lose what could not be saved
+    if (!(await save())) return;
     router.push("/dashboard");
-  }, [reviewId, initialReview.id, isDirty, autoSave, router]);
+  }, [save, router]);
 
   const canGoNext = useCallback((): boolean => {
     // For the last step (Year Snapshot), always allow completion
