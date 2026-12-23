@@ -3,6 +3,8 @@ import { FEELING_GROUPS, feelingGroup, isPleasant, type FeelingGroup } from "./i
 
 /** Below this, a share says more about chance than about the person. */
 export const ENOUGH_CHECK_INS = 5;
+/** Five check-ins of one evening say little about how someone usually feels. */
+export const ENOUGH_DAYS = 3;
 const ENOUGH_WITH_TAG = 3;
 const TAGS_SHOWN = 5;
 const WORDS_SHOWN = 3;
@@ -96,7 +98,8 @@ export function buildFeelingStatistics(all: CheckIn[], from: string, to: string,
       };
     }),
     pleasantPercent: percent(pleasantOf(known), known.length),
-    previousPleasantPercent: before.length >= ENOUGH_CHECK_INS ? percent(pleasantOf(before), before.length) : null,
+    previousPleasantPercent: before.length >= ENOUGH_CHECK_INS && new Set(before.map((row) => row.day)).size >= ENOUGH_DAYS
+      ? percent(pleasantOf(before), before.length) : null,
     people: tagShares(known, (row) => row.people),
     places: tagShares(known, (row) => row.places),
     events: tagShares(known, (row) => row.events),
