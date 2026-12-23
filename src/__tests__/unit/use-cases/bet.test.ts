@@ -3,8 +3,9 @@ import { betScale, calibration, daysKept } from "@/use-cases/bet";
 import type { ExperimentDayState, ExperimentPromise } from "@/use-cases/experiment-record";
 
 const monday = new Date("2026-12-14T10:00:00");
+/** A state of "off" is a day on which nothing was owed. */
 const promise = (weekly: boolean, ...states: ExperimentDayState[]) =>
-  ({ weekly, days: states.map((state, i) => ({ key: String(i), state })) }) as unknown as ExperimentPromise;
+  ({ weekly, weeklyTarget: 2, days: states.map((state, i) => ({ key: String(i), state, owed: !weekly && state !== "off" })) }) as unknown as ExperimentPromise;
 
 describe("betScale", () => {
   it("counts the days with something due", () => {
@@ -27,6 +28,19 @@ describe("daysKept", () => {
   it("leaves weekly promises out, unless there is nothing else", () => {
     expect(daysKept({ promises: [promise(false, "kept", "kept"), promise(true, "open", "kept")] })).toBe(2);
     expect(daysKept({ promises: [promise(true, "kept", "open", "ahead")] })).toBe(1);
+  });
+});
+
+describe("a bet and the days that were not owed", () => {
+  it("does not count a day kept although nothing was due", () => {
+    const monday = promise(false, "kept", "kept", "kept");
+    monday.days[1].owed = false;
+    monday.days[2].owed = false;
+    expect(daysKept({ promises: [monday] })).toBe(1);
+  });
+
+  it("counts no more of a week than was planned", () => {
+    expect(daysKept({ promises: [promise(true, "kept", "kept", "kept", "open", "open", "open", "open", "kept")] })).toBe(3);
   });
 });
 

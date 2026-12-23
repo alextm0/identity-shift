@@ -12,7 +12,7 @@ import { SprintWithDetails } from "@/lib/types";
 import { normalizeDate } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
 import { getCurrentReviewAndPlanningYears, appNow, dayKey } from "@/lib/date-utils";
-import { getGoalChoices } from "@/queries/year";
+import { getAllGoals } from "@/queries/year";
 import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
@@ -90,7 +90,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
                 gte(promiseLog.date, marksStart)
             )
         }),
-        getGoalChoices(userId, now),
+        getAllGoals(userId),
         db.query.promiseAmount.findMany({
             where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, normalizeDate(now)))
         })

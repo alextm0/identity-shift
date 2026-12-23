@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Play, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SPRING_SHEET } from '@/lib/motion/springs';
@@ -15,10 +16,14 @@ interface AmountProps {
   target: number;
   kept: boolean;
   onAmount: (amount: number) => void;
+  /** For a promise counted in minutes: start the timer, or go back to the one that runs. */
+  onTimer?: () => void;
+  /** What is left on the timer of this promise, while there is one. */
+  timeLeft?: string;
 }
 
 /** How far a counted promise is today, with a button or two to add to it. */
-export function Amount({ card, target, kept, onAmount }: AmountProps) {
+export function Amount({ card, target, kept, onAmount, onTimer, timeLeft }: AmountProps) {
   const [draft, setDraft] = useState<string | null>(null);
   // Kept is all of it, also when another screen kept it without a number, so adding more never takes it back
   const done = kept ? Math.max(card.amountToday ?? 0, target) : card.amountToday ?? 0;
@@ -49,6 +54,11 @@ export function Amount({ card, target, kept, onAmount }: AmountProps) {
           className={cn('h-full rounded-full', kept ? 'bg-white' : 'bg-hue')}
         />
       </div>
+      {onTimer && (timeLeft || !kept) && (
+        <Button type="button" variant="outline" onClick={onTimer} className={cn(outline, 'w-full gap-2 border-hue/60')}>
+          {timeLeft ? <><Timer className="size-4" aria-hidden /> {timeLeft} left</> : <><Play className="size-4 fill-current" aria-hidden /> Start timer</>}
+        </Button>
+      )}
       {draft === null ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button

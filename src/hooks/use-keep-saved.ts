@@ -37,7 +37,9 @@ export function useKeepSaved<T>({ getDraft, send, isDirty, isSaving, paused = fa
 
     const changes = draft.getChanges();
     if (Object.keys(changes).length === 0) {
+      // Also after a failed save: what was written has been taken back, so nothing is missing
       draft.markAsSaved(changes);
+      setFailed(false);
       return true;
     }
 

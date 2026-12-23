@@ -49,4 +49,14 @@ describe('the day on Today', () => {
         expect(markPromiseAction).toHaveBeenCalledWith(expect.objectContaining({ promiseId: 'Meditate', mark: 'kept', amount: 20 }));
         expect(screen.getByText('Everything kept')).toBeTruthy();
     });
+
+    it('counts a timer that ran out while the app was closed', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockResolvedValue({ success: true } as never);
+        localStorage.setItem('identity-shift.timer', JSON.stringify({ id: 'Meditate', day: '2026-12-23', before: 0, minutes: 20, startedAt: Date.now() - 3_600_000, pausedAt: null, pausedMs: 0 }));
+        show([card('Meditate', { target: 20, unit: 'minutes' })]);
+        await waitFor(() => expect(screen.getByText('20 minutes done')).toBeTruthy());
+        expect(markPromiseAction).toHaveBeenCalledTimes(1);
+        expect(markPromiseAction).toHaveBeenCalledWith(expect.objectContaining({ mark: 'kept', amount: 20 }));
+        expect(localStorage.getItem('identity-shift.timer')).toBeNull();
+    });
 });
