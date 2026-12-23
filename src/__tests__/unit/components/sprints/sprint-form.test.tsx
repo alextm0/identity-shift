@@ -66,6 +66,7 @@ describe('editing an experiment', () => {
         await user.click(screen.getByRole('button', { name: 'Delete and save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         expect(savedPromises().map((p) => p.id)).toEqual([READ]);
+        expect(vi.mocked(updateSprintAction).mock.calls[0][1]).toMatchObject({ removed: [GYM] });
     });
 
     it('brings promises back with their record when a goal is ticked again', async () => {

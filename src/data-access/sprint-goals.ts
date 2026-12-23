@@ -131,6 +131,8 @@ export async function createSprintGoalWithPromises(
  * @param goals The list of goals and promises to synchronize
  * @param tx Drizzle transaction object (required for atomicity)
  * @param today The person's own day, YYYY-MM-DD. A promise that is added while the experiment runs starts then.
+ * @param removed Ids of the promises that the person removed. What the form does not send and does not name here
+ * was added somewhere else since the form was opened, so it stays, and so does its goal.
  *
  * Archived promises are not part of what the form sends. They stay as they are, and so does the goal that holds one.
  */
@@ -139,7 +141,8 @@ export async function syncSprintGoalsWithPromises(
     userId: string,
     goals: CreateSprintGoalData[],
     tx: DbInstance, // Required transaction object
-    today?: string
+    today?: string,
+    removed: string[] = []
 ) {
     const database = tx;
 
@@ -175,10 +178,11 @@ export async function syncSprintGoalsWithPromises(
     }
 
     // 2. Delete goals not in incoming (batched for performance)
+    const isRemoved = (p: SprintPromise) => removed.includes(p.id) && !archivedIds.has(p.id);
     const goneGoals: (SprintGoal & { promises?: SprintPromise[] })[] = currentGoals.filter((cg: SprintGoal) => !incomingGoalIds.includes(cg.id));
-    const holdsArchived = (cg: { promises?: SprintPromise[] }) => (cg.promises ?? []).some((p) => archivedIds.has(p.id));
-    const goalsToDelete = goneGoals.filter((cg) => !holdsArchived(cg)).map((cg) => cg.id);
-    const droppedWithGoal = goneGoals.filter(holdsArchived).flatMap((cg) => cg.promises ?? []).filter((p) => !archivedIds.has(p.id)).map((p) => p.id);
+    const isEmptied = (cg: { promises?: SprintPromise[] }) => (cg.promises ?? []).every(isRemoved);
+    const goalsToDelete = goneGoals.filter(isEmptied).map((cg) => cg.id);
+    const droppedWithGoal = goneGoals.filter((cg) => !isEmptied(cg)).flatMap((cg) => cg.promises ?? []).filter(isRemoved).map((p) => p.id);
 
     if (droppedWithGoal.length > 0) {
         await database.delete(promise).where(inArray(promise.id, droppedWithGoal));
@@ -222,9 +226,9 @@ export async function syncSprintGoalsWithPromises(
         const currentPromises = currentGoal?.promises || [];
         const incomingPromiseIds = g.promises.map((p: PromiseData) => p.id).filter(Boolean) as string[];
 
-        // Delete promises not in incoming (batched for performance)
+        // Delete promises the person removed (batched for performance)
         const promisesToDelete = currentPromises
-            .filter((cp: SprintPromise) => !incomingPromiseIds.includes(cp.id) && !archivedIds.has(cp.id))
+            .filter((cp: SprintPromise) => !incomingPromiseIds.includes(cp.id) && isRemoved(cp))
             .map((cp: SprintPromise) => cp.id);
 
         if (promisesToDelete.length > 0) {

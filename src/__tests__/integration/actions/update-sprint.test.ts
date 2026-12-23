@@ -49,4 +49,16 @@ describe('the promise limit when an experiment is edited', () => {
         expect((await updateSprintAction('s1', { goals: goals(5) })).success).toBe(true);
         expect((await updateSprintAction('s1', { goals: goals(6) })).success).toBe(false);
     });
+
+    it('counts a promise that was added elsewhere, and passes on which ones were removed', async () => {
+        const [a, b, c] = ['a', 'b', 'c'].map((letter) => `${letter.repeat(8)}-1111-4111-8111-111111111111`);
+        const [goal] = goals(1);
+        const own = (...ids: string[]) => [{ ...goal, promises: ids.map((id) => ({ ...goal.promises[0], id })) }];
+        vi.mocked(getSprintById).mockResolvedValue({ id: 's1', goals: own(a, b, c) } as never);
+        // This form knew only a and b, and adds one: with c that would be four
+        const more = [{ ...own(a, b)[0], promises: [...own(a, b)[0].promises, goal.promises[0]] }];
+        expect(await updateSprintAction('s1', { goals: more })).toMatchObject({ success: false, error: expect.stringContaining('changed somewhere else') });
+        expect((await updateSprintAction('s1', { goals: more.map((g) => ({ ...g, promises: g.promises.slice(1) })), removed: [a] })).success).toBe(true);
+        expect(updateSprint).toHaveBeenCalledWith('s1', 'u1', expect.objectContaining({ removed: [a] }), '2026-12-23');
+    });
 });

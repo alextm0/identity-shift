@@ -50,7 +50,7 @@ describe('archived promises while an experiment is edited', () => {
         walk(condition);
         return found;
     };
-    const edit = async (current: object[], goals: object[], today?: string) => {
+    const edit = async (current: object[], goals: object[], today?: string, removed?: string[]) => {
         const deleted: string[] = [], updated: string[] = [], inserted: { text: string; startsOn: string | null }[] = [];
         await syncSprintGoalsWithPromises('s1', 'u1', goals as Parameters<typeof syncSprintGoalsWithPromises>[2], {
             query: {
@@ -60,7 +60,7 @@ describe('archived promises while an experiment is edited', () => {
             delete: () => ({ where: async (condition: unknown) => void deleted.push(...ids(condition)) }),
             update: () => ({ set: () => ({ where: async (condition: unknown) => void updated.push(...ids(condition)) }) }),
             insert: () => ({ values: async (rows: typeof inserted) => void inserted.push(...rows) }),
-        }, today);
+        }, today, removed);
         return { deleted, updated, inserted };
     };
     const [read, gym] = saved;
@@ -73,8 +73,21 @@ describe('archived promises while an experiment is edited', () => {
     });
 
     it('keep their goal, while the other promises of a removed goal go', async () => {
-        const { deleted } = await edit([goal('g1', [read]), goal('g2', [old, { ...read, id: 'p3' }]), goal('g3', [{ ...read, id: 'p4' }])], [goal('g1', [read])]);
+        const { deleted } = await edit([goal('g1', [read]), goal('g2', [old, { ...read, id: 'p3' }]), goal('g3', [{ ...read, id: 'p4' }])], [goal('g1', [read])], undefined, ['p3', 'p4']);
         expect(deleted.sort()).toEqual(['g3', 'p3']);
+    });
+
+    it('goes when the person removed it, but never when it was archived in the meantime', async () => {
+        expect((await edit([goal('g1', [read, gym])], [goal('g1', [read])], undefined, ['p2'])).deleted).toEqual(['p2']);
+        expect((await edit([goal('g1', [read, old])], [goal('g1', [read])], undefined, ['p2'])).deleted).toEqual([]);
+    });
+
+    it('keeps what was added elsewhere while the form was open, and its goal', async () => {
+        const newer = { ...read, id: 'p9', text: 'Added on the phone' };
+        expect((await edit([goal('g1', [read, newer])], [goal('g1', [read])])).deleted).toEqual([]);
+        expect((await edit([goal('g1', [read]), goal('g9', [newer])], [goal('g1', [read])])).deleted).toEqual([]);
+        // The goal was removed here and got another promise there
+        expect((await edit([goal('g1', [read]), goal('g2', [gym, newer])], [goal('g1', [read])], undefined, ['p2'])).deleted).toEqual(['p2']);
     });
 
     it('a promise added on the way starts that day, and one added on the first day with the experiment', async () => {
