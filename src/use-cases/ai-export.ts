@@ -1,8 +1,12 @@
 import { addDays, format } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
+import { isAvoid } from "./commitments";
+import { groupOf } from "./feeling-statistics";
+import { GROUP_LABELS } from "./import/feelings";
+import { reviewWeek } from "./week-review";
 import type {
-  DailyLog, MonthlyReviewWithTypedFields, PlanningWithTypedFields, PromiseLog,
+  DailyLog, Feeling, HabitDay, MonthlyReviewWithTypedFields, PlanningWithTypedFields, PromiseLog,
   SprintPromise, SprintWithDetails, WeeklyReview, YearlyReviewWithTypedFields,
 } from "@/lib/types";
 
@@ -15,16 +19,25 @@ export interface AiExportData {
   monthlyReviews: MonthlyReviewWithTypedFields[];
   plans: PlanningWithTypedFields[];
   yearlyReviews: YearlyReviewWithTypedFields[];
+  feelings: Feeling[];
+  habitDays: HabitDay[];
 }
 
 /** Until this day the form preselected energy 3, so a 3 may never have been chosen. */
 const ENERGY_CHOSEN_SINCE = "2026-12-22";
 
+export interface AiExportOptions {
+  /** Leave out what happened before this day, YYYY-MM-DD. */
+  from?: string;
+  /** What the person wrote in other apps. Off unless they ask for it. */
+  withJournal?: boolean;
+}
+
 export const AI_PROMPT = `This file is my own record of small experiments: what I promised, what I kept, and what I noticed. Help me see patterns I would miss.
 
 1. Start with how much data there is. If fewer than 14 days are logged, say which patterns it is too early to call.
 2. Tell me the three strongest patterns. For each, give the dates or counts behind it and say how sure you are.
-3. Look at: weekdays, energy, blockers, what happens on the day after a miss, days I did not log, and the words I repeat in "proof" and "noticed".
+3. Look at: weekdays, energy, blockers, what happens on the day after a miss, days I did not log, how I felt and slept, and the words I repeat in "proof" and "noticed".
 4. Point out where what I say does not match what I did.
 5. End with one thing to test in my next experiment, and one question for me.
 
@@ -55,26 +68,34 @@ function pairs(record: Record<string, string | number> | null | undefined): stri
 }
 
 /** The whole record as one Markdown file written for an AI to read. Holds no name, email or signature. */
-export function buildAiExport(data: AiExportData): string {
+export function buildAiExport(data: AiExportData, { from = "", withJournal = false }: AiExportOptions = {}): string {
   const { today } = data;
-  const experiments = [...data.experiments].sort((a, b) => dayKey(a.startDate).localeCompare(dayKey(b.startDate)));
+  const experiments = data.experiments.filter((e) => dayKey(e.endDate) >= from).sort((a, b) => dayKey(a.startDate).localeCompare(dayKey(b.startDate)));
   const promises = experiments.flatMap((e) =>
     e.goals.flatMap((g) => g.promises.map((promise) => ({ promise, first: dayKey(e.startDate), last: dayKey(e.endDate) })))
   ).map((p, i) => ({ ...p, code: `P${i + 1}` }));
   const codeOf = new Map(promises.map((p) => [p.promise.id, p.code]));
 
-  const logs = new Map(data.dailyLogs.map((l) => [dayKey(l.date), l]));
+  const logs = new Map(data.dailyLogs.map((l) => [dayKey(l.date), l] as const).filter(([day]) => day >= from));
+  const feelings = data.feelings.filter((row) => row.day >= from && row.day <= today).sort((a, b) => a.at.localeCompare(b.at));
+  const habitDays = data.habitDays.filter((row) => row.day >= from && row.day <= today);
+  const checkIns = new Map<string, Feeling[]>();
+  for (const row of feelings) checkIns.set(row.day, [...(checkIns.get(row.day) ?? []), row]);
   const answers = new Map(data.promiseLogs.map((l) => [`${l.promiseId} ${dayKey(l.date)}`, l.completed]));
 
-  // Every day an experiment ran, plus any other day with a log, up to today
-  const days = new Set([...logs.keys()].filter((d) => d <= today));
+  // Every day an experiment ran, plus any other day with something on it, up to today
+  const days = new Set([...logs.keys(), ...checkIns.keys()].filter((d) => d <= today));
   for (const e of experiments) {
     for (let d = new Date(`${dayKey(e.startDate)}T10:00:00Z`); dayKey(d) <= dayKey(e.endDate) && dayKey(d) <= today; d = addDays(d, 1)) {
-      days.add(dayKey(d));
+      if (dayKey(d) >= from) days.add(dayKey(d));
     }
   }
   const sortedDays = [...days].sort();
   const loggedCount = sortedDays.filter((d) => logs.has(d)).length;
+
+  /** Each check-in repeats the numbers of its day so far, so the last one that knows is right. */
+  const lastOf = (day: string, field: "sleepHours" | "exerciseMin" | "meditationMin") =>
+    checkIns.get(day)?.map((row) => row[field]).filter((value) => value !== null).at(-1);
 
   const out: string[] = [
     "# My experiment record",
@@ -86,6 +107,11 @@ export function buildAiExport(data: AiExportData): string {
       "- `logged` = no means I did not open the app that day. That is unknown, not a miss.",
       "- P columns: 1 = kept, 0 = not kept, - = not due that day, empty = unknown.",
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
+      ...(promises.some((p) => isAvoid(p.promise))
+        ? ["- Some promises are about something to avoid. There, 1 = it did not happen and 0 = it happened."] : []),
+      ...(from ? [`- Only what happened since ${from} is in this file.`] : []),
+      ...(feelings.length > 0
+        ? [`- felt holds the words I picked in How We Feel, ${feelings.length} check-ins in all. Some sleep hours come from there too.`] : []),
       "- energy is 1 (low) to 5 (high). Empty means I did not choose one.",
       ...(sortedDays.some((d) => d < ENERGY_CHOSEN_SINCE && logs.get(d)?.energy === 3)
         ? [`- Before ${ENERGY_CHOSEN_SINCE} the app preselected energy 3, so do not trust a 3 from those days.`]
@@ -103,7 +129,7 @@ export function buildAiExport(data: AiExportData): string {
       ...(e.decisionNote ? [`What I learned: ${line(e.decisionNote)}`] : []),
       ...e.goals.flatMap((g) => [
         ...(g.goalText !== e.name ? [`Why: ${line(g.goalText)}`] : []),
-        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${howOften(p)})`),
+        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue)].filter(Boolean).join(", ")})`),
       ]),
     ].join("\n"));
   }
@@ -113,7 +139,7 @@ export function buildAiExport(data: AiExportData): string {
     out.push("Nothing logged yet.");
   } else {
     out.push(csv([
-      ["date", "weekday", "logged", ...promises.map((p) => p.code), "energy", "blocker", "proof", "noticed", "note", "win", "drain", "sleep_hours"],
+      ["date", "weekday", "logged", ...promises.map((p) => p.code), "energy", "blocker", "proof", "noticed", "note", "win", "drain", "sleep_hours", ...(feelings.length > 0 ? ["felt", "exercise_min", "meditation_min"] : [])],
       ...sortedDays.map((day) => {
         const noon = new Date(`${day}T10:00:00Z`);
         const log = logs.get(day);
@@ -125,25 +151,51 @@ export function buildAiExport(data: AiExportData): string {
         });
         return [
           day, format(noon, "EEE"), log ? "yes" : "no", ...cells,
-          log?.energy, log?.blockerTag, log?.proof, log?.noticed, log?.note, log?.win, log?.drain, log?.sleepHours,
+          log?.energy, log?.blockerTag, log?.proof, log?.noticed, log?.note, log?.win, log?.drain, log?.sleepHours ?? lastOf(day, "sleepHours"),
+          ...(feelings.length > 0 ? [
+            [...new Set((checkIns.get(day) ?? []).flatMap((row) => row.feelings))].join("; "), lastOf(day, "exerciseMin"), lastOf(day, "meditationMin"),
+          ] : []),
         ];
       }),
     ]));
   }
 
-  if (data.weeklyReviews.length > 0) {
-    out.push("## Weekly reviews", csv([
-      ["saved_on", "one_change_i_chose", "reason"],
-      ...[...data.weeklyReviews]
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-        .map((r) => [new Date(r.createdAt).toISOString().slice(0, 10), words(r.oneChange), r.changeReason]),
+  if (feelings.length > 0) {
+    out.push("## Check-ins from How We Feel", csv([
+      ["date", "time", "felt", "group", "with", "at", "during", ...(withJournal ? ["what_i_wrote"] : [])],
+      ...feelings.map((row) => {
+        const group = groupOf(row.feelings);
+        return [
+          row.day, row.at.slice(11, 16), row.feelings.join("; "), group ? GROUP_LABELS[group].toLowerCase() : "not sorted",
+          row.people?.join("; "), row.places?.join("; "), row.events?.join("; "), ...(withJournal ? [row.note] : []),
+        ];
+      }),
     ]));
   }
 
-  if (data.monthlyReviews.length > 0) {
+  if (habitDays.length > 0) {
+    out.push("## Habits from Grit", "Only days I marked myself. A day that is not here is unknown.", csv([
+      ["date", "habit", "answer", "amount", "goal", "unit", ...(withJournal ? ["what_i_wrote"] : [])],
+      ...habitDays.map((row) => [
+        row.day, row.kind === "avoid" ? `${row.habit} (to avoid)` : row.habit, row.state, row.amount, row.goal, row.unit, ...(withJournal ? [row.note] : []),
+      ]),
+    ]));
+  }
+
+  const weeklyReviews = data.weeklyReviews.map((review) => ({ ...review, week: reviewWeek(review.weekEndDate) }))
+    .filter((review) => review.week >= from).sort((a, b) => a.week.localeCompare(b.week));
+  if (weeklyReviews.length > 0) {
+    out.push("## Weekly reviews", csv([
+      ["week_ending", "one_change_i_chose", "in_my_words", "did_the_change_before_happen"],
+      ...weeklyReviews.map((r) => [r.week, words(r.oneChange), r.changeText ?? r.changeReason, r.lastChange]),
+    ]));
+  }
+
+  const monthlyReviews = data.monthlyReviews.filter((review) => review.month >= from.slice(0, 7));
+  if (monthlyReviews.length > 0) {
     out.push("## Monthly reviews", csv([
       ["month", "my_rating_1_to_10", "record_shows_kept_percent", "was_i_who_i_want_to_be", "who_i_was", "next_change"],
-      ...[...data.monthlyReviews].sort((a, b) => a.month.localeCompare(b.month)).map((r) => [
+      ...monthlyReviews.sort((a, b) => a.month.localeCompare(b.month)).map((r) => [
         r.month, r.perceivedProgress?.overall,
         r.actualProgress?.progressRatio == null ? "" : Math.round(r.actualProgress.progressRatio * 100),
         words(r.desiredIdentity), r.whoWereYou, words(r.oneChange),

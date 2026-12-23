@@ -5,7 +5,7 @@ import type { DailyLog, PromiseLog, SprintWithDetails } from "@/lib/types";
 
 const empty: AiExportData = {
     today: "2027-01-04", experiments: [], dailyLogs: [], promiseLogs: [],
-    weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [],
+    weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [], feelings: [], habitDays: [],
 };
 
 const at = (day: string) => new Date(`${day}T10:00:00Z`);
@@ -82,5 +82,36 @@ describe("buildAiExport", () => {
         const text = buildAiExport({ ...empty, plans: [plan] });
         expect(text).toContain("Who I want to be: calm");
         expect(text).not.toMatch(/SIGNATURE|BRAINDUMP|LETTER/);
+    });
+
+    it("adds check-ins and habits, and what was written there only when asked", () => {
+        const feelings = [{
+            day: "2027-01-02", at: "2027-01-02T21:05", feelings: ["Calm", "Pleased"], people: ["Friends"], places: [], events: null,
+            note: "PRIVATE one", sleepHours: 7.5, exerciseMin: null, meditationMin: 10,
+        }] as unknown as AiExportData["feelings"];
+        const habitDays = [{
+            day: "2027-01-02", habit: "Smoking", kind: "avoid", state: "kept", amount: 0, goal: 1, unit: null, note: "PRIVATE two",
+        }] as unknown as AiExportData["habitDays"];
+        const text = buildAiExport({ ...empty, feelings, habitDays });
+        expect(row(text, "2027-01-02")).toBe("2027-01-02,Sat,no,,,,,,,,7.5,Calm; Pleased,,10");
+        expect(text).toContain("2027-01-02,21:05,Calm; Pleased,\"pleasant, low energy\",Friends,,");
+        expect(text).toContain("2027-01-02,Smoking (to avoid),kept,0,1,");
+        expect(text).not.toContain("PRIVATE");
+        expect(buildAiExport({ ...empty, feelings, habitDays }, { withJournal: true })).toMatch(/PRIVATE one[^]*PRIVATE two/);
+    });
+
+    it("keeps to the chosen period", () => {
+        const data = { ...empty, experiments: [experiment], dailyLogs: [log("2027-01-01", { proof: "Page one" }), log("2027-01-03", { proof: "late" })] };
+        const text = buildAiExport(data, { from: "2027-01-03" });
+        expect(text).toContain("1 of 2 days are logged, from 2027-01-03 to 2027-01-04");
+        expect(text).not.toContain("Page one");
+        expect(text).toContain("Only what happened since 2027-01-03");
+    });
+
+    it("explains a promise about something to avoid", () => {
+        const avoid = { ...experiment, goals: [{ ...experiment.goals[0], promises: [promise("scroll", { kind: "avoid", cue: "in bed" })] }] };
+        const text = buildAiExport({ ...empty, experiments: [avoid as SprintWithDetails] });
+        expect(text).toContain("- P1: scroll (to avoid, every day, in bed)");
+        expect(text).toContain("1 = it did not happen");
     });
 });

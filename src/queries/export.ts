@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { planning, promiseLog } from "@/lib/db/schema";
 import { getRequiredSession } from "@/lib/auth/server";
 import { getSprints } from "@/data-access/sprints";
+import { getFeelings, getHabitDays } from "@/data-access/imports";
 import { getDailyLogs } from "@/data-access/daily-logs";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getYearlyReviews } from "@/data-access/yearly-reviews";
@@ -15,7 +16,7 @@ import type { AiExportData } from "@/use-cases/ai-export";
 /** Everything the signed-in person has recorded. */
 export async function getFullRecord(): Promise<AiExportData> {
     const { user } = await getRequiredSession();
-    const [now, experiments, dailyLogs, promiseLogs, weeklyReviews, monthlyReviews, plans, yearlyReviews] = await Promise.all([
+    const [now, experiments, dailyLogs, promiseLogs, weeklyReviews, monthlyReviews, plans, yearlyReviews, feelings, habitDays] = await Promise.all([
         getUserNow(user.id),
         getSprints(user.id),
         getDailyLogs(user.id, 10000),
@@ -24,6 +25,8 @@ export async function getFullRecord(): Promise<AiExportData> {
         getMonthlyReviews(user.id),
         db.select().from(planning).where(eq(planning.userId, user.id)),
         getYearlyReviews(user.id),
+        getFeelings(user.id),
+        getHabitDays(user.id),
     ]);
 
     return {
@@ -38,5 +41,7 @@ export async function getFullRecord(): Promise<AiExportData> {
             .map(toMonthlyReviewWithTypedFields),
         plans: plans.map(toPlanningWithTypedFields),
         yearlyReviews: yearlyReviews.map(toYearlyReviewWithTypedFields),
+        feelings,
+        habitDays,
     };
 }

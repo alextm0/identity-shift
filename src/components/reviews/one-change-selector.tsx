@@ -4,16 +4,15 @@ import { useId } from "react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { OneChangeOption } from "@/lib/enums";
 import { cn } from "@/lib/utils";
+import { oneChangeLabel } from "./change-text";
 
-const OPTIONS: { id: string; label: string; description: string }[] = [
-  { id: OneChangeOption.CUT_SCOPE, label: "Cut scope", description: "Fewer promises, or smaller ones." },
-  { id: OneChangeOption.ADD_RECOVERY, label: "Add recovery", description: "More sleep and more rest." },
-  { id: OneChangeOption.FIX_MORNING, label: "Fix the morning", description: "No distractions in the first two hours." },
-  { id: OneChangeOption.REMOVE_DISTRACTION, label: "Remove a distraction", description: "One app or habit that drains you." },
-  { id: OneChangeOption.KEEP_SAME, label: "Keep it the same", description: "Nothing needs to change." },
+const OPTIONS: { id: string; description: string }[] = [
+  { id: OneChangeOption.CUT_SCOPE, description: "Fewer promises, or smaller ones." },
+  { id: OneChangeOption.ADD_RECOVERY, description: "More sleep and more rest." },
+  { id: OneChangeOption.FIX_MORNING, description: "No distractions in the first two hours." },
+  { id: OneChangeOption.REMOVE_DISTRACTION, description: "One app or habit that drains you." },
+  { id: OneChangeOption.KEEP_SAME, description: "Nothing needs to change." },
 ];
-
-export const oneChangeLabel = (id: string) => OPTIONS.find((o) => o.id === id)?.label ?? id;
 
 interface OneChangeSelectorProps {
   labelledBy: string;
@@ -54,7 +53,7 @@ export function OneChangeSelector({ labelledBy, value, onChange }: OneChangeSele
                 )}
               />
               <span>
-                <span className="diri-body block text-ink">{option.label}</span>
+                <span className="diri-body block text-ink">{oneChangeLabel(option.id)}</span>
                 <span className="diri-caption block text-ink-secondary">{option.description}</span>
               </span>
             </FluidHoverItem>

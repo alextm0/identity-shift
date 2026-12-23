@@ -56,6 +56,9 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h3 className="diri-body wrap-anywhere text-ink">{promise.text}</h3>
+                {promise.notRecorded > 0 && (
+                  <p className="diri-caption tabular-nums text-ink-secondary">{days(promise.notRecorded)} not recorded</p>
+                )}
                 {severalExperiments && <p className="diri-caption wrap-anywhere text-ink-secondary">{promise.experiment}</p>}
               </div>
               <div className="shrink-0 text-right tabular-nums">
@@ -70,6 +73,9 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
       <ul className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1.5 text-ink-secondary">
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-ink-secondary" />Kept</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ink-muted" />Missed</li>
+        {promises.some((promise) => promise.notRecorded > 0) && (
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-ink-muted/60" />Not recorded</li>
+        )}
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-fill-active" />Nothing owed</li>
       </ul>
     </section>

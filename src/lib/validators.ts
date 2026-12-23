@@ -230,18 +230,18 @@ export const DailyLogFormSchema = z.object({
 });
 export type DailyLogFormData = z.infer<typeof DailyLogFormSchema>;
 
-// Weekly Review Form
-export const WeeklyReviewFormSchema = z.object({
-    sprintId: z.string().uuid(),
-    weekEndDate: z.date(),
-    progressRatios: z.record(z.string(), z.number().min(0).max(1)), // {priorityKey: ratio}
-    evidenceRatio: z.number().min(0).max(100),
-    antiBullshitScore: z.number().min(0).max(100),
-    alerts: z.array(z.string()),
+// Weekly review: the numbers are worked out on the server
+export const LAST_CHANGE_ANSWERS = ["yes", "partly", "no"] as const;
+export type LastChangeAnswer = (typeof LAST_CHANGE_ANSWERS)[number];
+export const WeekReviewSchema = z.object({
+    /** The Sunday of the week, YYYY-MM-DD */
+    week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((day) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0, { message: "A week ends on a Sunday" }),
     oneChange: z.nativeEnum(OneChangeOption),
-    changeReason: z.string().optional(),
+    changeText: z.string().trim().max(160).optional(),
+    lastChange: z.enum(LAST_CHANGE_ANSWERS).nullable(),
+    shareLine: z.string().trim().max(400).optional(),
 });
-export type WeeklyReviewFormData = z.infer<typeof WeeklyReviewFormSchema>;
+export type WeekReviewData = z.infer<typeof WeekReviewSchema>;
 
 // Monthly Review Form
 export const MonthlyReviewFormSchema = z.object({
