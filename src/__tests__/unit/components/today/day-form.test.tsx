@@ -39,6 +39,26 @@ describe('a day', () => {
     expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).not.toHaveProperty('write');
   });
 
+  it('sends a change once, so a later save cannot undo what was done elsewhere meanwhile', async () => {
+    const user = userEvent.setup();
+    const promise = { id: 'read', text: 'read', kind: 'do', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
+    const sprint = { id: 's1', name: 'x', goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [promise] }] };
+    const log = { id: 'd1', date: new Date('2026-12-22T00:00:00Z'), win: 'first snow', energy: 3, promiseLogs: [] };
+    render(<DailyLogForm activeSprint={sprint as never} initialData={log as never} targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    const calls = () => vi.mocked(saveDailyAuditAction).mock.calls.map(([data]) => data);
+
+    await user.click(screen.getByRole('checkbox', { name: /read/ }));
+    await waitFor(() => expect(calls()).toHaveLength(1), { timeout: 4000 });
+    expect(calls()[0].promiseCompletions).toEqual({ read: true });
+    expect(calls()[0]).not.toHaveProperty('win');
+    expect(calls()[0]).not.toHaveProperty('energy');
+
+    await user.type(screen.getByLabelText(/What did you notice/), 'calm');
+    await waitFor(() => expect(calls()).toHaveLength(2), { timeout: 4000 });
+    expect(calls()[1]).toMatchObject({ noticed: 'calm', promiseCompletions: {} });
+    expect(calls()[1]).not.toHaveProperty('win');
+  }, 12000);
+
   it('is finished on Today with energy and one line', async () => {
     const user = userEvent.setup();
     const onFinished = vi.fn();
