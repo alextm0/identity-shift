@@ -4,11 +4,13 @@ import { Page, PageHeader } from "@/components/layout/page";
 import { Figures } from "@/components/reviews/figures";
 import { Button } from "@/components/ui/button";
 import { LinkList } from "@/components/ui/link-list";
+import { QuietAreas } from "@/components/year/area-list";
 import { YearDays } from "@/components/year/year-days";
 import { YearGoals } from "@/components/year/year-goals";
 import { YearTurn } from "@/components/year/year-turn";
 import { YearWheel } from "@/components/year/year-wheel";
 import { getYearData } from "@/queries/year";
+import { lifeAreas } from "@/use-cases/areas";
 import { yearGoals } from "@/use-cases/year";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,8 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
   const begun = year <= calendarYear;
   const reviewed = review?.status === "completed";
   const { total } = record;
+  const areas = lifeAreas(goals, record.byGoal, reviewed ? review.ratings : plan?.wheelOfLife, plan?.targetWheelOfLife);
+  const isOver = year < calendarYear;
 
   const links = [
     ...(plan?.status === "completed" || goals.length > 0
@@ -67,14 +71,18 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="goals-title" className="space-y-3">
-          <h2 id="goals-title" className="diri-title text-ink">Goals</h2>
+          <h2 id="goals-title" className="diri-title text-ink">Areas of life</h2>
           {plan && goals.length > 0 ? (
-            <YearGoals
-              planId={plan.id}
-              goals={goals}
-              records={record.byGoal}
-              closing={closing}
-            />
+            <>
+              <YearGoals
+                planId={plan.id}
+                areas={areas.filter((a) => a.goals.length > 0)}
+                records={record.byGoal}
+                closing={closing}
+                open={!isOver}
+              />
+              <QuietAreas areas={areas.filter((a) => a.goals.length === 0)} title={isOver ? `No goal in ${year}` : "Nothing going on"} />
+            </>
           ) : (
             <div className="diri-surface-2 rounded-2xl p-5">
               <p className="diri-body text-ink-secondary">
