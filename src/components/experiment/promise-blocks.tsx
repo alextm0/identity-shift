@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { LookPicker, PROMISE_VIEW_LABELS } from "@/components/today/look-picker";
 import { PromiseIcon } from "@/components/today/promise-icon";
@@ -10,8 +10,9 @@ import { Segmented } from "@/components/ui/segmented";
 import { GoalSelect } from "@/components/year/goal-select";
 import { PROMISE_VIEWS, promiseLook, type PromiseView } from "@/lib/promise-look";
 import { cn } from "@/lib/utils";
-import { MAX_AMOUNT, MAX_CUE, MAX_UNIT, PromiseType, type CreatePromiseData } from "@/lib/validators";
+import { MAX_AMOUNT, MAX_CUE, MAX_GROUP, MAX_UNIT, PromiseType, type CreatePromiseData } from "@/lib/validators";
 import { howOften, isAvoid } from "@/use-cases/commitments";
+import { PROMISE_GROUPS } from "@/use-cases/groups";
 import type { GoalChoice } from "@/use-cases/year";
 
 export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
@@ -182,6 +183,10 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
 
+        <Disclosure title="Group on Today" detail={<Detail>{value.groupName?.trim() || "None"}</Detail>}>
+          <Group value={value.groupName ?? ""} onChange={(groupName) => set({ groupName })} />
+        </Disclosure>
+
         {choices.length > 0 && (
           <Disclosure title="For which goal" detail={<Detail>{choices.find((c) => c.id === value.goalId)?.text ?? "None"}</Detail>}>
             <GoalSelect label="For which goal" value={value.goalId ?? null} choices={choices} onChange={(goalId) => set({ goalId })} />
@@ -220,6 +225,25 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
       </div>
+    </div>
+  );
+}
+
+/** A part of the day or of life. Today shows the promises of one group together. */
+function Group({ value, onChange }: { value: string; onChange: (group: string) => void }) {
+  const [own, setOwn] = useState(value !== "" && !(PROMISE_GROUPS as readonly string[]).includes(value));
+  return (
+    <div className="space-y-3">
+      <Segmented
+        label="Group on Today"
+        value={own ? "other" : value || "none"}
+        options={[{ value: "none", label: "None" }, ...PROMISE_GROUPS.map((g) => ({ value: g, label: g })), { value: "other", label: "Other" }]}
+        onChange={(next) => {
+          setOwn(next === "other");
+          onChange(next === "other" || next === "none" ? "" : next);
+        }}
+      />
+      {own && <Input aria-label="Your own group" value={value} maxLength={MAX_GROUP} autoComplete="off" placeholder="Health" onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
 }
