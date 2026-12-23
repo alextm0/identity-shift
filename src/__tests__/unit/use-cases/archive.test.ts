@@ -137,7 +137,7 @@ describe("its record", () => {
     expect(calculateMonthlySummary(logs, [both], marks as never, local(1), local(31), now).totalPromisesTarget).toBe(23);
     expect(buildYearRecord({ year: 2026, today: now, sprints: [both], logs, promiseLogs: marks }).total.target).toBe(23);
     const summary = calculateSprintSummary([], sprint([old, { ...gym, startsOn: key(18) }]), [], now);
-    expect(summary.goalSummaries[0].promises.map((p) => p.target)).toEqual([20, 6]);
+    expect(summary.goalSummaries[0].promises.map((p) => p.target)).toEqual([20, 9]); // week by week, as in Statistics
   });
 
   it("does not stand in the way of a bet", () => {

@@ -1,8 +1,9 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { differenceInDays, startOfDay } from "date-fns";
-import { commitmentInWindow, isThere } from "./commitments";
 import { daysToWrite, shiftDay } from "./days-off";
 import { averageEnergy } from "./energy";
+import { keptTotal } from "./kept-total";
+import { keptDays, localDay } from "./promise-days";
 
 export interface SprintPromiseSummary {
     promiseId: string;
@@ -62,26 +63,17 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
 
     const promiseSummaries: Record<string, SprintPromiseSummary> = {};
 
+    // The same rule as Statistics and the month: week by week, so extra days never hide a miss
+    const kept = keptDays(promiseLogs);
     allPromises.forEach(promise => {
-        const totalCompletions = promiseLogs.filter(log =>
-            log.promiseId === promise.id && log.completed
-        ).length;
-
-        // Calculate target for whole sprint
-        let totalTarget = 0;
-        if (promise.type === 'weekly') {
-            const weeks = daysToWrite(keys.filter((key) => isThere(promise, key)), sprint.daysOff, new Set()) / 7;
-            totalTarget = Math.round(weeks * (promise.weeklyTarget || 3));
-        } else {
-            totalTarget = commitmentInWindow(promise, sprintStart, sprintEnd, sprint);
-        }
+        const total = keptTotal([{ promise, sprint }], kept, localDay(sprint.startDate), localDay(sprint.endDate));
 
         promiseSummaries[promise.id] = {
             promiseId: promise.id,
             label: promise.text,
-            actual: totalCompletions,
-            target: totalTarget,
-            ratio: totalTarget > 0 ? totalCompletions / totalTarget : 0,
+            actual: total.kept,
+            target: total.target,
+            ratio: total.target > 0 ? total.kept / total.target : 0,
             type: promise.type as 'daily' | 'weekly',
             goalId: promise.goalId,
             goalText: promise.goalText

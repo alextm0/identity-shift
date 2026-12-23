@@ -11,11 +11,10 @@ import { getUserNow } from "@/lib/user-time-zone";
 import { getDays } from "@/queries/days";
 import { generateAlerts } from "@/use-cases/alerts";
 import { calculateABS } from "@/use-cases/anti-bullshit";
-import { sprintOnDay } from "@/use-cases/day";
 import { daysToWrite } from "@/use-cases/days-off";
 import { localDay } from "@/use-cases/promise-days";
 import { changeBefore, reviewWeek, weekOf, weekToReview } from "@/use-cases/week-review";
-import { calculateWeeklySummary, type WeeklySummary } from "@/use-cases/weekly-summary";
+import { calculateWeekTotal, sprintsOfWeek } from "@/use-cases/week-total";
 
 /** What the record says about the week that ends on this Sunday (YYYY-MM-DD). */
 export async function getWeekNumbers(userId: string, week: string) {
@@ -33,18 +32,10 @@ export async function getWeekNumbers(userId: string, week: string) {
   const logs = allLogs.filter((log) => inWeek(log.date));
   const marks = rows.map((row) => ({ ...row, date: stableDay(row.date) })).filter((row) => inWeek(row.date));
 
-  // One can end and the next one start in the same week: both count. The week is filed under the latest.
-  const ran = [...new Set(keys.map((key) => sprintOnDay(sprints, key)).filter((s) => s !== undefined))];
+  // The week is filed under the latest
+  const ran = sprintsOfWeek(sprints, keys);
   const sprint = ran.at(-1);
-  const summaries = ran.map((s) => calculateWeeklySummary(logs, s, marks, min([now, sunday])));
-  const total = (of: (summary: WeeklySummary) => number) => summaries.reduce((sum, summary) => sum + of(summary), 0);
-  const summary: WeeklySummary | null = summaries.length === 0 ? null : {
-    ...summaries[0], // the units and the energy come from the logs, so they are the same in each
-    prioritySummary: Object.assign({}, ...summaries.map((s) => s.prioritySummary)),
-    totalPromisesKept: total((s) => s.totalPromisesKept),
-    totalPromisesTarget: total((s) => s.totalPromisesTarget),
-    promisesAtRisk: total((s) => s.promisesAtRisk),
-  };
+  const summary = calculateWeekTotal(logs, ran, marks, min([now, sunday]));
   const withNote = logs.filter((log) => (log.proof || log.note)?.trim()).length;
   return {
     sprintId: sprint?.id ?? null,

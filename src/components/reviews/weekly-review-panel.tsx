@@ -13,11 +13,14 @@ import { dayKey } from "@/lib/date-utils";
 import { daysToWrite, shiftDay } from "@/use-cases/days-off";
 import { localKey } from "@/use-cases/promise-days";
 import { averageEnergy } from "@/use-cases/energy";
-import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
+import { calculateWeekTotal, sprintsOfWeek } from "@/use-cases/week-total";
 import { DailyLog, SprintWithDetails, WeeklyReview, PromiseLog } from "@/lib/types";
+import type { DayRange } from "@/lib/user-settings";
 
 interface WeeklyReviewPanelProps {
-  activeSprint?: SprintWithDetails;
+  /** All of them: more than one can have run this week. */
+  sprints: SprintWithDetails[];
+  daysOff?: DayRange[];
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
   allReviews: WeeklyReview[];
@@ -25,16 +28,15 @@ interface WeeklyReviewPanelProps {
   review: WeeklyReview | null;
 }
 
-export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews, review }: WeeklyReviewPanelProps) {
+export function WeeklyReviewPanel({ sprints, daysOff, weeklyLogs, promiseLogs, allReviews, review }: WeeklyReviewPanelProps) {
   const now = usePersonNow();
-  const summary = useMemo(
-    () => (activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs, now) : null),
-    [weeklyLogs, activeSprint, promiseLogs, now]
-  );
   const monday = localKey(startOfWeek(now, { weekStartsOn: 1 }));
-  const daysToLog = daysToWrite(
-    Array.from({ length: 7 }, (_, i) => shiftDay(monday, i)), activeSprint?.daysOff, new Set(weeklyLogs.map((log) => dayKey(log.date)))
+  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftDay(monday, i)), [monday]);
+  const summary = useMemo(
+    () => calculateWeekTotal(weeklyLogs, sprintsOfWeek(sprints, week), promiseLogs, now),
+    [weeklyLogs, sprints, promiseLogs, now, week]
   );
+  const daysToLog = daysToWrite(week, daysOff, new Set(weeklyLogs.map((log) => dayKey(log.date))));
   const avgEnergy = averageEnergy(weeklyLogs);
   const hasRecord = weeklyLogs.length > 0 || promiseLogs.some((p) => p.completed);
 
@@ -56,7 +58,7 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
         {hasRecord && (
           <WeeklyProgressChart promiseLogs={promiseLogs} weeklyLogs={weeklyLogs} weekTarget={summary?.totalPromisesTarget ?? 0} />
         )}
-        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} daysOff={activeSprint?.daysOff} />
+        <WeeklyEntriesTable weeklyLogs={weeklyLogs} promiseLogs={promiseLogs} daysOff={daysOff} />
       </section>
 
       {summary && summary.goalSummaries.length > 0 && (

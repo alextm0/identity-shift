@@ -7,7 +7,7 @@ import { getWeeklyData } from "@/queries/weekly";
 export const metadata: Metadata = { title: "Weekly review" };
 
 export default async function WeeklyReviewPage() {
-  const { activeSprint, weeklyLogs, promiseLogs, allReviews, review, weekEnd } = await getWeeklyData();
+  const { sprints, daysOff, weeklyLogs, promiseLogs, allReviews, review, weekEnd } = await getWeeklyData();
   const weekStart = startOfWeek(weekEnd, { weekStartsOn: 1 });
 
   return (
@@ -17,7 +17,8 @@ export default async function WeeklyReviewPage() {
         description={`Week ${getISOWeek(weekEnd)}, ${format(weekStart, "MMM d")} to ${format(weekEnd, "MMM d, yyyy")}`}
       />
       <WeeklyReviewPanel
-        activeSprint={activeSprint || undefined}
+        sprints={sprints}
+        daysOff={daysOff}
         weeklyLogs={weeklyLogs}
         promiseLogs={promiseLogs}
         allReviews={allReviews}
