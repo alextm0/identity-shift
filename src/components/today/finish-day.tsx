@@ -10,12 +10,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { BLOCKERS, type BlockerTag } from '@/lib/blockers';
 import { playSound, prepareSound } from '@/lib/sound/player';
+import { cn } from '@/lib/utils';
 
 export interface DayLine {
   energy: number | null;
   win: string;
   noticed: string;
+  /** What got in the way. */
+  blocker?: BlockerTag | null;
   /** Anything else was written in the full form. */
   more: boolean;
 }
@@ -26,20 +30,23 @@ interface FinishDayProps {
   saved: DayLine;
   /** Things to avoid that nobody has answered yet. Finishing says that they did not happen. */
   open?: number;
+  /** Whether a promise that is due today is not kept. Then the day also asks what got in the way. */
+  unkept?: boolean;
   /** Whether finishing the day makes a sound. Changing a finished day never does. */
   sounds?: boolean;
   onFinished?: () => void;
 }
 
-const isWritten = ({ energy, win, noticed, more }: DayLine) => energy !== null || win !== '' || noticed !== '' || more;
+const isWritten = ({ energy, win, noticed, blocker, more }: DayLine) => energy !== null || win !== '' || noticed !== '' || Boolean(blocker) || more;
 
 /** The end of the day, without leaving Today: energy, the win and one line. */
-export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFinished }: FinishDayProps) {
+export function FinishDay({ day, saved: initial, open = 0, unkept = false, sounds = false, onFinished }: FinishDayProps) {
   const id = useId();
   const [saved, setSaved] = useState(initial);
   const [energy, setEnergy] = useState(initial.energy);
   const [win, setWin] = useState(initial.win);
   const [noticed, setNoticed] = useState(initial.noticed);
+  const [blocker, setBlocker] = useState(initial.blocker ?? null);
   const [isSaving, setIsSaving] = useState(false);
   const onScreen = useRef(false);
   useEffect(() => {
@@ -47,7 +54,10 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
     return () => { onScreen.current = false; };
   }, []);
 
-  const changed = energy !== saved.energy || win.trim() !== saved.win || noticed.trim() !== saved.noticed;
+  const changed = energy !== saved.energy || win.trim() !== saved.win || noticed.trim() !== saved.noticed
+    || blocker !== (saved.blocker ?? null);
+  // One that was chosen stays in sight when the promise is kept after all, so that it can be taken back
+  const asksBlocker = unkept || blocker !== null || Boolean(saved.blocker);
   const finished = isWritten(saved) && open === 0;
 
   const finish = async () => {
@@ -62,9 +72,10 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
         ...(energy !== saved.energy && { energy }),
         ...(win.trim() !== saved.win && { win: win.trim() }),
         ...(noticed.trim() !== saved.noticed && { noticed: noticed.trim() }),
+        ...(blocker !== (saved.blocker ?? null) && { blockerTag: blocker }),
       });
       if (result.success) {
-        setSaved({ energy, win: win.trim(), noticed: noticed.trim(), more: true });
+        setSaved({ energy, win: win.trim(), noticed: noticed.trim(), blocker, more: true });
         onFinished?.();
         // Not on another page, when they left before a slow save was done
         if (heard && onScreen.current) playSound('dayDone');
@@ -92,6 +103,27 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
         <p id={`${id}-energy`} className="diri-body text-ink">Energy today</p>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
       </div>
+      {asksBlocker && (
+        <div className="space-y-2">
+          <p id={`${id}-blocker`} className="diri-body text-ink">What got in the way?</p>
+          <div role="group" aria-labelledby={`${id}-blocker`} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {BLOCKERS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={blocker === value}
+                onClick={() => setBlocker(blocker === value ? null : value)}
+                className={cn(
+                  'diri-body diri-focus h-11 rounded-lg border transition-colors duration-140 md:h-[var(--control-h)]',
+                  blocker === value ? 'border-transparent bg-fill-active text-ink' : 'border-border text-ink-secondary hover:bg-fill-hover hover:text-ink'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="space-y-2">
         <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
         <Input
@@ -124,7 +156,7 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
           {finished ? 'Save changes' : 'Finish the day'}
         </Button>
         <Button asChild size="lg" variant="ghost">
-          <Link href={`/dashboard/daily?date=${day}`}>Proof and what got in the way</Link>
+          <Link href={`/dashboard/daily?date=${day}`}>{asksBlocker ? 'Add proof' : 'Proof and what got in the way'}</Link>
         </Button>
       </div>
     </section>

@@ -56,4 +56,26 @@ describe('a day', () => {
     render(<FinishDay day="2026-12-22" saved={{ energy: null, win: '', noticed: '', more: false }} open={1} />);
     expect(screen.getByRole('button', { name: 'Finish the day' })).toBeEnabled();
   });
+
+  it('asks what got in the way only when a promise is not kept, and a second tap takes the answer back', async () => {
+    vi.mocked(finishDayAction).mockClear();
+    const user = userEvent.setup();
+    const saved = { energy: null, win: '', noticed: '', more: false };
+    const { rerender } = render(<FinishDay day="2026-12-22" saved={saved} />);
+    expect(screen.queryByText('What got in the way?')).toBeNull();
+
+    rerender(<FinishDay day="2026-12-22" saved={saved} unkept />);
+    await user.click(screen.getByRole('button', { name: 'Time' }));
+    await user.click(screen.getByRole('button', { name: 'Motivation' }));
+    expect(screen.getByRole('button', { name: 'Time' })).toHaveAttribute('aria-pressed', 'false');
+    // Kept after all: what was chosen stays in sight
+    rerender(<FinishDay day="2026-12-22" saved={saved} />);
+    await user.click(screen.getByRole('button', { name: 'Finish the day' }));
+    await screen.findByRole('heading', { name: 'Today is finished' });
+    expect(finishDayAction).toHaveBeenLastCalledWith({ date: new Date('2026-12-22T10:00:00Z'), blockerTag: 'motivation' });
+
+    await user.click(screen.getByRole('button', { name: 'Motivation' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(finishDayAction).toHaveBeenLastCalledWith({ date: new Date('2026-12-22T10:00:00Z'), blockerTag: null }));
+  });
 });

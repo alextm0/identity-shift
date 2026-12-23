@@ -29,6 +29,18 @@ describe('the day on Today', () => {
         expect(screen.queryByText('Everything kept')).toBeNull();
     });
 
+    it('asks what got in the way while a promise that is due is open', () => {
+        show([card('Write', {}), card('Read', { keptToday: true })]);
+        expect(screen.getByRole('group', { name: 'What got in the way?' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
+        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
+    });
+
+    it('does not ask what got in the way of a promise that is not due', () => {
+        show([card('Run', { owedToday: false, dueToday: false }), card('Scroll', { kind: 'avoid', dueToday: false })]);
+        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
+    });
+
     it('asks for nothing on a day off, and says until when', () => {
         const resting = { owedToday: false, dueToday: false, weeklyTarget: 0, lastKept: { days: 9, off: 0, ever: true } };
         show([card('Write', resting)], [{ from: '2026-12-20', to: '2026-12-31' }]);

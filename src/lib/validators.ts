@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { OneChangeOption, SprintPriorityType, DesiredIdentityStatus } from "@/lib/enums";
 import { PROMISE_COLORS, PROMISE_ICONS, PROMISE_VIEWS } from "@/lib/promise-look";
+import { BlockerTag } from "./blockers";
 export { OneChangeOption, SprintPriorityType, DesiredIdentityStatus };
 
 // --- Validations for JSON columns ---
@@ -54,15 +55,6 @@ export type ProofOfWork = z.infer<typeof ProofOfWorkSchema>;
 export enum PromiseType {
     DAILY = 'daily',   // Scheduled on specific days (e.g., Mon-Fri)
     WEEKLY = 'weekly', // Target X times per week, any day
-}
-
-// Blocker tags (single-select)
-export enum BlockerTag {
-    ENERGY = 'energy',
-    TIME = 'time',
-    EXTERNAL = 'external',
-    MOTIVATION = 'motivation',
-    NONE = 'none',
 }
 
 // Promise display status (consistent across all UI)
@@ -167,6 +159,8 @@ export const FinishDaySchema = z.object({
     energy: z.number().int().min(1).max(5).nullable().optional(),
     win: z.string().max(500).optional(),
     noticed: z.string().max(280).optional(),
+    /** Null takes it back. */
+    blockerTag: z.nativeEnum(BlockerTag).nullable().optional(),
 });
 
 // Input Schemas for Forms

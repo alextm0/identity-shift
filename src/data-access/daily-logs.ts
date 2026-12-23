@@ -284,7 +284,7 @@ export async function saveDailyAudit(
 export async function finishDay(
     userId: string,
     place: DayPlace,
-    data: { date: Date; energy?: number | null; win?: string; noticed?: string; clean: string[] }
+    data: { date: Date; energy?: number | null; win?: string; noticed?: string; blockerTag?: string | null; clean: string[] }
 ) {
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
@@ -294,6 +294,7 @@ export async function finishDay(
                     ...(data.energy !== undefined && { energy: data.energy }),
                     ...(data.win !== undefined && { win: data.win || null }),
                     ...(data.noticed !== undefined && { noticed: data.noticed || null }),
+                    ...(data.blockerTag !== undefined && { blockerTag: data.blockerTag }),
                     updatedAt: new Date(),
                 })
                 .where(eq(dailyLog.id, day.id));
