@@ -1,3 +1,4 @@
+import { errorFacts } from "@/lib/errors";
 import { neonAuth } from "@neondatabase/neon-js/auth/next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -30,8 +31,8 @@ async function ensureUserExists(authUser: { id: string; name?: string | null; em
             })
             .onConflictDoNothing({ target: users.id });
     } catch (error) {
-        // Log error safely without exposing sensitive data
-        console.error("Failed to ensure user exists:", error instanceof Error ? error.message : "Unknown error");
+        // The message of a failed query holds the name and email that were sent
+        console.error("Failed to ensure user exists:", errorFacts(error));
         // Re-throw the error so that getSession knows the synchronization failed
         throw error;
     }
@@ -73,7 +74,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
             user: authUser
         };
     } catch (error) {
-        console.error("Failed to fetch session:", error instanceof Error ? error.message : "Unknown error");
+        console.error("Failed to fetch session:", errorFacts(error));
         return null;
     }
 });
