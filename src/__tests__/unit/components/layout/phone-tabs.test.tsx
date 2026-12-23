@@ -23,7 +23,7 @@ describe('the phone tabs', () => {
 
     it('lists four places and the menu, and marks the current one', () => {
         render(<AppNav />);
-        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Log', 'Statistics', 'Year']);
+        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Days', 'Statistics', 'Year']);
         expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Statistics');
         expect(within(tabs()).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
     });
