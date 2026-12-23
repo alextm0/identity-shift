@@ -2,8 +2,16 @@ import { randomUUID } from "crypto";
 import { addDays } from "date-fns";
 import type { ExperimentFormData, CreateSprintGoalData } from "@/lib/validators";
 import { toStoredDay } from "@/lib/date-utils";
+import { shiftDay } from "./days-off";
 
 const MAX_NAME = 80;
+
+/**
+ * The last day of an experiment that is ended today. Today is only part of it when something was answered for it, or
+ * when it began today. Otherwise today belongs to what comes next, and would count as missed here.
+ */
+export const lastDayWhenEnded = (firstDay: string, today: string, answeredToday: boolean) =>
+    answeredToday || firstDay >= today ? today : shiftDay(today, -1);
 
 /**
  * Turns "I will do X for Y weeks" into the sprint it is stored as: one goal for each yearly goal served,

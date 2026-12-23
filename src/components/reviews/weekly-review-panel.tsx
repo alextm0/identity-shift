@@ -33,7 +33,7 @@ export function WeeklyReviewPanel({ sprints, daysOff, weeklyLogs, promiseLogs, a
   const monday = localKey(startOfWeek(now, { weekStartsOn: 1 }));
   const week = useMemo(() => Array.from({ length: 7 }, (_, i) => shiftDay(monday, i)), [monday]);
   const summary = useMemo(
-    () => calculateWeekTotal(weeklyLogs, sprintsOfWeek(sprints, week), promiseLogs, now),
+    () => calculateWeekTotal(weeklyLogs, sprintsOfWeek(sprints, week), promiseLogs, week, now),
     [weeklyLogs, sprints, promiseLogs, now, week]
   );
   const daysToLog = daysToWrite(week, daysOff, new Set(weeklyLogs.map((log) => dayKey(log.date))));

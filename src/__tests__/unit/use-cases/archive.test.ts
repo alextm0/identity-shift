@@ -152,7 +152,7 @@ describe("its record", () => {
     } as unknown as AiExportData);
     expect(text).toContain("archived, not owed from 2026-12-21 on");
     expect(text).toContain("added on 2026-12-21");
-    expect(text).toContain("2026-12-18,Fri,yes,,-,");
+    expect(text).toContain("2026-12-18,Fri,yes,0,-,");
     expect(text).toContain("2026-12-21,Mon,yes,-,1,");
   });
 });

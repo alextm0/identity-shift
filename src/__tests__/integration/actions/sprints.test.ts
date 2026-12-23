@@ -137,6 +137,16 @@ describe('closeSprintAction', () => {
     expect(closeSprintById).toHaveBeenCalledWith('sprint-1', 'user-1', 'pivot', 'mornings work', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
 
+  it('does not end what has not started', async () => {
+    const start = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+    vi.mocked(getSprintById).mockResolvedValue(createMockSprint({ id: 'sprint-1', active: true, startDate: start }) as SprintWithDetails);
+
+    const result = await closeSprintAction({ sprintId: 'sprint-1', decision: 'pause' });
+
+    expect(result).toMatchObject({ success: false, error: expect.stringContaining('has not started yet') });
+    expect(closeSprintById).not.toHaveBeenCalled();
+  });
+
   it('refuses to close without a real decision', async () => {
     const result = await closeSprintAction({ sprintId: 'sprint-1', decision: 'maybe' });
 

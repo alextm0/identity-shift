@@ -7,6 +7,7 @@ import { getDashboardData } from '@/queries/dashboard';
 import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
+import { LooseTimer } from '@/components/today/loose-timer';
 import { CatchUp } from '@/components/today/catch-up';
 import { NewDay } from '@/components/today/new-day';
 import { FinishDay } from '@/components/today/finish-day';
@@ -176,6 +177,7 @@ async function DashboardContent() {
       ) : (
         <>
           <DayStrip days={consistencyData} />
+          <LooseTimer day={today} />
           {rest}
         </>
       )}

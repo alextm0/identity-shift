@@ -210,7 +210,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
       const sent = changedOnly(data);
       // Only the button says that what should be avoided, and was not answered, did not happen
       const answered = new Set((initialData?.promiseLogs ?? []).map((log) => log.promiseId));
-      const clean = scheduledPromises
+      const clean = dayOff ? [] : scheduledPromises // On a day off nothing was owed, so nobody asked
         .filter((p) => isAvoid(p) && data.promiseCompletions[p.id] && !answered.has(p.id) && !(p.id in sent.promiseCompletions))
         .map((p) => p.id);
       const result = await saveDailyAuditAction({ ...sent, clean });

@@ -11,6 +11,7 @@ import { getUserNow } from "@/lib/user-time-zone";
 import { getDays } from "@/queries/days";
 import { generateAlerts } from "@/use-cases/alerts";
 import { calculateABS } from "@/use-cases/anti-bullshit";
+import { sprintOnDay } from "@/use-cases/day";
 import { daysToWrite } from "@/use-cases/days-off";
 import { localDay } from "@/use-cases/promise-days";
 import { changeBefore, reviewWeek, weekOf, weekToReview } from "@/use-cases/week-review";
@@ -32,10 +33,10 @@ export async function getWeekNumbers(userId: string, week: string) {
   const logs = allLogs.filter((log) => inWeek(log.date));
   const marks = rows.map((row) => ({ ...row, date: stableDay(row.date) })).filter((row) => inWeek(row.date));
 
-  // The week is filed under the latest
+  // One can end and the next one start in the same week: both count. The week is filed under the latest.
   const ran = sprintsOfWeek(sprints, keys);
-  const sprint = ran.at(-1);
-  const summary = calculateWeekTotal(logs, ran, marks, min([now, sunday]));
+  const sprint = [...keys].reverse().map((key) => sprintOnDay(sprints, key)).find((s) => s !== undefined);
+  const summary = calculateWeekTotal(logs, ran, marks, keys, min([now, sunday]));
   const withNote = logs.filter((log) => (log.proof || log.note)?.trim()).length;
   return {
     sprintId: sprint?.id ?? null,

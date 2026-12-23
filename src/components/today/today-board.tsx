@@ -5,9 +5,7 @@ import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
-import { formatDay } from '@/lib/date-utils';
 import { playSound, prepareSound } from '@/lib/sound/player';
-import { Button } from '@/components/ui/button';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import { firstDayBack, isDayOff } from '@/use-cases/days-off';
@@ -17,6 +15,7 @@ import { clock, elapsedMs } from '@/use-cases/timer';
 import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
+import { addMinutes, NOT_SAVED, TimerNotice } from './loose-timer';
 import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
 import { TimerScreen, type TimerSubject } from './timer-screen';
 import { TodayHero } from './today-hero';
@@ -54,8 +53,6 @@ const stands = (tap: Tap | undefined, saved: PromiseCardData, day: string): tap 
 
 /** Kept is all of it, also when it was kept without a number. */
 const amountDone = (card: PromiseCardData) => (card.keptToday ? Math.max(card.amountToday ?? 0, card.target ?? 0) : card.amountToday ?? 0);
-
-const NOT_SAVED = 'Could not save that. Check your connection and try again.';
 
 const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
 
@@ -159,23 +156,6 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     return false;
   };
 
-  /** Minutes for a day or a promise that is not on this screen. */
-  const addElsewhere = async (promiseId: string, on: string, minutes: number) => {
-    let problem = NOT_SAVED;
-    try {
-      const result = await markPromiseAction({ promiseId, date: new Date(`${on}T10:00:00Z`), mark: 'none', add: minutes });
-      if (result.success) {
-        toast.success(`Counted ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} for ${formatDay(on, 'MMMM d')}`);
-        return true;
-      }
-      problem = result.error;
-    } catch {
-      // Offline: the same message
-    }
-    toast.error(problem);
-    return false;
-  };
-
   const move = async (card: PromiseCardData, archived: boolean) => {
     if (archived && timer?.id === card.key) return void toast.error('Stop the timer first.');
     if (archived && ended?.id === card.key) return void toast.error('Save or discard the finished timer first.');
@@ -211,7 +191,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     (due, minutes) => {
       const card = cards.find((c) => c.key === due.id);
       // Started on an earlier day, it counts for that one
-      return card?.target && due.day === day ? toggle(card, { add: minutes }) : addElsewhere(due.id, due.day, minutes);
+      return card?.target && due.day === day ? toggle(card, { add: minutes }) : addMinutes(due.id, due.day, minutes);
     },
   );
   const timed = timer && cards.find((c) => c.key === timer.id);
@@ -226,6 +206,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     }
     if (timer && timer.id !== card.key) {
       toast.error('A timer is already running. Stop it first.');
+      // Without a card its notice is on the page, and there is no screen to open
+      if (!timed) return;
     } else if (!timer) {
       start(card.key, card.label, card.amountToday ?? 0, card.target!);
     }
@@ -256,17 +238,15 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         backOn={dayOff ? firstDayBack(settings.daysOff, day) : undefined}
       />
       <DayStrip days={shownStrip} />
-      {ended && !saving && (
-        <div role="status" className="diri-surface-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
-          <p className="diri-body wrap-anywhere text-ink">
-            {ended.done} {ended.done === 1 ? 'minute' : 'minutes'} on “{cards.find((c) => c.key === ended.id)?.label ?? ended.label ?? 'a promise'}” {ended.done === 1 ? 'is' : 'are'} not saved yet.
-          </p>
-          <div className="flex gap-2">
-            <Button type="button" onClick={retry}>Save</Button>
-            <Button type="button" variant="ghost" onClick={discard}>Discard</Button>
-          </div>
-        </div>
-      )}
+      <TimerNotice
+        ended={saving ? null : ended}
+        running={timed ? null : timer}
+        now={now}
+        label={cards.find((c) => c.key === ended?.id)?.label}
+        onSave={retry}
+        onStop={stop}
+        onDiscard={discard}
+      />
       <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promises</h2>
         {byGroup(shown).map(({ name, items }) => (

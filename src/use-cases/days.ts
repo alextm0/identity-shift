@@ -4,7 +4,7 @@ import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, Feeling, HabitDay, SprintWithDetails } from "@/lib/types";
 import { isAvoid } from "./commitments";
 import { isDayOff } from "./days-off";
-import { promisesOnDay, sprintOnDay } from "./day";
+import { promisesOnDay, sprintsOnDay } from "./day";
 import type { PromiseMark } from "./promise-days";
 
 /** "open" is a weekly promise that was not kept that day, or a promise of today that has no answer yet. Neither is a miss. */
@@ -112,12 +112,14 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
       const answer = answers.get(promise.id);
       if (answer) return "kept";
       if (answer === false && (isAvoid(promise) || promise.type !== "weekly")) return "missed";
-      if (key === today || (log && promise.type === "weekly")) return "open";
+      // A weekly promise is owed on no day in particular, so there is nothing to know about one
+      if (key === today || promise.type === "weekly") return "open";
       return log && !isAvoid(promise) ? "missed" : "unknown";
     };
 
-    // What was owed that day, and what was kept or slipped although it was not
-    const owed = promisesOnDay(sprintOnDay(sprints, key), key);
+    // What was owed that day, by each experiment: one can end on the day the next one starts.
+    // And what was kept or slipped although it was not owed
+    const owed = sprintsOnDay(sprints, key).flatMap((sprint) => promisesOnDay(sprint, key));
     const extra = everyPromise.filter((promise) => answers.has(promise.id) && !owed.some(({ id }) => id === promise.id) && (answers.get(promise.id) || isAvoid(promise)));
 
     days.push({
