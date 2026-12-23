@@ -3,7 +3,33 @@ import type { StateCreator } from "zustand";
 import type { PlanningStore, PlanningSyncSlice } from "./types";
 import { PlanningStatus } from "@/lib/validators/planning";
 import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
-import type { SimplifiedGoal, AnnualGoal, AntiGoal } from "@/lib/validators/planning";
+import type { SimplifiedGoal, AnnualGoal, AntiGoal, PlanningFormData } from "@/lib/validators/planning";
+import { changedFields } from "@/lib/unsaved";
+
+const hasText = (item: { text: string }) => item.text.trim() !== "";
+
+/** Everything that is saved, empty or not. A line without text is left out, because the server refuses it. */
+const contentsOf = (state: PlanningStore): Partial<PlanningFormData> => ({
+    brainDump: state.brainDump,
+    futureIdentity: state.futureIdentity,
+    targetWheelOfLife: state.targetWheelOfLife,
+    wheelVisionStatements: state.wheelVisionStatements,
+    futureYouLetter: state.futureYouLetter,
+    goals: state.goals.filter(hasText),
+    annualGoalIds: state.annualGoalIds,
+    annualGoals: state.annualGoals,
+    antiVision: state.antiVision,
+    antiGoals: state.antiGoals.filter(hasText),
+    commitmentStatement: state.commitmentStatement,
+    signatureImage: state.signatureImage,
+    signedAt: state.signedAt ?? undefined,
+    currentStep: state.currentStep,
+    previousIdentity: state.previousIdentity,
+    wheelOfLife: state.wheelOfLife,
+});
+
+const isEmpty = (value: unknown) =>
+    !value || (typeof value === "object" && !(value instanceof Date) && Object.keys(value).length === 0);
 
 export const createPlanningSyncSlice: StateCreator<
     PlanningStore,
@@ -16,8 +42,12 @@ export const createPlanningSyncSlice: StateCreator<
     status: PlanningStatus.DRAFT,
     isDirty: false,
     isSaving: false,
+    saved: {},
 
     loadFromServer: (data) => {
+        // Words that never reached the server are kept, all else is what the server has now
+        const unsaved = get().planningId === data.id && get().isDirty ? get().getChanges() : {};
+
         // Load all fields from server data
         const goals: SimplifiedGoal[] = (data.goals || []).map((g) => ({
             id: g.id,
@@ -34,6 +64,7 @@ export const createPlanningSyncSlice: StateCreator<
             id: ag.id,
             text: ag.text || "",
             category: ag.category,
+            outcome: ag.outcome,
             definitionOfDone: ag.definitionOfDone || "",
             progressSignal: ag.progressSignal || "",
             whyMatters: ag.whyMatters,
@@ -68,7 +99,10 @@ export const createPlanningSyncSlice: StateCreator<
             previousIdentity: data.previousIdentity || "",
             wheelOfLife: (data.wheelOfLife as Record<string, number>) || {},
             isDirty: false,
+            isSaving: false,
         });
+        set({ saved: contentsOf(get()) });
+        if (Object.keys(unsaved).length > 0) set({ ...(unsaved as Partial<PlanningStore>), isDirty: true });
     },
 
     reset: () => {
@@ -78,6 +112,7 @@ export const createPlanningSyncSlice: StateCreator<
             year: getCurrentReviewAndPlanningYears().planningYear,
             isDirty: false,
             isSaving: false,
+            saved: {},
             status: PlanningStatus.DRAFT,
             brainDump: "",
             futureIdentity: "",
@@ -97,30 +132,16 @@ export const createPlanningSyncSlice: StateCreator<
         });
     },
 
-    getFormData: () => {
-        const state = get();
-
-        return {
-            brainDump: state.brainDump || undefined,
-            futureIdentity: state.futureIdentity || undefined,
-            targetWheelOfLife: Object.keys(state.targetWheelOfLife).length > 0 ? state.targetWheelOfLife : undefined,
-            wheelVisionStatements: Object.keys(state.wheelVisionStatements).length > 0 ? state.wheelVisionStatements : undefined,
-            futureYouLetter: state.futureYouLetter || undefined,
-            goals: state.goals.length > 0 ? state.goals : undefined,
-            annualGoalIds: state.annualGoalIds.length > 0 ? state.annualGoalIds : undefined,
-            annualGoals: state.annualGoals.length > 0 ? state.annualGoals : undefined,
-            antiVision: state.antiVision || undefined,
-            antiGoals: state.antiGoals.length > 0 ? state.antiGoals : undefined,
-            commitmentStatement: state.commitmentStatement || undefined,
-            signatureImage: state.signatureImage || undefined,
-            signedAt: state.signedAt || undefined,
-            currentStep: state.currentStep,
-            status: state.status,
-            previousIdentity: state.previousIdentity || undefined,
-            wheelOfLife: Object.keys(state.wheelOfLife).length > 0 ? state.wheelOfLife : undefined,
-        };
-    },
+    getFormData: () => ({
+        ...Object.fromEntries(Object.entries(contentsOf(get())).filter(([, value]) => !isEmpty(value))),
+        status: get().status,
+    }),
 
     markSaving: (saving) => set({ isSaving: saving }),
-    markAsSaved: () => set({ isDirty: false, isSaving: false }),
+    getChanges: () => changedFields(contentsOf(get()), get().saved),
+
+    markAsSaved: (sent) => {
+        set({ saved: { ...get().saved, ...(sent ?? contentsOf(get())) }, isSaving: false });
+        set({ isDirty: Object.keys(get().getChanges()).length > 0 });
+    },
 });

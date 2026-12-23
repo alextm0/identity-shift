@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_WIN_LENGTH } from "@/lib/constants/review";
 
 interface WinFieldsProps {
     wins: string[];
@@ -43,6 +44,7 @@ export function WinFields({ wins, placeholder, canAdd = true, canRemove = true, 
                                 onChange={(e) => onChange(i, e.target.value)}
                                 placeholder={placeholder}
                                 rows={1}
+                                maxLength={MAX_WIN_LENGTH}
                                 className="field-sizing-content min-h-11 flex-1 resize-none"
                             />
                             {canRemove && (

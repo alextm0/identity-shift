@@ -6,9 +6,11 @@
 
 export const REVIEW_WIZARD_STEPS = 4;
 export const DIMENSIONS_COUNT = 8;
-export const AUTO_SAVE_DEBOUNCE_MS = 2000;
 export const DEFAULT_RATING = 5;
 export const DEFAULT_MAX_WINS = 10; // Soft default, not hard cap
+/** The longest texts the server takes. A longer one would keep the whole review from being saved. */
+export const MAX_WIN_LENGTH = 1000;
+export const MAX_DETAILS_LENGTH = 5000;
 
 /**
  * Word limits for different review fields

@@ -1,6 +1,7 @@
 import { getRequiredSession } from "@/lib/auth/server";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
 import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getUserNow } from "@/lib/user-time-zone";
 import type { PlanningWithTypedFields } from "@/lib/types";
 
 function hasGoals(p: PlanningWithTypedFields | undefined): boolean {
@@ -13,7 +14,7 @@ function hasGoals(p: PlanningWithTypedFields | undefined): boolean {
 export async function getPlanningData() {
     const session = await getRequiredSession();
     const userId = session.user.id;
-    const { planningYear } = getCurrentReviewAndPlanningYears();
+    const { planningYear } = getCurrentReviewAndPlanningYears(await getUserNow(userId));
     let planning = await getPlanningByUserIdAndYear(userId, planningYear);
 
     // In December the "planning year" is next year, whose plan usually isn't

@@ -1,5 +1,7 @@
 import { verifySession } from "@/lib/auth/server";
 import { getOrCreatePlanning } from "@/data-access/planning";
+import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { getUserNow } from "@/lib/user-time-zone";
 import { GoTo } from "@/components/layout/go-to";
 import { PlanningWizardContainer } from "@/components/planning-wizard/wizard-container";
 
@@ -16,7 +18,8 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
     const editMode = params.edit === 'true';
 
     // Get or create planning for user
-    const planning = await getOrCreatePlanning(userId);
+    const { planningYear } = getCurrentReviewAndPlanningYears(await getUserNow(userId));
+    const planning = await getOrCreatePlanning(userId, planningYear);
 
     // If planning is completed and not in edit mode, redirect to view page
     if (planning.status === 'completed' && !editMode) {

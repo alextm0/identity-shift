@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { saveYearlyReviewProgressAction } from "@/actions/yearly-reviews";
 import { Page, PageHeader } from "@/components/layout/page";
+import { UnsavedNotice } from "@/components/layout/unsaved-notice";
 import { SPRING_SHEET } from "@/lib/motion/springs";
 import { WizardProgress } from "./wizard-progress";
 import { WizardNavigation } from "./wizard-navigation";
@@ -12,8 +13,9 @@ import { StepWheelRating } from "./step-wheel-rating";
 import { StepWins } from "./step-wins";
 import { StepYearSnapshot } from "./step-year-snapshot";
 import type { YearlyReviewWithTypedFields } from "@/lib/types";
+import type { YearlyReviewFormData } from "@/lib/validators/yearly-review";
 import { REVIEW_WIZARD_STEPS } from "@/lib/constants/review";
-import { useAutoSave } from "@/hooks/use-auto-save";
+import { useKeepSaved } from "@/hooks/use-keep-saved";
 import { useWizardNavigation } from "@/hooks/use-wizard-navigation";
 
 const STEP_TEXT: Record<number, { title: string; description: (year: number) => string }> = {
@@ -49,15 +51,7 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false,
         reviewId,
         isDirty,
         isSaving,
-        wheelRatings,
-        wheelWins,
-        wheelGaps,
-        wins,
-        otherDetails,
         loadFromServer,
-        markSaving,
-        markClean,
-        getFormData,
     } = useReviewStore();
 
     // Load initial data - only once on mount
@@ -70,44 +64,13 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false,
         }
     }, [initialReview, loadFromServer]);
 
-    // Auto-save function
-    const autoSave = useCallback(async () => {
-        const effectiveReviewId = reviewId || initialReview.id;
-        if (!effectiveReviewId || !isDirty) return;
-
-        markSaving(true);
-        try {
-            const formData = getFormData();
-            const result = await saveYearlyReviewProgressAction(effectiveReviewId, {
-                ...formData,
-                year,
-                currentStep,
-            });
-
-            if (result.success) {
-                // Mark as not dirty after successful save
-                markClean();
-            }
-        } catch (error) {
-            console.error("Failed to auto-save:", error);
-        } finally {
-            markSaving(false);
-        }
-    }, [reviewId, isDirty, year, currentStep, getFormData, markSaving, markClean, initialReview.id]);
-
-    // Use auto-save hook
-    useAutoSave({
-        onSave: autoSave,
-        isDirty,
-        enabled: !!(reviewId || initialReview.id),
-        dependencies: [
-            wheelRatings,
-            wheelWins,
-            wheelGaps,
-            wins,
-            otherDetails,
-        ],
-    });
+    const id = initialReview.id;
+    const getDraft = useCallback(() => {
+        const draft = useReviewStore.getState();
+        return draft.reviewId === id ? draft : null;
+    }, [id]);
+    const send = useCallback((changes: Partial<YearlyReviewFormData>) => saveYearlyReviewProgressAction(id, changes), [id]);
+    const { save, failed } = useKeepSaved({ getDraft, send, isDirty, isSaving });
 
     // Use wizard navigation hook
     const {
@@ -120,7 +83,7 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false,
         initialReview,
         year,
         isEditMode,
-        autoSave
+        save
     });
 
     // Until the draft is in the store, the store still holds the first step or an older review.
@@ -168,6 +131,8 @@ export function ReviewWizardContainer({ initialReview, year, isEditMode = false,
                 <PageHeader title={title} description={description(year)} />
                 {renderStep()}
             </motion.div>
+
+            {failed && <UnsavedNotice onRetry={save} />}
 
             <WizardNavigation
                 currentStep={step}
