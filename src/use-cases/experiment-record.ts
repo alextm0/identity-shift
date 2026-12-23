@@ -27,6 +27,24 @@ export interface ExperimentPromise {
 }
 
 /**
+ * How much was counted for each promise in all, "120 minutes", by the id of its row. One that was added again may be
+ * counted in something else since, or not at all. What was counted before still stands: "40 pages and 100 minutes".
+ */
+export function countedTotals(sprint: Pick<SprintWithDetails, "goals" | "startDate" | "endDate">, amounts: { promiseId: string; amount: number }[]) {
+  const parts = sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint })));
+  return Object.fromEntries(samePromises(parts).flatMap((same) => {
+    const sums = new Map<string, number>();
+    for (const { promise } of [...same].reverse()) {
+      const sum = amounts.filter((a) => promise.target && a.promiseId === promise.id).reduce((all, a) => all + a.amount, 0);
+      const unit = promise.unit?.trim() ?? "";
+      if (sum > 0) sums.set(unit, (sums.get(unit) ?? 0) + sum);
+    }
+    const words = [...sums].map(([unit, sum]) => `${sum} ${unit}`.trim()).join(" and ");
+    return words ? [[same[same.length - 1].promise.id, words]] : [];
+  }));
+}
+
+/**
  * What the record says about one experiment, promise by promise. `end` is its last day, which for one that was
  * ended early is the day on which it was ended. Days after it, or after today, are still ahead or never were.
  */

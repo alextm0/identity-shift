@@ -6,8 +6,7 @@ import { dayKey } from "@/lib/date-utils";
 import { getDays } from "@/queries/days";
 import { getAllGoals } from "@/queries/year";
 import { daysKept } from "@/use-cases/bet";
-import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
-import { samePromises } from "@/use-cases/streaks";
+import { countedTotals, experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { reviewWeek } from "@/use-cases/week-review";
 
 /** One experiment with everything known about it, or null when it is not theirs. */
@@ -23,13 +22,7 @@ export async function getExperiment(id: string) {
     getAllGoals(user.id),
     getAmounts(user.id),
   ]);
-  const totals: Record<string, string> = {};
-  for (const same of samePromises(sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint }))))) {
-    const { promise } = same[same.length - 1];
-    const ids = same.filter((part) => part.promise.unit === promise.unit).map((part) => part.promise.id);
-    const sum = amounts.filter((a) => ids.includes(a.promiseId)).reduce((all, a) => all + a.amount, 0);
-    if (promise.target && sum > 0) totals[promise.id] = `${sum} ${promise.unit ?? ""}`.trim();
-  }
+  const totals = countedTotals(sprint, amounts);
   const goals = choices.filter((choice) => sprint.goals.some((goal) => goal.goalId === choice.id));
   const record = experimentRecord(sprint, days, today);
   // The weeks it ran in. A review is filed under the Sunday that ends its week.

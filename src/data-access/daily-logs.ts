@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { dailyLog, promiseLog, promiseAmount, users } from "@/lib/db/schema";
-import { eq, and, asc, desc, gte, lt, lte } from "drizzle-orm";
+import { eq, and, asc, desc, gte, inArray, lt, lte } from "drizzle-orm";
 import { DailyLog, DailyLogWithRelations } from "@/lib/types";
 import { MAX_AMOUNT, type PromiseMarkValue } from "@/lib/validators";
 import { normalizeDate, createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
@@ -224,8 +224,17 @@ async function setMark(tx: Tx, userId: string, promiseId: string, day: Pick<Dail
     });
 }
 
-/** Says of things to avoid that they did not happen, where nothing is marked yet. */
-async function markClean(tx: Tx, userId: string, day: Pick<DailyLog, "id" | "date">, promiseIds: string[]) {
+/**
+ * Says of things to avoid that they did not happen, where nothing is marked yet. `others` are the ids of the same promise
+ * in another experiment of that day: when one of those says that it happened, it was not clean.
+ */
+async function markClean(tx: Tx, userId: string, day: Pick<DailyLog, "id" | "date">, clean: string[], others: Record<string, string[]> = {}) {
+    const asked = clean.flatMap((id) => others[id] ?? []);
+    const happened = new Set(asked.length === 0 ? [] : (await tx.query.promiseLog.findMany({
+        where: and(eq(promiseLog.userId, userId), eq(promiseLog.date, day.date), eq(promiseLog.completed, false), inArray(promiseLog.promiseId, asked)),
+        columns: { promiseId: true },
+    })).map((mark) => mark.promiseId));
+    const promiseIds = clean.filter((id) => !(others[id] ?? []).some((other) => happened.has(other)));
     if (promiseIds.length === 0) return;
     await tx.insert(promiseLog).values(promiseIds.map((promiseId) => ({
         id: randomUUID(), userId, promiseId, date: day.date, dailyLogId: day.id, completed: true,
@@ -247,6 +256,7 @@ export async function saveDailyAudit(
         promiseCompletions: Record<string, boolean>;
         /** Avoided as far as anyone says: a mark that is there already stays. */
         clean?: string[];
+        others?: Record<string, string[]>;
     },
     /** The daily target of each counted promise. */
     targets: Record<string, number> = {}
@@ -270,7 +280,7 @@ export async function saveDailyAudit(
                 if (target) await matchAmount(tx, userId, promiseId, day.date, completed, target);
                 await setMark(tx, userId, promiseId, day, completed);
             }
-            await markClean(tx, userId, day, data.clean ?? []);
+            await markClean(tx, userId, day, data.clean ?? [], data.others);
             return day.id;
         }),
         "Failed to save daily audit"
@@ -284,7 +294,7 @@ export async function saveDailyAudit(
 export async function finishDay(
     userId: string,
     place: DayPlace,
-    data: { date: Date; energy?: number | null; win?: string; noticed?: string; blockerTag?: string | null; clean: string[] }
+    data: { date: Date; energy?: number | null; win?: string; noticed?: string; blockerTag?: string | null; clean: string[]; others?: Record<string, string[]> }
 ) {
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
@@ -298,7 +308,7 @@ export async function finishDay(
                     updatedAt: new Date(),
                 })
                 .where(eq(dailyLog.id, day.id));
-            await markClean(tx, userId, day, data.clean);
+            await markClean(tx, userId, day, data.clean, data.others);
             return day.id;
         }),
         "Failed to finish the day"
@@ -309,11 +319,13 @@ export async function finishDay(
  * One tap on a promise. "none" takes the mark back. With a target, `done` is how much is done in all that
  * day: reaching it keeps the promise, and less than it leaves the day without an answer. `add` is added to what
  * is saved and never takes anything back: the page that sends it may be out of date. Gives the new total.
+ * `others` are the ids of the same promise to avoid in another experiment of that day. Where one has an answer, it
+ * changes with this one, as on the page of a day: it happened, or it did not.
  */
 export async function markPromise(
     userId: string,
     data: {
-        promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue;
+        promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue; others?: string[];
         amount?: { done: number; target: number } | { add: number; target: number };
     }
 ): Promise<number | undefined> {
@@ -337,11 +349,16 @@ export async function markPromise(
                 });
             }
             const takingBack = amount ? amount.done === 0 : data.mark === "none";
+            const matchOthers = async (tx: Tx) => {
+                if (data.others?.length) await tx.update(promiseLog).set({ completed: data.mark !== "broken" })
+                    .where(and(eq(promiseLog.userId, userId), eq(promiseLog.date, date), inArray(promiseLog.promiseId, data.others)));
+            };
             await db.transaction(async (tx) => {
                 if (!takingBack) {
                     const day = await ensureDay(tx, userId, date, data.place);
                     if (!amount) {
                         await setMark(tx, userId, data.promiseId, day, data.mark === "kept");
+                        await matchOthers(tx);
                         return;
                     }
                     await setAmount(tx, userId, data.promiseId, date, amount.done);
@@ -354,6 +371,7 @@ export async function markPromise(
                 await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
                 await tx.delete(promiseLog).where(its(promiseLog));
                 await tx.delete(promiseAmount).where(its(promiseAmount));
+                await matchOthers(tx);
                 const log = await tx.query.dailyLog.findFirst({ where: and(eq(dailyLog.userId, userId), eq(dailyLog.date, date)) });
                 if (log) await removeIfEmpty(tx, userId, log);
             });

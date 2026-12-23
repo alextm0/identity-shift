@@ -173,11 +173,13 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
           const { promise } = one;
           const answer = answers.get(`${promise.id} ${day}`);
           const off = isDayOff(daysOff, day);
+          const same = sameOf.get(sameKey(promise))!;
+          // It happened, whatever the other experiment of that day says
+          if (answer && isAvoid(promise) && same.some((p) => answers.get(`${p.promise.id} ${day}`) === false)) return "-";
           if (answer !== undefined && (answer || !off || isAvoid(promise))) return answer ? 1 : 0;
           const isDue = (p: typeof promises[number]) => !off && isThere(p.promise, day) && day >= p.first && day <= p.last
             && (p.promise.type === "weekly" || isPromiseScheduledForDay(p.promise.scheduleDays, date));
           // On a day that two experiments share it was owed once: by the one that has an answer, else by the newer one
-          const same = sameOf.get(sameKey(promise))!;
           if (!isDue(one) || same.some((p) => p !== one && answers.has(`${p.promise.id} ${day}`)) || same.slice(same.indexOf(one) + 1).some(isDue)) return "-";
           // Today only saves what was kept, so on a day that was logged the rest was not
           return log && day < today && promise.type !== "weekly" && !isAvoid(promise) ? 0 : "";

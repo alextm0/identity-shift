@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
 import { buildDays } from "@/use-cases/days";
-import { experimentRecord } from "@/use-cases/experiment-record";
+import { countedTotals, experimentRecord } from "@/use-cases/experiment-record";
+import { withMark, type PromiseCardData } from "@/components/today/promise-card";
 import { keptTotal } from "@/use-cases/kept-total";
 import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
 import { keptDays, type PromiseMark } from "@/use-cases/promise-days";
@@ -232,6 +233,18 @@ describe("the day two experiments share, on the other pages", () => {
     expect(askedOnDay([mondays], key(16), [{ promiseId: "w1", completed: true }])).toEqual([]);
   });
 
+  it("says once in the export that it happened, also when the other one was saved as clean", () => {
+    const phone = [experiment("b", 16, 31, [write("p2", { kind: "avoid" })], true), experiment("a", 1, 16, [write("p1", { kind: "avoid" })])];
+    const data = { today: TODAY, experiments: phone, dailyLogs: logs, promiseLogs: [mark("p1", 16, false), mark("p2", 16)], weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [], feelings: [], habitDays: [] };
+    expect(buildAiExport(data as unknown as AiExportData)).toContain("2026-12-16,Wed,yes,0,-,");
+  });
+
+  it("goes back to clean on Today when a slip that both have is taken back", () => {
+    const card = { kind: "avoid", earlier: "broken", keptToday: false, brokenToday: true, unitsThisWeek: 2, weeklyTarget: 7, days: [], week: [], weeks: [], streak: { before: 0, current: 0, best: 0, unit: "day" } } as unknown as PromiseCardData;
+    expect(withMark(card, key(16), "none")).toMatchObject({ earlier: "kept", unitsThisWeek: 3 });
+    expect(withMark({ ...card, earlier: "kept", brokenToday: false }, key(16), "broken")).toMatchObject({ earlier: "broken", unitsThisWeek: 1 });
+  });
+
   it("does not show something as avoided when it happened before it went on", () => {
     const parts = partsOf(experiment("b", 16, 31, [write("p2", { kind: "avoid" })], true), experiment("a", 1, 16, [write("p1", { kind: "avoid" })]));
     expect(keptOf(parts, [mark("p1", 16, false), mark("p2", 16)]).get("p2")?.has(key(16))).toBe(false);
@@ -239,6 +252,16 @@ describe("the day two experiments share, on the other pages", () => {
 });
 
 describe("a promise that was archived and added again in the same experiment", () => {
+  it("keeps what was counted before, also when it is not counted any more or in something else", () => {
+    const amounts = [{ promiseId: "a", amount: 60 }, { promiseId: "a", amount: 40 }, { promiseId: "b", amount: 15 }];
+    const totals = (again: object) => countedTotals(experiment("once", 1, 31, [
+      write("a", { target: 20, unit: "minutes", archivedOn: key(10) }), write("b", { startsOn: key(12), ...again }),
+    ]), amounts);
+    expect(totals({ target: 20, unit: "minutes" })).toEqual({ b: "115 minutes" });
+    expect(totals({ target: 5, unit: "pages" })).toEqual({ b: "15 pages and 100 minutes" });
+    expect(totals({ target: null, unit: null })).toEqual({ b: "100 minutes" });
+  });
+
   const once = experiment("e", 14, 31, [gym("first", { archivedOn: key(16) }), gym("again", { startsOn: key(16) })], true);
 
   it("is one row in the numbers and in the record of the experiment", () => {

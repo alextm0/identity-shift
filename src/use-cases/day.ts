@@ -47,6 +47,16 @@ export function askedOnDay(sprints: SprintWithDetails[], day: string, answers: {
   });
 }
 
+/**
+ * The other parts of each promise to avoid something, for one that went on in a new experiment on the day of `sprints`
+ * or was added again. It happened or it did not: what is saved about one part must not say the opposite of another.
+ */
+export function otherAvoidParts(sprints: Pick<SprintWithDetails, "goals" | "startDate" | "endDate">[]): Record<string, string[]> {
+  const avoid = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => (goal.promises ?? []).filter(isAvoid).map((promise) => ({ promise, sprint }))));
+  return Object.fromEntries(samePromises(avoid).map((same) => same.map(({ promise }) => promise.id)).filter((ids) => ids.length > 1)
+    .flatMap((ids) => ids.map((id) => [id, ids.filter((other) => other !== id)])));
+}
+
 /** Things to avoid that nobody has said anything about yet. Finishing the day says that they did not happen. */
 export function stillOpen(promises: { id: string; kind?: string | null }[], answered: { promiseId: string }[]): string[] {
   const done = new Set(answered.map((a) => a.promiseId));

@@ -83,14 +83,16 @@ export const isKept = ({ keptToday, brokenToday, earlier }: Pick<PromiseCardData
 export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue, amount?: number): PromiseCardData {
   if (amount !== undefined) card = { ...card, amountToday: amount };
   if (markOf(card) === mark) return card;
-  const marked = { ...card, keptToday: mark === 'kept', brokenToday: mark === 'broken' };
+  // Something to avoid: what was said of it earlier today changes with it
+  const earlier = card.kind === 'avoid' && card.earlier ? (mark === 'broken' ? 'broken' as const : 'kept' as const) : card.earlier;
+  const marked = { ...card, earlier, keptToday: mark === 'kept', brokenToday: mark === 'broken' };
   const kept = isKept(marked);
   const change = Number(kept) - Number(isKept(card));
   const unitsThisWeek = card.unitsThisWeek + change;
   const isComplete = card.weeklyTarget > 0 && unitsThisWeek >= card.weeklyTarget;
   const { before, unit } = card.streak;
   const current = before + ((unit === 'day' ? kept : isComplete) ? 1 : 0);
-  const state = kept ? 'kept' : mark === 'broken' || card.earlier === 'broken' ? 'missed' : 'today';
+  const state = kept ? 'kept' : mark === 'broken' || earlier === 'broken' ? 'missed' : 'today';
   const withDay = (days: PromiseDay[]) => days.map((d) => (d.key === day ? { ...d, state } as const : d));
   return {
     ...marked,
