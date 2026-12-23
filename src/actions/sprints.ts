@@ -11,6 +11,7 @@
  * - Ensures user can only create/manage their own sprints
  * - All data is filtered by authenticated userId
  */
+import { revalidateTag } from "next/cache";
 import { revalidateDashboard } from "@/lib/revalidate";
 import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, setSprintQuestion, setSprintNote, getActiveSprints } from "@/data-access/sprints";
 import { setSprintGoalLink } from "@/data-access/sprint-goals";
@@ -274,6 +275,7 @@ export const deleteSprintAction = createActionWithoutValidation(
         await deleteSprint(sprintId, userId);
 
         revalidateSprintPaths();
+        revalidateTag("daily-logs", { expire: 0 }); // days left empty by the deletion are removed
 
         return success(
             { deleted: true },
