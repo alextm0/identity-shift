@@ -2,11 +2,13 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
+import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDay } from "@/lib/date-utils";
 import { monthsOf, searchDays, type DayRecord, type DayRow as Row } from "@/use-cases/days";
 import { DayRow } from "./day-row";
+import { Wins } from "./wins";
 
 const MONTHS_AT_ONCE = 2;
 const FOUND_AT_ONCE = 30;
@@ -21,8 +23,12 @@ function EmptyDays({ from, to, count }: Extract<Row, { type: "empty" }>) {
   );
 }
 
+export type DaysView = "all" | "wins";
+const VIEWS: { value: DaysView; label: string }[] = [{ value: "all", label: "Everything" }, { value: "wins", label: "Wins" }];
+
 /** Every day, newest first, with a search through the person's own words. */
-export function DaysList({ days, today }: { days: DayRecord[]; today: string }) {
+export function DaysList({ days, today, initialView = "all" }: { days: DayRecord[]; today: string; initialView?: DaysView }) {
+  const [view, setView] = useState(initialView);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(MONTHS_AT_ONCE);
   const [foundShown, setFoundShown] = useState(FOUND_AT_ONCE);
@@ -32,6 +38,8 @@ export function DaysList({ days, today }: { days: DayRecord[]; today: string }) 
 
   return (
     <div className="space-y-6">
+      <Segmented label="What to show" value={view} options={VIEWS} onChange={setView} className="sm:max-w-xs" />
+      {view === "wins" ? <Wins days={days} /> : <>
       <div className="relative">
         <Search aria-hidden strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
         <Input
@@ -99,6 +107,7 @@ export function DaysList({ days, today }: { days: DayRecord[]; today: string }) 
           )}
         </>
       )}
+      </>}
     </div>
   );
 }
