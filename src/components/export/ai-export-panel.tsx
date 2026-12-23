@@ -24,7 +24,8 @@ export function AiExportPanel({ record }: { record: AiExportData }) {
     return buildAiExport(record, { from, withJournal });
   }, [record, days, withJournal]);
   const fileName = `my-record-${record.today}.md`;
-  const hasJournal = [...record.feelings, ...record.habitDays].some((row) => row.note);
+  const hasJournal = record.habitDays.some((row) => row.note)
+    || record.feelings.some((row) => row.note || row.people?.length || row.places?.length || row.events?.length);
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -52,7 +53,7 @@ export function AiExportPanel({ record }: { record: AiExportData }) {
       <Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />
       {hasJournal && (
         <div className="diri-surface-2 rounded-2xl">
-          <SettingRow id="with-journal" label="Include my notes" hint="From How We Feel and Grit.">
+          <SettingRow id="with-journal" label="Include my notes" hint="What you wrote in How We Feel and Grit, with who and where you were.">
             <Switch labelledBy="with-journal" checked={withJournal} onChange={setWithJournal} />
           </SettingRow>
         </div>

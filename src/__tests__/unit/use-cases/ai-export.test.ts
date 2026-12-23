@@ -94,10 +94,12 @@ describe("buildAiExport", () => {
         }] as unknown as AiExportData["habitDays"];
         const text = buildAiExport({ ...empty, feelings, habitDays });
         expect(row(text, "2027-01-02")).toBe("2027-01-02,Sat,no,,,,,,,,7.5,Calm; Pleased,,10");
-        expect(text).toContain("2027-01-02,21:05,Calm; Pleased,\"pleasant, low energy\",Friends,,");
+        expect(text).toContain("2027-01-02,21:05,Calm; Pleased,\"pleasant, low energy\"\n");
+        // Who someone was with is as private as what they wrote
+        expect(text).not.toContain("Friends");
         expect(text).toContain("2027-01-02,Smoking (to avoid),kept,0,1,");
         expect(text).not.toContain("PRIVATE");
-        expect(buildAiExport({ ...empty, feelings, habitDays }, { withJournal: true })).toMatch(/PRIVATE one[^]*PRIVATE two/);
+        expect(buildAiExport({ ...empty, feelings, habitDays }, { withJournal: true })).toMatch(/Friends,,,PRIVATE one[^]*PRIVATE two/);
     });
 
     it("keeps to the chosen period", () => {
@@ -105,7 +107,7 @@ describe("buildAiExport", () => {
         const text = buildAiExport(data, { from: "2027-01-03" });
         expect(text).toContain("1 of 2 days are logged, from 2027-01-03 to 2027-01-04");
         expect(text).not.toContain("Page one");
-        expect(text).toContain("Only what happened since 2027-01-03");
+        expect(text).toContain("from before 2027-01-03 are left out. Yearly reviews and plans are all here.");
     });
 
     it("explains a promise about something to avoid", () => {
