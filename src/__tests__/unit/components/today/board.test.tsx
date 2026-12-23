@@ -16,7 +16,7 @@ const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => (
 describe('the day on Today', () => {
     const show = (promises: PromiseCardData[]) => render(
         <TodayBoard promises={promises} strip={[]} streak={{ current: 0, best: 0 }} day="2026-12-23" settings={DEFAULT_SETTINGS}
-            line={{ energy: null, noticed: '', more: false }} />
+            line={{ energy: null, win: '', noticed: '', more: false }} />
     );
 
     it('is not all kept when something to avoid happened', () => {
