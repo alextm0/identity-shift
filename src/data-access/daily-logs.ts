@@ -355,15 +355,21 @@ export async function markPromise(
                 await tx.delete(promiseLog).where(its(promiseLog));
                 await tx.delete(promiseAmount).where(its(promiseAmount));
                 const log = await tx.query.dailyLog.findFirst({ where: and(eq(dailyLog.userId, userId), eq(dailyLog.date, date)) });
-                if (!log) return;
-                const written = log.proof || log.noticed || log.note || log.win || log.drain || log.blockerTag
-                    || log.energy !== null || log.proofOfWork || log.priorities;
-                const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) })
-                    ?? await tx.query.promiseAmount.findFirst({ where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, date)) });
-                if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
+                if (log) await removeIfEmpty(tx, userId, log);
             });
             return amount?.done;
         },
         "Failed to mark the promise"
     );
+}
+
+/** A day that holds nothing any more is as if it was never there: it is unknown, not logged. */
+export async function removeIfEmpty(tx: Tx, userId: string, log: typeof dailyLog.$inferSelect) {
+    const written = log.proof || log.noticed || log.note || log.win || log.drain || log.blockerTag
+        || log.energy !== null || log.proofOfWork || log.priorities
+        // Columns only older versions filled
+        || [log.sleepHours, log.mainFocusCompleted, log.morningGapMin, log.distractionMin].some((value) => value != null);
+    const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) })
+        ?? await tx.query.promiseAmount.findFirst({ where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, log.date)) });
+    if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
 }

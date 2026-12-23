@@ -1,7 +1,9 @@
 import { getRequiredSession } from "@/lib/auth/server";
 import { getActiveSprintCached, getSprints } from "@/data-access/sprints";
 import { db } from "@/lib/db";
-import { dailyLog, promiseLog } from "@/lib/db/schema";
+import { promiseLog } from "@/lib/db/schema";
+import { getDailyLogsBetween } from "@/data-access/daily-logs";
+import { addDays } from "date-fns";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { normalizeDate } from "@/lib/data-access/base";
 import { SprintWithDetails } from "@/lib/types";
@@ -34,13 +36,10 @@ export async function getSprintMetricsData(sprintId?: string) {
     const startDate = normalizeDate(new Date(sprint.startDate));
     const endDate = normalizeDate(new Date(sprint.endDate));
 
+    // Days by their date, not by the experiment they were first written under: the first day of one experiment can
+    // already belong to the one before. A day more on both sides, for days stored on the evening before.
     const [dailyLogs, pLogs, allSprints] = await Promise.all([
-        db.select()
-            .from(dailyLog)
-            .where(and(
-                eq(dailyLog.userId, userId),
-                eq(dailyLog.sprintId, sprint.id)
-            )),
+        getDailyLogsBetween(userId, addDays(startDate, -1), addDays(endDate, 1)),
         db.select()
             .from(promiseLog)
             .where(and(
@@ -61,7 +60,7 @@ export async function getSprintMetricsData(sprintId?: string) {
 
     return {
         sprint,
-        dailyLogs: dailyLogs.map(l => ({ ...l, date: stableDay(l.date) })),
+        dailyLogs,
         promiseLogs: filteredPromiseLogs.map(l => ({ ...l, date: stableDay(l.date) })),
         allSprints,
         userId

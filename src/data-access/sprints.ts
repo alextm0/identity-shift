@@ -1,6 +1,6 @@
 
 import { db } from "@/lib/db";
-import { sprint, sprintPriority, sprintGoal, promise, promiseLog, dailyLog, weeklyReview, monthlyReview } from "@/lib/db/schema";
+import { sprint, sprintPriority, sprintGoal, promise, promiseLog, promiseAmount, dailyLog, weeklyReview, monthlyReview, users } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
 import { NewSprint, SprintWithPriorities, SprintWithDetails } from "@/lib/types";
 import { SprintPriority, SprintPriorityType, CreateSprintGoalData, ExperimentDecision } from "@/lib/validators";
@@ -11,6 +11,7 @@ import { dayKey, stableDay } from "@/lib/date-utils";
 import { lastDayWhenEnded } from "@/use-cases/experiment";
 import { getSettings } from "./settings";
 import { syncSprintGoalsWithPromises, createSprintGoalWithPromises } from "./sprint-goals";
+import { removeIfEmpty } from "./daily-logs";
 
 /**
  * Extended NewSprint type that includes priorities for create/update operations
@@ -407,12 +408,27 @@ export async function deleteSprint(id: string, userId: string) {
                 // Logged days and reviews point at the sprint. Keep them, without the link,
                 // otherwise the database refuses to delete a sprint that was ever used.
                 const unlink = { sprintId: null };
+                // The same lock as ensureDay, so nothing is written on a day while it is being removed
+                await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+                // The days it was marked on. Its marks and amounts go with it, which can leave a day with nothing on it
+                const its = await tx.select({ id: promise.id }).from(promise).where(eq(promise.sprintId, id));
+                const ids = its.map((p) => p.id);
+                const marked = ids.length === 0 ? [] : [
+                    ...await tx.select({ date: promiseLog.date }).from(promiseLog).where(and(eq(promiseLog.userId, userId), inArray(promiseLog.promiseId, ids))),
+                    ...await tx.select({ date: promiseAmount.date }).from(promiseAmount).where(and(eq(promiseAmount.userId, userId), inArray(promiseAmount.promiseId, ids))),
+                ];
                 await tx.update(dailyLog).set(unlink).where(and(eq(dailyLog.sprintId, id), eq(dailyLog.userId, userId)));
                 await tx.update(weeklyReview).set(unlink).where(and(eq(weeklyReview.sprintId, id), eq(weeklyReview.userId, userId)));
                 await tx.update(monthlyReview).set(unlink).where(and(eq(monthlyReview.sprintId, id), eq(monthlyReview.userId, userId)));
-                return await tx.delete(sprint)
+                const deleted = await tx.delete(sprint)
                     .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
                     .returning();
+                if (deleted.length > 0 && marked.length > 0) {
+                    const dates = [...new Map(marked.map(({ date }) => [date.getTime(), date])).values()];
+                    const days = await tx.select().from(dailyLog).where(and(eq(dailyLog.userId, userId), inArray(dailyLog.date, dates)));
+                    for (const day of days) await removeIfEmpty(tx, userId, day);
+                }
+                return deleted;
             });
         },
         "Failed to delete sprint"
