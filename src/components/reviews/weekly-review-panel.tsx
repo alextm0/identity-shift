@@ -1,14 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { usePersonNow } from "@/components/layout/person-now";
-import { Button } from "@/components/ui/button";
 import { Figures } from "./figures";
 import { WeeklyEntriesTable } from "./weekly-entries-table";
 import { PromisesByGoalTable } from "./promises-by-goal-table";
 import { WeeklyProgressChart } from "./weekly-progress-chart";
-import { WeeklyReviewForm } from "./weekly-review-form";
+import { ThisWeekReview } from "./this-week-review";
 import { WeeklyHistory } from "./weekly-history";
 import { averageEnergy } from "@/use-cases/energy";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
@@ -18,10 +16,12 @@ interface WeeklyReviewPanelProps {
   activeSprint?: SprintWithDetails;
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
-  allReviews?: WeeklyReview[];
+  allReviews: WeeklyReview[];
+  /** The review of the week that is up for review. */
+  review: WeeklyReview | null;
 }
 
-export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews = [] }: WeeklyReviewPanelProps) {
+export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allReviews, review }: WeeklyReviewPanelProps) {
   const now = usePersonNow();
   const summary = useMemo(
     () => (activeSprint ? calculateWeeklySummary(weeklyLogs, activeSprint, promiseLogs, now) : null),
@@ -32,6 +32,8 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
 
   return (
     <>
+      <ThisWeekReview review={review} />
+
       <Figures
         label="This week in numbers"
         figures={[
@@ -51,23 +53,6 @@ export function WeeklyReviewPanel({ activeSprint, weeklyLogs, promiseLogs, allRe
 
       {summary && summary.goalSummaries.length > 0 && (
         <PromisesByGoalTable goalSummaries={summary.goalSummaries} />
-      )}
-
-      {activeSprint && summary ? (
-        <WeeklyReviewForm
-          activeSprint={activeSprint}
-          weeklyLogs={weeklyLogs}
-          summary={summary}
-          allReviews={allReviews}
-        />
-      ) : (
-        <section className="diri-surface-2 rounded-2xl p-5">
-          <h2 className="diri-title text-ink">Nothing is running</h2>
-          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">Start an experiment to save a weekly review.</p>
-          <Button asChild size="lg" className="w-full sm:w-auto">
-            <Link href="/dashboard/start">Start an experiment</Link>
-          </Button>
-        </section>
       )}
 
       <WeeklyHistory reviews={allReviews} />

@@ -13,77 +13,38 @@
  */
 
 import { revalidateTag } from "next/cache";
-import { createWeeklyReview, saveMonthlyReview, getWeeklyReviewById, getMonthlyReviewById, updateWeeklyReview, updateMonthlyReview } from "@/data-access/reviews";
+import { getMonthlyReviewById, saveMonthlyReview, saveWeeklyReview, updateMonthlyReview } from "@/data-access/reviews";
 import { sanitizeText } from "@/lib/sanitize";
 import { randomUUID } from "crypto";
-import { WeeklyReviewFormSchema, MonthlyReviewFormSchema } from "@/lib/validators";
+import { MonthlyReviewFormSchema, WeekReviewSchema } from "@/lib/validators";
 import { NotFoundError } from "@/lib/errors";
 import { success, failure } from "@/lib/actions/result";
+import { revalidateDashboard } from "@/lib/revalidate";
+import { getWeekNumbers } from "@/queries/week-review";
 import { createAction, createActionWithParam } from "@/lib/actions/middleware";
 
-export const createWeeklyReviewAction = createAction(
-    WeeklyReviewFormSchema,
-    async (userId, validated) => {
-        // Sanitize text inputs
-        const sanitizedAlerts = validated.alerts.map(alert => sanitizeText(alert, 500));
-
-        const reviewId = randomUUID();
-        await createWeeklyReview({
-            id: reviewId,
-            userId,
-            sprintId: validated.sprintId,
-            weekEndDate: validated.weekEndDate,
-            progressRatios: validated.progressRatios,
-            evidenceRatio: validated.evidenceRatio,
-            antiBullshitScore: validated.antiBullshitScore,
-            alerts: sanitizedAlerts,
-            oneChange: validated.oneChange,
-            changeReason: validated.changeReason ? sanitizeText(validated.changeReason, 2000) : null,
-            createdAt: new Date(),
+/** One review per week: saving again changes it. */
+export const saveWeekReviewAction = createAction(
+    WeekReviewSchema,
+    async (userId, { week, oneChange, changeText, lastChange, shareLine }) => {
+        const { numbers, sprintId } = await getWeekNumbers(userId, week);
+        const id = await saveWeeklyReview(userId, week, {
+            ...numbers,
+            sprintId,
+            oneChange,
+            changeText: changeText ? sanitizeText(changeText, 160) : null,
+            lastChange,
+            shareLine: shareLine ? sanitizeText(shareLine, 400) : null,
         });
 
+        revalidateDashboard();
         revalidateTag("reviews", { expire: 0 });
-        revalidateTag("dashboard", { expire: 0 });
-
-        return success(
-            { id: reviewId },
-            {
-                message: "Weekly review saved successfully",
-                redirect: "weekly"
-            }
-        );
+        return success({ id }, { message: "Review saved" });
     },
     {
-        rateLimit: { key: 'create-weekly-review', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to save weekly review. Please try again."
-    }
-);
-
-export const updateWeeklyReviewAction = createActionWithParam(
-    WeeklyReviewFormSchema.partial(),
-    async (userId, reviewId: string, validated) => {
-        // Verify ownership
-        const review = await getWeeklyReviewById(reviewId, userId);
-        if (!review) {
-            throw new NotFoundError("Weekly review not found");
-        }
-
-        await updateWeeklyReview(reviewId, userId, validated);
-
-        revalidateTag("reviews", { expire: 0 });
-        revalidateTag("dashboard", { expire: 0 });
-
-        return success(
-            { id: reviewId },
-            {
-                message: "Weekly review updated successfully",
-                redirect: "weekly"
-            }
-        );
-    },
-    {
-        rateLimit: { key: 'update-weekly-review', limit: 5, windowMs: 3600000 },
-        errorMessage: "Failed to update weekly review. Please try again."
+        rateLimit: { key: 'save-weekly-review', limit: 20, windowMs: 3600000 },
+        errorMessage: "Could not save the review. Please try again.",
+        returnErrors: true
     }
 );
 

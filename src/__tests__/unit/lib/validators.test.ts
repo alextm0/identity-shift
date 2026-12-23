@@ -9,7 +9,7 @@ import {
   DailyLogFormSchema,
   SprintFormSchema,
   PlanningFormSchema,
-  WeeklyReviewFormSchema,
+  WeekReviewSchema,
   MonthlyReviewFormSchema,
 } from '@/lib/validators';
 import { SprintPriorityType, OneChangeOption } from '@/lib/enums';
@@ -259,48 +259,16 @@ describe('PlanningFormSchema', () => {
   });
 });
 
-describe('WeeklyReviewFormSchema', () => {
-  it('should validate a valid weekly review', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000', // Valid UUID
-      weekEndDate: new Date('2024-01-14'),
-      progressRatios: {
-        'priority-1': 0.8,
-      },
-      evidenceRatio: 75,
-      antiBullshitScore: 80,
-      alerts: [],
-      oneChange: OneChangeOption.KEEP_SAME,
-    };
-    expect(() => WeeklyReviewFormSchema.parse(review)).not.toThrow();
+describe('WeekReviewSchema', () => {
+  const review = { week: '2024-01-14', oneChange: OneChangeOption.KEEP_SAME, lastChange: null };
+
+  it('accepts a review with only the change', () => {
+    expect(() => WeekReviewSchema.parse(review)).not.toThrow();
   });
 
-  it('should require progressRatios values between 0 and 1', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000',
-      weekEndDate: new Date('2024-01-14'),
-      progressRatios: {
-        'priority-1': 1.5,
-      },
-      evidenceRatio: 75,
-      antiBullshitScore: 80,
-      alerts: [],
-      oneChange: OneChangeOption.KEEP_SAME,
-    };
-    expect(() => WeeklyReviewFormSchema.parse(review)).toThrow();
-  });
-
-  it('should require evidenceRatio between 0 and 100', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000',
-      weekEndDate: new Date('2024-01-14'),
-      progressRatios: {},
-      evidenceRatio: 150,
-      antiBullshitScore: 80,
-      alerts: [],
-      oneChange: OneChangeOption.KEEP_SAME,
-    };
-    expect(() => WeeklyReviewFormSchema.parse(review)).toThrow();
+  it('needs a change, and a week that ends on a Sunday', () => {
+    expect(() => WeekReviewSchema.parse({ ...review, oneChange: '' })).toThrow();
+    expect(() => WeekReviewSchema.parse({ ...review, week: '2024-01-13' })).toThrow();
   });
 });
 

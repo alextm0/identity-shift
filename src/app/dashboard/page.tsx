@@ -9,6 +9,8 @@ import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { CatchUp } from '@/components/today/catch-up';
 import { FinishDay } from '@/components/today/finish-day';
+import { WeekRows } from '@/components/today/week-rows';
+import { changeText } from '@/components/reviews/change-text';
 import { TodayBoard } from '@/components/today/today-board';
 import { getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
@@ -39,6 +41,8 @@ async function DashboardContent() {
     prioritiesWithProgress,
     servedGoals,
     away,
+    weekChange,
+    isReviewDue,
     streak,
     settings,
     now,
@@ -104,6 +108,8 @@ async function DashboardContent() {
       )}
 
       <CatchUp key={today} days={away} today={today} />
+
+      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} />
 
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard

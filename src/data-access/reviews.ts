@@ -1,8 +1,11 @@
 import { db } from "@/lib/db";
 import { weeklyReview, monthlyReview } from "@/lib/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { addDays, subDays } from "date-fns";
+import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { WeeklyReview, NewWeeklyReview, MonthlyReview, NewMonthlyReview } from "@/lib/types";
 import { createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
+import { reviewWeek } from "@/use-cases/week-review";
 import { unstable_cache } from "next/cache";
 
 /**
@@ -29,40 +32,27 @@ export const getWeeklyReviews = unstable_cache(
     { tags: ['reviews'] }
 );
 
-export const getWeeklyReviewById = unstable_cache(
-    async (id: string, userId: string): Promise<WeeklyReview | undefined> => {
-        return await withDatabaseErrorHandling(
-            async () => {
-                return (await db.select()
-                    .from(weeklyReview)
-                    .where(createOwnershipAndIdCondition(weeklyReview.id, id, weeklyReview.userId, userId))
-                    .limit(1))[0];
-            },
-            "Failed to fetch weekly review by ID"
-        );
-    },
-    ['weekly-review-by-id'],
-    { tags: ['reviews'] }
-);
+type WeekReviewValues = Omit<NewWeeklyReview, "id" | "userId" | "weekEndDate" | "createdAt">;
 
-export async function createWeeklyReview(data: NewWeeklyReview) {
+/** Saves the review of the week that ends on this Sunday (YYYY-MM-DD). A week has one review, so a second save changes it. */
+export async function saveWeeklyReview(userId: string, week: string, values: WeekReviewValues): Promise<string> {
     return await withDatabaseErrorHandling(
         async () => {
-            return await db.insert(weeklyReview).values(data).returning();
+            const near = new Date(`${week}T10:00:00Z`);
+            const saved = await db.select({ id: weeklyReview.id, weekEndDate: weeklyReview.weekEndDate })
+                .from(weeklyReview)
+                .where(and(eq(weeklyReview.userId, userId), gte(weeklyReview.weekEndDate, subDays(near, 2)), lte(weeklyReview.weekEndDate, addDays(near, 2))));
+            const same = saved.find((review) => reviewWeek(review.weekEndDate) === week);
+            if (same) {
+                await db.update(weeklyReview).set(values)
+                    .where(createOwnershipAndIdCondition(weeklyReview.id, same.id, weeklyReview.userId, userId));
+                return same.id;
+            }
+            const id = randomUUID();
+            await db.insert(weeklyReview).values({ ...values, id, userId, weekEndDate: near });
+            return id;
         },
-        "Failed to create weekly review"
-    );
-}
-
-export async function updateWeeklyReview(id: string, userId: string, data: Partial<NewWeeklyReview>) {
-    return await withDatabaseErrorHandling(
-        async () => {
-            return await db.update(weeklyReview)
-                .set(data)
-                .where(createOwnershipAndIdCondition(weeklyReview.id, id, weeklyReview.userId, userId))
-                .returning();
-        },
-        "Failed to update weekly review"
+        "Failed to save the weekly review"
     );
 }
 

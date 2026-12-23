@@ -5,7 +5,7 @@
  */
 
 import { vi } from 'vitest';
-import type { DailyLog, SprintWithDetails, Planning, WeeklyReview, MonthlyReview, YearlyReview, SprintWithPriorities } from '@/lib/types';
+import type { DailyLog, SprintWithDetails, Planning, MonthlyReview, YearlyReview, SprintWithPriorities } from '@/lib/types';
 import { SprintPriorityType } from '@/lib/enums';
 
 // Mock the database module
@@ -137,25 +137,6 @@ export function createMockPlanning(overrides?: Partial<Planning>): Planning {
     createdAt: new Date('2024-01-01'),
     updatedAt: new Date('2024-01-01'),
     completedAt: null,
-    ...overrides,
-  };
-}
-
-export function createMockWeeklyReview(overrides?: Partial<WeeklyReview>): WeeklyReview {
-  return {
-    id: 'review-1',
-    userId: 'user-1',
-    sprintId: 'sprint-1',
-    weekEndDate: new Date('2024-01-14'),
-    progressRatios: {
-      'priority-1': 0.8,
-    },
-    evidenceRatio: 75,
-    antiBullshitScore: 80,
-    alerts: [],
-    oneChange: 'KEEP_SAME',
-    changeReason: null,
-    createdAt: new Date('2024-01-14'),
     ...overrides,
   };
 }

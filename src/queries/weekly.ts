@@ -1,6 +1,6 @@
 import { getRequiredSession } from "@/lib/auth/server";
 import { getActiveSprintCached } from "@/data-access/sprints";
-import { getWeekLogs } from "@/data-access/daily-logs";
+import { getDailyLogs, getWeekLogs } from "@/data-access/daily-logs";
 import { getWeeklyReviews } from "@/data-access/reviews";
 import { db } from "@/lib/db";
 import { promiseLog } from "@/lib/db/schema";
@@ -8,7 +8,8 @@ import { eq, and, gte, lte } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { normalizeDate } from "@/lib/data-access/base";
 
-import { stableDay } from "@/lib/date-utils";
+import { reviewWeek, weekToReview, changeThisWeek } from "@/use-cases/week-review";
+import { dayKey, stableDay } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
 
 export async function getWeeklyData() {
@@ -32,21 +33,25 @@ export async function getWeeklyData() {
                 gte(promiseLog.date, weekStart),
                 lte(promiseLog.date, weekEnd)
             )
-        })
+        }),
+        getDailyLogs(userId, 14)
     ]);
 
     // Extract results with graceful fallbacks
     const activeSprint = results[0].status === 'fulfilled' ? results[0].value : null;
     const allReviews = results[1].status === 'fulfilled' ? results[1].value : [];
     const weeklyLogs = results[2].status === 'fulfilled' ? results[2].value : [];
+    const recentLogs = results[4].status === 'fulfilled' ? results[4].value : [];
     const promiseLogs = results[3].status === 'fulfilled'
         ? results[3].value.map(l => ({ ...l, date: stableDay(l.date) }))
         : [];
 
+    const week = weekToReview(today, allReviews, recentLogs.map((log) => dayKey(log.date)));
+
     return {
         activeSprint,
         weeklyLogs,
-        latestReview: allReviews[0] || null,
+        review: allReviews.find((r) => reviewWeek(r.weekEndDate) === week) ?? changeThisWeek(allReviews, today),
         allReviews,
         promiseLogs,
         userId,
