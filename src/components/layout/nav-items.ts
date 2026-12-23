@@ -26,7 +26,7 @@ const days: NavItem = { icon: Rows3, label: "Days", href: "/dashboard/days", cov
 const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
 const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
 const statistics: NavItem = { icon: ChartNoAxesColumn, label: "Statistics", href: "/dashboard/statistics" };
-const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint" };
+const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint", covers: ["/dashboard/learned"] };
 const year: NavItem = {
   icon: Sparkles,
   label: "Year",

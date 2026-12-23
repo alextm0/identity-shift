@@ -68,6 +68,11 @@ export default async function SprintControlPage() {
   return (
     <Page>
       <PageHeader title="Experiment">
+        {allSprints.some((s) => !s.active) && (
+          <Button asChild variant="outline">
+            <Link href="/dashboard/learned">What I know about me</Link>
+          </Button>
+        )}
         {allSprints.length > 0 && (
           <Button asChild variant="outline">
             <Link href="/dashboard/sprint/metrics">Numbers</Link>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import type { GoalChoice } from "@/use-cases/year";
+import { betScale } from "@/use-cases/bet";
 import { MAX_PROMISES } from "@/lib/validators";
 import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type PromiseDraft } from "./promise-blocks";
 
@@ -33,9 +34,11 @@ export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: Ex
   const [open, setOpen] = useState(0);
   const [weeks, setWeeks] = useState(4);
   const [why, setWhy] = useState(initial?.why ?? "");
+  const [bet, setBet] = useState("");
   const [isPending, setIsPending] = useState(false);
 
   const lastDay = addDays(now, weeks * 7 - 1);
+  const outOf = betScale(promises, weeks, now);
   const words = goalOf(promises[open]?.goalId)?.why;
 
   const add = () => {
@@ -58,7 +61,9 @@ export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: Ex
     }
     setIsPending(true);
     try {
-      const result = await startExperimentAction({ promises, weeks, why: why.trim() || undefined });
+      const result = await startExperimentAction({
+        promises, weeks, why: why.trim() || undefined, bet: bet === "" ? undefined : Math.min(Number(bet), outOf),
+      });
       if (result.success) {
         toast.success("Experiment started");
         router.push("/dashboard");
@@ -131,6 +136,25 @@ export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: Ex
           className="h-12"
         />
         {words && <p className="diri-caption wrap-anywhere text-ink-secondary">You said about this goal: “{words}”</p>}
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="bet" className="block diri-title text-ink">
+          Your bet <span className="diri-body font-normal text-ink-muted">Optional</span>
+        </label>
+        <p id="bet-hint" className="diri-body text-ink-secondary" suppressHydrationWarning>
+          On how many of the {outOf} days will you keep it?{promises.length > 1 && " A day counts when you keep everything due that day."} At the end you see it next to the record.
+        </p>
+        <Input
+          id="bet"
+          aria-describedby="bet-hint"
+          value={bet}
+          inputMode="numeric"
+          autoComplete="off"
+          onChange={(e) => setBet(e.target.value.replace(/\D/g, "").slice(0, 2))}
+          onBlur={() => bet !== "" && Number(bet) > outOf && setBet(String(outOf))}
+          className="h-12 w-28 tabular-nums"
+        />
       </div>
 
       <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="w-full">

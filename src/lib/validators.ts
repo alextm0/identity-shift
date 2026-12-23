@@ -211,6 +211,7 @@ export const ExperimentFormSchema = z.object({
     }).refine(hasDays, { message: "Choose at least one day" })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
     weeks: z.number().int().min(1).max(12),
     why: z.string().trim().max(200).optional(),
+    bet: z.number().int().min(0).max(84).optional(), // on how many days they think they will keep it
 });
 
 /** Attaches a goal of an experiment to a yearly goal, or lets it stand alone again. */
@@ -218,6 +219,11 @@ export const AttachGoalSchema = z.object({
     sprintGoalId: z.string().min(1).max(100),
     goalId: z.string().uuid().nullable(),
 });
+export const LearnedSchema = z.object({
+    sprintId: z.string().uuid(),
+    note: z.string().trim().max(280),
+});
+
 export const QuestionSchema = z.object({
     sprintId: z.string().uuid(),
     question: z.string().trim().max(200),

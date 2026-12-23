@@ -409,6 +409,19 @@ export async function setSprintQuestion(id: string, userId: string, question: st
     );
 }
 
+/** What an ended experiment taught. An empty line removes it. */
+export async function setSprintNote(id: string, userId: string, note: string | null) {
+    return await withDatabaseErrorHandling(
+        async () => {
+            return await db.update(sprint)
+                .set({ decisionNote: note, updatedAt: new Date() })
+                .where(and(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId), eq(sprint.active, false)))
+                .returning({ id: sprint.id });
+        },
+        "Failed to save what was learned"
+    );
+}
+
 export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null, endedOn: string) {
     return await withDatabaseErrorHandling(
         async () => {

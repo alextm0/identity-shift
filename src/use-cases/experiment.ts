@@ -28,6 +28,7 @@ export function buildExperiment(input: ExperimentFormData, today: Date, goalText
     return {
         name,
         question: input.why || null,
+        betDays: input.bet ?? null,
         startDate: toStoredDay(today),
         endDate: toStoredDay(addDays(today, input.weeks * 7 - 1)), // the last day counts
         goals,

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
 import { ArrowLeft } from "lucide-react";
+import { Learned } from "@/components/experiment/learned";
 import { Question } from "@/components/experiment/question";
 import { Page, PageHeader } from "@/components/layout/page";
 import { changeText } from "@/components/reviews/change-text";
@@ -58,7 +59,7 @@ function Days({ promise }: { promise: ExperimentPromise }) {
 export default async function ExperimentPage({ params }: { params: Promise<{ id: string }> }) {
   const experiment = await getExperiment((await params).id);
   if (!experiment) notFound();
-  const { sprint, record, question, goals, changes } = experiment;
+  const { sprint, record, question, goals, changes, kept } = experiment;
   const stands = !sprint.active
     ? `Ended. ${(sprint.decision && DECISIONS[sprint.decision]) ?? ""}`
     : record.day === 0 ? "Not started yet."
@@ -91,10 +92,19 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
         ))}
       </section>
 
-      {sprint.decisionNote && (
+      {!sprint.active && (
         <section aria-labelledby="learned-title" className="diri-surface-2 rounded-2xl p-5">
           <h2 id="learned-title" className="diri-caption text-ink-secondary">What you learned</h2>
-          <p className="diri-title text-pretty wrap-anywhere text-ink">{sprint.decisionNote}</p>
+          <Learned sprintId={sprint.id} initial={sprint.decisionNote ?? ""} />
+        </section>
+      )}
+
+      {sprint.betDays != null && (
+        <section aria-labelledby="bet-title" className="diri-surface-2 rounded-2xl p-5">
+          <h2 id="bet-title" className="diri-caption text-ink-secondary">Your bet</h2>
+          <p className="diri-title tabular-nums text-ink">
+            You bet {sprint.betDays} {sprint.betDays === 1 ? "day" : "days"}. {sprint.active ? `So far ${kept}.` : `You kept it on ${kept}.`}
+          </p>
         </section>
       )}
 
