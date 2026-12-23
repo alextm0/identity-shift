@@ -1,0 +1,227 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DailyLogForm } from '@/components/daily/daily-log-form';
+import { TodayBoard } from '@/components/today/today-board';
+import type { PromiseCardData } from '@/components/today/promise-card';
+import type { SprintWithDetails } from '@/lib/types';
+import { DEFAULT_SETTINGS, type UserSettings } from '@/lib/user-settings';
+import type { StripDay } from '@/use-cases/today';
+
+const mocks = vi.hoisted(() => ({
+  playSound: vi.fn(),
+  prepareSound: vi.fn(),
+  markPromiseAction: vi.fn(),
+  saveDailyAuditAction: vi.fn(),
+  deleteDailyLogAction: vi.fn(),
+}));
+
+vi.mock('@/lib/sound/player', () => ({
+  playSound: mocks.playSound,
+  prepareSound: mocks.prepareSound,
+}));
+
+vi.mock('@/actions/daily-logs', () => ({
+  markPromiseAction: mocks.markPromiseAction,
+  saveDailyAuditAction: mocks.saveDailyAuditAction,
+  deleteDailyLogAction: mocks.deleteDailyLogAction,
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
+const DAY = '2026-12-23';
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+function makeCard(key: string, label: string, color: 'green' | 'blue'): PromiseCardData {
+  return {
+    key,
+    label,
+    look: { color, icon: 'target', view: null },
+    howOften: 'Every day',
+    unitsThisWeek: 0,
+    weeklyTarget: 7,
+    isComplete: false,
+    days: [{ key: DAY, state: 'today', label: 'Wed' }],
+    week: [{ key: DAY, state: 'today', label: 'Wed' }],
+    streak: { before: 0, current: 0, best: 0, unit: 'day' },
+    keptToday: false,
+    owedToday: true,
+    dueToday: true,
+    lastKept: { days: 0, ever: false },
+  };
+}
+
+const strip: StripDay[] = [
+  { key: DAY, hasLog: false, kept: 0, due: 2, isToday: true },
+];
+
+function renderBoard(overrides: Partial<UserSettings> = {}) {
+  const settings = { ...DEFAULT_SETTINGS, ...overrides };
+  render(
+    <TodayBoard
+      promises={[
+        makeCard('p1', 'Read', 'green'),
+        makeCard('p2', 'Walk', 'blue'),
+      ]}
+      strip={strip}
+      streak={{ before: 0, current: 0, best: 0 }}
+      day={DAY}
+      settings={settings}
+      log={{ exists: false, written: false }}
+    />,
+  );
+}
+
+const GOAL_ROW_ID = '11111111-1111-4111-8111-111111111111';
+const YEAR_GOAL_ID = '22222222-2222-4222-8222-222222222222';
+const PROMISE_ID = '33333333-3333-4333-8333-333333333333';
+
+const sprint = {
+  id: 's1',
+  userId: 'u1',
+  name: 'Evening reading',
+  startDate: new Date('2026-12-01T10:00:00Z'),
+  endDate: new Date('2026-12-28T10:00:00Z'),
+  status: 'active',
+  goals: [
+    {
+      id: GOAL_ROW_ID,
+      sprintId: 's1',
+      goalId: YEAR_GOAL_ID,
+      goalText: 'Read more',
+      promises: [
+        {
+          id: PROMISE_ID,
+          sprintGoalId: GOAL_ROW_ID,
+          text: 'Read 10 pages',
+          type: 'daily',
+          scheduleDays: [0, 1, 2, 3, 4, 5, 6],
+          weeklyTarget: null,
+        },
+      ],
+    },
+  ],
+} as unknown as SprintWithDetails;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('TodayBoard sounds', () => {
+  it('plays kept on the first tap and dayDone on the last tap, before the save finishes, and is silent when taking back', async () => {
+    const first = deferred<{ success: true }>();
+    const second = deferred<{ success: true }>();
+    const undo = deferred<{ success: true }>();
+    mocks.markPromiseAction
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(undo.promise);
+
+    renderBoard({ sounds: true, celebrate: true });
+
+    const readBtn = screen.getByRole('button', { name: 'Kept today: Read' });
+    const walkBtn = screen.getByRole('button', { name: 'Kept today: Walk' });
+
+    fireEvent.click(readBtn);
+    expect(mocks.playSound).toHaveBeenCalledTimes(1);
+    expect(mocks.playSound).toHaveBeenLastCalledWith('kept');
+    first.resolve({ success: true });
+
+    fireEvent.click(walkBtn);
+    expect(mocks.playSound).toHaveBeenCalledTimes(2);
+    expect(mocks.playSound).toHaveBeenLastCalledWith('dayDone');
+    second.resolve({ success: true });
+
+    fireEvent.click(readBtn);
+    expect(mocks.playSound).toHaveBeenCalledTimes(2);
+    undo.resolve({ success: true });
+    await Promise.resolve();
+  });
+
+  it('plays sounds even when celebrate is off', () => {
+    mocks.markPromiseAction.mockResolvedValue({ success: true });
+    renderBoard({ sounds: true, celebrate: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kept today: Read' }));
+    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('kept');
+  });
+
+  it('stays silent when sounds is off', () => {
+    mocks.markPromiseAction.mockResolvedValue({ success: true });
+    renderBoard({ sounds: false, celebrate: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kept today: Read' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kept today: Walk' }));
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+});
+
+describe('DailyLogForm sounds', () => {
+  it('prepares sound before saving and plays dayDone only after save succeeds', async () => {
+    const save = deferred<{ success: true; data: { id: string } }>();
+    mocks.saveDailyAuditAction.mockReturnValueOnce(save.promise);
+
+    render(
+      <DailyLogForm
+        activeSprint={sprint}
+        targetDate={new Date(`${DAY}T10:00:00Z`)}
+        timeZone="UTC"
+        sounds
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save my day' }));
+
+    await waitFor(() => expect(mocks.prepareSound).toHaveBeenCalledOnce());
+    expect(mocks.playSound).not.toHaveBeenCalled();
+
+    save.resolve({ success: true, data: { id: 'log-1' } });
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('dayDone'));
+  });
+
+  it('does not play dayDone when saving fails', async () => {
+    mocks.saveDailyAuditAction.mockResolvedValueOnce({ success: false, error: 'Failed' });
+
+    render(
+      <DailyLogForm
+        activeSprint={sprint}
+        targetDate={new Date(`${DAY}T10:00:00Z`)}
+        timeZone="UTC"
+        sounds
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save my day' }));
+
+    await waitFor(() => expect(mocks.prepareSound).toHaveBeenCalledOnce());
+    await waitFor(() => expect(mocks.saveDailyAuditAction).toHaveBeenCalledOnce());
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+
+  it('calls neither prepareSound nor playSound when sounds is false', async () => {
+    mocks.saveDailyAuditAction.mockResolvedValueOnce({ success: true, data: { id: 'log-1' } });
+
+    render(
+      <DailyLogForm
+        activeSprint={sprint}
+        targetDate={new Date(`${DAY}T10:00:00Z`)}
+        timeZone="UTC"
+        sounds={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save my day' }));
+
+    await waitFor(() => expect(mocks.saveDailyAuditAction).toHaveBeenCalledOnce());
+    expect(mocks.prepareSound).not.toHaveBeenCalled();
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+});

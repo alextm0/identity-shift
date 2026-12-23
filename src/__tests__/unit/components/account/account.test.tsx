@@ -2,14 +2,25 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LogoutAllButton } from '@/components/account/logout-all-button';
 import { SessionsList } from '@/components/account/sessions-list';
+import { TodaySettings } from '@/components/account/today-settings';
+import { DEFAULT_SETTINGS } from '@/lib/user-settings';
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn(), list: vi.fn(), revoke: vi.fn(), revokeOthers: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+    signOut: vi.fn(),
+    list: vi.fn(),
+    revoke: vi.fn(),
+    revokeOthers: vi.fn(),
+    changeSettings: vi.fn(),
+    playSound: vi.fn(),
+}));
 vi.mock('@/lib/auth/client', () => ({ authClient: { signOut: mocks.signOut } }));
 vi.mock('@/app/account/actions', () => ({
     getUserSessionsAction: mocks.list,
     revokeSessionAction: mocks.revoke,
     revokeOtherSessionsAction: mocks.revokeOthers,
 }));
+vi.mock('@/actions/settings', () => ({ changeSettingsAction: mocks.changeSettings }));
+vi.mock('@/lib/sound/player', () => ({ playSound: mocks.playSound }));
 
 const session = (id: string, userAgent: string) =>
     ({ id, userAgent, ipAddress: null, createdAt: new Date(2026, 11, 1), expiresAt: new Date(2027, 0, 1) });
@@ -20,6 +31,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.signOut.mockResolvedValue({ error: null });
     mocks.revokeOthers.mockResolvedValue({ success: true });
+    mocks.changeSettings.mockResolvedValue({ success: true });
 });
 
 describe('LogoutAllButton', () => {
@@ -60,5 +72,29 @@ describe('SessionsList', () => {
         mocks.list.mockResolvedValue({ success: false, error: 'Failed to fetch user sessions' });
         render(<SessionsList currentId="here" />);
         expect(await screen.findByText(/did not load/)).toBeInTheDocument();
+    });
+});
+
+describe('TodaySettings', () => {
+    it('plays kept when Sounds is turned on and stays silent when turned off', async () => {
+        const { unmount } = render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, sounds: false }} />);
+        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
+        expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('kept');
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: true }));
+        unmount();
+
+        vi.clearAllMocks();
+        mocks.changeSettings.mockResolvedValue({ success: true });
+        render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, sounds: true }} />);
+        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
+        expect(mocks.playSound).not.toHaveBeenCalled();
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: false }));
+    });
+
+    it('does not play sound when another switch is turned on', async () => {
+        render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, celebrate: false }} />);
+        fireEvent.click(screen.getByRole('switch', { name: 'Celebrate' }));
+        expect(mocks.playSound).not.toHaveBeenCalled();
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ celebrate: true }));
     });
 });

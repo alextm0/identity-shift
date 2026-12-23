@@ -7,6 +7,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SettingRow, Switch } from '@/components/ui/setting-row';
 import type { PromiseView } from '@/lib/promise-look';
+import { playSound } from '@/lib/sound/player';
 import { LATEST_DAY_START, type UserSettings } from '@/lib/user-settings';
 
 const VIEWS: readonly { value: PromiseView; label: string }[] = [
@@ -24,6 +25,7 @@ const SWITCHES: { key: SwitchKey; label: string; hint: string }[] = [
     { key: 'showWords', label: 'Your own words', hint: 'The reason you wrote for this year, at the end of Today.' },
     { key: 'keptLast', label: 'Move kept promises down', hint: 'What is still open stays on top.' },
     { key: 'celebrate', label: 'Celebrate', hint: 'Squares fly when you keep a promise, more when the day is done.' },
+    { key: 'sounds', label: 'Sounds', hint: 'A soft sound when you keep a promise or finish the day.' },
 ];
 
 const hourLabel = (hour: number) => (hour === 0 ? 'Midnight' : `${String(hour).padStart(2, '0')}:00`);
@@ -88,7 +90,7 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
                 {SWITCHES.map(({ key, label, hint }) => (
                     <div key={key} className="[&>div]:flex-nowrap">
                         <SettingRow id={`${id}-${key}`} label={label} hint={hint}>
-                            <Switch labelledBy={`${id}-${key}`} checked={settings[key]} onChange={(on) => change(key, on)} />
+                            <Switch labelledBy={`${id}-${key}`} checked={settings[key]} onChange={(on) => { if (key === 'sounds' && on) playSound('kept'); change(key, on); }} />
                         </SettingRow>
                     </div>
                 ))}

@@ -1,0 +1,160 @@
+import { SOUNDS, type SoundName } from './sounds';
+
+type ContextState = AudioContextState | 'interrupted';
+type AudioWindow = Window & {
+  AudioContext?: typeof AudioContext;
+  webkitAudioContext?: typeof AudioContext;
+};
+type AudioNavigator = Navigator & {
+  audioSession?: { type: string };
+};
+
+const LOWPASS_HZ = 2400;
+const MASTER_GAIN = 0.14;
+const OVERTONE_RATIO = 2;
+const OVERTONE_GAIN = 0.2;
+const ATTACK_SECONDS = 0.015;
+const START_LEAD = 0.005;
+const END_GAIN = 0.0001;
+const STOP_TAIL = 0.015;
+const RESUME_DEADLINE_MS = 500;
+
+let audio: { ctx: AudioContext; input: BiquadFilterNode } | null = null;
+
+function setAmbientSession(): void {
+  try {
+    const nav = navigator as AudioNavigator;
+    if (nav.audioSession) {
+      nav.audioSession.type = 'ambient';
+    }
+  } catch {
+    // Ignore when audioSession is unsupported or read-only.
+  }
+}
+
+function getAudio(): { ctx: AudioContext; input: BiquadFilterNode } | null {
+  if (typeof window === 'undefined') return null;
+  if (audio && (audio.ctx.state as ContextState) !== 'closed') return audio;
+
+  setAmbientSession();
+
+  const win = window as AudioWindow;
+  const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  const ctx = new AudioCtx();
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = LOWPASS_HZ;
+  if (filter.Q) filter.Q.value = 0.707;
+
+  const master = ctx.createGain();
+  master.gain.value = MASTER_GAIN;
+
+  filter.connect(master);
+  master.connect(ctx.destination);
+
+  audio = { ctx, input: filter };
+  return audio;
+}
+
+function scheduleSound(ctx: AudioContext, dest: AudioNode, name: SoundName): void {
+  try {
+    const base = ctx.currentTime + START_LEAD;
+    for (const note of SOUNDS[name]) {
+      const start = base + note.at;
+      const peakAt = start + ATTACK_SECONDS;
+      const end = Math.max(peakAt + 0.01, start + note.length);
+      const stopAt = end + STOP_TAIL;
+      const peak = Math.max(END_GAIN, note.level);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0, start);
+      env.gain.linearRampToValueAtTime(peak, peakAt);
+      env.gain.exponentialRampToValueAtTime(END_GAIN, end);
+      env.gain.linearRampToValueAtTime(0, stopAt);
+      env.connect(dest);
+
+      const fundamental = ctx.createOscillator();
+      fundamental.type = 'sine';
+      fundamental.frequency.value = note.frequency;
+      fundamental.connect(env);
+
+      const overtone = ctx.createOscillator();
+      overtone.type = 'sine';
+      overtone.frequency.value = note.frequency * OVERTONE_RATIO;
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.value = OVERTONE_GAIN;
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(env);
+
+      fundamental.onended = () => {
+        try {
+          fundamental.disconnect();
+          overtone.disconnect();
+          overtoneGain.disconnect();
+          env.disconnect();
+        } catch {
+          // Ignore teardown errors.
+        }
+      };
+
+      fundamental.start(start);
+      overtone.start(start);
+      fundamental.stop(stopAt);
+      overtone.stop(stopAt);
+    }
+  } catch {
+    // Silence on scheduling failure.
+  }
+}
+
+/** Creates and resumes the shared AudioContext during a user gesture for later playback. */
+export function prepareSound(): void {
+  try {
+    const current = getAudio();
+    if (!current) return;
+    const state = current.ctx.state as ContextState;
+    if (state === 'suspended' || state === 'interrupted') {
+      void Promise.resolve(current.ctx.resume()).catch(() => {});
+    }
+  } catch {
+    // Silence when Web Audio is unavailable or blocked.
+  }
+}
+
+/** Plays a soft sound by name. Drops the sound if a suspended context does not resume quickly. */
+export function playSound(name: SoundName): void {
+  try {
+    const current = getAudio();
+    if (!current) return;
+    const state = current.ctx.state as ContextState;
+
+    if (state === 'running') {
+      scheduleSound(current.ctx, current.input, name);
+      return;
+    }
+
+    if (state === 'suspended' || state === 'interrupted') {
+      const requestedAt = Date.now();
+      let expired = false;
+      const timer = setTimeout(() => {
+        expired = true;
+      }, RESUME_DEADLINE_MS);
+
+      void Promise.resolve(current.ctx.resume()).then(
+        () => {
+          clearTimeout(timer);
+          if (expired || Date.now() - requestedAt > RESUME_DEADLINE_MS) return;
+          if ((current.ctx.state as ContextState) !== 'running') return;
+          scheduleSound(current.ctx, current.input, name);
+        },
+        () => {
+          clearTimeout(timer);
+        },
+      );
+    }
+  } catch {
+    // Silence when Web Audio is unavailable or blocked.
+  }
+}

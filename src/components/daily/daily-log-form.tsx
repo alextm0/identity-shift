@@ -18,6 +18,7 @@ import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } f
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
+import { playSound, prepareSound } from "@/lib/sound/player";
 import { useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
 import { Check, Trash2 } from "lucide-react";
@@ -40,9 +41,10 @@ interface DailyLogFormProps {
   timeZone: string;
   /** The goals of the year this experiment serves. */
   yearGoals?: GoalChoice[];
+  sounds: boolean;
 }
 
-export function DailyLogForm({ activeSprint, upcomingSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, upcomingSprint, initialData, targetDate, timeZone, yearGoals = [], sounds }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -205,11 +207,13 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
     // Acquire lock to prevent concurrent auto-save
     if (saveLockRef.current) return;
     saveLockRef.current = true;
+    if (sounds) prepareSound();
 
     setIsPending(true);
     try {
       const result = await saveDailyAuditAction(data);
       if (result.success) {
+        if (sounds) playSound("dayDone");
         if (result.data?.id) {
           setSavedLogId(result.data.id);
         }

@@ -13,6 +13,7 @@ describe('Log, before the first day of the experiment', () => {
         targetDate={new Date('2026-12-22T10:00:00Z')}
         timeZone="Europe/Bucharest"
         upcomingSprint={{ name: 'read 10 pages', startDate: new Date('2026-12-23T10:00:00Z') }}
+        sounds={false}
       />
     );
     expect(screen.getByRole('heading', { name: '“read 10 pages” starts on Wednesday, December 23' })).toBeInTheDocument();

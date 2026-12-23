@@ -33,4 +33,10 @@ describe('settings', () => {
             .toEqual({ ...DEFAULT_SETTINGS, dayStartsAt: 4, celebrate: false });
         expect(readSettings({ dayStartsAt: 23 }).dayStartsAt).toBe(0);
     });
+
+    it('defaults sounds to true and keeps a stored false', () => {
+        expect(DEFAULT_SETTINGS.sounds).toBe(true);
+        expect(readSettings(null).sounds).toBe(true);
+        expect(readSettings({ sounds: false }).sounds).toBe(false);
+    });
 });
