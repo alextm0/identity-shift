@@ -122,7 +122,7 @@ describe("its record", () => {
   it("stays in the week, and is gone from the one after", () => {
     expect(weekOf(days, key(20), TODAY).promises.map((p) => p.id)).toEqual(["write"]);
     expect(weekOf(days, key(27), TODAY).promises.map((p) => p.id)).toEqual(["read"]);
-    expect(Object.keys(calculateWeeklySummary([], both, [], now).prioritySummary)).toEqual(["read"]);
+    expect(Object.keys(calculateWeeklySummary([], [both], [], now).prioritySummary)).toEqual(["read"]);
   });
 
   it("counts in the statistics until it left", () => {

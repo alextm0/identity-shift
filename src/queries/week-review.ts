@@ -36,7 +36,7 @@ export async function getWeekNumbers(userId: string, week: string) {
   // One can end and the next one start in the same week: both count. The week is filed under the latest.
   const ran = sprintsOfWeek(sprints, keys);
   const sprint = [...keys].reverse().map((key) => sprintOnDay(sprints, key)).find((s) => s !== undefined);
-  const summary = calculateWeekTotal(logs, ran, marks, keys, min([now, sunday]));
+  const summary = calculateWeekTotal(logs, ran, marks, min([now, sunday]));
   const withNote = logs.filter((log) => (log.proof || log.note)?.trim()).length;
   return {
     sprintId: sprint?.id ?? null,

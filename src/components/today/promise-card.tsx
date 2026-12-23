@@ -10,8 +10,9 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { PromiseMarkValue } from '@/lib/validators';
-import type { PromiseDay, PromiseWeekBar } from '@/use-cases/promise-days';
+import type { PromiseDay } from '@/use-cases/promise-days';
 import type { Streak } from '@/use-cases/streaks';
+import type { PromiseWeekBar } from '@/use-cases/today';
 import { Amount } from './amount';
 import { Burst } from './burst';
 import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
@@ -45,6 +46,8 @@ export interface PromiseCardData {
   keptToday: boolean;
   /** Only for something to avoid: it happened. */
   brokenToday: boolean;
+  /** What was said today of the same promise in the experiment before, or before it was added again. Then today is not owed any more. */
+  earlier?: 'kept' | 'broken';
   /** False for a weekly promise and on a weekday it skips. */
   owedToday: boolean;
   /** Owed, or a weekly promise that needs today to still make the week. */
@@ -72,22 +75,25 @@ export const stateOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday' 
 export const markOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday'>): PromiseMarkValue =>
   (card.keptToday ? 'kept' : card.brokenToday ? 'broken' : 'none');
 
+/** The day counts as kept: by this card, or by what was said earlier today, before the promise went on in a new experiment. */
+export const isKept = ({ keptToday, brokenToday, earlier }: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'earlier'>) =>
+  !brokenToday && earlier !== 'broken' && (keptToday || earlier === 'kept');
+
 /** What the card shows between the tap and the answer of the server. */
 export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue, amount?: number): PromiseCardData {
   if (amount !== undefined) card = { ...card, amountToday: amount };
   if (markOf(card) === mark) return card;
-  const kept = mark === 'kept';
-  const change = Number(kept) - Number(card.keptToday);
+  const marked = { ...card, keptToday: mark === 'kept', brokenToday: mark === 'broken' };
+  const kept = isKept(marked);
+  const change = Number(kept) - Number(isKept(card));
   const unitsThisWeek = card.unitsThisWeek + change;
   const isComplete = card.weeklyTarget > 0 && unitsThisWeek >= card.weeklyTarget;
   const { before, unit } = card.streak;
   const current = before + ((unit === 'day' ? kept : isComplete) ? 1 : 0);
-  const state = kept ? 'kept' : mark === 'broken' ? 'missed' : 'today';
+  const state = kept ? 'kept' : mark === 'broken' || card.earlier === 'broken' ? 'missed' : 'today';
   const withDay = (days: PromiseDay[]) => days.map((d) => (d.key === day ? { ...d, state } as const : d));
   return {
-    ...card,
-    keptToday: kept,
-    brokenToday: mark === 'broken',
+    ...marked,
     unitsThisWeek,
     isComplete,
     streak: { ...card.streak, current, best: Math.max(card.streak.best, current) },
@@ -125,6 +131,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
   const note = settings.showLapses ? lapse(card) : null;
   const view = card.look.view ?? settings.view;
   const avoid = card.kind === 'avoid';
+  const happened = card.brokenToday || card.earlier === 'broken';
 
   const toggle = () => {
     onToggle();
@@ -167,6 +174,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
               {card.streak.current} {card.streak.unit}s in a row
             </p>
           )}
+          {card.earlier === 'kept' && !kept && !avoid && <p className="diri-caption text-ink">Already kept today</p>}
           {note && <p className="diri-caption tabular-nums text-status-waiting-ink">{note}</p>}
           {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
           {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
@@ -200,10 +208,11 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
       </div>
       {avoid && (
         <div className="flex items-center justify-between gap-3">
-          <p aria-live="polite" className={cn('diri-body', card.brokenToday ? 'text-status-waiting-ink' : kept ? 'text-white' : 'text-ink')}>
-            {card.brokenToday ? 'It happened today' : kept ? 'Clean today' : 'Clean so far'}
+          <p aria-live="polite" className={cn('diri-body', happened ? 'text-status-waiting-ink' : kept ? 'text-white' : 'text-ink')}>
+            {happened ? 'It happened today' : isKept(card) ? 'Clean today' : 'Clean so far'}
           </p>
-          <Button
+          {/* Said before it went on in this experiment, it is changed on the page of the day */}
+          {(card.brokenToday || !happened) && <Button
             type="button"
             variant="outline"
             aria-label={`${card.brokenToday ? 'Take it back' : 'It happened'}: ${card.label}`}
@@ -211,7 +220,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
             className={cn('h-11 shrink-0 rounded-full', kept && 'border-white/60 bg-transparent text-white hover:bg-white/15 hover:text-white')}
           >
             {card.brokenToday ? 'Take it back' : 'It happened'}
-          </Button>
+          </Button>}
         </div>
       )}
       {!avoid && card.target && onAmount && onAdd && (

@@ -2,10 +2,14 @@
  * Unit Tests for Weekly Summary Use Case
  */
 
+import { addDays, setHours, startOfWeek } from 'date-fns';
 import { describe, it, expect } from 'vitest';
 import { calculateWeeklySummary } from '@/use-cases/weekly-summary';
 import { createMockDailyLog, createMockSprint } from '@/__tests__/mocks/db';
 import type { SprintWithDetails, PromiseLog } from '@/lib/types';
+
+/** A day of the running week, Monday being 0. */
+const thisWeek = (day: number) => setHours(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), day), 12);
 
 describe('calculateWeeklySummary', () => {
   it('should calculate priority summary correctly', () => {
@@ -37,11 +41,11 @@ describe('calculateWeeklySummary', () => {
     } as Partial<SprintWithDetails> as SprintWithDetails;
 
     const promiseLogs: PromiseLog[] = [
-      { id: 'pl-1', promiseId: 'promise-1', completed: true, date: new Date(), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
-      { id: 'pl-2', promiseId: 'promise-1', completed: true, date: new Date(), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
-      { id: 'pl-3', promiseId: 'promise-1', completed: true, date: new Date(), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
-      { id: 'pl-4', promiseId: 'promise-2', completed: true, date: new Date(), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
-      { id: 'pl-5', promiseId: 'promise-2', completed: true, date: new Date(), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
+      { id: 'pl-1', promiseId: 'promise-1', completed: true, date: thisWeek(0), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
+      { id: 'pl-2', promiseId: 'promise-1', completed: true, date: thisWeek(1), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
+      { id: 'pl-3', promiseId: 'promise-1', completed: true, date: thisWeek(2), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
+      { id: 'pl-4', promiseId: 'promise-2', completed: true, date: thisWeek(0), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
+      { id: 'pl-5', promiseId: 'promise-2', completed: true, date: thisWeek(1), createdAt: new Date(), userId: 'test-user', dailyLogId: null },
     ];
 
     const logs = [
@@ -49,7 +53,7 @@ describe('calculateWeeklySummary', () => {
       createMockDailyLog({ energy: 4 }),
     ];
 
-    const summary = calculateWeeklySummary(logs, sprint, promiseLogs);
+    const summary = calculateWeeklySummary(logs, [sprint], promiseLogs);
 
     expect(summary.prioritySummary['promise-1']).toEqual(expect.objectContaining({
       label: 'Promise 1',
@@ -74,7 +78,7 @@ describe('calculateWeeklySummary', () => {
       createMockDailyLog({ energy: 5 }),
     ];
 
-    const summary = calculateWeeklySummary(logs, sprint, []);
+    const summary = calculateWeeklySummary(logs, [sprint], []);
     expect(summary.avgEnergy).toBe(4);
   });
 
@@ -87,7 +91,7 @@ describe('calculateWeeklySummary', () => {
     ];
     const logs = [createMockDailyLog()];
 
-    const summary = calculateWeeklySummary(logs, sprint, promiseLogs);
+    const summary = calculateWeeklySummary(logs, [sprint], promiseLogs);
     expect(summary.totalActualUnits).toBe(2);
   });
 
@@ -95,7 +99,7 @@ describe('calculateWeeklySummary', () => {
     const sprint = { ...createMockSprint(), goals: [] } as Partial<SprintWithDetails> as SprintWithDetails;
     const logs = Array(5).fill(null).map(() => createMockDailyLog());
 
-    const summary = calculateWeeklySummary(logs, sprint, []);
+    const summary = calculateWeeklySummary(logs, [sprint], []);
     expect(summary.logsCount).toBe(5);
   });
 
@@ -109,7 +113,7 @@ describe('calculateWeeklySummary', () => {
       goals: [{ id: 'g', goalText: 'Read', promises: [{ id: 'p', text: 'Read', type: 'daily', scheduleDays: null }] }],
     } as unknown as SprintWithDetails;
     const kept = (days: number[]) => days.map((d) => ({ id: `l${d}`, promiseId: 'p', completed: true, date: new Date(2027, 0, d, 12) })) as PromiseLog[];
-    const status = (now: Date, days: number[]) => calculateWeeklySummary([], sprint, kept(days), now).prioritySummary.p.status;
+    const status = (now: Date, days: number[]) => calculateWeeklySummary([], [sprint], kept(days), now).prioritySummary.p.status;
 
     it('is on track on the first day, kept or not yet', () => {
       expect(status(friday, [1])).toBe('on-track');

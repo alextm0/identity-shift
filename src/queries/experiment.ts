@@ -7,6 +7,7 @@ import { getDays } from "@/queries/days";
 import { getAllGoals } from "@/queries/year";
 import { daysKept } from "@/use-cases/bet";
 import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
+import { samePromises } from "@/use-cases/streaks";
 import { reviewWeek } from "@/use-cases/week-review";
 
 /** One experiment with everything known about it, or null when it is not theirs. */
@@ -23,8 +24,10 @@ export async function getExperiment(id: string) {
     getAmounts(user.id),
   ]);
   const totals: Record<string, string> = {};
-  for (const promise of sprint.goals.flatMap((goal) => goal.promises)) {
-    const sum = amounts.filter((a) => a.promiseId === promise.id).reduce((all, a) => all + a.amount, 0);
+  for (const same of samePromises(sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint }))))) {
+    const { promise } = same[same.length - 1];
+    const ids = same.filter((part) => part.promise.unit === promise.unit).map((part) => part.promise.id);
+    const sum = amounts.filter((a) => ids.includes(a.promiseId)).reduce((all, a) => all + a.amount, 0);
     if (promise.target && sum > 0) totals[promise.id] = `${sum} ${promise.unit ?? ""}`.trim();
   }
   const goals = choices.filter((choice) => sprint.goals.some((goal) => goal.goalId === choice.id));

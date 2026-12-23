@@ -78,8 +78,10 @@ function revalidateDay() {
 export const saveDailyAuditAction = createAction(
     DailyAuditSchema,
     async (userId, validated) => {
-        const { sprint, place } = await dayInRecord(userId, validated.date);
+        const { sprint, sprints, place } = await dayInRecord(userId, validated.date);
         const goals = sprint?.goals ?? [];
+        // One experiment can end on the day the next one starts, and the page asks about both
+        const promises = sprints.flatMap((s) => s.goals.flatMap((goal) => goal.promises));
 
         // The focus of the day has to be one of the goals of that experiment
         const chosen = goals.find((goal) => goal.id === validated.mainGoalId);
@@ -88,7 +90,7 @@ export const saveDailyAuditAction = createAction(
         }
 
         // Only this person's own promises: ids come from the browser
-        const ownIds = new Set(goals.flatMap((goal) => goal.promises.map((p) => p.id)));
+        const ownIds = new Set(promises.map((p) => p.id));
         const promiseCompletions = Object.fromEntries(
             Object.entries(validated.promiseCompletions).filter(([id]) => ownIds.has(id))
         );
@@ -104,8 +106,8 @@ export const saveDailyAuditAction = createAction(
             noticed: line(validated.noticed, 280),
             note: validated.note,
             promiseCompletions,
-            clean: (validated.clean ?? []).filter((id) => goals.some((goal) => goal.promises.some((p) => p.id === id && isAvoid(p)))),
-        }, Object.fromEntries(goals.flatMap((goal) => goal.promises).flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
+            clean: (validated.clean ?? []).filter((id) => promises.some((p) => p.id === id && isAvoid(p))),
+        }, Object.fromEntries(promises.flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
 
         revalidateDay();
         return success({ id: logId }, { message: "Daily audit saved successfully", redirect: "dashboard" });

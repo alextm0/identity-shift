@@ -1,7 +1,9 @@
 import { addDays, addWeeks, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { isDayOff } from "@/use-cases/days-off";
-import { commitmentOverRange, isThere } from "@/use-cases/commitments";
+import { keptTotal } from "@/use-cases/kept-total";
+import { isOwedOn, localDay, localKey } from "@/use-cases/promise-days";
+import { keptOf, samePromises } from "@/use-cases/streaks";
 import type { DailyLog, PlanningWithTypedFields, PromiseLog, SprintPromise, SprintWithDetails } from "@/lib/types";
 import type { AnnualGoal, DraftAnnualGoal, SimplifiedGoal } from "@/lib/validators";
 
@@ -40,11 +42,6 @@ export function goalChoices(plans: (PlanningWithTypedFields | null | undefined)[
     );
 }
 
-/** A stored day as a local date, so date-fns counts in the same calendar everywhere. */
-const localDay = (value: Date | string) => new Date(`${dayKey(value)}T00:00:00`);
-const localKey = (date: Date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
 export type DayState = "outside" | "missed" | "logged" | "future";
 
 export interface YearDay {
@@ -78,9 +75,6 @@ interface YearInput {
     promiseLogs: Pick<PromiseLog, "promiseId" | "date" | "completed">[];
 }
 
-const isDue = (promise: SprintPromise, date: Date) =>
-    promise.type !== "weekly" && isThere(promise, localKey(date)) && (!promise.scheduleDays?.length || promise.scheduleDays.includes(date.getDay()));
-
 /** Everything the record says about one calendar year. */
 export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: YearInput) {
     const first = new Date(year, 0, 1);
@@ -88,42 +82,42 @@ export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: Yea
     const todayKey = localKey(today);
     const until = localKey(last) < todayKey ? last : new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-    const all = sprints
-        .map((s) => ({ ...s, startDate: localDay(s.startDate), endDate: localDay(s.endDate) }))
-        .filter((s) => s.startDate <= last);
-    const inYear = all.filter((s) => s.endDate >= first);
+    const all = sprints.filter((s) => localDay(s.startDate) <= last);
+    const inYear = all.filter((s) => localDay(s.endDate) >= first);
+    const partsOf = (sprint: SprintWithDetails) => sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint })));
+    const keptOn = keptOf(all.flatMap(partsOf), promiseLogs);
 
     const logged = new Set(logs.map((l) => dayKey(l.date)));
     const winOn = new Map(logs.map((l) => [dayKey(l.date), l.win?.trim() || null]));
-    const keptOn = new Map<string, Set<string>>();
-    for (const log of promiseLogs) {
-        if (!log.completed) continue;
-        const key = dayKey(log.date);
-        if (!keptOn.has(log.promiseId)) keptOn.set(log.promiseId, new Set());
-        keptOn.get(log.promiseId)!.add(key);
-    }
+    const promises = samePromises(inYear.flatMap(partsOf));
 
     const days: YearDay[] = [];
     for (let date = first; date <= last; date = addDays(date, 1)) {
         const key = localKey(date);
-        const running = inYear.filter((s) => s.startDate <= date && s.endDate >= date);
-        const promises = running.flatMap((s) => s.goals.flatMap((g) => g.promises));
+        const ran = (s: SprintWithDetails) => dayKey(s.startDate) <= key && dayKey(s.endDate) >= key;
+        const isRunning = inYear.some(ran);
         const off = isDayOff(sprints[0]?.daysOff, key);
-        const due = off ? [] : promises.filter((p) => isDue(p, date));
-        // A weekly promise is never owed on one day and nothing is on a day off, but keeping it still counts for that day
-        const extra = promises.filter((p) => (off || p.type === "weekly") && keptOn.get(p.id)?.has(key)).length;
-        const kept = due.filter((p) => keptOn.get(p.id)?.has(key)).length + extra;
-        const planned = due.length + extra;
+        let kept = 0;
+        let planned = 0;
+        for (const same of isRunning ? promises : []) {
+            const due = same.some(({ promise, sprint }) => isOwedOn(promise, sprint, date));
+            const done = same.some(({ promise, sprint }) => ran(sprint) && keptOn.get(promise.id)?.has(key));
+            // A weekly promise is never owed on one day and nothing is on a day off, but keeping it still counts for that day
+            const counts = due || (done && (off || same[0].promise.type === "weekly"));
+            if (counts) planned += 1;
+            if (counts && done) kept += 1;
+        }
         days.push({
             key,
-            state: key > todayKey ? "future" : logged.has(key) ? "logged" : running.length > 0 && key < todayKey && !off ? "missed" : "outside",
+            state: key > todayKey ? "future" : logged.has(key) ? "logged" : isRunning && key < todayKey && !off ? "missed" : "outside",
             ratio: planned > 0 ? kept / planned : 0,
             win: winOn.get(key) ?? null,
         });
     }
 
     const recordOf = (parts: { sprint: (typeof all)[number]; promises: SprintPromise[] }[], since: Date): GoalRecord => {
-        const starts = parts.map((p) => (p.sprint.startDate < since ? since : p.sprint.startDate)).filter((d) => d <= until);
+        const starts = parts.map((p) => localDay(p.sprint.startDate)).map((start) => (start < since ? since : start)).filter((d) => d <= until);
+        const owing = parts.flatMap(({ sprint, promises }) => promises.map((promise) => ({ promise, sprint })));
         const weeks: WeekKept[] = [];
         if (starts.length > 0) {
             const from = new Date(Math.min(...starts.map((d) => d.getTime())));
@@ -131,16 +125,7 @@ export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: Yea
                 const start = monday < since ? since : monday;
                 const sunday = addDays(monday, 6);
                 const end = sunday > until ? until : sunday;
-                let kept = 0;
-                let target = 0;
-                for (const { sprint, promises } of parts) {
-                    for (const promise of promises) {
-                        const owed = commitmentOverRange(promise, start, end, sprint);
-                        const done = [...(keptOn.get(promise.id) ?? [])].filter((k) => k >= localKey(start) && k <= localKey(end)).length;
-                        target += owed;
-                        kept += Math.min(done, owed); // more than promised does not hide a missed week
-                    }
-                }
+                const { kept, target } = keptTotal(owing, keptOn, start, end);
                 weeks.push({ week: localKey(monday), kept, target });
             }
         }

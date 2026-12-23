@@ -30,6 +30,19 @@ describe('the day on Today', () => {
         expect(screen.queryByText('Everything kept')).toBeNull();
     });
 
+    it('counts what was kept today before it went on in a new experiment, once', () => {
+        vi.mocked(markPromiseAction).mockResolvedValue({ success: true } as never);
+        render(<TodayBoard promises={[card('Write', { earlier: 'kept', owedToday: false, dueToday: false, unitsThisWeek: 3, week: [{ key: '2026-12-23', state: 'kept' }] })]}
+            strip={[{ key: '2026-12-23', isToday: true, hasLog: true, kept: 1, due: 1 }]} streak={{ before: 2, current: 3, best: 3 }}
+            day="2026-12-23" settings={DEFAULT_SETTINGS} line={{ energy: null, win: '', noticed: '', more: false }} />);
+        expect(screen.getByText('Already kept today')).toBeInTheDocument();
+        expect(screen.getByText('Everything kept')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
+        expect(screen.queryByText('Already kept today')).toBeNull();
+        expect(screen.getByRole('link', { name: /1 of 1 kept/ })).toBeInTheDocument();
+        expect(screen.getByText('Every day, 3 of 7 this week')).toBeInTheDocument();
+    });
+
     it('asks what got in the way while a promise that is due is open', () => {
         show([card('Write', {}), card('Read', { keptToday: true })]);
         expect(screen.getByRole('group', { name: 'What got in the way?' })).toBeInTheDocument();

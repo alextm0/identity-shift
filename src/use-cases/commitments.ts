@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, endOfWeek, format, startOfDay, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay } from "date-fns";
 import type { DayRange } from "@/lib/user-settings";
 import { isDayOff } from "./days-off";
 
@@ -53,25 +53,6 @@ export function commitmentInWindow(
     if (isThere(promise, key) && !isDayOff(sprint.daysOff, key)) count++;
   }
   return promise.type === "weekly" ? Math.min(promise.weeklyTarget || 3, count) : count;
-}
-
-/** Same, for any length of range: adds up each Monday-to-Sunday week inside it. */
-export function commitmentOverRange(
-  promise: CommitmentPromise,
-  rangeStart: Date,
-  rangeEnd: Date,
-  sprint: SprintWindow
-): number {
-  let total = 0;
-  let weekStart = startOfWeek(rangeStart, { weekStartsOn: 1 });
-  while (weekStart <= rangeEnd) {
-    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-    const from = weekStart < rangeStart ? rangeStart : weekStart;
-    const to = weekEnd > rangeEnd ? rangeEnd : weekEnd;
-    total += commitmentInWindow(promise, from, to, sprint);
-    weekStart = addDays(weekStart, 7);
-  }
-  return total;
 }
 
 export const isAvoid = (promise: { kind?: string | null }) => promise.kind === "avoid";

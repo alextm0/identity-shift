@@ -28,6 +28,7 @@ How it fits together:
 - A day without a `dailyLog` is unknown, never missed. `use-cases/days.ts` builds every day from all sources.
 - Days off live in `users.settings.daysOff`. Data access puts them on every experiment, and `SprintWindow.daysOff` is what every rule about owing reads. Only days from today on can be chosen.
 - A promise can be there for a part of its experiment: from `startsOn` (added later) until the day before `archivedOn`. `isThere` in `use-cases/commitments.ts` knows, and every rule about owing asks it. Archived promises take no place and are never deleted by an edit.
+- The same words, type and kind make one promise, also when it goes on in a new experiment or is added again after it was archived. `samePromises` in `use-cases/streaks.ts` puts its parts together, newest last, and every count goes through it: a day that two parts share is owed once, and the newest part's weekly number counts. Use `keptOf`, never `keptDays`, for what was kept.
 - `sprint.endDate` is the planned end. `endedOn` is the person's day on which it was ended, and data access puts it into `endDate` (`plannedEndDate` keeps the plan).
 - Imports (`use-cases/import/`) are read in the browser and sent in parts. What another app assumed (Grit's "missed" on unopened days) is left out.
 - A page that has to lead on uses `<GoTo>`, not `redirect()`: after the loading screen has been sent, `redirect()` ends in React error 310.

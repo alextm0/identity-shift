@@ -44,7 +44,7 @@ describe("the week's count", () => {
     } as unknown as SprintWithDetails;
     const marks = [14, 15, 16].map((day) => ({ promiseId: "walk", completed: true, date: new Date(`2026-12-${day}T10:00:00Z`) })) as unknown as PromiseLog[];
 
-    const summary = calculateWeeklySummary([], sprint, marks, new Date("2026-12-20T12:00:00Z"));
+    const summary = calculateWeeklySummary([], [sprint], marks, new Date("2026-12-20T12:00:00Z"));
 
     expect([summary.totalPromisesKept, summary.totalPromisesTarget]).toEqual([1, 3]);
   });

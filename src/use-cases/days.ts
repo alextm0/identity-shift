@@ -6,12 +6,15 @@ import { isAvoid } from "./commitments";
 import { isDayOff } from "./days-off";
 import { promisesOnDay, sprintsOnDay } from "./day";
 import type { PromiseMark } from "./promise-days";
+import { sameKey } from "./streaks";
 
 /** "open" is a weekly promise that was not kept that day, or a promise of today that has no answer yet. Neither is a miss. */
 export type DayPromiseState = "kept" | "missed" | "unknown" | "open";
 
 export interface DayPromise {
   id: string;
+  /** The same for one promise in every experiment it goes on in. */
+  same: string;
   text: string;
   avoid: boolean;
   color: PromiseColor;
@@ -81,6 +84,9 @@ function byDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
   return days;
 }
 
+/** What says most about a promise that two experiments share on one day comes first. */
+const STATES: DayPromiseState[] = ["kept", "missed", "open", "unknown"];
+
 const text = (value: string | null | undefined) => value?.trim() || null;
 /** Each check-in repeats the numbers of its day so far, so the last one that knows is right. */
 const latest = (values: (number | null)[]) => values.filter((value) => value !== null).at(-1) ?? null;
@@ -122,13 +128,26 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
     const owed = sprintsOnDay(sprints, key).flatMap((sprint) => promisesOnDay(sprint, key));
     const extra = everyPromise.filter((promise) => answers.has(promise.id) && !owed.some(({ id }) => id === promise.id) && (answers.get(promise.id) || isAvoid(promise)));
 
+    // One promise that ends and goes on that day is there once. It was kept when either part was, and what should
+    // have been avoided happened when either part says so
+    const promises = new Map<string, DayPromise>();
+    for (const promise of [...owed, ...extra]) {
+      const same = sameKey(promise);
+      const avoid = isAvoid(promise);
+      const state = stateOf(promise);
+      const before = promises.get(same);
+      const states = [state, ...(before ? [before.state] : [])];
+      promises.set(same, {
+        ...(before ?? { id: promise.id, same, text: promise.text, avoid, color: colors.get(promise.id) ?? "violet" }),
+        state: avoid && states.includes("missed") ? "missed" : STATES.find((one) => states.includes(one))!,
+      });
+    }
+
     days.push({
       key,
       logged: Boolean(log),
       off: isDayOff(sprints[0]?.daysOff, key),
-      promises: [...owed, ...extra].map((promise) => ({
-        id: promise.id, text: promise.text, avoid: isAvoid(promise), color: colors.get(promise.id) ?? "violet", state: stateOf(promise),
-      })),
+      promises: [...promises.values()],
       energy: log?.energy ?? null,
       blocker: text(log?.blockerTag),
       win: text(log?.win),

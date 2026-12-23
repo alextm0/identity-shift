@@ -1,7 +1,7 @@
-import { addDays, addWeeks, differenceInCalendarDays, format, startOfWeek, startOfDay } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { isDayOff } from "./days-off";
-import { commitmentInWindow, isAvoid, isThere, type CommitmentPromise, type SprintWindow } from "./commitments";
+import { isAvoid, isThere, type CommitmentPromise, type SprintWindow } from "./commitments";
 
 export type MarkedPromise = CommitmentPromise & { id: string };
 
@@ -111,32 +111,4 @@ export function daysSinceKept(sprint: SprintWindow, kept: Set<string> | undefine
   const days = Math.max(0, differenceInCalendarDays(today, since));
   const off = Array.from({ length: days }, (_, i) => localKey(addDays(since, i + 1))).filter((key) => isDayOff(sprint.daysOff, key)).length;
   return { days, off, ever: Boolean(last) };
-}
-
-export interface PromiseWeekBar {
-  /** The Monday, YYYY-MM-DD */
-  key: string;
-  kept: number;
-  target: number;
-  isCurrent: boolean;
-}
-
-const WEEKS_SHOWN = 8;
-
-/** Kept against promised in each week of the experiment, the latest eight when it is longer. */
-export function promiseWeeks(promise: MarkedPromise, sprint: SprintWindow, kept: Set<string> | undefined, today: Date): PromiseWeekBar[] {
-  const { startDate, endDate } = localWindow(sprint);
-  const thisMonday = startOfWeek(today, { weekStartsOn: 1 });
-  const last = endDate < today ? startOfWeek(endDate, { weekStartsOn: 1 }) : thisMonday;
-  const bars: PromiseWeekBar[] = [];
-  for (let monday = startOfWeek(startDate, { weekStartsOn: 1 }); monday <= last; monday = addWeeks(monday, 1)) {
-    const [first, end] = [localKey(monday), localKey(addDays(monday, 6))];
-    bars.push({
-      key: first,
-      kept: [...(kept ?? [])].filter((key) => key >= first && key <= end).length,
-      target: commitmentInWindow(promise, monday, addDays(monday, 6), localWindow(sprint)),
-      isCurrent: localKey(thisMonday) === first,
-    });
-  }
-  return bars.slice(-WEEKS_SHOWN);
 }

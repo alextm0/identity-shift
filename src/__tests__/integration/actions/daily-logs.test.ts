@@ -112,6 +112,22 @@ describe('saveDailyAuditAction', () => {
     }), {});
   });
 
+  it('saves what was kept in an experiment that ended on the day the next one started', async () => {
+    const experiment = (id: string, startDate: string, endDate: string, promise: object, active: boolean) => createMockSprint({
+      id, active, startDate: new Date(`${startDate}T10:00:00Z`), endDate: new Date(`${endDate}T10:00:00Z`),
+      goals: [{ id: `goal-${id}`, promises: [promise] } as unknown as SprintWithDetails['goals'][number]],
+    });
+    vi.mocked(getSprints).mockResolvedValue([
+      experiment('next', '2024-01-15', '2024-01-31', { id: 'swim' }, true), experiment('old', '2024-01-01', '2024-01-15', { id: 'walk', target: 30 }, false),
+    ]);
+    vi.mocked(saveDailyAudit).mockResolvedValue('log-1');
+
+    await saveDailyAuditAction({ date: new Date('2024-01-15'), promiseCompletions: { walk: true, swim: true, theirs: true } });
+    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', { sprintId: 'next', mainGoalId: 'goal-next' }, expect.objectContaining({
+      promiseCompletions: { walk: true, swim: true },
+    }), { walk: 30 });
+  });
+
   it('saves a day on which nothing is running', async () => {
     vi.mocked(getSprints).mockResolvedValue([]);
     vi.mocked(saveDailyAudit).mockResolvedValue('log-1');

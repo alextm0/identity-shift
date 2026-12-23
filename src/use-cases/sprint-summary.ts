@@ -3,7 +3,8 @@ import { differenceInDays, startOfDay } from "date-fns";
 import { daysToWrite, shiftDay } from "./days-off";
 import { averageEnergy } from "./energy";
 import { keptTotal } from "./kept-total";
-import { keptDays, localDay } from "./promise-days";
+import { localDay } from "./promise-days";
+import { keptOf, samePromises } from "./streaks";
 
 export interface SprintPromiseSummary {
     promiseId: string;
@@ -64,9 +65,13 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     const promiseSummaries: Record<string, SprintPromiseSummary> = {};
 
     // The same rule as Statistics and the month: week by week, so extra days never hide a miss
-    const kept = keptDays(promiseLogs);
-    allPromises.forEach(promise => {
-        const total = keptTotal([{ promise, sprint }], kept, localDay(sprint.startDate), localDay(sprint.endDate));
+    // One that was archived and added again is one row and is asked for once
+    const parts = allPromises.map((promise) => ({ promise, sprint }));
+    const kept = keptOf(parts, promiseLogs);
+    const totalOf = (its: typeof parts) => keptTotal(its, kept, localDay(sprint.startDate), localDay(sprint.endDate));
+    samePromises(parts).forEach(same => {
+        const { promise } = same[same.length - 1];
+        const total = totalOf(same);
 
         promiseSummaries[promise.id] = {
             promiseId: promise.id,
@@ -81,9 +86,6 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     });
 
     // 2. Group by goal
-    // A total is counted over its promises together, so one that was archived and added again is asked for once
-    const totalOf = (parts: typeof allPromises) =>
-        keptTotal(parts.map((promise) => ({ promise, sprint })), kept, localDay(sprint.startDate), localDay(sprint.endDate));
     const goalMap = new Map<string, SprintGoalSummary>();
     Object.values(promiseSummaries).forEach(ps => {
         if (!goalMap.has(ps.goalId)) {
@@ -101,14 +103,13 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     });
 
     goalMap.forEach(g => {
-        const total = totalOf(allPromises.filter(p => p.goalId === g.goalId));
-        g.totalKept = total.kept;
-        g.totalTarget = total.target;
+        g.totalKept = g.promises.reduce((sum, p) => sum + p.actual, 0);
+        g.totalTarget = g.promises.reduce((sum, p) => sum + p.target, 0);
         g.ratio = g.totalTarget > 0 ? g.totalKept / g.totalTarget : 0;
     });
 
     const goalSummaries = Array.from(goalMap.values());
-    const { kept: totalPromisesKept, target: totalPromisesTarget } = totalOf(allPromises);
+    const { kept: totalPromisesKept, target: totalPromisesTarget } = totalOf(parts);
 
     const avgEnergy = averageEnergy(logs);
 

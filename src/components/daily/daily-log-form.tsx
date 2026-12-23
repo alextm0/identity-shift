@@ -7,7 +7,8 @@ import { DailyAuditSchema, type DailyAuditData } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
 import { EnergyPicker } from "./energy-picker";
-import { isAvoid, isThere } from "@/use-cases/commitments";
+import { isAvoid } from "@/use-cases/commitments";
+import { askedOnDay } from "@/use-cases/day";
 import { isDayOff } from "@/use-cases/days-off";
 import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
@@ -18,10 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { wordsForToday, type GoalChoice } from "@/use-cases/year";
-import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } from "@/lib/types";
+import { SprintWithDetails, SprintGoal, DailyLogWithRelations } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { playSound, prepareSound } from "@/lib/sound/player";
 import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
@@ -40,6 +40,8 @@ const WRITTEN = ["energy", "blockerTag", "win", "proof", "noticed", "note"] as c
 interface DailyLogFormProps {
   /** The experiment that ran on this day. A day can also be written without one. */
   activeSprint?: SprintWithDetails;
+  /** Those that ended on this day, when the next one started on it. */
+  endedSprints?: SprintWithDetails[];
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
   timeZone: string;
@@ -49,7 +51,7 @@ interface DailyLogFormProps {
   sounds?: boolean;
 }
 
-export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [], sounds = false }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDate, timeZone, yearGoals = [], sounds = false }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -69,9 +71,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
   // Filter scheduled promises for today
   const goals = useMemo(() => activeSprint?.goals || [], [activeSprint?.goals]);
 
-  const scheduledPromises = useMemo(() => goals.flatMap((goal) =>
-    goal.promises?.filter((p: SprintPromise) => isThere(p, dayKey(today))).filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === goal.goalId)?.text })) || []
-  ), [goals, today, yearGoals]);
+  const [answers] = useState(() => initialData?.promiseLogs ?? []); // as the page opened, so no row changes hands while it is open
+  const scheduledPromises = useMemo(() => askedOnDay([...(activeSprint ? [activeSprint] : []), ...(endedSprints ?? [])], dayKey(today), answers)
+    .map((p) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === p.goalId)?.text })), [activeSprint, endedSprints, answers, today, yearGoals]);
   const words = wordsForToday(yearGoals, today);
   const dayOff = isDayOff(activeSprint?.daysOff, dayKey(today));
 
@@ -121,9 +123,13 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
    */
   const changedOnly = useCallback((data: DailyAuditData): DailyAuditData => {
     const words = Object.fromEntries(WRITTEN.filter((key) => data[key] !== saved[key]).map((key) => [key, data[key]]));
-    const ticks = Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, tick]) => tick !== saved.promiseCompletions[id]));
+    const alsoOf = (id: string) => scheduledPromises.find((p) => p.id === id)?.also ?? [];
+    // The other parts have no row of their own: they only ever change with the one that has
+    const others = new Set(scheduledPromises.flatMap((p) => p.also));
+    const ticks = Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, tick]) => !others.has(id) && tick !== saved.promiseCompletions[id])
+      .flatMap(([id, tick]) => [id, ...alsoOf(id)].map((one) => [one, tick])));
     return { date: data.date, mainGoalId: data.mainGoalId, ...words, promiseCompletions: ticks };
-  }, [saved]);
+  }, [saved, scheduledPromises]);
 
   /** After a save has worked, what it sent is not sent again. */
   const remember = useCallback(({ promiseCompletions, ...words }: DailyAuditData) => {
