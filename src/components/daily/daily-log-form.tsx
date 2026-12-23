@@ -199,8 +199,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
     setIsPending(true);
     try {
-      // Nothing was owed on a day off, so what was avoided only counts when somebody said so
-      const result = await saveDailyAuditAction(dayOff ? withoutOpen(data) : data);
+      const result = await saveDailyAuditAction(data);
       if (result.success) {
         if (heard && isMountedRef.current) playSound("dayDone");
         if (result.data?.id) {
