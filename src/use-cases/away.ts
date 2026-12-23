@@ -28,7 +28,10 @@ export function daysAway(logs: { date: Date | string; createdAt?: Date | string 
   if (!from) return [];
 
   const end = localDay(today);
+  // Seven days of the calendar, however long ago the last experiment ran
+  const earliest = addDays(end, -LONGEST_CATCH_UP);
+  const since = from < earliest ? earliest : from;
   const ran = (key: string) => sprints.some((s) => dayKey(s.startDate) <= key && key <= dayKey(s.endDate));
-  const gap = Array.from({ length: Math.max(0, differenceInCalendarDays(end, from)) }, (_, i) => localKey(addDays(from, i))).filter(ran);
-  return gap.length < AWAY_AFTER ? [] : gap.slice(-LONGEST_CATCH_UP).filter((key) => !written.has(key));
+  const gap = Array.from({ length: Math.max(0, differenceInCalendarDays(end, since)) }, (_, i) => localKey(addDays(since, i))).filter(ran);
+  return gap.length < AWAY_AFTER ? [] : gap.filter((key) => !written.has(key));
 }

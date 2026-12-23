@@ -1,7 +1,13 @@
 import { z } from "zod";
 
 const word = z.string().trim().min(1).max(120);
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A day that exists, from 2000 on and not later than tomorrow anywhere on earth. */
+export function isRealDay(value: string): boolean {
+  const at = new Date(`${value}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value
+    && value >= "2000-01-01" && at.getTime() <= Date.now() + 2 * 86_400_000;
+}
+const day = z.string().refine(isRealDay, "That is not a day that can be brought in");
 const externalId = z.string().min(1).max(120);
 const note = z.string().max(5000).nullable();
 const amount = z.number().finite().min(0).max(1_000_000).nullable();

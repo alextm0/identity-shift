@@ -87,6 +87,11 @@ describe("searchDays", () => {
     expect(keys("  ")).toEqual([]);
   });
 
+  it("marks the right word when an emoji comes before it", () => {
+    const noted = build({ logs: [log("2026-11-03", { note: "😀😀 quiet walk" })] });
+    expect(searchDays(noted, "walk")[0].found).toEqual(["😀😀 quiet ", "walk", ""]);
+  });
+
   it("shows the words around what was found", () => {
     expect(searchDays(days, "cafe")[0].found).toEqual(["Walked to the ", "café", " with Ana"]);
   });

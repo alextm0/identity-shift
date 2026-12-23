@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Switch } from "@/components/ui/setting-row";
 import type { ImportSummary } from "@/data-access/imports";
+import type { ActionResult } from "@/lib/actions/result";
 import { formatDay } from "@/lib/date-utils";
 import { type FeelingRow, type HabitRow, type ImportSource } from "@/lib/validators/import";
 import { readGrit } from "@/use-cases/import/grit";
@@ -89,19 +90,20 @@ export function ImportCard({ source, dayStartsAt, saved }: ImportCardProps) {
     if (!file) return;
     setSaving(true);
     let count = 0;
+    let saved = summary;
     try {
-      const send = async <Row extends { note: string | null }>(rows: Row[], action: (input: { rows: Row[] }) => Promise<{ success: boolean; error?: string }>) => {
+      const send = async <Row extends { note: string | null }>(rows: Row[], action: (input: { rows: Row[] }) => Promise<ActionResult<{ summary: ImportSummary | null }>>) => {
         for (const part of inParts(withWords ? rows : rows.map((row) => ({ ...row, note: null })))) {
           const result = await action({ rows: part });
           if (!result.success) throw new Error(result.error);
+          saved = result.data?.summary ?? saved;
           count += part.length;
           setDone(count);
         }
       };
       if (file.source === "grit") await send(file.rows, importHabitsAction);
       else await send(file.rows, importFeelingsAction);
-      const days = file.rows.map((row) => row.day).concat(summary ? [summary.from, summary.to] : []).sort();
-      setSummary({ count: Math.max(count, summary?.count ?? 0), from: days[0], to: days[days.length - 1] });
+      setSummary(saved);
       setFile(null);
       toast.success(`Saved ${count} ${about.things}`);
       router.refresh();

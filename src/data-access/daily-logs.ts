@@ -282,6 +282,8 @@ export async function markPromise(
                     return;
                 }
 
+                // The same lock as ensureDay, so a day that is being finished is not deleted under it
+                await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
                 await tx.delete(promiseLog).where(and(
                     eq(promiseLog.userId, userId), eq(promiseLog.promiseId, data.promiseId), eq(promiseLog.date, date)
                 ));

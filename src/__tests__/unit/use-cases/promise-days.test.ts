@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysSinceKept, keptDays, promiseDays, shownWindow } from '@/use-cases/promise-days';
+import { daysSinceKept, isOwedOn, keptDays, promiseDays, shownWindow } from '@/use-cases/promise-days';
 
 // Tuesday
 const now = new Date(2026, 11, 22, 21, 0);
@@ -36,5 +36,14 @@ describe('the squares of a promise', () => {
         expect(daysSinceKept(sprint, new Set(['2026-12-19']), now)).toEqual({ days: 3, ever: true });
         expect(daysSinceKept(sprint, undefined, now)).toEqual({ days: 5, ever: false });
         expect(daysSinceKept({ startDate: day(26), endDate: day(30) }, undefined, now)).toEqual({ days: 0, ever: false });
+    });
+});
+
+describe('what is owed', () => {
+    it('counts the last day of an experiment at any hour', () => {
+        const daily = { type: 'daily' };
+        expect([new Date(2026, 11, 23, 9, 30), new Date(2026, 11, 24, 0, 5), new Date(2026, 11, 24, 23, 59)].map((at) => isOwedOn(daily, sprint, at))).toEqual([true, true, true]);
+        expect(isOwedOn(daily, sprint, new Date(2026, 11, 25, 0, 5))).toBe(false);
+        expect(isOwedOn(daily, sprint, new Date(2026, 11, 16, 23, 0))).toBe(false);
     });
 });

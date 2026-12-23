@@ -32,8 +32,6 @@ const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 interface DailyLogFormProps {
   /** The experiment that ran on this day. A day can also be written without one. */
   activeSprint?: SprintWithDetails;
-  /** The day itself is not over. */
-  isToday?: boolean;
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
   timeZone: string;
@@ -41,7 +39,7 @@ interface DailyLogFormProps {
   yearGoals?: GoalChoice[];
 }
 
-export function DailyLogForm({ activeSprint, isToday = false, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -103,11 +101,10 @@ export function DailyLogForm({ activeSprint, isToday = false, initialData, targe
   const watchedData = form.watch();
 
   /**
-   * Saving in the background must not say that a day was clean before it is over. Only the button does,
-   * so what was not answered yet is left out.
+   * Saving in the background must not say that something was avoided when nobody said so, on today or on an
+   * earlier day. Only the button does, so what was not answered yet is left out.
    */
   const withoutOpen = useCallback((data: DailyAuditData): DailyAuditData => {
-    if (!isToday) return data;
     const answered = answeredRef.current;
     for (const [id, clean] of Object.entries(data.promiseCompletions)) if (!clean) answered.add(id);
     const open = new Set(scheduledPromises.filter((p) => isAvoid(p) && !answered.has(p.id)).map((p) => p.id));
@@ -115,7 +112,7 @@ export function DailyLogForm({ activeSprint, isToday = false, initialData, targe
       ...data,
       promiseCompletions: Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, clean]) => !clean || !open.has(id))),
     };
-  }, [isToday, scheduledPromises]);
+  }, [scheduledPromises]);
 
   // Determine if we have a persisted ID
   const currentLogId = savedLogId || initialData?.id;
@@ -184,8 +181,9 @@ export function DailyLogForm({ activeSprint, isToday = false, initialData, targe
   const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
   async function onSubmit(data: DailyAuditData) {
-    // Acquire lock to prevent concurrent auto-save
-    if (saveLockRef.current) return;
+    // A background save may be running. Server actions go out one after another, so this one still wins.
+    if (isPending) return;
+    clearTimeout(saveTimeoutRef.current);
     saveLockRef.current = true;
 
     setIsPending(true);

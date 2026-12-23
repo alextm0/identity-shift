@@ -39,7 +39,6 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
       <DailyLogForm
         key={dayKey(targetDate)}
         activeSprint={sprintOnDay(sprints, dayKey(targetDate))}
-        isToday={dayKey(targetDate) === dayKey(today)}
         initialData={todayLog}
         targetDate={targetDate}
         timeZone={timeZone}

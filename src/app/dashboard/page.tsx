@@ -64,7 +64,9 @@ async function DashboardContent() {
   const line = {
     energy: todayLog?.energy ?? null,
     noticed: todayLog?.noticed ?? '',
-    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note),
+    // Something to avoid only reads as clean today once the day was finished, so that counts as written
+    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note
+      || (todayLog && prioritiesWithProgress.some((p) => p.kind === 'avoid' && p.keptToday))),
   };
 
   const experiment = activeSprintsWithMetrics.length > 1

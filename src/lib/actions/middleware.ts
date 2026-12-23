@@ -12,7 +12,7 @@ import { headers } from "next/headers";
 import { getRequiredSession } from "@/lib/auth/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { validateAndParse } from "@/lib/validators/utils";
-import { AppError, DatabaseError, getErrorMessage, getErrorCode } from "@/lib/errors";
+import { AppError, DatabaseError, getErrorCode, errorFacts } from "@/lib/errors";
 import { ActionResult, failure } from "./result";
 
 /**
@@ -153,11 +153,9 @@ export function withErrorHandling<TArgs extends unknown[], TReturn>(
                 throw error;
             }
 
-            // Wrap unknown errors
-            const message = getErrorMessage(error) || defaultErrorMessage;
-            const code = getErrorCode(error) || "UNKNOWN_ERROR";
-
-            throw new AppError(message, code);
+            // Anything else was not written for people, and a failed query quotes what the person wrote
+            console.error(defaultErrorMessage, errorFacts(error));
+            throw new AppError(defaultErrorMessage, getErrorCode(error) || "UNKNOWN_ERROR");
         }
     };
 }
@@ -242,7 +240,7 @@ async function returningErrors<TOutput>(
         return await run();
     } catch (error) {
         if (error instanceof DatabaseError || !(error instanceof AppError)) {
-            console.error(error);
+            if (error instanceof DatabaseError) console.error(errorMessage, error.originalError);
             return failure(errorMessage, "UNKNOWN_ERROR");
         }
         return failure(error.message, error.code ?? "ERROR");
