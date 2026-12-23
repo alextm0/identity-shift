@@ -110,6 +110,18 @@ describe('createMonthlyReviewAction', () => {
     }
     expect(saveMonthlyReview).toHaveBeenCalled();
   });
+
+  it('leaves the words of a month alone when only the rating is sent', async () => {
+    vi.mocked(getSprintById).mockResolvedValue(createMockSprint({ id: TEST_SPRINT_ID, userId: TEST_USER_ID }));
+    vi.mocked(saveMonthlyReview).mockClear().mockResolvedValue('review-1');
+    const rating = { sprintId: TEST_SPRINT_ID, month: '2024-01', perceivedProgress: { overall: 7 }, actualProgress: { progressRatio: 0.7, evidenceRatio: 70 } };
+
+    await createMonthlyReviewAction(rating);
+    expect(saveMonthlyReview).toHaveBeenLastCalledWith(expect.objectContaining({ whoWereYou: undefined, desiredIdentity: undefined, oneChange: undefined }));
+
+    await createMonthlyReviewAction({ ...rating, whoWereYou: '', oneChange: 'Phone away' });
+    expect(saveMonthlyReview).toHaveBeenLastCalledWith(expect.objectContaining({ whoWereYou: null, oneChange: 'Phone away' }));
+  });
 });
 
 describe('updateMonthlyReviewAction', () => {

@@ -60,16 +60,18 @@ export const createMonthlyReviewAction = createAction(
             }
         }
 
+        // What was not sent stays as it is saved: the rating comes first, on its own
+        const words = (text: string | undefined, max: number) => (text === undefined ? undefined : sanitizeText(text, max) || null);
         const reviewId = await saveMonthlyReview({
             id: randomUUID(),
             userId,
             sprintId: validated.sprintId,
             month: validated.month,
-            whoWereYou: validated.whoWereYou ? sanitizeText(validated.whoWereYou, 5000) : null,
-            desiredIdentity: validated.desiredIdentity ?? null,
+            whoWereYou: words(validated.whoWereYou, 5000),
+            desiredIdentity: validated.desiredIdentity,
             perceivedProgress: validated.perceivedProgress,
             actualProgress: validated.actualProgress,
-            oneChange: validated.oneChange ? sanitizeText(validated.oneChange, 2000) : null,
+            oneChange: words(validated.oneChange, 2000),
             createdAt: new Date(),
         });
 

@@ -39,6 +39,7 @@ export default async function MonthlyReviewPage({
         <MonthSelect month={monthStr} experimentStart={activeSprint.startDate} reviews={allReviews} />
       </PageHeader>
       <MonthlyReviewPanelNew
+        key={monthStr}
         activeSprint={activeSprint}
         monthlyLogs={monthlyLogs}
         promiseLogs={promiseLogs}

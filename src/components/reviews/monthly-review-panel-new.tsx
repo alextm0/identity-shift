@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { endOfMonth, parse, startOfMonth } from "date-fns";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { endOfMonth, format, parse, startOfMonth } from "date-fns";
 import { toast } from "sonner";
 import { createMonthlyReviewAction } from "@/actions/reviews";
 import { usePersonNow } from "@/components/layout/person-now";
@@ -18,6 +18,7 @@ import { Figures } from "./figures";
 import { IntegrityMirror } from "./integrity-mirror";
 import { MonthlyCalendarHeatmap } from "./monthly-calendar-heatmap";
 import { MonthlyWeeklyTrend } from "./monthly-weekly-trend";
+import { RateMonth } from "./rate-month";
 
 const IDENTITY_OPTIONS = [
   { value: DesiredIdentityStatus.YES, label: "Yes" },
@@ -33,6 +34,13 @@ interface MonthlyReviewPanelNewProps {
   latestReview?: MonthlyReviewWithTypedFields;
 }
 
+/** The saved rating. Reviews from before there was one for the whole month have none. */
+function savedRating(review: MonthlyReviewWithTypedFields) {
+  const saved = (review.perceivedProgress as { overall?: number } | null | undefined)?.overall;
+  return typeof saved === "number" && saved >= 1 && saved <= 10 ? saved : 5;
+}
+
+/** One month. Give it the month as its key: what is typed is read from the saved review only once, so a page that comes back later erases nothing. */
 export function MonthlyReviewPanelNew({
   activeSprint,
   monthlyLogs,
@@ -42,26 +50,22 @@ export function MonthlyReviewPanelNew({
 }: MonthlyReviewPanelNewProps) {
   const now = usePersonNow();
   const [isPending, setIsPending] = useState(false);
-  const [whoWereYou, setWhoWereYou] = useState("");
-  const [desiredIdentity, setDesiredIdentity] = useState<DesiredIdentityStatus>(DesiredIdentityStatus.PARTIALLY);
-  const [oneChange, setOneChange] = useState("");
-  const [selfRating, setSelfRating] = useState(5);
+  const [whoWereYou, setWhoWereYou] = useState(latestReview?.whoWereYou ?? "");
+  const [desiredIdentity, setDesiredIdentity] = useState(
+    (latestReview?.desiredIdentity as DesiredIdentityStatus | null | undefined) || DesiredIdentityStatus.PARTIALLY
+  );
+  const [oneChange, setOneChange] = useState(latestReview?.oneChange ?? "");
+  const [rating, setRating] = useState(latestReview ? savedRating(latestReview) : null);
+  const selfRating = rating ?? 5;
+  const nothingLogged = monthlyLogs.length === 0;
 
-  // Load existing review data when latestReview changes
+  // The rating comes before the numbers, or they would decide it. Without a logged day there is nothing to hide.
+  const [isRated, setIsRated] = useState(Boolean(latestReview));
+  const numbers = useRef<HTMLDivElement>(null);
+  const justRated = useRef(false);
   useEffect(() => {
-    if (latestReview) {
-      setWhoWereYou(latestReview.whoWereYou || "");
-      setDesiredIdentity((latestReview.desiredIdentity as DesiredIdentityStatus) || DesiredIdentityStatus.PARTIALLY);
-      setOneChange(latestReview.oneChange || "");
-      const saved = (latestReview.perceivedProgress as { overall?: number } | null | undefined)?.overall;
-      setSelfRating(typeof saved === "number" && saved >= 1 && saved <= 10 ? saved : 5);
-    } else {
-      setWhoWereYou("");
-      setDesiredIdentity(DesiredIdentityStatus.PARTIALLY);
-      setOneChange("");
-      setSelfRating(5);
-    }
-  }, [latestReview]);
+    if (isRated && justRated.current) numbers.current?.focus();
+  }, [isRated]);
 
   const summary = useMemo(() => {
     const parsedDate = parse(monthStr, "yyyy-MM", new Date());
@@ -82,55 +86,79 @@ export function MonthlyReviewPanelNew({
     return Math.min(10, promisesKeptWeight + daysLoggedWeight + goalsWeight);
   }, [summary]);
 
-  async function handleSaveReview() {
+  /** True when it is saved. The first save has only the rating. */
+  async function save(onlyRating = false) {
     setIsPending(true);
     try {
       const result = await createMonthlyReviewAction({
         sprintId: activeSprint.id,
         month: monthStr,
-        whoWereYou,
-        desiredIdentity,
+        ...(!onlyRating && { whoWereYou, desiredIdentity, oneChange }),
         perceivedProgress: { overall: selfRating },
         actualProgress: {
           progressRatio: realityRating / 10,
           evidenceRatio: summary.daysLogged / (summary.daysToLog || 1) * 100
         },
-        oneChange
       });
-      if (result.success) toast.success("Month saved");
-      else toast.error(result.error);
+      if (result.success) return true;
+      toast.error(result.error);
     } catch (error) {
       toast.error("Could not save. Check your connection and try again.");
       console.error(error);
     } finally {
       setIsPending(false);
     }
+    return false;
+  }
+
+  async function handleRated() {
+    if (!(await save(true))) return;
+    justRated.current = true;
+    setIsRated(true);
+  }
+
+  async function handleSaveReview() {
+    if (await save()) toast.success("Month saved");
   }
 
   const percent = (ratio: number) => `${(ratio * 100).toFixed(0)}%`;
-  const nothingLogged = monthlyLogs.length === 0;
+
+  if (!isRated && !nothingLogged) {
+    return (
+      <RateMonth
+        month={format(parse(monthStr, "yyyy-MM", new Date()), "MMMM")}
+        running={monthStr === format(now, "yyyy-MM")}
+        value={rating}
+        onChange={setRating}
+        onDone={handleRated}
+        isSaving={isPending}
+      />
+    );
+  }
 
   return (
     <>
-      <Figures
-        label="This month in numbers"
-        figures={[
-          {
-            label: "Promises kept",
-            value: summary.totalPromisesKept,
-            unit: `of ${summary.totalPromisesTarget}`,
-            note: percent(summary.promisesKeptRatio),
-          },
-          {
-            label: "Days logged",
-            value: summary.daysLogged,
-            unit: `of ${summary.daysToLog}`,
-            note: percent(summary.daysLogged / (summary.daysToLog || 1)),
-          },
-          { label: "Longest streak", value: summary.longestStreak, unit: summary.longestStreak === 1 ? "day" : "days" },
-          { label: "Average energy", value: summary.avgEnergy?.toFixed(1) ?? "–", unit: "of 5" },
-        ]}
-      />
+      <div ref={numbers} tabIndex={-1} className="outline-none">
+        <Figures
+          label="The month in numbers"
+          figures={[
+            {
+              label: "Promises kept",
+              value: summary.totalPromisesKept,
+              unit: `of ${summary.totalPromisesTarget}`,
+              note: percent(summary.promisesKeptRatio),
+            },
+            {
+              label: "Days logged",
+              value: summary.daysLogged,
+              unit: `of ${summary.daysToLog}`,
+              note: percent(summary.daysLogged / (summary.daysToLog || 1)),
+            },
+            { label: "Longest streak", value: summary.longestStreak, unit: summary.longestStreak === 1 ? "day" : "days" },
+            { label: "Average energy", value: summary.avgEnergy?.toFixed(1) ?? "–", unit: "of 5" },
+          ]}
+        />
+      </div>
 
       <MonthlyCalendarHeatmap
         calendarData={summary.calendarData}
@@ -142,7 +170,7 @@ export function MonthlyReviewPanelNew({
       <IntegrityMirror
         selfRating={selfRating}
         realityRating={realityRating}
-        onSelfRatingChange={setSelfRating}
+        onSelfRatingChange={setRating}
       />
 
       <section aria-labelledby="look-title" className="space-y-5">
