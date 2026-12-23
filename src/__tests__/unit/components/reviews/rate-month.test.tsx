@@ -10,7 +10,7 @@ const day = (key: string) => new Date(`${key}T00:00:00Z`);
 const sprint = { id: 's1', startDate: day('2026-11-02'), endDate: day('2026-11-29'), goals: [], daysOff: [] };
 const logs = [{ id: 'd1', date: day('2026-11-03'), energy: 4 }];
 const show = (over: object = {}) => render(
-    <MonthlyReviewPanelNew activeSprint={sprint as never} monthlyLogs={logs as never} promiseLogs={[]} monthStr="2026-11" {...over} />
+    <MonthlyReviewPanelNew sprints={[sprint] as never} monthlyLogs={logs as never} promiseLogs={[]} monthStr="2026-11" {...over} />
 );
 const numbers = () => screen.queryByLabelText('The month in numbers');
 
@@ -49,7 +49,7 @@ describe('rating a month', () => {
         const { rerender } = show({ latestReview: review });
         expect(numbers()).toBeInTheDocument();
         fireEvent.change(screen.getByLabelText('Who were you this month?'), { target: { value: 'Early riser, most days' } });
-        rerender(<MonthlyReviewPanelNew activeSprint={sprint as never} monthlyLogs={logs as never} promiseLogs={[]} monthStr="2026-11" latestReview={{ ...review } as never} />);
+        rerender(<MonthlyReviewPanelNew sprints={[sprint] as never} monthlyLogs={logs as never} promiseLogs={[]} monthStr="2026-11" latestReview={{ ...review } as never} />);
         expect(screen.getByLabelText('Who were you this month?')).toHaveValue('Early riser, most days');
     });
 

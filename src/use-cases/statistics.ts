@@ -1,11 +1,12 @@
-import { addDays, addWeeks, differenceInCalendarDays, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
-import { commitmentInWindow, isThere } from "./commitments";
+import { isThere } from "./commitments";
 import { isDayOff } from "./days-off";
+import { keptTotal, type KeptTotal } from "./kept-total";
 import {
-  brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
+  brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type PromiseDay, type PromiseMark,
 } from "./promise-days";
 import { dayStreak } from "./streaks";
 
@@ -20,13 +21,6 @@ interface StatisticsInput {
   sprints: StatSprint[];
   logs: StatLog[];
   marks: PromiseMark[];
-}
-
-export interface KeptTotal {
-  kept: number;
-  target: number;
-  /** Null when nothing was promised. */
-  percent: number | null;
 }
 
 export interface PromiseStatistics extends KeptTotal {
@@ -51,24 +45,6 @@ export interface DayNote {
   date: string;
   proof: string | null;
   noticed: string | null;
-}
-
-/** Kept against promised in a range, week by week, so extra in one week never hides a miss in another. */
-function keptTotal(parts: { promise: MarkedPromise; sprint: StatSprint }[], kept: Map<string, Set<string>>, from: Date, to: Date): KeptTotal {
-  let done = 0;
-  let target = 0;
-  for (let monday = startOfWeek(from, { weekStartsOn: 1 }); monday <= to; monday = addWeeks(monday, 1)) {
-    const start = monday < from ? from : monday;
-    const sunday = addDays(monday, 6);
-    const end = sunday > to ? to : sunday;
-    for (const { promise, sprint } of parts) {
-      const owed = commitmentInWindow(promise, start, end, localWindow(sprint));
-      const count = [...(kept.get(promise.id) ?? [])].filter((key) => key >= localKey(start) && key <= localKey(end)).length;
-      target += owed;
-      done += Math.min(count, owed);
-    }
-  }
-  return { kept: done, target, percent: target > 0 ? Math.round((done / target) * 100) : null };
 }
 
 /** The last 28 days against the 28 before them, streaks, gaps, each promise and the latest notes. */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { format } from "date-fns";
 import { Page, PageHeader } from "@/components/layout/page";
 import { MonthSelect } from "@/components/reviews/month-select";
 import { MonthlyReviewPanelNew } from "@/components/reviews/monthly-review-panel-new";
@@ -14,9 +15,9 @@ export default async function MonthlyReviewPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const params = await searchParams;
-  const { activeSprint, monthlyLogs, promiseLogs, latestReview, monthStr, allReviews } = await getMonthlyData(params.month);
+  const { hasSprints, sprints, months, rated, monthlyLogs, promiseLogs, latestReview, monthStr } = await getMonthlyData(params.month);
 
-  if (!activeSprint) {
+  if (!hasSprints) {
     return (
       <Page>
         <PageHeader title="Monthly review" />
@@ -36,16 +37,23 @@ export default async function MonthlyReviewPage({
   return (
     <Page>
       <PageHeader title="Monthly review" description="How it felt, against what the record shows.">
-        <MonthSelect month={monthStr} experimentStart={activeSprint.startDate} reviews={allReviews} />
+        <MonthSelect month={monthStr} months={months} rated={rated} />
       </PageHeader>
-      <MonthlyReviewPanelNew
-        key={monthStr}
-        activeSprint={activeSprint}
-        monthlyLogs={monthlyLogs}
-        promiseLogs={promiseLogs}
-        monthStr={monthStr}
-        latestReview={latestReview ?? undefined}
-      />
+      {sprints.length === 0 ? (
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">No experiment ran in {format(new Date(`${monthStr}-01T00:00:00`), "MMMM yyyy")}</h2>
+          <p className="diri-body mt-0.5 text-ink-secondary">Choose another month above.</p>
+        </section>
+      ) : (
+        <MonthlyReviewPanelNew
+          key={monthStr}
+          sprints={sprints}
+          monthlyLogs={monthlyLogs}
+          promiseLogs={promiseLogs}
+          monthStr={monthStr}
+          latestReview={latestReview ?? undefined}
+        />
+      )}
     </Page>
   );
 }

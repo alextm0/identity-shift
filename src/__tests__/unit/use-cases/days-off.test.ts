@@ -201,7 +201,7 @@ describe("every screen that counts days", () => {
     const rest = sprint(off(14, 22));
     const week = calculateWeeklySummary([], rest, [], now);
     expect(week.totalPromisesTarget).toBe(5);
-    const month = calculateMonthlySummary([log(12), log(13), log(23)], rest, [], local(1), local(31), now);
+    const month = calculateMonthlySummary([log(12), log(13), log(23)], [rest], [], local(1), local(31), now);
     expect(month).toMatchObject({ totalPromisesTarget: 14, daysToLog: 14, daysLogged: 3, longestStreak: 3 });
     expect(month.calendarData[14]).toMatchObject({ off: true, committed: 0 });
     expect(calculateSprintSummary([log(15)], rest, [], now)).toMatchObject({ totalPromisesTarget: 22, elapsedDays: 23, daysToLog: 15 });

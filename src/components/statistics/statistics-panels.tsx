@@ -2,7 +2,8 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { PromiseDays } from "@/components/today/promise-days";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import type { DayNote, Gap, KeptTotal, PromiseStatistics } from "@/use-cases/statistics";
+import type { KeptTotal } from "@/use-cases/kept-total";
+import type { DayNote, Gap, PromiseStatistics } from "@/use-cases/statistics";
 
 const asDate = (key: string) => new Date(`${key}T00:00:00`);
 const days = (count: number) => (count === 1 ? "1 day" : `${count} days`);

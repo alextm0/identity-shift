@@ -1,14 +1,17 @@
-import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
-import { addDays, eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays, format, max, min } from "date-fns";
-import { averageEnergy } from "./energy";
-import { GoalSummary } from "./weekly-summary";
+import { dayKey } from "@/lib/date-utils";
+import type { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
+import type { DayRange } from "@/lib/user-settings";
+import { addDays, addWeeks, differenceInCalendarDays, min, startOfWeek } from "date-fns";
+import { commitmentInWindow } from "./commitments";
 import { daysToWrite, isDayOff, shiftDay } from "./days-off";
-import { commitmentInWindow, commitmentOverRange } from "./commitments";
+import { averageEnergy } from "./energy";
+import { keptTotal } from "./kept-total";
+import { keptDays, localKey, localWindow } from "./promise-days";
 
 export interface WeeklySummaryForMonth {
   weekNumber: number;
+  /** Its first day in the month. */
   weekStart: Date;
-  weekEnd: Date;
   kept: number;
   committed: number;
   ratio: number;
@@ -17,6 +20,8 @@ export interface WeeklySummaryForMonth {
 export interface CalendarDayData {
   date: Date;
   hasLog: boolean;
+  /** An experiment was running. */
+  running: boolean;
   /** A day off, on which nothing was owed. */
   off: boolean;
   kept: number;
@@ -24,12 +29,8 @@ export interface CalendarDayData {
   ratio: number;
 }
 
-export interface MonthlyGoalSummary extends GoalSummary {
-  trend: 'up' | 'down' | 'stable';
-}
-
 /** Days logged in a row. Days off in between do not end it. */
-function calculateLongestStreak(logs: DailyLog[], { daysOff }: SprintWithDetails): number {
+function calculateLongestStreak(logs: DailyLog[], daysOff: DayRange[] | undefined): number {
   if (logs.length === 0) return 0;
 
   const sortedDates = logs.map(log => new Date(log.date)).sort((a, b) => a.getTime() - b.getTime());
@@ -51,179 +52,75 @@ function calculateLongestStreak(logs: DailyLog[], { daysOff }: SprintWithDetails
   return longestStreak;
 }
 
-function calculateWeeklySummaries(
-  promiseLogs: PromiseLog[],
-  sprint: SprintWithDetails,
-  monthStart: Date,
-  monthEnd: Date,
-  through: Date
-): WeeklySummaryForMonth[] {
-  const weeks = eachWeekOfInterval(
-    { start: monthStart, end: monthEnd },
-    { weekStartsOn: 1 }
-  );
+/** The experiments that ran on at least one of these days, the earliest first. */
+export const sprintsInMonth = <S extends Pick<SprintWithDetails, "startDate" | "endDate">>(sprints: S[], first: string, last: string): S[] =>
+  sprints.filter((s) => dayKey(s.startDate) <= last && dayKey(s.endDate) >= first)
+    .sort((a, b) => dayKey(a.startDate).localeCompare(dayKey(b.startDate)));
 
-  const allPromises = sprint.goals?.flatMap(g => g.promises || []) || [];
-
-  return weeks.map((weekStart, index) => {
-    const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-    const weekPromiseLogs = promiseLogs.filter(log => {
-      const logDate = new Date(log.date);
-      return logDate >= weekStart && logDate <= weekEnd;
-    });
-
-    const keptThisWeek = weekPromiseLogs.filter(p => p.completed).length;
-
-    const committedThisWeek = allPromises.reduce(
-      (sum, p) => sum + commitmentInWindow(p, weekStart, min([weekEnd, through]), sprint),
-      0
-    );
-
-    return {
-      weekNumber: index + 1,
-      weekStart,
-      weekEnd,
-      kept: keptThisWeek,
-      committed: committedThisWeek,
-      ratio: committedThisWeek > 0 ? keptThisWeek / committedThisWeek : 0
-    };
-  });
-}
-
-function calculateCalendarData(
-  monthlyLogs: DailyLog[],
-  promiseLogs: PromiseLog[],
-  sprint: SprintWithDetails,
-  monthStart: Date,
-  monthEnd: Date
-): CalendarDayData[] {
-  const days: CalendarDayData[] = [];
-  const allPromises = sprint.goals?.flatMap(g => g.promises || []) || [];
-
-  const currentDate = new Date(monthStart);
-  while (currentDate <= monthEnd) {
-    const dayLogs = monthlyLogs.filter(log => isSameDay(new Date(log.date), currentDate));
-    const dayPromises = promiseLogs.filter(log => isSameDay(new Date(log.date), currentDate));
-
-    const weeklyIds = new Set(allPromises.filter(p => p.type === 'weekly').map(p => p.id));
-    // Ticking a weekly promise must not push a day above 100%: it is not in the daily target.
-    const kept = dayPromises.filter(p => p.completed && !weeklyIds.has(p.promiseId)).length;
-    // Daily promises scheduled for this day, only while the sprint runs.
-    // Weekly-target promises are judged per week, not per day.
-    const committed = allPromises
-      .filter(p => p.type !== 'weekly')
-      .reduce((sum, p) => sum + commitmentInWindow(p, currentDate, currentDate, sprint), 0);
-
-    days.push({
-      date: new Date(currentDate),
-      hasLog: dayLogs.length > 0,
-      off: isDayOff(sprint.daysOff, format(currentDate, "yyyy-MM-dd")),
-      kept,
-      committed,
-      ratio: committed > 0 ? Math.min(1, kept / committed) : (kept > 0 ? 1 : 0)
-    });
-
-    currentDate.setDate(currentDate.getDate() + 1);
-  }
-
-  return days;
-}
-
-function calculateGoalSummaries(
-  promiseLogs: PromiseLog[],
-  sprint: SprintWithDetails,
-  monthStart: Date,
-  monthEnd: Date
-): MonthlyGoalSummary[] {
-  const goalMap = new Map<string, MonthlyGoalSummary>();
-
-  const allPromises = (sprint.goals?.flatMap((goal) =>
-    goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
-  ) || []).filter(p => p && p.id && p.text);
-
-  allPromises.forEach(promise => {
-    const goalId = promise.goalId;
-
-    if (!goalMap.has(goalId)) {
-      goalMap.set(goalId, {
-        goalId,
-        goalText: promise.goalText,
-        promises: [],
-        totalKept: 0,
-        totalTarget: 0,
-        ratio: 0,
-        trend: 'stable'
-      });
-    }
-
-    const goal = goalMap.get(goalId)!;
-    const completionsThisMonth = promiseLogs.filter(log =>
-      log.promiseId === promise.id && log.completed
-    ).length;
-
-    const monthlyTarget = commitmentOverRange(promise, monthStart, monthEnd, sprint);
-
-    goal.totalKept += completionsThisMonth;
-    goal.totalTarget += monthlyTarget;
-  });
-
-  goalMap.forEach(goal => {
-    goal.ratio = goal.totalTarget > 0 ? goal.totalKept / goal.totalTarget : 0;
-    // For now, trend is based on ratio (could be enhanced with historical data)
-    goal.trend = goal.ratio >= 0.8 ? 'up' : goal.ratio < 0.5 ? 'down' : 'stable';
-  });
-
-  return Array.from(goalMap.values());
-}
-
+/**
+ * One month over every experiment that ran in it. Only its days inside an experiment count, up to today. What was kept
+ * is counted against what was owed week by week, as in Statistics, so extra never hides a miss.
+ */
 export function calculateMonthlySummary(
   allLogs: DailyLog[],
-  sprint: SprintWithDetails,
-  allPromiseLogs: PromiseLog[],
+  allSprints: SprintWithDetails[],
+  promiseLogs: PromiseLog[],
   monthStart: Date,
   monthEnd: Date,
   today: Date = monthEnd
 ) {
-  // Only days inside the sprint count; anything logged outside it is ignored.
-  const dayKey = (d: Date | string) => new Date(d).toISOString().slice(0, 10);
-  const sprintFirst = dayKey(sprint.startDate);
-  const sprintLast = dayKey(sprint.endDate);
-  const inSprint = (d: Date | string) => dayKey(d) >= sprintFirst && dayKey(d) <= sprintLast;
-  const logs = allLogs.filter(l => inSprint(l.date));
-  const promiseLogs = allPromiseLogs.filter(p => inSprint(p.date));
-  const totalPromisesKept = promiseLogs.filter(p => p.completed).length;
-  const daysLogged = logs.length;
-  // Judge only days that have happened, while the experiment was running.
   const through = min([monthEnd, today]);
-  const firstToLog = max([monthStart, new Date(sprint.startDate)]);
-  const length = Math.max(0, differenceInCalendarDays(min([through, new Date(sprint.endDate)]), firstToLog) + 1);
-  const daysToLog = daysToWrite(
-    Array.from({ length }, (_, i) => format(addDays(firstToLog, i), "yyyy-MM-dd")), sprint.daysOff, new Set(logs.map((l) => dayKey(l.date)))
-  );
+  const sprints = sprintsInMonth(allSprints, localKey(monthStart), localKey(monthEnd));
+  const isRunning = (key: string) => sprints.some((s) => dayKey(s.startDate) <= key && key <= dayKey(s.endDate));
+  const daysOff = sprints[0]?.daysOff; // every experiment of a person carries the same ones
 
-  const totalPromisesTarget = (sprint.goals?.flatMap(g => g.promises || []) || []).reduce(
-    (sum, p) => sum + commitmentOverRange(p, monthStart, through, sprint),
-    0
-  );
+  const dates = Array.from({ length: differenceInCalendarDays(monthEnd, monthStart) + 1 }, (_, i) => addDays(monthStart, i));
+  const past = dates.map(localKey).filter((key) => key <= localKey(through) && isRunning(key));
+  const logs = allLogs.filter((log) => past.includes(dayKey(log.date)));
+  const written = new Set(logs.map((log) => dayKey(log.date)));
 
-  const weeklySummaries = calculateWeeklySummaries(promiseLogs, sprint, monthStart, monthEnd, through);
-  const calendarData = calculateCalendarData(logs, promiseLogs, sprint, monthStart, monthEnd);
-  const goalSummaries = calculateGoalSummaries(promiseLogs, sprint, monthStart, through);
+  const kept = keptDays(promiseLogs);
+  const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint, goalId: goal.id }))));
+  const total = keptTotal(parts, kept, monthStart, through);
 
-  const longestStreak = calculateLongestStreak(logs, sprint);
+  const weeklySummaries: WeeklySummaryForMonth[] = [];
+  for (let monday = startOfWeek(monthStart, { weekStartsOn: 1 }); monday <= monthEnd; monday = addWeeks(monday, 1)) {
+    const weekStart = monday < monthStart ? monthStart : monday;
+    const week = keptTotal(parts, kept, weekStart, min([addDays(monday, 6), through]));
+    weeklySummaries.push({
+      weekNumber: weeklySummaries.length + 1, weekStart, kept: week.kept, committed: week.target, ratio: week.target > 0 ? week.kept / week.target : 0,
+    });
+  }
 
-  const avgEnergy = averageEnergy(logs);
+  // A weekly promise is judged by its week, so ticking it does not count for the day
+  const daily = parts.filter(({ promise }) => promise.type !== "weekly");
+  const calendarData = dates.map((date): CalendarDayData => {
+    const key = localKey(date);
+    const keptThen = daily.filter(({ promise }) => kept.get(promise.id)?.has(key)).length;
+    const committed = daily.reduce((sum, { promise, sprint }) => sum + commitmentInWindow(promise, date, date, localWindow(sprint)), 0);
+    return {
+      date, hasLog: written.has(key), running: isRunning(key), off: isDayOff(daysOff, key), kept: keptThen, committed,
+      ratio: committed > 0 ? Math.min(1, keptThen / committed) : (keptThen > 0 ? 1 : 0),
+    };
+  });
+
+  // A goal that owed nothing in this month says nothing about it
+  const goalRatios = [...new Set(parts.map(({ goalId }) => goalId))].flatMap((id) => {
+    const { kept: done, target } = keptTotal(parts.filter(({ goalId }) => goalId === id), kept, monthStart, through);
+    return target > 0 ? [done / target] : [];
+  });
 
   return {
-    totalPromisesKept,
-    totalPromisesTarget,
-    promisesKeptRatio: totalPromisesTarget > 0 ? totalPromisesKept / totalPromisesTarget : 0,
-    daysLogged,
-    daysToLog,
-    longestStreak,
-    avgEnergy,
+    totalPromisesKept: total.kept,
+    totalPromisesTarget: total.target,
+    promisesKeptRatio: total.target > 0 ? total.kept / total.target : 0,
+    daysLogged: written.size,
+    daysToLog: daysToWrite(past, daysOff, written),
+    longestStreak: calculateLongestStreak(logs, daysOff),
+    avgEnergy: averageEnergy(logs),
     weeklySummaries,
     calendarData,
-    goalSummaries
+    /** The average over the goals, 0 to 1. */
+    goalsRatio: goalRatios.length > 0 ? goalRatios.reduce((sum, ratio) => sum + ratio, 0) / goalRatios.length : 0,
   };
 }

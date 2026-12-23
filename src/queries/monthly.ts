@@ -1,9 +1,12 @@
 import { getRequiredSession } from "@/lib/auth/server";
-import { getActiveSprint } from "@/data-access/sprints";
-import { getDailyLogs } from "@/data-access/daily-logs";
+import { getSprints } from "@/data-access/sprints";
+import { getDailyLogsBetween } from "@/data-access/daily-logs";
 import { getMonthlyReviews } from "@/data-access/reviews";
 import { getPromiseLogsForDateRange } from "@/data-access/promises";
-import { startOfMonth, endOfMonth, format, parse, isValid } from "date-fns";
+import { addDays, eachMonthOfInterval, startOfMonth, endOfMonth, format, parse, isValid } from "date-fns";
+import { dayKey } from "@/lib/date-utils";
+import { sprintsInMonth } from "@/use-cases/monthly-summary";
+import { localDay } from "@/use-cases/promise-days";
 import { toMonthlyReviewWithTypedFields } from "@/lib/type-helpers";
 
 import { getUserNow } from "@/lib/user-time-zone";
@@ -13,7 +16,8 @@ export async function getMonthlyData(selectedMonth?: string) {
     const userId = session.user.id;
 
     // Use selected month or default to current month
-    let targetDate = await getUserNow(userId);
+    const now = await getUserNow(userId);
+    let targetDate = now;
     if (selectedMonth) {
         const parsedDate = parse(selectedMonth, "yyyy-MM", new Date());
         if (isValid(parsedDate)) {
@@ -25,35 +29,39 @@ export async function getMonthlyData(selectedMonth?: string) {
     const monthEnd = endOfMonth(targetDate);
     const monthStr = format(targetDate, "yyyy-MM");
 
-    const results = await Promise.allSettled([
-        getActiveSprint(userId),
-        getDailyLogs(userId, 365), // Get more days to support viewing past months
+    // A day more on both sides: older days are stored on the evening before. The summary takes only its own
+    const [from, to] = [addDays(monthStart, -1), addDays(monthEnd, 1)];
+    // When one of these cannot be read, the page says so. Numbers without it would be wrong, and would be saved.
+    const [sprints, monthlyLogs, allReviews, promiseLogs] = await Promise.all([
+        getSprints(userId),
+        getDailyLogsBetween(userId, from, to),
         getMonthlyReviews(userId),
-        getPromiseLogsForDateRange(userId, monthStart, monthEnd)
+        getPromiseLogsForDateRange(userId, from, to)
     ]);
-
-    // Extract results with graceful fallbacks
-    const activeSprint = results[0].status === 'fulfilled' ? results[0].value : null;
-    const allLogs = results[1].status === 'fulfilled' ? results[1].value : [];
-    const allReviews = results[2].status === 'fulfilled' ? results[2].value : [];
-    const promiseLogs = results[3].status === 'fulfilled' ? results[3].value : [];
-
-    const monthlyLogs = allLogs.filter(log => {
-        const logDate = new Date(log.date);
-        return logDate >= monthStart && logDate <= monthEnd;
-    });
 
     // Find the review for the selected month
     const selectedReview = allReviews.find(r => r.month === monthStr);
     const latestReview = selectedReview ? toMonthlyReviewWithTypedFields(selectedReview) : null;
 
+    // The running month, each month in which an experiment ran, and each one that was reviewed
+    const today = format(now, "yyyy-MM-dd");
+    const months = new Set([
+        today.slice(0, 7),
+        ...sprints.filter((s) => dayKey(s.startDate) <= today).flatMap((s) => {
+            const last = dayKey(s.endDate);
+            return eachMonthOfInterval({ start: localDay(s.startDate), end: last < today ? localDay(s.endDate) : now }).map((month) => format(month, "yyyy-MM"));
+        }),
+        ...allReviews.map((review) => review.month),
+    ]);
+
     return {
-        activeSprint,
+        hasSprints: sprints.length > 0,
+        sprints: sprintsInMonth(sprints.filter((s) => dayKey(s.startDate) <= today), format(monthStart, "yyyy-MM-dd"), format(monthEnd, "yyyy-MM-dd")),
+        months: [...months].sort().reverse(),
+        rated: allReviews.map((review) => review.month),
         monthlyLogs,
         promiseLogs,
         latestReview,
-        allReviews,
-        userId,
         monthStr
     };
 }
