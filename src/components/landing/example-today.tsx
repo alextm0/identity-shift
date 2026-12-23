@@ -3,7 +3,7 @@ import { TodayBoard } from '@/components/today/today-board';
 import { promiseLook } from '@/lib/promise-look';
 import { DEFAULT_SETTINGS } from '@/lib/user-settings';
 import { howOften } from '@/use-cases/commitments';
-import { daysSinceKept, isOwedOn, promiseDays } from '@/use-cases/promise-days';
+import { daysSinceKept, isOwedOn, promiseDays, promiseWeeks } from '@/use-cases/promise-days';
 import { dayStreak, promiseStreak } from '@/use-cases/streaks';
 import { isDueToday, stripDays, weekProgress } from '@/use-cases/today';
 
@@ -31,14 +31,17 @@ const promises = PROMISES.map(({ promise, keys }, index) => {
         key: promise.id,
         label: promise.text,
         look: promiseLook(promise, index),
+        kind: 'do' as const,
         howOften: howOften(promise),
         unitsThisWeek: week.kept,
         weeklyTarget: week.target,
         isComplete: week.kept >= week.target,
         days: promiseDays(promise, EXPERIMENT, keys, START, 28, TODAY),
         week: promiseDays(promise, EXPERIMENT, keys, addDays(TODAY, -6), 7, TODAY),
+        weeks: promiseWeeks(promise, EXPERIMENT, keys, TODAY),
         streak: promiseStreak(promise, parts, kept, TODAY),
         keptToday: keys.has(DAY),
+        brokenToday: false,
         owedToday: isOwedOn(promise, EXPERIMENT, TODAY),
         dueToday: isDueToday(promise, EXPERIMENT, week, TODAY),
         lastKept: daysSinceKept(EXPERIMENT, keys, TODAY),
@@ -62,7 +65,7 @@ export function ExampleToday() {
                     streak={dayStreak(parts, kept, TODAY)}
                     day={DAY}
                     settings={DEFAULT_SETTINGS}
-                    log={{ exists: true, written: false }}
+                    line={{ energy: null, noticed: '', more: false }}
                 />
             </div>
             <figcaption className="diri-caption text-ink-muted">

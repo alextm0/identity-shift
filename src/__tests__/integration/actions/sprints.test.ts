@@ -83,7 +83,7 @@ describe('startSprintAction', () => {
   });
 
   it('starts an experiment without any yearly plan, text kept as typed', async () => {
-    const result = await startExperimentAction({ promises: [{ text: " don't snooze ", timesPerWeek: 7 }], weeks: 4 });
+    const result = await startExperimentAction({ promises: [{ text: " don't snooze ", type: 'daily', scheduleDays: [1, 2] }], weeks: 4 });
 
     expect(result.success).toBe(true);
     expect(createSprint).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-1', name: "don't snooze" }));
@@ -134,7 +134,7 @@ describe('closeSprintAction', () => {
 
     await closeSprintAction({ sprintId: 'sprint-1', decision: 'pivot', note: ' mornings work ' });
 
-    expect(closeSprintById).toHaveBeenCalledWith('sprint-1', 'user-1', 'pivot', 'mornings work');
+    expect(closeSprintById).toHaveBeenCalledWith('sprint-1', 'user-1', 'pivot', 'mornings work', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
 
   it('refuses to close without a real decision', async () => {

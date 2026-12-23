@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { saveDailyAuditAction, deleteDailyLogAction } from '@/actions/daily-logs';
 import { getRequiredSession } from '@/lib/auth/server';
-import { getActiveSprint } from '@/data-access/sprints';
+import { getSprints } from '@/data-access/sprints';
 import { saveDailyAudit, getDailyLogById, deleteDailyLog } from '@/data-access/daily-logs';
 import { createMockDailyLog, createMockSprint } from '@/__tests__/mocks/db';
 import { NotFoundError } from '@/lib/errors';
@@ -21,6 +21,7 @@ vi.mock('@/lib/auth/server', async () => {
 });
 vi.mock('@/data-access/sprints');
 vi.mock('@/data-access/daily-logs');
+vi.mock('@/lib/user-time-zone', () => ({ getUserNow: async () => new Date() }));
 vi.mock('@/lib/rate-limit', () => ({
   enforceRateLimit: vi.fn(),
 }));
@@ -39,6 +40,7 @@ vi.mock('next/cache', () => ({
 }));
 
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const JANUARY = { startDate: new Date('2024-01-01T10:00:00Z'), endDate: new Date('2024-01-31T10:00:00Z') };
 
 describe('saveDailyAuditAction', () => {
   beforeEach(() => {
@@ -51,6 +53,7 @@ describe('saveDailyAuditAction', () => {
   it('should save a new daily audit successfully', async () => {
     const activeSprint = createMockSprint({
       id: VALID_UUID,
+      ...JANUARY,
       goals: [
         {
           id: VALID_UUID,
@@ -62,7 +65,7 @@ describe('saveDailyAuditAction', () => {
         } as unknown as SprintWithDetails['goals'][number]
       ]
     });
-    vi.mocked(getActiveSprint).mockResolvedValue(activeSprint);
+    vi.mocked(getSprints).mockResolvedValue([activeSprint]);
     vi.mocked(saveDailyAudit).mockResolvedValue('log-1');
 
     const formData = {
@@ -85,10 +88,11 @@ describe('saveDailyAuditAction', () => {
 
   it('saves proof and noticed, keeps an unchosen energy empty, and drops promises of other people', async () => {
     const promises = [{ id: 'mine' }];
-    vi.mocked(getActiveSprint).mockResolvedValue(createMockSprint({
+    vi.mocked(getSprints).mockResolvedValue([createMockSprint({
       id: VALID_UUID,
+      ...JANUARY,
       goals: [{ id: VALID_UUID, promises } as unknown as SprintWithDetails['goals'][number]],
-    }));
+    })]);
     vi.mocked(saveDailyAudit).mockResolvedValue('log-1');
 
     await saveDailyAuditAction({
@@ -100,7 +104,7 @@ describe('saveDailyAuditAction', () => {
       promiseCompletions: { mine: true, theirs: true },
     });
 
-    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', VALID_UUID, expect.objectContaining({
+    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', { sprintId: VALID_UUID, mainGoalId: VALID_UUID }, expect.objectContaining({
       energy: null,
       proof: 'wrote page 1',
       noticed: "phone wasn't near",
@@ -108,18 +112,21 @@ describe('saveDailyAuditAction', () => {
     }));
   });
 
-  it('explains what to do when no experiment is running', async () => {
-    vi.mocked(getActiveSprint).mockResolvedValue(undefined);
+  it('saves a day on which nothing is running', async () => {
+    vi.mocked(getSprints).mockResolvedValue([]);
+    vi.mocked(saveDailyAudit).mockResolvedValue('log-1');
 
-    const formData = {
-      date: new Date('2024-01-15'),
-      energy: 3,
-      mainGoalId: VALID_UUID,
-      promiseCompletions: {},
-    };
+    const result = await saveDailyAuditAction({
+      date: new Date('2024-01-15'), energy: 3, mainGoalId: null, noticed: 'quiet day', promiseCompletions: {},
+    });
+    expect(result.success).toBe(true);
+    expect(saveDailyAudit).toHaveBeenCalledWith('user-1', null, expect.objectContaining({ energy: 3, noticed: 'quiet day' }));
+  });
 
-    const result = await saveDailyAuditAction(formData);
-    expect(result).toMatchObject({ success: false, error: 'Start an experiment first, then log your day.' });
+  it('refuses a day that has not come yet', async () => {
+    vi.mocked(getSprints).mockResolvedValue([]);
+    const result = await saveDailyAuditAction({ date: new Date(Date.now() + 3 * 86_400_000), promiseCompletions: {} });
+    expect(result).toMatchObject({ success: false, error: 'That day has not come yet.' });
   });
 });
 

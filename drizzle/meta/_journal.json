@@ -127,6 +127,20 @@
       "when": 1797886800000,
       "tag": "0017_january_version",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797973200000,
+      "tag": "0018_promise_look_and_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797980400000,
+      "tag": "0019_next_level",
+      "breakpoints": true
     }
   ]
 }

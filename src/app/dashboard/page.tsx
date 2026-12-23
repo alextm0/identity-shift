@@ -7,7 +7,8 @@ import { SlidersHorizontal } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
-import { LogCard } from '@/components/today/log-card';
+import { CatchUp } from '@/components/today/catch-up';
+import { FinishDay } from '@/components/today/finish-day';
 import { TodayBoard } from '@/components/today/today-board';
 import { getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
@@ -31,13 +32,13 @@ async function DashboardContent() {
     activeSprint,
     activeSprintsWithMetrics,
     upcomingSprints,
-    todayStatus,
     todayLog,
     completedYearlyReview,
     planning,
     consistencyData,
     prioritiesWithProgress,
     servedGoals,
+    away,
     streak,
     settings,
     now,
@@ -55,7 +56,12 @@ async function DashboardContent() {
   const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
   const turning = (now.getMonth() === 11 || now.getMonth() === 0)
     && !(completedYearlyReview && planning?.status === 'completed');
-  const log = { exists: todayStatus === 'completed', written: Boolean(todayLog?.proof || todayLog?.noticed) };
+  const today = format(now, 'yyyy-MM-dd');
+  const line = {
+    energy: todayLog?.energy ?? null,
+    noticed: todayLog?.noticed ?? '',
+    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note),
+  };
 
   const experiment = activeSprintsWithMetrics.length > 1
     ? `${activeSprintsWithMetrics.length} experiments running`
@@ -97,20 +103,19 @@ async function DashboardContent() {
         </section>
       )}
 
+      <CatchUp key={today} days={away} today={today} />
+
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard
           promises={prioritiesWithProgress}
           strip={consistencyData}
           streak={streak}
-          day={format(now, 'yyyy-MM-dd')}
+          day={today}
           settings={settings}
-          log={log}
+          line={line}
         />
       ) : (
-        <>
-          <DayStrip days={consistencyData} />
-          {activeSprint && <LogCard logged={log.exists} written={log.written} />}
-        </>
+        <DayStrip days={consistencyData} />
       )}
 
       {!activeSprint && upcomingSprints[0] && (
@@ -126,6 +131,8 @@ async function DashboardContent() {
           </Button>
         </section>
       )}
+
+      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} />}
 
       <section aria-labelledby="lookback-title" className="space-y-3">
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>

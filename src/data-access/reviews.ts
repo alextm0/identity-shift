@@ -25,7 +25,7 @@ export const getWeeklyReviews = unstable_cache(
             "Failed to fetch weekly reviews"
         );
     },
-    ['weekly-reviews-list'],
+    ['weekly-reviews-list-2'],
     { tags: ['reviews'] }
 );
 

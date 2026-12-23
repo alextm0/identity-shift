@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, useFieldArray, Controller, Control, UseFormRegister, UseFormSetValue, UseFormWatch, FieldErrors } from "react-hook-form";
+import { useForm, useFieldArray, Control, UseFormSetValue, UseFormWatch, FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addDays, format, parseISO } from "date-fns";
-import { Check, Pencil, Plus, X } from "lucide-react";
+import { Check, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { usePersonNow } from "@/components/layout/person-now";
 import { startSprintAction, updateSprintAction } from "@/actions/sprints";
@@ -16,16 +16,16 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SprintWithDetails } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { SprintFormSchema, MAX_PROMISES, type SprintFormData, PromiseType, AnnualGoal } from "@/lib/validators";
+import { SprintFormSchema, MAX_PROMISES, type SprintFormData, type AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
 import { howOften } from "@/use-cases/commitments";
+import { toPromiseDraft } from "@/use-cases/promise-draft";
+import { newPromise, PromiseBlocks, promiseProblem, PromisePreview } from "@/components/experiment/promise-blocks";
 import { dateRange } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
 
 function toFormValues(sprint: SprintWithDetails | null | undefined, now: Date): SprintFormData {
@@ -40,138 +40,64 @@ function toFormValues(sprint: SprintWithDetails | null | undefined, now: Date): 
   return {
     name: sprint.name || "",
     startDate: format(new Date(sprint.startDate), DAY),
-    endDate: format(new Date(sprint.endDate), DAY),
+    endDate: format(new Date(sprint.plannedEndDate ?? sprint.endDate), DAY),
     goals: sprint.goals.map((g) => ({
       id: g.id,
       goalId: g.goalId,
       goalText: g.goalText,
-      promises: g.promises.map((p) => ({
-        id: p.id,
-        text: p.text,
-        type: p.type as PromiseType,
-        scheduleDays: p.scheduleDays || undefined,
-        weeklyTarget: p.weeklyTarget || undefined,
-      })),
+      promises: g.promises.map(toPromiseDraft),
     })),
   };
-}
-
-interface PromiseInputProps {
-  goalIndex: number;
-  promiseIndex: number;
-  remove: () => void;
-  control: Control<SprintFormData>;
-  register: UseFormRegister<SprintFormData>;
-  watch: UseFormWatch<SprintFormData>;
-  setValue: UseFormSetValue<SprintFormData>;
-}
-
-function PromiseInput({ goalIndex, promiseIndex, remove, control, register, watch, setValue }: PromiseInputProps) {
-  const path = `goals.${goalIndex}.promises.${promiseIndex}` as const;
-  const promise = watch(path);
-  const number = promiseIndex + 1;
-
-  return (
-    <li className="space-y-2">
-      <div className="flex items-center gap-1">
-        <Input {...register(`${path}.text`)} aria-label={`Promise ${number}`} placeholder="I will..." maxLength={200} autoComplete="off" />
-        <Button type="button" variant="ghost" size="icon" aria-label={`Remove promise ${number}`} onClick={remove} className="-mr-2">
-          <X className="size-4" strokeWidth={1.75} aria-hidden />
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Controller
-          control={control}
-          name={`${path}.type`}
-          render={({ field }) => (
-            <Select
-              onValueChange={(type) => {
-                field.onChange(type);
-                // A weekly promise has no days yet, and a daily one is refused without them
-                if (type === PromiseType.DAILY && !promise?.scheduleDays?.length) setValue(`${path}.scheduleDays`, EVERY_DAY);
-                // The number field is gone, and an empty number left behind would block saving
-                if (type === PromiseType.DAILY) setValue(`${path}.weeklyTarget`, undefined);
-              }}
-              value={field.value}
-            >
-              <SelectTrigger aria-label={`How often, promise ${number}`} className="w-28">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={PromiseType.DAILY}>Daily</SelectItem>
-                <SelectItem value={PromiseType.WEEKLY}>Weekly</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        />
-
-        {promise?.type === PromiseType.WEEKLY ? (
-          <>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={7}
-              aria-label={`Times a week, promise ${number}`}
-              {...register(`${path}.weeklyTarget`, { valueAsNumber: true })}
-              className="w-16 tabular-nums"
-            />
-            <span className="diri-body text-ink-secondary">times a week</span>
-          </>
-        ) : (
-          (promise?.scheduleDays?.length ?? 7) < 7 && (
-            <span className="diri-body text-ink-secondary">{howOften(promise)}</span>
-          )
-        )}
-      </div>
-    </li>
-  );
 }
 
 interface GoalPromiseSectionProps {
   goalIndex: number;
   control: Control<SprintFormData>;
-  register: UseFormRegister<SprintFormData>;
   watch: UseFormWatch<SprintFormData>;
   setValue: UseFormSetValue<SprintFormData>;
+  /** How many promises stand before this goal, which picks the colours. */
+  before: number;
   canAdd: boolean;
 }
 
-function GoalPromiseSection({ goalIndex, control, register, watch, setValue, canAdd }: GoalPromiseSectionProps) {
-  const { fields, append, remove } = useFieldArray({ control, name: `goals.${goalIndex}.promises` });
+function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAdd }: GoalPromiseSectionProps) {
+  const path = `goals.${goalIndex}.promises` as const;
+  const { fields, append, remove } = useFieldArray({ control, name: path });
+  const promises = watch(path) ?? [];
+  const [open, setOpen] = useState<number | null>(null);
 
   return (
     <section className="space-y-3">
       <h3 className="diri-body font-medium wrap-anywhere text-ink">{watch(`goals.${goalIndex}.goalText`)}</h3>
       {fields.length > 0 && (
-        <ul className="space-y-4">
-          {fields.map((field, idx) => (
-            <PromiseInput
-              key={field.id}
-              goalIndex={goalIndex}
-              promiseIndex={idx}
-              remove={() => remove(idx)}
-              control={control}
-              register={register}
-              watch={watch}
-              setValue={setValue}
-            />
-          ))}
+        <ul className="space-y-6">
+          {fields.map((field, i) => {
+            const promise = promises[i];
+            return promise && (
+              <li key={field.id} className="space-y-3">
+                <PromisePreview promise={promise} index={before + i} />
+                {open === i && (
+                  <PromiseBlocks
+                    value={promise}
+                    index={before + i}
+                    onChange={(next) => setValue(`${path}.${i}`, next, { shouldDirty: true })}
+                  />
+                )}
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" aria-label={`${open === i ? "Close" : "Change"} promise ${i + 1}`} onClick={() => setOpen(open === i ? null : i)}>
+                    {open === i ? "Close" : "Change"}
+                  </Button>
+                  <Button type="button" variant="ghost" aria-label={`Remove promise ${i + 1}`} onClick={() => { remove(i); setOpen(null); }}>
+                    Remove
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
       {canAdd && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => append({
-            text: "",
-            type: PromiseType.DAILY,
-            scheduleDays: EVERY_DAY,
-            weeklyTarget: undefined
-          })}
-          className="-ml-3"
-        >
+        <Button type="button" variant="ghost" onClick={() => { append(newPromise()); setOpen(fields.length); }} className="-ml-3">
           <Plus className="size-4" aria-hidden /> Add a promise
         </Button>
       )}
@@ -302,12 +228,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
         toast.error(`Keep it to ${promiseLimit} promises at most.`);
         return;
       }
-      if (promises.some((p) => p.type === PromiseType.WEEKLY && !(Number(p.weeklyTarget) >= 1 && Number(p.weeklyTarget) <= 7))) {
-        toast.error("Set 1 to 7 times a week for every weekly promise.");
-        return;
-      }
-      if (!promises.every((p) => p.text?.trim())) {
-        toast.error("All promises must have text.");
+      const problem = promises.map(promiseProblem).find(Boolean);
+      if (problem) {
+        toast.error(problem);
         return;
       }
     }
@@ -439,10 +362,10 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
                 </div>
                 {goalFields.map((field, index) => (
                   <GoalPromiseSection
+                    before={(form.watch("goals") ?? []).slice(0, index).reduce((n, g) => n + (g.promises?.length ?? 0), 0)}
                     key={field.id}
                     goalIndex={index}
                     control={form.control}
-                    register={form.register}
                     watch={form.watch}
                     setValue={form.setValue}
                     canAdd={promiseCount < promiseLimit}

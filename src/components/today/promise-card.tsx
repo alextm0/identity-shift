@@ -7,10 +7,12 @@ import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import type { PromiseColor, PromiseLook } from '@/lib/promise-look';
 import type { UserSettings } from '@/lib/user-settings';
 import { cn } from '@/lib/utils';
-import type { PromiseDay } from '@/use-cases/promise-days';
+import { Button } from '@/components/ui/button';
+import type { PromiseMarkValue } from '@/lib/validators';
+import type { PromiseDay, PromiseWeekBar } from '@/use-cases/promise-days';
 import type { Streak } from '@/use-cases/streaks';
 import { Burst } from './burst';
-import { PromiseDays, PromiseWeek } from './promise-days';
+import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
 import { PromiseIcon } from './promise-icon';
 import { PromiseLookDialog } from './promise-look-dialog';
 
@@ -18,6 +20,10 @@ export interface PromiseCardData {
   key: string;
   label: string;
   look: PromiseLook;
+  /** Something to do, or something to avoid. */
+  kind: 'do' | 'avoid';
+  /** When and where */
+  cue?: string | null;
   /** "Every day", "3 times a week" */
   howOften: string;
   unitsThisWeek: number;
@@ -26,8 +32,11 @@ export interface PromiseCardData {
   days: PromiseDay[];
   /** Monday to Sunday */
   week: PromiseDay[];
+  weeks: PromiseWeekBar[];
   streak: Streak & { unit: 'day' | 'week' };
   keptToday: boolean;
+  /** Only for something to avoid: it happened. */
+  brokenToday: boolean;
   /** False for a weekly promise and on a weekday it skips. */
   owedToday: boolean;
   /** Owed, or a weekly promise that needs today to still make the week. */
@@ -39,27 +48,35 @@ export interface PromiseCardData {
 }
 
 /** A promise owed every day is worth a word after two days. One with free days gets a week. */
-function lapse({ lastKept, keptToday, owedToday }: PromiseCardData) {
-  if (keptToday || lastKept.days < (owedToday ? 2 : 7)) return null;
+function lapse({ kind, lastKept, keptToday, owedToday }: PromiseCardData) {
+  if (kind === 'avoid' || keptToday || lastKept.days < (owedToday ? 2 : 7)) return null;
   return lastKept.ever ? `Last kept ${lastKept.days} days ago` : 'Not kept yet';
 }
 
+export const markOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday'>): PromiseMarkValue =>
+  (card.keptToday ? 'kept' : card.brokenToday ? 'broken' : 'none');
+
 /** What the card shows between the tap and the answer of the server. */
-export function withMark(card: PromiseCardData, day: string, kept: boolean): PromiseCardData {
-  if (card.keptToday === kept) return card;
-  const unitsThisWeek = card.unitsThisWeek + (kept ? 1 : -1);
+export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue): PromiseCardData {
+  if (markOf(card) === mark) return card;
+  const kept = mark === 'kept';
+  const change = Number(kept) - Number(card.keptToday);
+  const unitsThisWeek = card.unitsThisWeek + change;
   const isComplete = unitsThisWeek >= card.weeklyTarget;
   const { before, unit } = card.streak;
   const current = before + ((unit === 'day' ? kept : isComplete) ? 1 : 0);
-  const mark = (days: PromiseDay[]) => days.map((d) => (d.key === day ? { ...d, state: kept ? 'kept' as const : 'today' as const } : d));
+  const state = kept ? 'kept' : mark === 'broken' ? 'missed' : 'today';
+  const withDay = (days: PromiseDay[]) => days.map((d) => (d.key === day ? { ...d, state } as const : d));
   return {
     ...card,
     keptToday: kept,
+    brokenToday: mark === 'broken',
     unitsThisWeek,
     isComplete,
     streak: { ...card.streak, current, best: Math.max(card.streak.best, current) },
-    days: mark(card.days),
-    week: mark(card.week),
+    days: withDay(card.days),
+    week: withDay(card.week),
+    weeks: card.weeks.map((w) => (w.isCurrent ? { ...w, kept: w.kept + change } : w)),
   };
 }
 
@@ -81,6 +98,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
   const quiet = kept ? 'text-white' : 'text-ink-secondary';
   const note = settings.showLapses ? lapse(card) : null;
   const view = card.look.view ?? settings.view;
+  const avoid = card.kind === 'avoid';
 
   const toggle = () => {
     onToggle();
@@ -114,8 +132,9 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         <div className="min-w-0 flex-1">
           <h3 className={cn('diri-title wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.label}</h3>
           <p className={cn('diri-caption mt-0.5 tabular-nums', quiet)}>
-            {card.howOften}, {card.unitsThisWeek} of {card.weeklyTarget} this week
+            {avoid && 'Avoid. '}{card.howOften}, {card.unitsThisWeek} of {card.weeklyTarget} {avoid ? 'clean' : ''} this week
           </p>
+          {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
           {settings.showStreaks && card.streak.current > 1 && (
             <p className={cn('diri-caption flex items-center gap-1 tabular-nums', kept ? 'text-white' : 'text-ink')}>
               <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
@@ -126,7 +145,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
           {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
         </div>
-        <button
+        {!avoid && <button
           ref={button}
           type="button"
           aria-pressed={kept}
@@ -145,9 +164,26 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
             <Plus className="size-6" strokeWidth={2} aria-hidden />
           )}
           {kept && burst && <Burst colors={burst} pieces={burst.length > 1 ? 26 : 9} reach={burst.length > 1 ? 110 : 34} />}
-        </button>
+        </button>}
       </div>
+      {avoid && (
+        <div className="flex items-center justify-between gap-3">
+          <p aria-live="polite" className={cn('diri-body', card.brokenToday ? 'text-status-waiting-ink' : kept ? 'text-white' : 'text-ink')}>
+            {card.brokenToday ? 'It happened today' : kept ? 'Clean today' : 'Clean so far'}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`${card.brokenToday ? 'Take it back' : 'It happened'}: ${card.label}`}
+            onClick={onToggle}
+            className={cn('h-11 shrink-0 rounded-full', kept && 'border-white/60 bg-transparent text-white hover:bg-white/15 hover:text-white')}
+          >
+            {card.brokenToday ? 'Take it back' : 'It happened'}
+          </Button>
+        </div>
+      )}
       {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
+      {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
       {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
       <PromiseLookDialog
         promiseId={card.key}

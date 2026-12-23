@@ -5,24 +5,22 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { DailyAuditSchema, type DailyAuditData, BlockerTag } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
-import { NotStartedCard } from "@/components/today/not-started-card";
+import { EnergyPicker } from "./energy-picker";
+import { isAvoid } from "@/use-cases/commitments";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { SPRING_FAST } from "@/lib/motion/springs";
 import { wordsForToday, type GoalChoice } from "@/use-cases/year";
 import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
-import { useMemo, useEffect, useState, useRef } from "react";
+import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
 import { Check, Trash2 } from "lucide-react";
-import { motion } from "framer-motion";
-import Link from "next/link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const FIELD_TITLE = "diri-title block text-ink";
@@ -32,9 +30,10 @@ const OPTIONAL = <span className="diri-body font-normal text-ink-muted">Optional
 const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 
 interface DailyLogFormProps {
+  /** The experiment that ran on this day. A day can also be written without one. */
   activeSprint?: SprintWithDetails;
-  /** An experiment whose first day is still ahead, when none is running. */
-  upcomingSprint?: Pick<SprintWithDetails, 'name' | 'startDate'>;
+  /** The day itself is not over. */
+  isToday?: boolean;
   initialData?: DailyLogWithRelations;
   targetDate?: Date;
   timeZone: string;
@@ -42,7 +41,7 @@ interface DailyLogFormProps {
   yearGoals?: GoalChoice[];
 }
 
-export function DailyLogForm({ activeSprint, upcomingSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, isToday = false, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -71,15 +70,15 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
     resolver: zodResolver(DailyAuditSchema),
     defaultValues: {
       date: today,
-      mainGoalId: initialData?.mainGoalId || (goals.length > 0 ? goals[0].id : undefined),
+      mainGoalId: goals.find((g) => g.id === initialData?.mainGoalId)?.id ?? goals[0]?.id ?? null,
       energy: initialData?.energy ?? null,
       proof: initialData?.proof || "",
       noticed: initialData?.noticed || "",
       blockerTag: (initialData?.blockerTag as BlockerTag) || null,
       note: initialData?.note || "",
-      // Every promise due today starts as not kept; saved answers win
+      // Something to do starts as not kept, something to avoid as avoided; saved answers win
       promiseCompletions: Object.fromEntries([
-        ...scheduledPromises.map((p) => [p.id, false]),
+        ...scheduledPromises.map((p) => [p.id, isAvoid(p)]),
         ...(initialData?.promiseLogs ?? []).map((log) => [log.promiseId, log.completed]),
       ]) as Record<string, boolean>,
     },
@@ -90,6 +89,8 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
   const previousDataRef = useRef<string>(JSON.stringify(form.getValues()));
   const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const isMountedRef = useRef<boolean>(true);
+  // What was avoided and has an answer in the database, also one that was saved from this page
+  const answeredRef = useRef(new Set((initialData?.promiseLogs ?? []).map((log) => log.promiseId)));
 
   // Auto-save logic hooks
   useEffect(() => {
@@ -101,6 +102,21 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
 
   const watchedData = form.watch();
 
+  /**
+   * Saving in the background must not say that a day was clean before it is over. Only the button does,
+   * so what was not answered yet is left out.
+   */
+  const withoutOpen = useCallback((data: DailyAuditData): DailyAuditData => {
+    if (!isToday) return data;
+    const answered = answeredRef.current;
+    for (const [id, clean] of Object.entries(data.promiseCompletions)) if (!clean) answered.add(id);
+    const open = new Set(scheduledPromises.filter((p) => isAvoid(p) && !answered.has(p.id)).map((p) => p.id));
+    return {
+      ...data,
+      promiseCompletions: Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, clean]) => !clean || !open.has(id))),
+    };
+  }, [isToday, scheduledPromises]);
+
   // Determine if we have a persisted ID
   const currentLogId = savedLogId || initialData?.id;
   const isNewEntry = !currentLogId;
@@ -111,11 +127,8 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
     // This prevents accidental creation of logs just by visiting the page.
     if (isNewEntry) return;
 
-    // Don't auto-save if manual submission is pending or already saving or if no active data
-    if (!activeSprint || goals.length === 0 || isPending || isSaving) return;
-
-    // Only auto-save if we have the minimum required data
-    if (!watchedData.mainGoalId) return;
+    // Don't auto-save if manual submission is pending or already saving
+    if (isPending || isSaving) return;
 
     // Compare stringified data to detect actual changes
     const currentDataString = JSON.stringify(watchedData);
@@ -140,7 +153,7 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
 
       setIsSaving(true);
       try {
-        const result = await saveDailyAuditAction(watchedData as DailyAuditData);
+        const result = await saveDailyAuditAction(withoutOpen(watchedData as DailyAuditData));
         if (!result.success) throw new Error(result.error);
 
         // Only update state if component is still mounted
@@ -166,40 +179,9 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [watchedData, isPending, isSaving, activeSprint, goals.length, isNewEntry]);
+  }, [watchedData, isPending, isSaving, isNewEntry, withoutOpen]);
 
   const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-
-  // Handle early returns AFTER hooks
-  if (!activeSprint && upcomingSprint) {
-    return (
-      <>
-        <PageHeader title={title} />
-        <NotStartedCard name={upcomingSprint.name} startDate={upcomingSprint.startDate} />
-      </>
-    );
-  }
-
-  if (!activeSprint || goals.length === 0) {
-    return (
-      <>
-        <PageHeader title={title} />
-        <section className="diri-surface-2 rounded-2xl p-5">
-          <h2 className="diri-title text-ink">There is nothing to log yet</h2>
-          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">
-            {activeSprint
-              ? "This experiment has no promises yet. Add one with Edit on the Experiment page."
-              : "Start an experiment first."}
-          </p>
-          <Button asChild size="lg" className="w-full sm:w-auto">
-            <Link href={activeSprint ? "/dashboard/sprint" : "/dashboard/start"}>
-              {activeSprint ? "Go to the experiment" : "Start an experiment"}
-            </Link>
-          </Button>
-        </section>
-      </>
-    );
-  }
 
   async function onSubmit(data: DailyAuditData) {
     // Acquire lock to prevent concurrent auto-save
@@ -288,10 +270,10 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
           )}
         </div>
 
-        <section className="space-y-3">
+        {activeSprint && <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={FIELD_TITLE}>Did you keep it?</h2>
-            <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>
+            {totalCount > 0 && <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>}
           </div>
 
           {scheduledPromises.length > 0 ? (
@@ -324,13 +306,14 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
                       </span>
                       <span className="min-w-0 flex-1 wrap-anywhere text-ink">
                         {promise.text}
+                        {isAvoid(promise) && <span className="diri-caption block text-ink-secondary">Avoid</span>}
                         {promise.yearGoal && <span className="diri-caption block text-ink-secondary">For: {promise.yearGoal}</span>}
                       </span>
                       <span
                         aria-hidden
-                        className={cn("diri-caption w-14 shrink-0 text-right transition-colors duration-140", field.value ? "text-status-active-ink" : "text-ink-muted")}
+                        className={cn("diri-caption w-16 shrink-0 text-right transition-colors duration-140", field.value ? "text-status-active-ink" : "text-ink-muted")}
                       >
-                        {field.value ? "Kept" : "Not kept"}
+                        {isAvoid(promise) ? (field.value ? "Clean" : "Happened") : field.value ? "Kept" : "Not kept"}
                       </span>
                     </FluidHoverItem>
                   )}
@@ -341,7 +324,7 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
             <p className="diri-body text-ink-secondary">Nothing planned for this day.</p>
           )}
           {words && <p className="diri-body wrap-anywhere text-ink-secondary"><span className="text-ink-muted">You said: </span>“{words.why}”</p>}
-        </section>
+        </section>}
 
         <div className="space-y-2">
           <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>
@@ -360,7 +343,7 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
               control={form.control}
               name="mainGoalId"
               render={({ field }) => (
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={field.value ?? undefined}>
                   <SelectTrigger aria-label="Main focus" className={cn("w-full", CLEAR_OF_BARS)}>
                     <SelectValue placeholder="Pick today's focus" />
                   </SelectTrigger>
@@ -381,36 +364,9 @@ export function DailyLogForm({ activeSprint, upcomingSprint, initialData, target
             control={form.control}
             name="energy"
             render={({ field }) => (
-              <div role="group" aria-labelledby="energy-label" className="diri-surface-2 grid grid-cols-5 gap-0.5 rounded-xl p-0.5">
-                {[1, 2, 3, 4, 5].map((i) => {
-                  const chosen = field.value === i;
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={`Energy ${i} of 5`}
-                      aria-pressed={chosen}
-                      onClick={() => field.onChange(chosen ? null : i)}
-                      className={cn(
-                        "diri-body diri-focus relative h-[var(--control-h)] rounded-lg tabular-nums transition-colors duration-140",
-                        chosen ? "text-ink" : "text-ink-secondary hover:text-ink",
-                        CLEAR_OF_BARS
-                      )}
-                    >
-                      {chosen && (
-                        <motion.span layoutId="energy" transition={SPRING_FAST} aria-hidden className="absolute inset-0 rounded-lg bg-fill-active" />
-                      )}
-                      <span className="relative">{i}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              <EnergyPicker labelledBy="energy-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
             )}
           />
-          <div className="diri-caption flex justify-between text-ink-muted">
-            <span>Low</span>
-            <span>High</span>
-          </div>
         </div>
 
         <div className="space-y-2">

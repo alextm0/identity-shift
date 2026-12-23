@@ -34,6 +34,7 @@ interface SprintRow {
     active: boolean;
     createdAt: Date;
     updatedAt: Date;
+    endedOn: string | null;
     priorities?: Array<{
         priorityKey: string;
         label: string;
@@ -42,6 +43,16 @@ interface SprintRow {
         unitDefinition: string | null;
     }>;
     goals?: SprintWithDetails['goals'];
+}
+
+/** One that was ended early owes nothing after the day on which it was ended. */
+function lastDay({ startDate, endDate, endedOn }: SprintRow): Date {
+    const planned = stableDay(endDate);
+    if (!endedOn) return planned;
+    const ended = stableDay(`${endedOn}T10:00:00Z`);
+    const first = stableDay(startDate);
+    if (ended >= planned) return planned;
+    return ended > first ? ended : first;
 }
 
 function mapToSprintWithPriorities(row: SprintRow): SprintWithPriorities {
@@ -57,7 +68,8 @@ function mapToSprintWithPriorities(row: SprintRow): SprintWithPriorities {
     return {
         ...row,
         startDate: stableDay(row.startDate),
-        endDate: stableDay(row.endDate),
+        endDate: lastDay(row),
+        plannedEndDate: stableDay(row.endDate),
         priorities
     } as SprintWithPriorities;
 }
@@ -147,7 +159,7 @@ export const getSprints = unstable_cache(
             "Failed to fetch sprints"
         );
     },
-    ['sprints-list'],
+    ['sprints-list-3'],
     { tags: ['active-sprint'] }
 );
 
@@ -174,7 +186,7 @@ export const getSprintById = unstable_cache(
             "Failed to fetch sprint by ID"
         );
     },
-    ['sprint-by-id'],
+    ['sprint-by-id-3'],
     { tags: ['active-sprint'] }
 );
 
@@ -228,7 +240,11 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
                                 type: p.type,
                                 scheduleDays: p.scheduleDays,
                                 weeklyTarget: p.weeklyTarget,
-                                ...looks.get(p.text.trim().toLowerCase()),
+                                kind: p.kind,
+                                cue: p.cue,
+                                color: p.color ?? looks.get(p.text.trim().toLowerCase())?.color,
+                                icon: p.icon ?? looks.get(p.text.trim().toLowerCase())?.icon,
+                                view: p.view ?? looks.get(p.text.trim().toLowerCase())?.view,
                             })),
                             tx
                         );
@@ -378,11 +394,11 @@ export async function deleteSprint(id: string, userId: string) {
     );
 }
 
-export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null) {
+export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null, endedOn: string) {
     return await withDatabaseErrorHandling(
         async () => {
             return await db.update(sprint)
-                .set({ active: false, decision, decisionNote: note, updatedAt: new Date() })
+                .set({ active: false, decision, decisionNote: note, endedOn, updatedAt: new Date() })
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
                 .returning();
         },

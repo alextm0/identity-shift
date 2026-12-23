@@ -58,7 +58,7 @@ export function isPromiseScheduledForDay(
     scheduleDays: number[] | null | undefined, // 0=Sun, 1=Mon, ..., 6=Sat
     date: Date
 ): boolean {
-    if (!Array.isArray(scheduleDays)) return false;
+    if (!scheduleDays?.length) return true; // none chosen means every day
     const dayOfWeek = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
     return scheduleDays.includes(dayOfWeek);
 }
