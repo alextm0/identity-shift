@@ -1,3 +1,4 @@
+import { isRealDay } from "@/lib/validators/import";
 import { z } from "zod";
 import type { HabitRow } from "@/lib/validators/import";
 import { ImportError } from "./import-error";
@@ -54,7 +55,7 @@ export function readGrit(text: string): { rows: HabitRow[]; left: number } {
   const rows = file.data.habits.flatMap((habit) => {
     const kind = KINDS[habit.type] ?? "do";
     return (habit.days ?? []).flatMap((day): HabitRow[] => {
-      const state = stateOf(kind, day);
+      const state = isRealDay(day.date) ? stateOf(kind, day) : null;
       if (!state) {
         left += 1;
         return [];

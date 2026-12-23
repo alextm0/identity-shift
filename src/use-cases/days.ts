@@ -199,13 +199,20 @@ export function searchDays(days: DayRecord[], query: string): DayMatch[] {
     const all = words.map(plain);
     if (!terms.every((term) => all.some((value) => value.includes(term)))) return [];
     const line = words[all.findIndex((value) => value.includes(terms[0]))].normalize("NFC");
-    // Accents take their own place in the plain text only when it was not joined, so compare letter by letter
+    // Plain text loses accents and an emoji takes two places, so remember which letter each place came from
     const letters = [...line];
-    const flat = letters.map(plain).join("");
-    const at = flat.length === letters.length ? flat.indexOf(terms[0]) : -1;
-    if (at < 0) return [{ day, found: [line.slice(0, AROUND * 2), "", ""] as DayMatch["found"] }];
+    let flat = "";
+    const letterAt: number[] = [];
+    letters.forEach((letter, i) => {
+      const bare = plain(letter);
+      flat += bare;
+      for (let k = 0; k < bare.length; k++) letterAt.push(i);
+    });
+    const found = flat.indexOf(terms[0]);
+    if (found < 0) return [{ day, found: [line.slice(0, AROUND * 2), "", ""] as DayMatch["found"] }];
+    const at = letterAt[found];
     const start = Math.max(0, at - AROUND);
-    const end = at + [...terms[0]].length;
+    const end = letterAt[found + terms[0].length - 1] + 1;
     return [{
       day,
       found: [

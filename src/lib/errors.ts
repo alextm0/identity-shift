@@ -51,12 +51,26 @@ export class NotFoundError extends AppError {
 }
 
 /**
+ * What may be written down about a failure. The message of a failed query holds every value that was sent,
+ * a person's own notes too, so only the kind of failure is kept.
+ */
+export function errorFacts(error: unknown): { name: string; code?: string; constraint?: string; table?: string } {
+    const cause = ((error as { cause?: unknown })?.cause ?? error) as Record<string, unknown> | null | undefined;
+    const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+    return { name: text(cause?.name) ?? 'Error', code: text(cause?.code), constraint: text(cause?.constraint), table: text(cause?.table) };
+}
+
+/**
  * Database Error
  * Thrown when a database operation fails
  */
 export class DatabaseError extends AppError {
-    constructor(message: string, public readonly originalError?: unknown) {
+    /** Only the facts of what went wrong: this object ends up in server logs. */
+    public readonly originalError?: ReturnType<typeof errorFacts>;
+
+    constructor(message: string, originalError?: unknown) {
         super(message, 'DATABASE_ERROR', 500);
+        if (originalError !== undefined) this.originalError = errorFacts(originalError);
     }
 }
 

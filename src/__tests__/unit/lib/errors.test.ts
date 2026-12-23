@@ -77,7 +77,8 @@ describe('Error Classes', () => {
       const originalError = new Error('DB connection failed');
       const error = new DatabaseError('Database operation failed', originalError);
       expect(error.message).toBe('Database operation failed');
-      expect(error.originalError).toBe(originalError);
+      // Only the facts are kept: the message of a failed query quotes what the person wrote
+      expect(error.originalError).toEqual({ name: 'Error' });
       expect(error.code).toBe('DATABASE_ERROR');
       expect(error.statusCode).toBe(500);
     });

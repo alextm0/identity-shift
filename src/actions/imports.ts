@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidateTag } from "next/cache";
-import { removeImport, saveFeelings, saveHabitDays } from "@/data-access/imports";
+import { getImportSummary, removeImport, saveFeelings, saveHabitDays } from "@/data-access/imports";
 import { createAction } from "@/lib/actions/middleware";
 import { success } from "@/lib/actions/result";
 import { revalidateDashboard } from "@/lib/revalidate";
@@ -22,13 +22,13 @@ function revalidateImports() {
 export const importFeelingsAction = createAction(ImportFeelingsSchema, async (userId, { rows }) => {
     await saveFeelings(userId, rows);
     revalidateImports();
-    return success({ saved: rows.length });
+    return success({ saved: rows.length, summary: (await getImportSummary(userId))["how-we-feel"] });
 }, SAVE);
 
 export const importHabitsAction = createAction(ImportHabitsSchema, async (userId, { rows }) => {
     await saveHabitDays(userId, rows);
     revalidateImports();
-    return success({ saved: rows.length });
+    return success({ saved: rows.length, summary: (await getImportSummary(userId)).grit });
 }, SAVE);
 
 export const removeImportAction = createAction(RemoveImportSchema, async (userId, { source }) => {

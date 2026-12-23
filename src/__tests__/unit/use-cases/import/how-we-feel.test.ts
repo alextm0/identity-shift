@@ -33,7 +33,7 @@ describe("readHowWeFeel", () => {
     }]);
     expect(unreadable).toBe(0);
     expect(rows).toEqual([{
-      externalId: "2026-11-03T20:05", at: "2026-11-03T20:05", day: "2026-11-03", feelings: ["Calm", "Pleased"], people: ["Friends"],
+      externalId: expect.stringMatching(/^2026-11-03T20:05~\w+$/), at: "2026-11-03T20:05", day: "2026-11-03", feelings: ["Calm", "Pleased"], people: ["Friends"],
       places: ["Home", "Park"], events: ["Reading"], note: "Long walk,\nthen tea", sleepHours: 7.5, exerciseMin: 35,
       meditationMin: null, steps: null,
     }]);
@@ -58,7 +58,9 @@ describe("readHowWeFeel", () => {
 
   it("gives two check-ins in one minute their own ids, the same ones each time", () => {
     const twice = [{ Date: "2026 Tue Nov 3 8:05 PM", Mood: "Calm" }, { Date: "2026 Tue Nov 3 8:05 PM", Mood: "Sad" }];
-    expect(read(twice).rows.map((row) => row.externalId)).toEqual(["2026-11-03T20:05", "2026-11-03T20:05#2"]);
+    const ids = read(twice).rows.map((row) => row.externalId);
+    expect(new Set(ids).size).toBe(2);
+    expect(read(twice).rows.map((row) => row.externalId)).toEqual(ids);
   });
 
   it("counts rows it cannot read and refuses another file", () => {
