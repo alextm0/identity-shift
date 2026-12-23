@@ -51,7 +51,8 @@ export async function getWeeklyData() {
     return {
         activeSprint,
         weeklyLogs,
-        review: allReviews.find((r) => reviewWeek(r.weekEndDate) === week) ?? changeThisWeek(allReviews, today),
+        review: changeThisWeek(allReviews, today)
+            ?? allReviews.find((r) => reviewWeek(r.weekEndDate) === week && week <= dayKey(today)) ?? null,
         allReviews,
         promiseLogs,
         userId,

@@ -40,7 +40,9 @@ class FakeNode {
     return target;
   }
 
-  disconnect() {}
+  disconnect() {
+    this.connections = [];
+  }
 }
 
 class FakeGainNode extends FakeNode {
@@ -115,6 +117,11 @@ class FakeAudioContext {
     return filter;
   }
 
+  close() {
+    this.state = 'closed';
+    return Promise.resolve();
+  }
+
   resume() {
     this.resumeCalls += 1;
     return this.resumeImpl(this);
@@ -175,6 +182,55 @@ describe('sound player', () => {
     playSound('dayDone');
     playSound('timerDone');
     expect(createdContexts).toHaveLength(1);
+  });
+
+  it.each(['suspended', 'interrupted'] as const)('opens a context that is %s in the tap that prepares', async (state) => {
+    installFakeAudioContext({ state });
+    const { prepareSound } = await import('@/lib/sound/player');
+    prepareSound();
+    expect(createdContexts[0].resumeCalls).toBe(1);
+  });
+
+  describe('after the page was in the background', () => {
+    const tapIs = (isActive: boolean) => Object.defineProperty(navigator, 'userActivation', { configurable: true, value: { isActive } });
+    const goAway = () => {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    afterEach(() => restoreDescriptor(navigator, 'userActivation'));
+
+    it('starts over in the next tap, and only once', async () => {
+      const { playSound } = await import('@/lib/sound/player');
+      playSound('kept');
+      goAway();
+      tapIs(true);
+      playSound('kept');
+      playSound('kept');
+      expect(createdContexts.map((ctx) => ctx.state)).toEqual(['closed', 'running']);
+      expect(createdContexts[1].oscillators.length).toBeGreaterThan(0);
+    });
+
+    it('keeps the open one when there is no tap, so a timer can still ring', async () => {
+      const { prepareSound, playSound } = await import('@/lib/sound/player');
+      prepareSound();
+      goAway();
+      tapIs(false);
+      playSound('timerDone');
+      expect(createdContexts).toHaveLength(1);
+      expect(createdContexts[0].oscillators.length).toBeGreaterThan(0);
+    });
+  });
+
+  it('leaves nothing connected once a sound has ended', async () => {
+    const { playSound } = await import('@/lib/sound/player');
+    playSound('dayDone');
+    const [{ oscillators, gains }] = createdContexts;
+    for (const osc of oscillators) osc.onended?.();
+    expect(oscillators.every((osc) => osc.connections.length === 0)).toBe(true);
+    // Only the shared master gain stays
+    expect(gains.filter((gain) => gain.connections.length > 0)).toHaveLength(1);
   });
 
   it('sets navigator.audioSession.type to ambient when present', async () => {

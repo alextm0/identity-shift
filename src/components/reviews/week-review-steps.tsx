@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import type { LastChangeAnswer } from "@/lib/validators";
 import type { WeekReview } from "@/queries/week-review";
 import { localDay, localKey } from "@/use-cases/promise-days";
-import { firstShareLine, type WeekPromise } from "@/use-cases/week-review";
+import { firstShareLine, isFirstShareLine, type WeekPromise } from "@/use-cases/week-review";
 import { Figures } from "./figures";
 import { changeText, oneChangeLabel } from "./change-text";
 import { OneChangeSelector } from "./one-change-selector";
@@ -102,14 +102,18 @@ const ANSWERS: { value: LastChangeAnswer; label: string }[] = [
 ];
 
 /** The review of one week, one question at a time. */
-export function WeekReviewSteps({ week, kept, target, record, saved, before, isOver }: WeekReview) {
+export function WeekReviewSteps({ week, kept, target, record, saved, before, isOver, isAhead }: WeekReview) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [lastChange, setLastChange] = useState<LastChangeAnswer | null>((saved?.lastChange as LastChangeAnswer | null) ?? null);
   const [oneChange, setOneChange] = useState(saved?.oneChange ?? "");
   const [ownWords, setOwnWords] = useState(saved?.changeText ?? "");
   // Null until they touch it, so it follows the change they pick
-  const [line, setLine] = useState<string | null>(saved?.shareLine ?? null);
+  const [line, setLine] = useState<string | null>(() => {
+    if (saved?.shareLine == null) return null;
+    const savedChange = saved.changeText?.trim() || (saved.oneChange === OneChangeOption.KEEP_SAME ? null : oneChangeLabel(saved.oneChange));
+    return isFirstShareLine(saved.shareLine, savedChange) ? null : saved.shareLine;
+  });
   const [isSaving, startSaving] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -150,7 +154,9 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
                 {stays ? "What do you want to keep?" : "What will you do, in your own words?"} <span className="font-normal text-ink-muted">Optional</span>
               </Label>
               <Input id="own-words" value={ownWords} maxLength={160} autoComplete="off" onChange={(event) => setOwnWords(event.target.value)} />
-              {change && <p className="diri-caption text-ink-secondary">This stays on Today until Sunday.</p>}
+              {change && (
+                <p className="diri-caption text-ink-secondary">{isAhead ? "It shows on Today from Sunday." : "This stays on Today until Sunday."}</p>
+              )}
             </div>
           )}
         </div>

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { redirect } from "next/navigation";
 import { verifySession } from "@/lib/auth/server";
 import { getOrCreateYearlyReview } from "@/data-access/yearly-reviews";
 import { toYearlyReviewWithTypedFields } from "@/lib/type-helpers";
+import { GoTo } from '@/components/layout/go-to';
 import { Page } from "@/components/layout/page";
 import { ReviewHeader } from "@/components/review-wizard/review-header";
 import { ReviewWizardContainer } from "@/components/review-wizard/wizard-container";
@@ -40,12 +40,12 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
     const review = await getOrCreateYearlyReview(userId, reviewYear);
 
     if (!review) {
-        redirect('/dashboard');
+        return <GoTo href="/dashboard" />;
     }
 
     // A finished review opens as it is, not at step one
     if (review.status === 'completed' && !editMode) {
-        redirect(`/review/${reviewYear}`);
+        return <GoTo href={`/review/${reviewYear}`} />;
     }
 
     // Convert to typed format and ensure only serializable data is passed to Client Components

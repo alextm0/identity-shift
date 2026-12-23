@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { finishDayAction } from '@/actions/daily-logs';
@@ -38,6 +38,11 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
   const [energy, setEnergy] = useState(initial.energy);
   const [noticed, setNoticed] = useState(initial.noticed);
   const [isSaving, setIsSaving] = useState(false);
+  const onScreen = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => { onScreen.current = false; };
+  }, []);
 
   const changed = energy !== saved.energy || noticed.trim() !== saved.noticed;
   const finished = isWritten(saved) && open === 0;
@@ -51,9 +56,10 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
     try {
       const result = await finishDayAction({ date: new Date(`${day}T10:00:00Z`), energy, noticed });
       if (result.success) {
-        setSaved({ ...saved, energy, noticed: noticed.trim() });
+        setSaved({ energy, noticed: noticed.trim(), more: true });
         onFinished?.();
-        if (heard) playSound('dayDone');
+        // Not on another page, when they left before a slow save was done
+        if (heard && onScreen.current) playSound('dayDone');
         toast.success('Day saved');
         setIsSaving(false);
         return;

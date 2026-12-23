@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
 import { SlidersHorizontal } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
+import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { CatchUp } from '@/components/today/catch-up';
@@ -51,7 +51,7 @@ async function DashboardContent() {
   } = await getDashboardData();
 
   // A new person starts with one experiment, not with an empty dashboard
-  if (!hasAnySprint) redirect('/dashboard/start');
+  if (!hasAnySprint) return <GoTo href="/dashboard/start" />;
 
   // One idea from the manifesto, the same one all day
   const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];
@@ -64,7 +64,9 @@ async function DashboardContent() {
   const line = {
     energy: todayLog?.energy ?? null,
     noticed: todayLog?.noticed ?? '',
-    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note),
+    // Something to avoid only reads as clean today once the day was finished, so that counts as written
+    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note
+      || (todayLog && prioritiesWithProgress.some((p) => p.kind === 'avoid' && p.keptToday))),
   };
 
   const experiment = activeSprintsWithMetrics.length > 1

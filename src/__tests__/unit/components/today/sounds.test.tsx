@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DailyLogForm } from '@/components/daily/daily-log-form';
 import { FinishDay } from '@/components/today/finish-day';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
-import type { SprintWithDetails } from '@/lib/types';
+import type { DailyLog, SprintWithDetails } from '@/lib/types';
 import { DEFAULT_SETTINGS, type UserSettings } from '@/lib/user-settings';
 import type { StripDay } from '@/use-cases/today';
 
@@ -204,6 +204,16 @@ describe('FinishDay sounds', () => {
     expect(mocks.playSound).not.toHaveBeenCalled();
   });
 
+  it('is silent when they left the page before the save was done', async () => {
+    const save = deferred<{ success: true; data: { clean: string[] } }>();
+    mocks.finishDayAction.mockReturnValueOnce(save.promise);
+    const { unmount } = render(<FinishDay day={DAY} saved={line} open={1} sounds />);
+    finish();
+    unmount();
+    await act(async () => save.resolve({ success: true, data: { clean: [] } }));
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+
   it('is silent when a finished day is changed', async () => {
     mocks.finishDayAction.mockResolvedValueOnce({ success: true, data: { clean: [] } });
     render(<FinishDay day={DAY} saved={{ ...line, energy: 3 }} sounds />);
@@ -231,7 +241,8 @@ describe('DailyLogForm sounds', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save my day' }));
 
-    await waitFor(() => expect(mocks.prepareSound).toHaveBeenCalledOnce());
+    // In the tap itself, before anything is awaited: an iPhone allows it nowhere else
+    expect(mocks.prepareSound).toHaveBeenCalledOnce();
     expect(mocks.playSound).not.toHaveBeenCalled();
 
     save.resolve({ success: true, data: { id: 'log-1' } });
@@ -252,8 +263,19 @@ describe('DailyLogForm sounds', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save my day' }));
 
-    await waitFor(() => expect(mocks.prepareSound).toHaveBeenCalledOnce());
+    // In the tap itself, before anything is awaited: an iPhone allows it nowhere else
+    expect(mocks.prepareSound).toHaveBeenCalledOnce();
     await waitFor(() => expect(mocks.saveDailyAuditAction).toHaveBeenCalledOnce());
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+
+  it('is silent when a day that has words already is changed', async () => {
+    mocks.saveDailyAuditAction.mockResolvedValueOnce({ success: true, data: { id: 'log-1' } });
+    const written = { id: 'log-1', energy: null, noticed: 'Slept late', promiseLogs: [] } as unknown as DailyLog;
+    render(<DailyLogForm activeSprint={sprint} targetDate={new Date(`${DAY}T10:00:00Z`)} timeZone="UTC" initialData={written} sounds />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save my day' })); });
+    await waitFor(() => expect(mocks.saveDailyAuditAction).toHaveBeenCalledOnce());
+    expect(mocks.prepareSound).not.toHaveBeenCalled();
     expect(mocks.playSound).not.toHaveBeenCalled();
   });
 

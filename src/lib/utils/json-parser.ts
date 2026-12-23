@@ -83,7 +83,8 @@ export function createJsonParser<T>({
                 }
                 return parsed as T;
             } catch (error) {
-                console.error(`[${context}] Failed to parse JSON:`, error);
+                // The parser quotes the text it choked on, which may be something the person wrote
+                console.error(`[${context}] Failed to parse JSON:`, error instanceof Error ? error.name : "Unknown error");
                 return defaultValue;
             }
         }

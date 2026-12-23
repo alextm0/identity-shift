@@ -25,6 +25,10 @@ How it fits together:
 - "Today" is `getUserNow(userId)` on the server and `usePersonNow()` in the browser, never `new Date()`: the person has a time zone and chooses the hour at which their day starts.
 - `today-board.tsx` works out everything a tap changes by itself, because Next.js 16.1 sometimes never shows the page that comes back with an action.
 - One tap on Today (`markPromiseAction`) creates the day in `dailyLog` when there is none, so every screen counts it. Taking back the last mark removes an unwritten day again.
+- A day without a `dailyLog` is unknown, never missed. `use-cases/days.ts` builds every day from all sources.
+- `sprint.endDate` is the planned end. `endedOn` is the person's day on which it was ended, and data access puts it into `endDate` (`plannedEndDate` keeps the plan).
+- Imports (`use-cases/import/`) are read in the browser and sent in parts. What another app assumed (Grit's "missed" on unopened days) is left out.
+- A page that has to lead on uses `<GoTo>`, not `redirect()`: after the loading screen has been sent, `redirect()` ends in React error 310.
 - `src/lib/theme/` derives every colour. `ThemeProvider` writes them to `<html>` as CSS variables. The inline script in `src/app/layout.tsx` does the same before first paint and needs the nonce from `src/proxy.ts`.
 - `src/app/globals.css` holds the Dusk theme as the fallback, plus the type, surface and density classes. Components use its Tailwind names (`bg-surface-2`, `text-ink-muted`, `border-border`), never hex values.
 - `src/lib/motion/springs.ts` has every duration. `src/components/motion/` has the gliding hover pill, the list keyboard logic and the overlay stack.

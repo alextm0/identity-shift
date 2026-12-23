@@ -1,5 +1,5 @@
 import { format, isValid, parse, subHours } from "date-fns";
-import type { FeelingRow } from "@/lib/validators/import";
+import { isRealDay, type FeelingRow } from "@/lib/validators/import";
 import { parseCsv } from "./csv";
 import { ImportError } from "./import-error";
 
@@ -10,7 +10,7 @@ const DATE_FORMATS = ["yyyy EEE MMM d h:mm a", "yyyy EEE MMM d HH:mm", "yyyy-MM-
 
 function readDate(text: string): Date | null {
   // iPhones may put a narrow no-break space before AM and PM
-  const plain = text.replace(/\s+/g, " ").trim();
+  const plain = text.replace(/\s+/g, " ").replace(/\bSept\b/, "Sep").trim();
   for (const shape of DATE_FORMATS) {
     const date = parse(plain, shape, new Date(2000, 0, 1));
     if (isValid(date)) return date;
@@ -19,6 +19,13 @@ function readDate(text: string): Date | null {
 }
 
 const list = (cell: string | undefined) => [...new Set((cell ?? "").split(";").map((word) => word.trim()).filter(Boolean))];
+
+/** A short mark of a text (FNV-1a). */
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return (hash >>> 0).toString(36);
+}
 
 /** The app writes 0 when it does not know, so a 0 is no answer. */
 function amount(cell: string | undefined): number | null {
@@ -55,16 +62,18 @@ export function readHowWeFeel(text: string, dayStartsAt: number): { rows: Feelin
   for (const line of lines) {
     const date = readDate(cellOf(line, "Date") ?? "");
     const feelings = list(cellOf(line, "Mood"));
-    if (!date || feelings.length === 0) {
+    if (!date || feelings.length === 0 || !isRealDay(format(date, "yyyy-MM-dd")) || !isRealDay(format(subHours(date, dayStartsAt), "yyyy-MM-dd"))) {
       unreadable += 1;
       continue;
     }
     const at = format(date, "yyyy-MM-dd'T'HH:mm");
-    const nth = (seen.get(at) ?? 0) + 1;
-    seen.set(at, nth);
+    // The feelings are part of the id, so two check-ins of one minute cannot take each other's place in a later file
+    const id = `${at}~${fingerprint([...feelings].sort().join(";"))}`;
+    const nth = (seen.get(id) ?? 0) + 1;
+    seen.set(id, nth);
     const note = [cellOf(line, "Notes")?.trim(), ...ownReflections(cellOf(line, "Reflections"))].filter(Boolean).join("\n\n");
     rows.push({
-      externalId: nth === 1 ? at : `${at}#${nth}`,
+      externalId: nth === 1 ? id : `${id}#${nth}`,
       day: format(subHours(date, dayStartsAt), "yyyy-MM-dd"),
       at,
       feelings,

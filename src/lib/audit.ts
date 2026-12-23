@@ -5,6 +5,7 @@
  * Tracks CREATE, UPDATE, and DELETE operations on all entities.
  */
 
+import { errorFacts } from '@/lib/errors';
 import { db } from "@/lib/db";
 import { auditLog } from "@/lib/db/schema";
 import { randomUUID } from "crypto";
@@ -80,7 +81,7 @@ export async function createAuditLog(options: AuditLogOptions): Promise<void> {
         });
     } catch (error) {
         // Don't throw - audit logging should not break the main operation
-        console.error('Failed to create audit log:', error);
+        console.error('Failed to create audit log:', errorFacts(error));
     }
 }
 

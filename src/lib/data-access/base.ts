@@ -9,7 +9,7 @@
  */
 
 import { eq, and, SQL, AnyColumn } from "drizzle-orm";
-import { NotFoundError, DatabaseError } from "@/lib/errors";
+import { NotFoundError, DatabaseError, errorFacts } from "@/lib/errors";
 
 /**
  * Normalizes a date to midnight (00:00:00.000) for consistent date comparisons
@@ -82,7 +82,9 @@ export async function withDatabaseErrorHandling<T>(
             }
 
             // Check if error is transient/retryable (Neon/Postgres)
-            const err = error as { message?: string; code?: string };
+            // The driver's own message only: the outer one quotes the query, with what the person wrote in it
+            const outer = error as { message?: string; code?: string; cause?: { message?: string; code?: string } };
+            const err = outer.cause ?? (outer.message?.startsWith('Failed query') ? {} : outer);
             const isTransient =
                 err.message?.includes('pool') ||
                 err.message?.includes('timeout') ||
@@ -97,7 +99,7 @@ export async function withDatabaseErrorHandling<T>(
 
             // Exponential backoff: 100ms, 200ms, 400ms...
             const delay = Math.pow(2, attempt) * 100;
-            console.warn(`Transient database error, retrying in ${delay}ms... (Attempt ${attempt + 1}/${maxRetries})`, err.message);
+            console.warn(`Transient database error, retrying in ${delay}ms... (Attempt ${attempt + 1}/${maxRetries})`, errorFacts(error));
             await new Promise(resolve => setTimeout(resolve, delay));
         }
     }

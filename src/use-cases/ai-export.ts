@@ -29,7 +29,7 @@ const ENERGY_CHOSEN_SINCE = "2026-12-22";
 export interface AiExportOptions {
   /** Leave out what happened before this day, YYYY-MM-DD. */
   from?: string;
-  /** What the person wrote in other apps. Off unless they ask for it. */
+  /** What the person wrote in other apps, and who, where and what was tagged there. Off unless they ask for it. */
   withJournal?: boolean;
 }
 
@@ -109,7 +109,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
       ...(promises.some((p) => isAvoid(p.promise))
         ? ["- Some promises are about something to avoid. There, 1 = it did not happen and 0 = it happened."] : []),
-      ...(from ? [`- Only what happened since ${from} is in this file.`] : []),
+      ...(from ? [`- Days, check-ins and reviews from before ${from} are left out. Yearly reviews and plans are all here.`] : []),
       ...(feelings.length > 0
         ? [`- felt holds the words I picked in How We Feel, ${feelings.length} check-ins in all. Some sleep hours come from there too.`] : []),
       "- energy is 1 (low) to 5 (high). Empty means I did not choose one.",
@@ -162,12 +162,12 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
 
   if (feelings.length > 0) {
     out.push("## Check-ins from How We Feel", csv([
-      ["date", "time", "felt", "group", "with", "at", "during", ...(withJournal ? ["what_i_wrote"] : [])],
+      ["date", "time", "felt", "group", ...(withJournal ? ["with", "at", "during", "what_i_wrote"] : [])],
       ...feelings.map((row) => {
         const group = groupOf(row.feelings);
         return [
           row.day, row.at.slice(11, 16), row.feelings.join("; "), group ? GROUP_LABELS[group].toLowerCase() : "not sorted",
-          row.people?.join("; "), row.places?.join("; "), row.events?.join("; "), ...(withJournal ? [row.note] : []),
+          ...(withJournal ? [row.people?.join("; "), row.places?.join("; "), row.events?.join("; "), row.note] : []),
         ];
       }),
     ]));

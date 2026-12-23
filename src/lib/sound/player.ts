@@ -20,6 +20,17 @@ const STOP_TAIL = 0.015;
 const RESUME_DEADLINE_MS = 500;
 
 let audio: { ctx: AudioContext; input: BiquadFilterNode } | null = null;
+/** The page was in the background since the sound was set up. */
+let stale = false;
+let watching = false;
+
+function watchBackground(): void {
+  if (watching) return;
+  watching = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stale = true;
+  });
+}
 
 function setAmbientSession(): void {
   try {
@@ -34,8 +45,16 @@ function setAmbientSession(): void {
 
 function getAudio(): { ctx: AudioContext; input: BiquadFilterNode } | null {
   if (typeof window === 'undefined') return null;
+  // An app on the iPhone's Home Screen can stay silent after it was in the background (WebKit bug 291892).
+  // Only a tap may open sound there, so only a tap starts over.
+  if (audio && stale && navigator.userActivation?.isActive !== false) {
+    void audio.ctx.close().catch(() => {});
+    audio = null;
+  }
   if (audio && (audio.ctx.state as ContextState) !== 'closed') return audio;
 
+  stale = false;
+  watchBackground();
   setAmbientSession();
 
   const win = window as AudioWindow;
