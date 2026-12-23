@@ -1,5 +1,6 @@
-import { Flame } from 'lucide-react';
+import { Flame, TreePalm } from 'lucide-react';
 import type { PromiseColor } from '@/lib/promise-look';
+import { formatDay } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import type { Streak } from '@/use-cases/streaks';
 
@@ -17,13 +18,13 @@ export interface RingPart {
 }
 
 /** One part of the ring for each promise of today, in its own colour. */
-function Ring({ parts }: { parts: RingPart[] }) {
+function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
   const kept = parts.filter((p) => p.kept).length;
   const slot = LENGTH / Math.max(1, parts.length);
   const length = parts.length > 1 ? Math.max(1, slot - GAP) : LENGTH;
 
   return (
-    <div className="relative size-26 shrink-0" role="img" aria-label={`${kept} of ${parts.length} kept today`}>
+    <div className="relative size-26 shrink-0" role="img" aria-label={off && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" fill="none" strokeWidth={STROKE} strokeLinecap="round" aria-hidden>
         {parts.length === 0 && <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="stroke-fill-active" />}
         {parts.map((part, i) => {
@@ -42,6 +43,7 @@ function Ring({ parts }: { parts: RingPart[] }) {
         })}
       </svg>
       <span aria-hidden className="absolute inset-0 flex items-center justify-center">
+        {off && parts.length === 0 && <TreePalm className="size-9 text-ink-secondary" strokeWidth={1.5} />}
         {parts.length > 0 && (
           <span className="diri-display tabular-nums text-ink">
             {kept}<span className="text-ink-secondary">/{parts.length}</span>
@@ -81,14 +83,18 @@ interface TodayHeroProps {
   showStreak: boolean;
   /** Things to avoid that nobody has answered yet. */
   open?: number;
+  /** Today is a day off, and this is the first day after it, YYYY-MM-DD. */
+  backOn?: string;
 }
 
 /** How far today is, and how long the run is. */
-export function TodayHero({ parts, streak, showStreak, open = 0 }: TodayHeroProps) {
-  const { title, text } = message(parts, streak, showStreak, open);
+export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: TodayHeroProps) {
+  const { title, text } = backOn
+    ? { title: 'Day off', text: `Nothing is owed until ${formatDay(backOn, 'EEEE, MMMM d')}.` }
+    : message(parts, streak, showStreak, open);
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
-      <Ring parts={parts} />
+      <Ring parts={parts} off={Boolean(backOn)} />
       <div className="min-w-0 space-y-2.5">
         <div aria-live="polite">
           <p className="diri-display text-ink">{title}</p>

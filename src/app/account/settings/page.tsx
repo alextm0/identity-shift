@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DaysOffSettings } from "@/components/account/days-off-settings";
 import { ExportDataButton } from "@/components/account/export-data-button";
 import { LogoutAllButton } from "@/components/account/logout-all-button";
 import { LogoutButton } from "@/components/account/logout-button";
@@ -11,6 +12,8 @@ import { AppearanceSettings } from "@/components/theme/appearance-settings";
 import { Button } from "@/components/ui/button";
 import { getSettings } from "@/data-access/settings";
 import { getRequiredSession } from "@/lib/auth/server";
+import { getUserNow } from "@/lib/user-time-zone";
+import { localKey } from "@/use-cases/promise-days";
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +21,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default async function AccountSettingsPage() {
     const session = await getRequiredSession();
-    const settings = await getSettings(session.user.id);
+    const [settings, now] = await Promise.all([getSettings(session.user.id), getUserNow(session.user.id)]);
     const profile = [
         { label: "Name", value: session.user.name },
         { label: "Email", value: session.user.email },
@@ -30,6 +33,8 @@ export default async function AccountSettingsPage() {
                 <PageHeader title="Settings" />
 
                 <TodaySettings initial={settings} />
+
+                <DaysOffSettings initial={settings.daysOff} today={localKey(now)} />
 
                 <AppearanceSettings />
 

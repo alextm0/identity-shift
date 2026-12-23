@@ -1,4 +1,5 @@
 import { type InferSelectModel, type InferInsertModel } from 'drizzle-orm';
+import type { DayRange } from '@/lib/user-settings';
 import {
     users,
     authUser,
@@ -87,6 +88,8 @@ export interface SprintWithPriorities extends Omit<Sprint, 'priorities'> {
     priorities: SprintPriority[];
     /** endDate is the last day it really ran. This is the day it was meant to end, for the edit form. */
     plannedEndDate?: Date;
+    /** The person's days off, the same for every experiment. */
+    daysOff?: DayRange[];
 }
 
 export interface SprintWithDetails extends SprintWithPriorities {

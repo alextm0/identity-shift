@@ -42,7 +42,7 @@ function Numbers({ record, kept, target }: Pick<WeekReview, "record" | "kept" | 
         label="The week in numbers"
         figures={[
           { label: "Promises kept", value: kept, unit: `of ${target}` },
-          { label: "Days logged", value: record.daysLogged, unit: "of 7" },
+          { label: "Days logged", value: record.daysLogged, unit: `of ${record.daysToLog}` },
           { label: "Average energy", value: record.energy?.toFixed(1) ?? "–", unit: "of 5" },
         ]}
       />

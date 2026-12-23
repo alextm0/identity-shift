@@ -13,12 +13,12 @@ import { Wins } from "./wins";
 const MONTHS_AT_ONCE = 2;
 const FOUND_AT_ONCE = 30;
 
-function EmptyDays({ from, to, count }: Extract<Row, { type: "empty" }>) {
+function EmptyDays({ from, to, count, off }: Extract<Row, { type: "empty" }>) {
   const last = formatDay(to, "d");
   return (
     <li className="diri-caption flex items-center justify-between gap-4 px-4 py-2.5 text-ink-muted tabular-nums">
       <span>{count === 1 ? formatDay(from, "MMMM d") : `${formatDay(from, "MMMM d")} to ${last}`}</span>
-      <span>{count === 1 ? "Nothing recorded" : `${count} days not recorded`}</span>
+      <span>{off ? (count === 1 ? "Day off" : `${count} days off`) : count === 1 ? "Nothing recorded" : `${count} days not recorded`}</span>
     </li>
   );
 }

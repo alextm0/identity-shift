@@ -22,7 +22,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs, now }: Spri
 
   const stats = [
     { label: "Promises kept", value: kept, of: target, note: `${percent(target > 0 ? kept / target : 0)} of the total` },
-    { label: "Days logged", value: summary.logsCount, of: elapsedDays, note: running ? "so far" : "of all days" },
+    { label: "Days logged", value: summary.logsCount, of: summary.daysToLog, note: running ? "so far" : "of all days" },
     { label: "Kept a day", value: summary.velocity.toFixed(1), note: "on average" },
     summary.avgEnergy === null
       ? { label: "Energy", value: "–", note: "not logged" }

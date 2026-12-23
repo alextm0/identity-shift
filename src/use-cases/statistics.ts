@@ -3,6 +3,7 @@ import { dayKey } from "@/lib/date-utils";
 import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { commitmentInWindow } from "./commitments";
+import { isDayOff } from "./days-off";
 import {
   brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
 } from "./promise-days";
@@ -10,7 +11,7 @@ import { dayStreak } from "./streaks";
 
 const NOTES_SHOWN = 5;
 
-type StatSprint = Pick<SprintWithDetails, "id" | "name" | "startDate" | "endDate" | "goals">;
+type StatSprint = Pick<SprintWithDetails, "id" | "name" | "startDate" | "endDate" | "goals" | "daysOff">;
 type StatLog = Pick<DailyLog, "date" | "proof" | "noticed">;
 
 interface StatisticsInput {
@@ -88,7 +89,7 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const gaps: Gap[] = [];
   for (let date = firstDay; date <= today; date = addDays(date, 1)) {
     const key = localKey(date);
-    if (keptOnAny.has(key)) {
+    if (keptOnAny.has(key) || isDayOff(sprints[0]?.daysOff, key)) {
       gap = null;
     } else if (key !== localKey(today)) { // today is not over
       const missed = parts.some(({ promise, sprint }) => isOwedOn(promise, sprint, date));

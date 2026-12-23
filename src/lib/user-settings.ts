@@ -3,6 +3,17 @@ import { PROMISE_VIEWS } from "./promise-look";
 
 export const LATEST_DAY_START = 7;
 
+const isDay = (key: string) => {
+  const time = Date.parse(`${key}T10:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) && !Number.isNaN(time) && new Date(time).toISOString().startsWith(key);
+};
+const DaySchema = z.string().refine(isDay, { message: "Choose a day" });
+
+/** From the first to the last day, both included, YYYY-MM-DD. */
+export const DayRangeSchema = z.object({ from: DaySchema, to: DaySchema })
+  .refine(({ from, to }) => from <= to, { message: "The last day has to come after the first." });
+export type DayRange = z.infer<typeof DayRangeSchema>;
+
 /** How the app works for one person. Kept with the account, so every device follows. */
 export const UserSettingsSchema = z.object({
   /** Before this hour, it is still yesterday. */
@@ -16,6 +27,8 @@ export const UserSettingsSchema = z.object({
   keptLast: z.boolean(),
   celebrate: z.boolean(),
   sounds: z.boolean(),
+  /** Days on which nothing is owed. They have their own action, because the past ones can never change. */
+  daysOff: z.array(DayRangeSchema),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
@@ -29,6 +42,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   keptLast: false,
   celebrate: true,
   sounds: true,
+  daysOff: [],
 };
 
 /** Reads any stored value. Whatever is missing or broken gets its default. */

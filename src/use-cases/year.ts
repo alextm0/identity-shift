@@ -1,5 +1,6 @@
 import { addDays, addWeeks, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
+import { isDayOff } from "@/use-cases/days-off";
 import { commitmentOverRange } from "@/use-cases/commitments";
 import type { DailyLog, PlanningWithTypedFields, PromiseLog, SprintPromise, SprintWithDetails } from "@/lib/types";
 import type { AnnualGoal, DraftAnnualGoal, SimplifiedGoal } from "@/lib/validators";
@@ -107,14 +108,15 @@ export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: Yea
         const key = localKey(date);
         const running = inYear.filter((s) => s.startDate <= date && s.endDate >= date);
         const promises = running.flatMap((s) => s.goals.flatMap((g) => g.promises));
-        const due = promises.filter((p) => isDue(p, date));
-        // A weekly promise is never owed on one day, but keeping it still counts for that day
-        const extra = promises.filter((p) => p.type === "weekly" && keptOn.get(p.id)?.has(key)).length;
+        const off = isDayOff(sprints[0]?.daysOff, key);
+        const due = off ? [] : promises.filter((p) => isDue(p, date));
+        // A weekly promise is never owed on one day and nothing is on a day off, but keeping it still counts for that day
+        const extra = promises.filter((p) => (off || p.type === "weekly") && keptOn.get(p.id)?.has(key)).length;
         const kept = due.filter((p) => keptOn.get(p.id)?.has(key)).length + extra;
         const planned = due.length + extra;
         days.push({
             key,
-            state: key > todayKey ? "future" : logged.has(key) ? "logged" : running.length > 0 && key < todayKey ? "missed" : "outside",
+            state: key > todayKey ? "future" : logged.has(key) ? "logged" : running.length > 0 && key < todayKey && !off ? "missed" : "outside",
             ratio: planned > 0 ? kept / planned : 0,
             win: winOn.get(key) ?? null,
         });

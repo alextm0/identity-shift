@@ -7,6 +7,7 @@ import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promi
 import { playSound } from '@/lib/sound/player';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
+import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { DayStrip } from './day-strip';
@@ -54,6 +55,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const shownStrip = strip.map((d) => (d.isToday
     ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: d.kept + keptNow - wasKept, due: cards.filter(countsToday).length }
     : d));
+  const dayOff = isDayOff(settings.daysOff, day);
   const showExperiment = new Set(promises.map((p) => p.sprintName)).size > 1;
 
   const open = cards.filter((c) => c.kind === 'avoid' && c.owedToday && markOf(c) === 'none');
@@ -94,6 +96,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
         showStreak={settings.showStreaks}
         open={open.length}
+        backOn={dayOff ? firstDayBack(settings.daysOff, day) : undefined}
       />
       <DayStrip days={shownStrip} />
       <section aria-labelledby="promises-title" className="space-y-3">
@@ -103,7 +106,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
             <PromiseCard
               key={card.key}
               card={card}
-              settings={settings}
+              settings={dayOff ? { ...settings, showLapses: false } : settings}
               showExperiment={showExperiment}
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}

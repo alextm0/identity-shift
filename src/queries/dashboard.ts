@@ -4,7 +4,7 @@ import { getDailyLogs, getTodayLogForUser } from "@/data-access/daily-logs";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
-import { differenceInDays, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
+import { differenceInDays, endOfWeek, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
 import { promiseLog } from "@/lib/db/schema";
 import { eq, and, gte } from "drizzle-orm";
@@ -16,7 +16,7 @@ import { getGoalChoices } from "@/queries/year";
 import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
-import { howOften, isAvoid } from "@/use-cases/commitments";
+import { commitmentInWindow, howOften, isAvoid } from "@/use-cases/commitments";
 import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
 import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
 import { daysAway } from "@/use-cases/away";
@@ -178,8 +178,11 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             type: promise.type,
             unitsThisWeek: kept,
             weeklyTarget: target,
+            runsThisWeek: commitmentInWindow(
+                promise, startOfWeek(now, { weekStartsOn: 1 }), endOfWeek(now, { weekStartsOn: 1 }), { ...promise.sprint, daysOff: undefined }
+            ) > 0,
             progress,
-            isComplete: kept >= target,
+            isComplete: target > 0 && kept >= target,
             howOften: howOften(promise),
             days: promiseDays(promise, promise.sprint, keptKeys, from, count, now, known),
             week: promiseDays(promise, promise.sprint, keptKeys, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
@@ -192,7 +195,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             lastKept: daysSinceKept(promise.sprint, keptKeys, now),
             sprintName: promise.sprint.name,
         };
-    }).filter((p) => p.weeklyTarget > 0); // Nothing is due this week once the experiment is over
+    }).filter((p) => p.runsThisWeek); // Not once the experiment is over. In a week off it can still be kept
 
     // The days nobody wrote anything about since the last time, with what can still be filled in
     const away = daysAway(recentLogs, parts.map(({ sprint }) => sprint), now).map((key) => ({

@@ -1,7 +1,8 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
-import { eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays, max, min } from "date-fns";
+import { addDays, eachWeekOfInterval, endOfWeek, isSameDay, differenceInCalendarDays, format, max, min } from "date-fns";
 import { averageEnergy } from "./energy";
 import { GoalSummary } from "./weekly-summary";
+import { daysToWrite, isDayOff, shiftDay } from "./days-off";
 import { commitmentInWindow, commitmentOverRange } from "./commitments";
 
 export interface WeeklySummaryForMonth {
@@ -16,6 +17,8 @@ export interface WeeklySummaryForMonth {
 export interface CalendarDayData {
   date: Date;
   hasLog: boolean;
+  /** A day off, on which nothing was owed. */
+  off: boolean;
   kept: number;
   committed: number;
   ratio: number;
@@ -25,7 +28,8 @@ export interface MonthlyGoalSummary extends GoalSummary {
   trend: 'up' | 'down' | 'stable';
 }
 
-function calculateLongestStreak(logs: DailyLog[]): number {
+/** Days logged in a row. Days off in between do not end it. */
+function calculateLongestStreak(logs: DailyLog[], { daysOff }: SprintWithDetails): number {
   if (logs.length === 0) return 0;
 
   const sortedDates = logs.map(log => new Date(log.date)).sort((a, b) => a.getTime() - b.getTime());
@@ -33,7 +37,9 @@ function calculateLongestStreak(logs: DailyLog[]): number {
   let currentStreak = 1;
 
   for (let i = 1; i < sortedDates.length; i++) {
-    const daysDiff = differenceInCalendarDays(sortedDates[i], sortedDates[i - 1]);
+    const before = sortedDates[i - 1].toISOString().slice(0, 10);
+    const between = Array.from({ length: Math.max(0, differenceInCalendarDays(sortedDates[i], sortedDates[i - 1]) - 1) }, (_, k) => shiftDay(before, k + 1));
+    const daysDiff = differenceInCalendarDays(sortedDates[i], sortedDates[i - 1]) - between.filter((key) => isDayOff(daysOff, key)).length;
     if (daysDiff === 1) {
       currentStreak++;
       longestStreak = Math.max(longestStreak, currentStreak);
@@ -111,6 +117,7 @@ function calculateCalendarData(
     days.push({
       date: new Date(currentDate),
       hasLog: dayLogs.length > 0,
+      off: isDayOff(sprint.daysOff, format(currentDate, "yyyy-MM-dd")),
       kept,
       committed,
       ratio: committed > 0 ? Math.min(1, kept / committed) : (kept > 0 ? 1 : 0)
@@ -188,10 +195,11 @@ export function calculateMonthlySummary(
   const daysLogged = logs.length;
   // Judge only days that have happened, while the experiment was running.
   const through = min([monthEnd, today]);
-  const daysToLog = Math.max(0, differenceInCalendarDays(
-    min([through, new Date(sprint.endDate)]),
-    max([monthStart, new Date(sprint.startDate)])
-  ) + 1);
+  const firstToLog = max([monthStart, new Date(sprint.startDate)]);
+  const length = Math.max(0, differenceInCalendarDays(min([through, new Date(sprint.endDate)]), firstToLog) + 1);
+  const daysToLog = daysToWrite(
+    Array.from({ length }, (_, i) => format(addDays(firstToLog, i), "yyyy-MM-dd")), sprint.daysOff, new Set(logs.map((l) => dayKey(l.date)))
+  );
 
   const totalPromisesTarget = (sprint.goals?.flatMap(g => g.promises || []) || []).reduce(
     (sum, p) => sum + commitmentOverRange(p, monthStart, through, sprint),
@@ -202,7 +210,7 @@ export function calculateMonthlySummary(
   const calendarData = calculateCalendarData(logs, promiseLogs, sprint, monthStart, monthEnd);
   const goalSummaries = calculateGoalSummaries(promiseLogs, sprint, monthStart, through);
 
-  const longestStreak = calculateLongestStreak(logs);
+  const longestStreak = calculateLongestStreak(logs, sprint);
 
   const avgEnergy = averageEnergy(logs);
 

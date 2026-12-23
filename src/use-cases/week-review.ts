@@ -2,6 +2,8 @@ import { addDays, endOfWeek } from "date-fns";
 import { OneChangeOption } from "@/lib/enums";
 import type { WeeklyReview } from "@/lib/types";
 import type { DayPromise, DayRecord } from "./days";
+import type { DayRange } from "@/lib/user-settings";
+import { daysToWrite } from "./days-off";
 import { localDay, localKey } from "./promise-days";
 
 const HOUR = 60 * 60 * 1000;
@@ -60,8 +62,9 @@ export interface WeekPromise extends Pick<DayPromise, "id" | "text" | "avoid" | 
 }
 
 /** Monday to Sunday of one week, with each promise as a row. */
-export function weekOf(all: DayRecord[], week: string, today: string) {
-  const keys = Array.from({ length: 7 }, (_, i) => shift(week, i - 6)).filter((key) => key <= today);
+export function weekOf(all: DayRecord[], week: string, today: string, daysOff: DayRange[] = []) {
+  const whole = Array.from({ length: 7 }, (_, i) => shift(week, i - 6));
+  const keys = whole.filter((key) => key <= today);
   const days = keys.flatMap((key) => all.find((day) => day.key === key) ?? []);
   const promises = new Map<string, WeekPromise>();
   for (const day of days) {
@@ -77,6 +80,8 @@ export function weekOf(all: DayRecord[], week: string, today: string) {
     days,
     promises: [...promises.values()],
     daysLogged: days.filter((day) => day.logged).length,
+    /** Seven, without the days off on which nothing was written. */
+    daysToLog: daysToWrite(whole, daysOff, new Set(days.filter((day) => day.logged).map((day) => day.key))),
     energy: energies.length > 0 ? energies.reduce((a, b) => a + b, 0) / energies.length : null,
   };
 }

@@ -26,6 +26,7 @@ How it fits together:
 - `today-board.tsx` works out everything a tap changes by itself, because Next.js 16.1 sometimes never shows the page that comes back with an action.
 - One tap on Today (`markPromiseAction`) creates the day in `dailyLog` when there is none, so every screen counts it. Taking back the last mark removes an unwritten day again.
 - A day without a `dailyLog` is unknown, never missed. `use-cases/days.ts` builds every day from all sources.
+- Days off live in `users.settings.daysOff`. Data access puts them on every experiment, and `SprintWindow.daysOff` is what every rule about owing reads. Only days from today on can be chosen.
 - `sprint.endDate` is the planned end. `endedOn` is the person's day on which it was ended, and data access puts it into `endDate` (`plannedEndDate` keeps the plan).
 - Imports (`use-cases/import/`) are read in the browser and sent in parts. What another app assumed (Grit's "missed" on unopened days) is left out.
 - A page that has to lead on uses `<GoTo>`, not `redirect()`: after the loading screen has been sent, `redirect()` ends in React error 310.
