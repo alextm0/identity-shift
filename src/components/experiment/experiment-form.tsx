@@ -23,12 +23,12 @@ export interface ExperimentDraft {
 }
 
 /** Up to three promises, for a few weeks. One is open at a time, the others stand as their cards. */
-export function ExperimentForm({ initial, choices = [] }: { initial?: ExperimentDraft; choices?: GoalChoice[] }) {
+export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[] }) {
   const router = useRouter();
   const now = usePersonNow();
   const goalOf = (id?: string | null) => choices.find((c) => c.id === id);
   const [promises, setPromises] = useState<PromiseDraft[]>(
-    () => initial?.promises.map((p) => ({ ...p, goalId: goalOf(p.goalId)?.id ?? null })) ?? [newPromise()]
+    () => initial?.promises.map((p) => ({ ...p, goalId: goalOf(p.goalId)?.id ?? null })) ?? [{ ...newPromise(), goalId: goalOf(goalId)?.id ?? null }]
   );
   const [open, setOpen] = useState(0);
   const [weeks, setWeeks] = useState(4);

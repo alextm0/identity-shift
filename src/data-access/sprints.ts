@@ -35,6 +35,8 @@ interface SprintRow {
     createdAt: Date;
     updatedAt: Date;
     endedOn: string | null;
+    question: string | null;
+    betDays: number | null;
     priorities?: Array<{
         priorityKey: string;
         label: string;
@@ -391,6 +393,19 @@ export async function deleteSprint(id: string, userId: string) {
             });
         },
         "Failed to delete sprint"
+    );
+}
+
+/** Only the question: the promises and their record stay as they are. */
+export async function setSprintQuestion(id: string, userId: string, question: string) {
+    return await withDatabaseErrorHandling(
+        async () => {
+            return await db.update(sprint)
+                .set({ question, updatedAt: new Date() })
+                .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
+                .returning({ id: sprint.id });
+        },
+        "Failed to save the question"
     );
 }
 

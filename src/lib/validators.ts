@@ -218,6 +218,11 @@ export const AttachGoalSchema = z.object({
     sprintGoalId: z.string().min(1).max(100),
     goalId: z.string().uuid().nullable(),
 });
+export const QuestionSchema = z.object({
+    sprintId: z.string().uuid(),
+    question: z.string().trim().max(200),
+});
+
 export type ExperimentFormData = z.infer<typeof ExperimentFormSchema>;
 
 // Daily Log Form
