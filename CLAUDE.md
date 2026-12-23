@@ -25,7 +25,7 @@ How it fits together:
 - "Today" is `getUserNow(userId)` on the server and `usePersonNow()` in the browser, never `new Date()`: the person has a time zone and chooses the hour at which their day starts.
 - `today-board.tsx` works out everything a tap changes by itself, because Next.js 16.1 sometimes never shows the page that comes back with an action.
 - One tap on Today (`markPromiseAction`) creates the day in `dailyLog` when there is none, so every screen counts it. Taking back the last mark removes an unwritten day again.
-- A day without a `dailyLog` is unknown, never missed. `use-cases/days.ts` builds every day from all sources.
+- A past day without a `dailyLog` is "unknown" in code. What was owed on it counts as missed, pages say so, and it can be logged later. It never says that something to avoid happened. `use-cases/days.ts` builds every day from all sources.
 - Days off live in `users.settings.daysOff`. Data access puts them on every experiment, and `SprintWindow.daysOff` is what every rule about owing reads. Only days from today on can be chosen.
 - A promise can be there for a part of its experiment: from `startsOn` (added later) until the day before `archivedOn`. `isThere` in `use-cases/commitments.ts` knows, and every rule about owing asks it. Archived promises take no place and are never deleted by an edit.
 - The same words, type and kind make one promise, also when it goes on in a new experiment or is added again after it was archived. `samePromises` in `use-cases/streaks.ts` puts its parts together, newest last, and every count goes through it: a day that two parts share is owed once, and the newest part's weekly number counts. Use `keptOf`, never `keptDays`, for what was kept.

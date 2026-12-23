@@ -15,7 +15,7 @@ const MARKS: Record<DayPromiseState, string> = {
   unknown: "border border-dashed border-ink-muted/60",
   open: "bg-fill-active",
 };
-const ANSWERS: Record<DayPromiseState, string> = { kept: "Kept", missed: "Not kept", unknown: "Not recorded", open: "Not this day" };
+const ANSWERS: Record<DayPromiseState, string> = { kept: "Kept", missed: "Not kept", unknown: "Missed, not logged", open: "Not this day" };
 const answerOf = ({ avoid, state }: DayPromise, isToday: boolean) =>
   isToday && state === "open" ? "Open" : avoid && state === "missed" ? "It happened" : avoid && state === "kept" ? "Clean" : ANSWERS[state];
 

@@ -34,7 +34,7 @@ const summary = (label: string, days: PromiseDay[]) => {
   const kept = days.filter((d) => d.state === "kept").length;
   const missed = days.filter((d) => d.state === "missed").length;
   const unknown = days.filter((d) => d.state === "unknown").length;
-  return `${label}: ${kept} ${kept === 1 ? "day" : "days"} kept, ${missed} missed${unknown ? `, ${unknown} not recorded` : ""}`;
+  return `${label}: ${kept} ${kept === 1 ? "day" : "days"} kept, ${missed + unknown} missed${unknown ? `, ${unknown} of them not logged` : ""}`;
 };
 
 /** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. */

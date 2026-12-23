@@ -173,7 +173,7 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
   return days;
 }
 
-export type DayRow = { type: "day"; day: DayRecord } | { type: "empty"; from: string; to: string; count: number; off: boolean };
+export type DayRow = { type: "day"; day: DayRecord } | { type: "empty"; from: string; to: string; count: number; off: boolean; owed: boolean };
 
 export interface DayMonth {
   /** YYYY-MM */
@@ -181,7 +181,13 @@ export interface DayMonth {
   rows: DayRow[];
 }
 
-/** Days by month, newest first. Empty days in a row become one line, and days off their own. Today always has its own. */
+/** Something was due on a day about which nothing was written: it counts as missed until it is. */
+const isOwed = (day: DayRecord) => !day.off && day.promises.some((p) => p.state === "unknown" || p.state === "missed");
+
+/**
+ * Days by month, newest first. Empty days in a row become one line, days off their own, and so do days on which
+ * something was owed. Today always has its own.
+ */
 export function monthsOf(days: DayRecord[], today: string): DayMonth[] {
   const months: DayMonth[] = [];
   for (const day of days) {
@@ -190,10 +196,10 @@ export function monthsOf(days: DayRecord[], today: string): DayMonth[] {
     const rows = months.at(-1)!.rows;
     const last = rows.at(-1);
     if (day.key === today || !isEmptyDay(day)) rows.push({ type: "day", day });
-    else if (last?.type === "empty" && last.off === day.off) {
+    else if (last?.type === "empty" && last.off === day.off && last.owed === isOwed(day)) {
       last.from = day.key;
       last.count += 1;
-    } else rows.push({ type: "empty", from: day.key, to: day.key, count: 1, off: day.off });
+    } else rows.push({ type: "empty", from: day.key, to: day.key, count: 1, off: day.off, owed: isOwed(day) });
   }
   return months;
 }

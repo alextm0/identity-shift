@@ -11,7 +11,7 @@ export interface PromiseMark {
   completed: boolean;
 }
 
-/** "unknown" is a day nobody wrote anything about. That is not a miss.
+/** "unknown" is a day nobody wrote anything about. What was owed then counts as missed, and it can still be written.
  * "off" is a day on which nothing was owed: another weekday, a day off, a day outside the experiment, a day before it was added or after it was archived, or any day of a weekly promise.
  */
 export type PromiseDayState = "kept" | "missed" | "unknown" | "today" | "off" | "future";

@@ -120,8 +120,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
     [
       `- Exported on ${today}. ${loggedCount} of ${sortedDays.length} days are logged${sortedDays.length ? `, from ${sortedDays[0]} to ${sortedDays[sortedDays.length - 1]}` : ""}.`,
       "- An experiment is “I will do X for Y weeks”. A promise is an action, and each day it is either kept or not.",
-      "- `logged` = no means I did not open the app that day. That is unknown, not a miss.",
-      "- P columns: 1 = kept, 0 = not kept, - = not due that day, empty = unknown.",
+      "- `logged` = no means I wrote nothing that day. What I owed then still counts as missed.",
+      "- P columns: 1 = kept, 0 = not kept, - = not due that day, empty = not answered.",
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
       ...([...sameOf.values()].some((same) => same.length > 1)
         ? ["- Promises with the same words are one promise that went on. Count them together."] : []),
@@ -180,8 +180,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
             && (p.promise.type === "weekly" || isPromiseScheduledForDay(p.promise.scheduleDays, date));
           // On a day that two experiments share it was owed once: by the one that has an answer, else by the newer one
           if (!isDue(one) || same.some((p) => p !== one && answers.has(`${p.promise.id} ${day}`)) || same.slice(same.indexOf(one) + 1).some(isDue)) return "-";
-          // Today only saves what was kept, so on a day that was logged the rest was not
-          return log && day < today && promise.type !== "weekly" && !isAvoid(promise) ? 0 : "";
+          // What was owed on a past day and not kept was missed, written or not. Only a mark says that a thing to avoid happened
+          return day < today && promise.type !== "weekly" && !isAvoid(promise) ? 0 : "";
         });
         return [
           day, format(date, "EEE"), log ? "yes" : "no", ...cells,

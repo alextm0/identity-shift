@@ -92,7 +92,7 @@ function DayFill({ day }: { day: AwayDay }) {
   );
 }
 
-/** After some empty days: fill in what is remembered, or go on. What stays empty is unknown, not missed. */
+/** After some empty days: fill in what is remembered, or go on. What stays empty counts as missed. */
 export function CatchUp({ days: fromServer, today }: { days: AwayDay[]; today: string }) {
   // The list stays while it is being filled in, although the server no longer counts those days as empty
   const [days] = useState(fromServer);
@@ -114,7 +114,7 @@ export function CatchUp({ days: fromServer, today }: { days: AwayDay[]; today: s
     <section aria-labelledby="away-title" className="diri-surface-2 rounded-2xl p-5">
       <h2 id="away-title" className="diri-title text-ink">Welcome back</h2>
       <p className="diri-body mt-0.5 text-ink-secondary">
-        {days.length === 7 ? 'The last seven days have' : days.length === 1 ? 'One day has' : `${days.length} days have`} nothing written. {days.length === 1 ? 'It counts' : 'They count'} as unknown, not as missed.
+        {days.length === 7 ? 'The last seven days have' : days.length === 1 ? 'One day has' : `${days.length} days have`} nothing written. What you owed then counts as missed until you fill it in.
       </p>
       {filling && (
         <ul className="mt-3 divide-y divide-border border-y border-border">

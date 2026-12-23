@@ -1,10 +1,12 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useId, useMemo, useState } from "react";
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { formatDay } from "@/lib/date-utils";
 import { monthsOf, searchDays, type DayRecord, type DayRow as Row } from "@/use-cases/days";
 import { DayRow } from "./day-row";
@@ -13,12 +15,43 @@ import { Wins } from "./wins";
 const MONTHS_AT_ONCE = 2;
 const FOUND_AT_ONCE = 30;
 
-function EmptyDays({ from, to, count, off }: Extract<Row, { type: "empty" }>) {
-  const last = formatDay(to, "d");
+/** The days of a row, newest first. */
+const daysBetween = (from: string, count: number) =>
+  Array.from({ length: count }, (_, i) => new Date(Date.parse(`${from}T10:00:00Z`) + (count - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+
+function EmptyDays({ from, to, count, off, owed }: Extract<Row, { type: "empty" }>) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const range = count === 1 ? formatDay(from, "MMMM d") : `${formatDay(from, "MMMM d")} to ${formatDay(to, "d")}`;
+  const what = off ? (count === 1 ? "Day off" : `${count} days off`)
+    : owed ? (count === 1 ? "Missed, not logged" : `${count} days missed, not logged`)
+      : count === 1 ? "Nothing recorded" : `${count} days not recorded`;
+  const words = <><span>{range}</span><span className="ml-auto text-right">{what}</span></>;
+  if (!owed) return <li className="diri-caption flex items-center justify-between gap-4 px-4 py-2.5 text-ink-muted tabular-nums">{words}</li>;
+  // What was owed can still be written: the row opens onto its days
   return (
-    <li className="diri-caption flex items-center justify-between gap-4 px-4 py-2.5 text-ink-muted tabular-nums">
-      <span>{count === 1 ? formatDay(from, "MMMM d") : `${formatDay(from, "MMMM d")} to ${last}`}</span>
-      <span>{off ? (count === 1 ? "Day off" : `${count} days off`) : count === 1 ? "Nothing recorded" : `${count} days not recorded`}</span>
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+        className="diri-caption flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-ink-secondary tabular-nums transition-colors duration-140 hover:bg-fill-hover focus-visible:rounded-2xl focus-visible:-outline-offset-2"
+      >
+        {words}
+        <DisclosureChevron open={open} />
+      </button>
+      <Collapse id={id} open={open}>
+        <ul className="px-4 pb-2">
+          {daysBetween(from, count).map((key) => (
+            <li key={key}>
+              <Link href={`/dashboard/daily?date=${key}`} prefetch={false} className="diri-focus diri-body flex min-h-11 items-center rounded-lg text-ink underline-offset-4 hover:underline">
+                Log {formatDay(key, "EEEE, MMMM d")}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Collapse>
     </li>
   );
 }

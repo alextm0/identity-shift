@@ -39,7 +39,7 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
     <li data-hue={promise.color} className="px-5 py-4">
       <p className="diri-body wrap-anywhere text-ink">{promise.text}</p>
       <p className="diri-caption tabular-nums text-ink-secondary">
-        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}{total && ` ${total} in all.`}{promise.archivedOn && ` Archived ${formatDay(promise.archivedOn, "MMMM d")}.`}
+        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not logged.`}{total && ` ${total} in all.`}{promise.archivedOn && ` Archived ${formatDay(promise.archivedOn, "MMMM d")}.`}
       </p>
       <div role="img" aria-label={counted} className="mt-3 flex gap-2 overflow-x-auto pb-1">
         <div aria-hidden className="grid grid-rows-7 gap-1.5">
@@ -114,7 +114,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
           {record.promises.map((promise) => <Days key={promise.id} promise={promise} total={totals[promise.id]} />)}
         </ul>
         <p className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary">
-          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Not recorded"], [MARKS.ahead, "Ahead"]] as const).map(([mark, label]) => (
+          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Missed, not logged"], [MARKS.ahead, "Ahead"]] as const).map(([mark, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-3 rounded-[3px]", mark)} />{label}</span>
           ))}
         </p>
