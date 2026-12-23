@@ -197,6 +197,21 @@ describe('the day on Today', () => {
         expect(markPromiseAction).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps a promise by its number, but not while something is being written', () => {
+        vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
+        show([card('Scroll', { kind: 'avoid' }), card('Write', {})]);
+        fireEvent.keyDown(screen.getByLabelText('Win of the day'), { key: '1' });
+        fireEvent.keyDown(window, { key: '1', ctrlKey: true });
+        expect(markPromiseAction).not.toHaveBeenCalled();
+        fireEvent.keyDown(window, { key: 'w' });
+        expect(document.activeElement).toBe(screen.getByLabelText('Win of the day'));
+        // Something to avoid has no number: a key never says that it happened
+        fireEvent.keyDown(window, { key: '1' });
+        expect(markPromiseAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ promiseId: 'Write', mark: 'kept' }));
+        fireEvent.keyDown(window, { key: '2' });
+        expect(markPromiseAction).toHaveBeenCalledOnce();
+    });
+
     it('counts three quick taps, also when the page of the first arrives late', () => {
         vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
         const board = (amountToday: number) => (
