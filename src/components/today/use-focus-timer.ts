@@ -27,15 +27,19 @@ function subscribe(onChange: () => void) {
 let memory: string | null = null;
 
 /**
- * The one running timer of this browser. `onDue` is called once with the whole minutes that ran, when its time is up,
- * also if that happened while the app was closed, or when it is left over from an earlier day.
+ * The one timer of this browser. When it ends, by itself or by a tap, `save` gets the whole minutes it ran, and the
+ * timer is only taken away once that says they are saved. Without a connection they stay, to be saved later.
+ * `ring` is for an end by itself: the time is up, also if that happened while the app was closed, or it is left
+ * over from an earlier day.
  */
-export function useFocusTimer(today: string, onDue: (timer: FocusTimer, minutes: number) => void) {
+export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: number) => void, save: (timer: FocusTimer, minutes: number) => Promise<boolean>) {
   const raw = useSyncExternalStore(subscribe, () => stored() ?? memory, () => null);
   const timer = useMemo(() => readTimer(raw), [raw]);
   const [now, setNow] = useState(0);
-  const due = useRef(onDue);
-  useEffect(() => { due.current = onDue; });
+  /** The start of the finished timer whose minutes are on their way. */
+  const [saving, setSaving] = useState<number | null>(null);
+  const calls = useRef({ ring, save });
+  useEffect(() => { calls.current = { ring, save }; });
 
   const write = useCallback((next: FocusTimer | null) => {
     memory = next && JSON.stringify(next);
@@ -49,20 +53,41 @@ export function useFocusTimer(today: string, onDue: (timer: FocusTimer, minutes:
     window.dispatchEvent(new Event(CHANGED));
   }, []);
 
-  /** Takes the timer away, and says whether it was still there: another tab may have been first. */
-  const take = useCallback((taken: FocusTimer) => {
-    if (readTimer(stored() ?? memory)?.startedAt !== taken.startedAt) return false;
-    write(null);
-    return true;
-  }, [write]);
+  /** The saved timer, if it is still this one: another tab may have been first. */
+  const current = useCallback((known: FocusTimer) => {
+    const found = readTimer(stored() ?? memory);
+    return found?.startedAt === known.startedAt ? found : null;
+  }, []);
+
+  /** Ends the timer. Null when another tab was first, or not a whole minute ran. */
+  const finish = useCallback((ending: FocusTimer) => {
+    const found = current(ending);
+    if (!found || found.done !== undefined) return null;
+    const at = Date.now();
+    const done = minutesDone(found, at);
+    const ended = done > 0 ? { ...found, pausedAt: found.pausedAt ?? at, done } : null;
+    write(ended);
+    return ended;
+  }, [current, write]);
+
+  const send = useCallback(async (ended: FocusTimer) => {
+    setSaving(ended.startedAt);
+    const saved = await calls.current.save(ended, ended.done!);
+    if (saved && current(ended)) write(null);
+    setSaving(null);
+  }, [current, write]);
 
   useEffect(() => {
-    if (!timer) return;
+    if (!timer || timer.done !== undefined) return;
     const check = () => {
       const at = Date.now();
       setNow(at);
       const leftOver = timer.pausedAt !== null && timer.day !== today;
-      if ((isOver(timer, at) || leftOver) && take(timer)) due.current(timer, minutesDone(timer, at));
+      if (!isOver(timer, at) && !leftOver) return;
+      const ended = finish(timer);
+      if (!ended) return;
+      calls.current.ring(ended, ended.done!);
+      void send(ended);
     };
     const first = setTimeout(check, 0);
     const every = timer.pausedAt === null ? setInterval(check, 250) : undefined;
@@ -70,15 +95,25 @@ export function useFocusTimer(today: string, onDue: (timer: FocusTimer, minutes:
       clearTimeout(first);
       clearInterval(every);
     };
-  }, [timer, today, take]);
+  }, [timer, today, finish, send]);
 
   return {
-    timer,
+    /** The timer that runs or stands still. */
+    timer: timer && timer.done === undefined ? timer : null,
+    /** One that has ended and whose minutes are not saved yet. */
+    ended: timer?.done !== undefined ? timer : null,
+    saving: saving !== null && saving === timer?.startedAt,
     now,
-    start: (id: string, before: number, target: number) => write(startTimer(id, today, before, target, Date.now())),
+    start: (id: string, label: string, before: number, target: number) => write(startTimer(id, today, before, target, Date.now(), label)),
     pause: () => timer && write(pauseTimer(timer, Date.now())),
     resume: () => timer && write(resumeTimer(timer, Date.now())),
-    /** Takes the timer away and gives the whole minutes it ran, 0 when another tab took it first. */
-    stop: () => (timer && take(timer) ? minutesDone(timer, Date.now()) : 0),
+    stop: () => {
+      const ended = timer && finish(timer);
+      if (ended) void send(ended);
+    },
+    retry: () => {
+      if (timer?.done !== undefined && saving === null) void send(timer);
+    },
+    discard: () => write(null),
   };
 }

@@ -105,13 +105,14 @@ interface PromiseCardProps {
   onToggle: () => void;
   /** For a counted promise: how much is done today in all. */
   onAmount?: (amount: number) => void;
+  onAdd?: (step: number) => void;
   onTimer?: () => void;
   timeLeft?: string;
   onLook: (look: PromiseLook) => void;
 }
 
 /** One promise in its own colour. The whole card fills with it once it is kept. */
-export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onTimer, timeLeft, onLook }: PromiseCardProps) {
+export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, onLook }: PromiseCardProps) {
   const [editing, setEditing] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const kept = card.keptToday;
@@ -202,8 +203,8 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           </Button>
         </div>
       )}
-      {!avoid && card.target && onAmount && (
-        <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
+      {!avoid && card.target && onAmount && onAdd && (
+        <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onAdd={onAdd} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
       )}
       {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
       {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}

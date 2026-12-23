@@ -29,6 +29,8 @@ interface TimerScreenProps {
   now: number;
   /** The minutes it ran, once its time is up. */
   finished: number | null;
+  /** The minutes could not be saved. */
+  unsaved?: boolean;
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
@@ -56,7 +58,7 @@ function useAwake(awake: boolean) {
 }
 
 /** The whole screen for one stretch of time: a dial that fills, and something to breathe with. */
-export function TimerScreen({ open, onOpenChange, subject, timer, now, finished, onPause, onResume, onStop, onDiscard }: TimerScreenProps) {
+export function TimerScreen({ open, onOpenChange, subject, timer, now, finished, unsaved = false, onPause, onResume, onStop, onDiscard }: TimerScreenProps) {
   const still = useReducedMotion();
   const paused = timer?.pausedAt != null;
   const done = finished !== null;
@@ -133,6 +135,7 @@ export function TimerScreen({ open, onOpenChange, subject, timer, now, finished,
                     <Burst colors={[subject.color]} pieces={18} reach={80} />
                   </span>
                   <p role="status" className="diri-title mt-3 tabular-nums">{finished} {finished === 1 ? 'minute' : 'minutes'} done</p>
+                  {unsaved && <p role="alert" className="diri-body">Not saved yet. Save it on Today.</p>}
                 </motion.div>
               ) : (
                 <div className="relative">

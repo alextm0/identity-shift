@@ -101,7 +101,7 @@ export const saveDailyAuditAction = createAction(
             noticed: sanitizeText(validated.noticed?.trim(), 280),
             note: validated.note,
             promiseCompletions,
-        });
+        }, Object.fromEntries(goals.flatMap((goal) => goal.promises).flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
 
         revalidateDay();
         return success({ id: logId }, { message: "Daily audit saved successfully", redirect: "dashboard" });
@@ -138,7 +138,7 @@ export const finishDayAction = createAction(
 /** One tap on a promise, for today or a day that was forgotten. */
 export const markPromiseAction = createAction(
     QuickPromiseLogSchema,
-    async (userId, { promiseId, date, mark, amount }) => {
+    async (userId, { promiseId, date, mark, amount, add }) => {
         const { sprints } = await dayInRecord(userId, date);
         const holds = (goal: { promises: { id: string }[] }) => goal.promises.some((p) => p.id === promiseId);
         const sprint = sprints.find((s) => s.goals.some(holds));
@@ -147,14 +147,15 @@ export const markPromiseAction = createAction(
 
         // With a target, "kept" means all of it, and an amount decides the mark by itself
         const target = goal.promises.find((p) => p.id === promiseId)?.target;
+        if (add !== undefined && !target) throw new BusinessRuleError("That promise is not counted any more.");
         const done = amount ?? (mark === "kept" ? target : undefined);
-        await markPromise(userId, {
+        const total = await markPromise(userId, {
             promiseId, place: { sprintId: sprint.id, mainGoalId: goal.id }, date, mark,
-            ...(target && done != null && { amount: { done, target } }),
+            ...(target && add !== undefined ? { amount: { add, target } } : target && done != null && { amount: { done, target } }),
         });
 
         revalidateDay();
-        return success({ mark });
+        return success({ mark, amount: total });
     },
     {
         rateLimit: { key: 'mark-promise', limit: 60, windowMs: 60000 },
