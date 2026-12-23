@@ -31,3 +31,17 @@ describe('the week', () => {
         expect(total.totalPromisesTarget).toBe(2 + 5); // two stretches, and reading from Wednesday to Sunday
     });
 });
+
+describe('a weekly promise that was archived and added again', () => {
+    const gym = (id: string, extra: object) => ({ id, kind: 'do', text: 'Gym', type: 'weekly', weeklyTarget: 3, ...extra });
+    const once = {
+        id: 'e', name: 'e', active: true, startDate: at(14), endDate: at(20),
+        goals: [{ id: 'g', goalId: 'y', goalText: 'Goal', promises: [gym('first', { archivedOn: '2026-12-16' }), gym('again', { startsOn: '2026-12-16' })] }],
+    } as never;
+
+    it('is asked for once in that week, as in the weekly review', () => {
+        const summary = calculateSprintSummary([], once, [16, 17, 18].map((d) => kept('again', d)) as never, at(23));
+        expect([summary.totalPromisesKept, summary.totalPromisesTarget]).toEqual([3, 3]);
+        expect([summary.goalSummaries[0].totalKept, summary.goalSummaries[0].totalTarget]).toEqual([3, 3]);
+    });
+});

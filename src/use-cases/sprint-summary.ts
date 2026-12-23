@@ -81,6 +81,9 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     });
 
     // 2. Group by goal
+    // A total is counted over its promises together, so one that was archived and added again is asked for once
+    const totalOf = (parts: typeof allPromises) =>
+        keptTotal(parts.map((promise) => ({ promise, sprint })), kept, localDay(sprint.startDate), localDay(sprint.endDate));
     const goalMap = new Map<string, SprintGoalSummary>();
     Object.values(promiseSummaries).forEach(ps => {
         if (!goalMap.has(ps.goalId)) {
@@ -95,17 +98,17 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
         }
         const g = goalMap.get(ps.goalId)!;
         g.promises.push(ps);
-        g.totalKept += ps.actual;
-        g.totalTarget += ps.target;
     });
 
     goalMap.forEach(g => {
+        const total = totalOf(allPromises.filter(p => p.goalId === g.goalId));
+        g.totalKept = total.kept;
+        g.totalTarget = total.target;
         g.ratio = g.totalTarget > 0 ? g.totalKept / g.totalTarget : 0;
     });
 
     const goalSummaries = Array.from(goalMap.values());
-    const totalPromisesKept = goalSummaries.reduce((sum, g) => sum + g.totalKept, 0);
-    const totalPromisesTarget = goalSummaries.reduce((sum, g) => sum + g.totalTarget, 0);
+    const { kept: totalPromisesKept, target: totalPromisesTarget } = totalOf(allPromises);
 
     const avgEnergy = averageEnergy(logs);
 

@@ -1,6 +1,6 @@
 
 import { db } from "@/lib/db";
-import { sprint, sprintPriority, sprintGoal, promise, promiseLog, promiseAmount, dailyLog, weeklyReview, monthlyReview } from "@/lib/db/schema";
+import { sprint, sprintPriority, sprintGoal, promise, promiseLog, promiseAmount, dailyLog, weeklyReview, monthlyReview, users } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
 import { NewSprint, SprintWithPriorities, SprintWithDetails } from "@/lib/types";
 import { SprintPriority, SprintPriorityType, CreateSprintGoalData, ExperimentDecision } from "@/lib/validators";
@@ -408,6 +408,8 @@ export async function deleteSprint(id: string, userId: string) {
                 // Logged days and reviews point at the sprint. Keep them, without the link,
                 // otherwise the database refuses to delete a sprint that was ever used.
                 const unlink = { sprintId: null };
+                // The same lock as ensureDay, so nothing is written on a day while it is being removed
+                await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
                 // The days it was marked on. Its marks and amounts go with it, which can leave a day with nothing on it
                 const its = await tx.select({ id: promise.id }).from(promise).where(eq(promise.sprintId, id));
                 const ids = its.map((p) => p.id);

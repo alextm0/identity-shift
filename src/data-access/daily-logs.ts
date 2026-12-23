@@ -366,7 +366,9 @@ export async function markPromise(
 /** A day that holds nothing any more is as if it was never there: it is unknown, not logged. */
 export async function removeIfEmpty(tx: Tx, userId: string, log: typeof dailyLog.$inferSelect) {
     const written = log.proof || log.noticed || log.note || log.win || log.drain || log.blockerTag
-        || log.energy !== null || log.proofOfWork || log.priorities;
+        || log.energy !== null || log.proofOfWork || log.priorities
+        // Columns only older versions filled
+        || [log.sleepHours, log.mainFocusCompleted, log.morningGapMin, log.distractionMin].some((value) => value != null);
     const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) })
         ?? await tx.query.promiseAmount.findFirst({ where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, log.date)) });
     if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
