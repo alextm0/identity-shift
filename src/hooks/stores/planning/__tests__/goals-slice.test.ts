@@ -29,6 +29,21 @@ describe('Planning Goals Slice', () => {
         expect(usePlanningStore.getState().goals[0].text).toBe('Updated Goal');
     });
 
+    it('changes the words of a goal that was already chosen, and keeps its details', () => {
+        const store = usePlanningStore.getState();
+        store.addGoal('Goal 1');
+        store.addGoal('Goal 2');
+        const [{ id }, other] = usePlanningStore.getState().goals;
+        store.setAnnualGoalIds([id, other.id]);
+        store.updateAnnualGoalDetails(id, { definitionOfDone: 'Done when...' });
+
+        store.updateGoal(id, { text: 'Better words' });
+        store.updateGoalCategory(id, 'health');
+
+        expect(usePlanningStore.getState().annualGoals[0]).toMatchObject({ text: 'Better words', category: 'health', definitionOfDone: 'Done when...' });
+        expect(usePlanningStore.getState().annualGoals[1].text).toBe('Goal 2');
+    });
+
     it('should toggle annual goal selection', () => {
         usePlanningStore.getState().addGoal('Backlog Goal');
         const id = usePlanningStore.getState().goals[0].id;
