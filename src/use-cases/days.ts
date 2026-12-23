@@ -3,6 +3,7 @@ import { dayKey } from "@/lib/date-utils";
 import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, Feeling, HabitDay, SprintWithDetails } from "@/lib/types";
 import { isAvoid } from "./commitments";
+import { isDayOff } from "./days-off";
 import { promisesOnDay, sprintOnDay } from "./day";
 import type { PromiseMark } from "./promise-days";
 
@@ -43,6 +44,8 @@ export interface DayRecord {
   key: string;
   /** Something was written or marked here. Without that, the day is unknown and not missed. */
   logged: boolean;
+  /** The person has this day off, so nothing was owed. */
+  off: boolean;
   promises: DayPromise[];
   energy: number | null;
   blocker: string | null;
@@ -120,6 +123,7 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
     days.push({
       key,
       logged: Boolean(log),
+      off: isDayOff(sprints[0]?.daysOff, key),
       promises: [...owed, ...extra].map((promise) => ({
         id: promise.id, text: promise.text, avoid: isAvoid(promise), color: colors.get(promise.id) ?? "violet", state: stateOf(promise),
       })),
@@ -144,7 +148,7 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
   return days;
 }
 
-export type DayRow = { type: "day"; day: DayRecord } | { type: "empty"; from: string; to: string; count: number };
+export type DayRow = { type: "day"; day: DayRecord } | { type: "empty"; from: string; to: string; count: number; off: boolean };
 
 export interface DayMonth {
   /** YYYY-MM */
@@ -152,7 +156,7 @@ export interface DayMonth {
   rows: DayRow[];
 }
 
-/** Days by month, newest first. Empty days in a row become one line. Today always has its own. */
+/** Days by month, newest first. Empty days in a row become one line, and days off their own. Today always has its own. */
 export function monthsOf(days: DayRecord[], today: string): DayMonth[] {
   const months: DayMonth[] = [];
   for (const day of days) {
@@ -161,10 +165,10 @@ export function monthsOf(days: DayRecord[], today: string): DayMonth[] {
     const rows = months.at(-1)!.rows;
     const last = rows.at(-1);
     if (day.key === today || !isEmptyDay(day)) rows.push({ type: "day", day });
-    else if (last?.type === "empty") {
+    else if (last?.type === "empty" && last.off === day.off) {
       last.from = day.key;
       last.count += 1;
-    } else rows.push({ type: "empty", from: day.key, to: day.key, count: 1 });
+    } else rows.push({ type: "empty", from: day.key, to: day.key, count: 1, off: day.off });
   }
   return months;
 }

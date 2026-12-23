@@ -33,9 +33,9 @@ describe('the squares of a promise', () => {
     });
 
     it('counts from the last kept day, or from the start when there is none', () => {
-        expect(daysSinceKept(sprint, new Set(['2026-12-19']), now)).toEqual({ days: 3, ever: true });
-        expect(daysSinceKept(sprint, undefined, now)).toEqual({ days: 5, ever: false });
-        expect(daysSinceKept({ startDate: day(26), endDate: day(30) }, undefined, now)).toEqual({ days: 0, ever: false });
+        expect(daysSinceKept(sprint, new Set(['2026-12-19']), now)).toEqual({ days: 3, off: 0, ever: true });
+        expect(daysSinceKept(sprint, undefined, now)).toEqual({ days: 5, off: 0, ever: false });
+        expect(daysSinceKept({ startDate: day(26), endDate: day(30) }, undefined, now)).toEqual({ days: 0, off: 0, ever: false });
     });
 });
 

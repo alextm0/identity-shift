@@ -1,13 +1,14 @@
 import { DailyLog } from "@/lib/types";
 import { WeeklySummary, PromiseSummary } from "@/use-cases/weekly-summary";
 
-export function generateAlerts(logs: DailyLog[], summary: WeeklySummary) {
+/** `daysToLog` is the week without its days off. */
+export function generateAlerts(logs: DailyLog[], summary: WeeklySummary, daysToLog = 7) {
   const alerts: string[] = [];
 
   // Visibility gap (most important - put first)
   const daysLogged = logs.length;
-  if (daysLogged < 5) {
-    alerts.push(`VISIBILITY_GAP: ${daysLogged} of 7 days logged this week. The other days are unknown.`);
+  if (daysLogged < Math.min(5, daysToLog)) {
+    alerts.push(`VISIBILITY_GAP: ${daysLogged} of ${daysToLog} days logged this week. The other days are unknown.`);
   }
 
   // Critical Energy Level
@@ -21,7 +22,7 @@ export function generateAlerts(logs: DailyLog[], summary: WeeklySummary) {
   }
 
   // Scope overload
-  const missedTargets = Object.values(summary.prioritySummary).filter((p: PromiseSummary) => p.ratio < 0.5).length;
+  const missedTargets = Object.values(summary.prioritySummary).filter((p: PromiseSummary) => p.target > 0 && p.ratio < 0.5).length;
   if (missedTargets >= 2) {
     alerts.push(`SCOPE_OVERLOAD: ${missedTargets} promises kept less than half the time. Fewer or smaller may work better.`);
   }

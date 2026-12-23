@@ -1,5 +1,6 @@
 import { addDays, addWeeks, differenceInCalendarDays, format, startOfWeek, startOfDay } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
+import { isDayOff } from "./days-off";
 import { commitmentInWindow, isAvoid, type CommitmentPromise, type SprintWindow } from "./commitments";
 
 export type MarkedPromise = CommitmentPromise & { id: string };
@@ -11,7 +12,7 @@ export interface PromiseMark {
 }
 
 /** "unknown" is a day nobody wrote anything about. That is not a miss.
- * "off" is a day on which nothing was owed: another weekday, a day outside the experiment, or any day of a weekly promise.
+ * "off" is a day on which nothing was owed: another weekday, a day off, a day outside the experiment, or any day of a weekly promise.
  */
 export type PromiseDayState = "kept" | "missed" | "unknown" | "today" | "off" | "future";
 
@@ -26,9 +27,10 @@ export const localDay = (value: Date | string) => new Date(`${dayKey(value)}T00:
 export const localKey = (date: Date) => format(date, "yyyy-MM-dd");
 
 /** The sprint with its days in the person's calendar. */
-export const localWindow = ({ startDate, endDate }: SprintWindow) => ({
+export const localWindow = ({ startDate, endDate, daysOff }: SprintWindow) => ({
   startDate: localDay(startDate),
   endDate: localDay(endDate),
+  daysOff,
 });
 
 function daysOf(marks: PromiseMark[], completed: boolean): Map<string, Set<string>> {
@@ -65,6 +67,7 @@ export function isOwedOn(promise: CommitmentPromise, sprint: SprintWindow, date:
   const day = startOfDay(date); // `date` can carry the time of day, and the window ends at the start of its last day
   return promise.type !== "weekly"
     && day >= startDate && day <= endDate
+    && !isDayOff(sprint.daysOff, localKey(day))
     && (!promise.scheduleDays?.length || promise.scheduleDays.includes(date.getDay()));
 }
 
@@ -99,12 +102,14 @@ export function shownWindow(sprint: SprintWindow, today: Date): { from: Date; co
   return { from: recent < startDate ? startDate : recent, count: RECENT_DAYS };
 }
 
-/** Days since the promise was last kept, or since the experiment began when it never was. */
+/** Days since the promise was last kept, or since the experiment began when it never was, and how many of them were off. */
 export function daysSinceKept(sprint: SprintWindow, kept: Set<string> | undefined, today: Date) {
   const todayKey = localKey(today);
   const last = [...(kept ?? [])].filter((key) => key <= todayKey).sort().at(-1);
   const since = last ? new Date(`${last}T00:00:00`) : localWindow(sprint).startDate;
-  return { days: Math.max(0, differenceInCalendarDays(today, since)), ever: Boolean(last) };
+  const days = Math.max(0, differenceInCalendarDays(today, since));
+  const off = Array.from({ length: days }, (_, i) => localKey(addDays(since, i + 1))).filter((key) => isDayOff(sprint.daysOff, key)).length;
+  return { days, off, ever: Boolean(last) };
 }
 
 export interface PromiseWeekBar {
@@ -128,7 +133,7 @@ export function promiseWeeks(promise: MarkedPromise, sprint: SprintWindow, kept:
     bars.push({
       key: first,
       kept: [...(kept ?? [])].filter((key) => key >= first && key <= end).length,
-      target: commitmentInWindow(promise, monday, addDays(monday, 6), { startDate, endDate }),
+      target: commitmentInWindow(promise, monday, addDays(monday, 6), localWindow(sprint)),
       isCurrent: localKey(thisMonday) === first,
     });
   }

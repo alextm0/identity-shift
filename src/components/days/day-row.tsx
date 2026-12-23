@@ -176,7 +176,7 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
               )}
               {small && <span className="diri-body block truncate text-ink-secondary">{small}</span>}
               {!line && words.length === 0 && !small && (
-                <span className="diri-body block text-ink-secondary">{isToday && !day.logged ? "Today, nothing yet" : `${countKept(day)}`}</span>
+                <span className="diri-body block text-ink-secondary">{day.off && day.promises.length === 0 && day.energy === null ? "Day off" : isToday && !day.logged ? "Today, nothing yet" : countKept(day)}</span>
               )}
             </>
           )}

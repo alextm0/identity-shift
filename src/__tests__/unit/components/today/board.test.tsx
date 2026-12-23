@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
-import { DEFAULT_SETTINGS } from '@/lib/user-settings';
+import { DEFAULT_SETTINGS, type DayRange } from '@/lib/user-settings';
 import { markPromiseAction } from '@/actions/daily-logs';
 
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
@@ -15,14 +15,29 @@ const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => (
 });
 
 describe('the day on Today', () => {
-    const show = (promises: PromiseCardData[]) => render(
-        <TodayBoard promises={promises} strip={[]} streak={{ current: 0, best: 0 }} day="2026-12-23" settings={DEFAULT_SETTINGS}
+    const show = (promises: PromiseCardData[], daysOff: DayRange[] = []) => render(
+        <TodayBoard promises={promises} strip={[]} streak={{ current: 0, best: 0 }} day="2026-12-23" settings={{ ...DEFAULT_SETTINGS, daysOff }}
             line={{ energy: null, win: '', noticed: '', more: false }} />
     );
 
     it('is not all kept when something to avoid happened', () => {
         show([card('Write', { keptToday: true }), card('Scroll', { kind: 'avoid', dueToday: false, brokenToday: true })]);
         expect(screen.queryByText('Everything kept')).toBeNull();
+    });
+
+    it('asks for nothing on a day off, and says until when', () => {
+        const resting = { owedToday: false, dueToday: false, weeklyTarget: 0, lastKept: { days: 9, off: 0, ever: true } };
+        show([card('Write', resting)], [{ from: '2026-12-20', to: '2026-12-31' }]);
+        expect(screen.getByText('Day off')).toBeInTheDocument();
+        expect(screen.getByText('Nothing is owed until Friday, January 1.')).toBeInTheDocument();
+        expect(screen.getByText('Every day, off this week')).toBeInTheDocument();
+        expect(screen.queryByText(/Last kept/)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Kept today: Write' })).toBeEnabled();
+    });
+
+    it('does not hold days off against a promise afterwards', () => {
+        show([card('Write', { lastKept: { days: 11, off: 10, ever: true } }), card('Read', { lastKept: { days: 11, off: 9, ever: true } })]);
+        expect(screen.getAllByText('Last kept 11 days ago')).toHaveLength(1);
     });
 
     it('counts up to a target and keeps the promise when it is reached', async () => {

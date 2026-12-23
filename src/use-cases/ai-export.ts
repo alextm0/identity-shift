@@ -6,6 +6,7 @@ import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { goalChoices } from "@/use-cases/year";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { isAvoid } from "./commitments";
+import { isDayOff } from "./days-off";
 import { groupOf } from "./feeling-statistics";
 import { GROUP_LABELS } from "./import/feelings";
 import { reviewWeek } from "./week-review";
@@ -106,6 +107,9 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
   const lastOf = (day: string, field: "sleepHours" | "exerciseMin" | "meditationMin") =>
     checkIns.get(day)?.map((row) => row[field]).filter((value) => value !== null).at(-1);
 
+  // Days I chose not to count, as far as this file goes
+  const daysOff = (experiments[0]?.daysOff ?? []).filter((range) => range.from <= today && range.to >= (sortedDays[0] ?? today));
+
   const out: string[] = [
     "# My experiment record",
     AI_PROMPT,
@@ -118,6 +122,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
       ...(promises.some((p) => isAvoid(p.promise))
         ? ["- Some promises are about something to avoid. There, 1 = it did not happen and 0 = it happened."] : []),
+      ...(daysOff.length > 0
+        ? [`- Days off, on which I owed nothing: ${daysOff.map((range) => (range.from === range.to ? range.from : `${range.from} to ${range.to}`)).join(", ")}.`] : []),
       ...(from ? [`- Days, check-ins and reviews from before ${from} are left out. Yearly reviews and plans are all here.`] : []),
       ...(feelings.length > 0
         ? [`- felt holds the words I picked in How We Feel, ${feelings.length} check-ins in all. Some sleep hours come from there too.`] : []),
@@ -159,8 +165,9 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
         const log = logs.get(day);
         const cells = promises.map(({ promise, first, last }) => {
           const answer = answers.get(`${promise.id} ${day}`);
-          if (answer !== undefined) return answer ? 1 : 0;
-          const due = day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, noon));
+          const off = isDayOff(daysOff, day);
+          if (answer !== undefined && (answer || !off || isAvoid(promise))) return answer ? 1 : 0;
+          const due = !off && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, noon));
           return due ? "" : "-";
         });
         return [

@@ -1,8 +1,10 @@
-import { addDays, differenceInCalendarDays, endOfWeek, startOfDay, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, endOfWeek, format, startOfDay, startOfWeek } from "date-fns";
+import type { DayRange } from "@/lib/user-settings";
+import { isDayOff } from "./days-off";
 
 /**
  * How many promise "units" are expected inside a date window, counting only
- * the days the sprint is actually running. Without this a sprint that started
+ * the days the sprint is actually running and that are not off. Without this a sprint that started
  * on Sunday was judged against a full week, and a "3 times a week" promise was
  * counted as if it were daily.
  */
@@ -17,6 +19,8 @@ export interface CommitmentPromise {
 export interface SprintWindow {
   startDate: Date | string;
   endDate: Date | string;
+  /** The person's days off. Every rule about what is owed reads them from here. */
+  daysOff?: DayRange[];
 }
 
 export function commitmentInWindow(
@@ -31,17 +35,15 @@ export function commitmentInWindow(
 
   const days = differenceInCalendarDays(end, start) + 1;
 
-  if (promise.type === "weekly") {
-    return Math.min(promise.weeklyTarget || 3, days);
-  }
-
-  if (!promise.scheduleDays || promise.scheduleDays.length === 0) return days;
+  const chosen = promise.type !== "weekly" && promise.scheduleDays?.length ? promise.scheduleDays : null;
 
   let count = 0;
   for (let i = 0; i < days; i++) {
-    if (promise.scheduleDays.includes(addDays(start, i).getDay())) count++;
+    const day = addDays(start, i);
+    if (chosen && !chosen.includes(day.getDay())) continue;
+    if (!sprint.daysOff?.length || !isDayOff(sprint.daysOff, format(day, "yyyy-MM-dd"))) count++;
   }
-  return count;
+  return promise.type === "weekly" ? Math.min(promise.weeklyTarget || 3, count) : count;
 }
 
 /** Same, for any length of range: adds up each Monday-to-Sunday week inside it. */

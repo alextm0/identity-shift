@@ -9,8 +9,9 @@ const STROKE = 3;
 const RADIUS = (SIZE - STROKE) / 2;
 const LENGTH = 2 * Math.PI * RADIUS;
 
-function stateOf({ hasLog, kept, due }: StripDay) {
+function stateOf({ hasLog, kept, due, off }: StripDay) {
   if (kept > 0) return `${kept} of ${due} kept`;
+  if (off) return 'day off';
   return hasLog ? 'logged, nothing kept' : 'not logged';
 }
 

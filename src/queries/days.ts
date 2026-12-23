@@ -22,5 +22,5 @@ export async function getDays() {
     getHabitDays(user.id),
   ]);
   const today = format(now, "yyyy-MM-dd");
-  return { today, days: buildDays({ today, sprints, logs, marks, feelings, habitDays }) };
+  return { today, daysOff: sprints[0]?.daysOff ?? [], days: buildDays({ today, sprints, logs, marks, feelings, habitDays }) };
 }

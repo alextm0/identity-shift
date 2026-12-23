@@ -8,6 +8,7 @@ import { createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseEr
 import { randomUUID } from "crypto";
 import { unstable_cache } from 'next/cache';
 import { stableDay } from "@/lib/date-utils";
+import { getSettings } from "./settings";
 import { syncSprintGoalsWithPromises, createSprintGoalWithPromises } from "./sprint-goals";
 
 /**
@@ -86,12 +87,22 @@ function mapToSprintWithDetails(row: SprintRow): SprintWithDetails {
     } as SprintWithDetails;
 }
 
+/** Attaches the person's days off, so that every rule about what is owed knows them. Kept out of the caches of the experiments. */
+async function withDaysOff<S extends SprintWithDetails>(userId: string, sprints: S[]): Promise<S[]> {
+    const { daysOff } = await getSettings(userId);
+    return daysOff.length > 0 ? sprints.map((s) => ({ ...s, daysOff })) : sprints;
+}
+
 export async function getActiveSprint(userId: string): Promise<SprintWithDetails | undefined> {
     const sprints = await getActiveSprints(userId);
     return sprints[0];
 }
 
 export async function getActiveSprints(userId: string): Promise<SprintWithDetails[]> {
+    return withDaysOff(userId, await readActiveSprints(userId));
+}
+
+async function readActiveSprints(userId: string): Promise<SprintWithDetails[]> {
     return await withDatabaseErrorHandling(
         async () => {
             const results = await db.query.sprint.findMany({
@@ -118,17 +129,16 @@ export async function getActiveSprints(userId: string): Promise<SprintWithDetail
     );
 }
 
-export const getActiveSprintCached = unstable_cache(
-    async (userId: string) => getActiveSprint(userId),
-    ['active-sprint'],
-    {
-        tags: ['active-sprint'],
-        revalidate: 60,
-    }
-);
+export async function getActiveSprintCached(userId: string): Promise<SprintWithDetails | undefined> {
+    return (await getActiveSprintsCached(userId))[0];
+}
 
-export const getActiveSprintsCached = unstable_cache(
-    async (userId: string) => getActiveSprints(userId),
+export async function getActiveSprintsCached(userId: string): Promise<SprintWithDetails[]> {
+    return withDaysOff(userId, await cachedActiveSprints(userId));
+}
+
+const cachedActiveSprints = unstable_cache(
+    async (userId: string) => readActiveSprints(userId),
     ['active-sprints'],
     {
         tags: ['active-sprint'], // Share the same tag for invalidation
@@ -136,7 +146,11 @@ export const getActiveSprintsCached = unstable_cache(
     }
 );
 
-export const getSprints = unstable_cache(
+export async function getSprints(userId: string): Promise<SprintWithDetails[]> {
+    return withDaysOff(userId, await cachedSprints(userId));
+}
+
+const cachedSprints = unstable_cache(
     async (userId: string): Promise<SprintWithDetails[]> => {
         return await withDatabaseErrorHandling(
             async () => {
@@ -165,7 +179,12 @@ export const getSprints = unstable_cache(
     { tags: ['active-sprint'] }
 );
 
-export const getSprintById = unstable_cache(
+export async function getSprintById(id: string, userId: string): Promise<SprintWithDetails | undefined> {
+    const found = await cachedSprintById(id, userId);
+    return found && (await withDaysOff(userId, [found]))[0];
+}
+
+const cachedSprintById = unstable_cache(
     async (id: string, userId: string): Promise<SprintWithDetails | undefined> => {
         return await withDatabaseErrorHandling(
             async () => {

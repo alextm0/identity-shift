@@ -1,5 +1,6 @@
 import { addDays, addWeeks, startOfWeek } from "date-fns";
 import { commitmentInWindow, type SprintWindow } from "./commitments";
+import { isDayOff } from "./days-off";
 import { isOwedOn, localKey, localWindow, type MarkedPromise } from "./promise-days";
 
 /** This many days without a kept promise end a streak, even when none of them was owed. */
@@ -25,6 +26,9 @@ const startOfParts = (parts: PromisePart[], today: Date) =>
 
 const dayOnly = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
+/** Every experiment of a person carries the same days off. */
+const daysOffOf = (parts: PromisePart[]) => parts[0]?.sprint.daysOff;
+
 /** Days in a row with at least one of these promises kept. A day that owed nothing does not break it. */
 export function dayStreak(parts: PromisePart[], kept: Kept, now: Date): Streak {
   const today = dayOnly(now);
@@ -37,7 +41,7 @@ export function dayStreak(parts: PromisePart[], kept: Kept, now: Date): Streak {
       run += 1;
       quiet = 0;
       best = Math.max(best, run);
-    } else {
+    } else if (!isDayOff(daysOffOf(parts), localKey(date))) {
       quiet += 1;
       if (quiet >= QUIET_DAYS || parts.some(({ promise, sprint }) => isOwedOn(promise, sprint, date))) run = 0;
     }
@@ -67,6 +71,8 @@ export function weekStreak(parts: PromisePart[], kept: Kept, now: Date): Streak 
   const first = startOfWeek(startOfParts(parts, now), { weekStartsOn: 1 });
   for (let monday = first; monday < thisMonday; monday = addWeeks(monday, 1)) {
     const result = met(monday);
+    // A whole week off neither goes on nor ends it
+    if (result === null && Array.from({ length: 7 }, (_, i) => localKey(addDays(monday, i))).every((key) => isDayOff(daysOffOf(parts), key))) continue;
     quiet = result === null ? quiet + 1 : 0;
     if (result) run += 1;
     else if (result === false || quiet >= QUIET_WEEKS) run = 0;

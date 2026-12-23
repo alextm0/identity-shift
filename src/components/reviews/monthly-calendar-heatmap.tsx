@@ -38,11 +38,11 @@ export function MonthlyCalendarHeatmap({ calendarData, experimentStart, experime
           {calendarData.map((day, index) => {
             const date = format(day.date, "yyyy-MM-dd");
             const isToday = date === today;
-            const expected = date >= first && date <= last && date <= today;
+            const expected = date >= first && date <= last && date <= today && !day.off;
             const planned = day.committed > 0;
             const state = day.hasLog
               ? planned ? `${day.kept} of ${day.committed} kept` : "logged"
-              : expected ? "not logged" : "";
+              : expected ? "not logged" : day.off ? "day off" : "";
 
             return (
               <li

@@ -48,7 +48,8 @@ export interface PromiseCardData {
   owedToday: boolean;
   /** Owed, or a weekly promise that needs today to still make the week. */
   dueToday: boolean;
-  lastKept: { days: number; ever: boolean };
+  /** `off` of these days were days off. */
+  lastKept: { days: number; off?: number; ever: boolean };
   sprintName?: string;
   /** The goal of the year it serves. */
   yearGoal?: string;
@@ -56,9 +57,13 @@ export interface PromiseCardData {
 
 /** A promise owed every day is worth a word after two days. One with free days gets a week. */
 function lapse({ kind, lastKept, keptToday, owedToday }: PromiseCardData) {
-  if (kind === 'avoid' || keptToday || lastKept.days < (owedToday ? 2 : 7)) return null;
+  if (kind === 'avoid' || keptToday || lastKept.days - (lastKept.off ?? 0) < (owedToday ? 2 : 7)) return null;
   return lastKept.ever ? `Last kept ${lastKept.days} days ago` : 'Not kept yet';
 }
+
+/** A whole week off has nothing to count against. */
+const thisWeek = ({ kind, unitsThisWeek: kept, weeklyTarget: target }: PromiseCardData) =>
+  target === 0 && kept === 0 ? 'off this week' : `${kept}${target > 0 ? ` of ${target}` : ''}${kind === 'avoid' ? ' clean' : target > 0 ? '' : ' kept'} this week`;
 
 /** Where a card stands today, as a tap changes it. */
 export const stateOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'amountToday'>) => `${markOf(card)} ${card.amountToday ?? 0}`;
@@ -73,7 +78,7 @@ export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkVa
   const kept = mark === 'kept';
   const change = Number(kept) - Number(card.keptToday);
   const unitsThisWeek = card.unitsThisWeek + change;
-  const isComplete = unitsThisWeek >= card.weeklyTarget;
+  const isComplete = card.weeklyTarget > 0 && unitsThisWeek >= card.weeklyTarget;
   const { before, unit } = card.streak;
   const current = before + ((unit === 'day' ? kept : isComplete) ? 1 : 0);
   const state = kept ? 'kept' : mark === 'broken' ? 'missed' : 'today';
@@ -147,7 +152,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         <div className="min-w-0 flex-1">
           <h3 className={cn('diri-title wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.label}</h3>
           <p className={cn('diri-caption mt-0.5 tabular-nums', quiet)}>
-            {avoid && 'Avoid. '}{card.howOften}, {card.unitsThisWeek} of {card.weeklyTarget} {avoid ? 'clean' : ''} this week
+            {avoid && 'Avoid. '}{card.howOften}, {thisWeek(card)}
           </p>
           {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
           {settings.showStreaks && card.streak.current > 1 && (

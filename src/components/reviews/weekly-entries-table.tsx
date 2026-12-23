@@ -1,5 +1,7 @@
 "use client";
 
+import type { DayRange } from "@/lib/user-settings";
+import { isDayOff } from "@/use-cases/days-off";
 import Link from "next/link";
 import { addDays, format, startOfDay, startOfWeek } from "date-fns";
 import { usePersonNow } from "@/components/layout/person-now";
@@ -10,12 +12,13 @@ import type { DailyLog, PromiseLog } from "@/lib/types";
 interface WeeklyEntriesTableProps {
   weeklyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
+  daysOff?: DayRange[];
 }
 
 const key = (date: Date | string) => format(new Date(date), "yyyy-MM-dd");
 
 /** Every day of this week so far. A row opens that day's log. */
-export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTableProps) {
+export function WeeklyEntriesTable({ weeklyLogs, promiseLogs, daysOff }: WeeklyEntriesTableProps) {
   const logsByDate = new Map(weeklyLogs.map((log) => [key(log.date), log]));
   const today = usePersonNow();
   const monday = startOfDay(startOfWeek(today, { weekStartsOn: 1 }));
@@ -50,7 +53,7 @@ export function WeeklyEntriesTable({ weeklyLogs, promiseLogs }: WeeklyEntriesTab
                           `energy ${log.energy === null ? "not set" : `${log.energy} of 5`}`,
                           log.mainFocusCompleted && "main focus done",
                         ].filter(Boolean).join(", ")
-                      : "Not logged"}
+                      : isDayOff(daysOff, dateKey) ? "Day off" : "Not logged"}
                   </span>
                   {proof && <span className="diri-caption block truncate text-ink-secondary">{proof}</span>}
                 </span>

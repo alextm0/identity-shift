@@ -1,5 +1,7 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { differenceInDays, startOfDay } from "date-fns";
+import { commitmentInWindow } from "./commitments";
+import { daysToWrite, shiftDay } from "./days-off";
 import { averageEnergy } from "./energy";
 
 export interface SprintPromiseSummary {
@@ -30,6 +32,8 @@ export interface SprintSummary {
     totalPromisesTarget: number;
     sprintDurationDays: number;
     elapsedDays: number;
+    /** The days so far, without the days off on which nothing was written. */
+    daysToLog: number;
     velocity: number; // promises per day
 }
 
@@ -47,6 +51,11 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     const sprintDurationDays = differenceInDays(sprintEnd, sprintStart) + 1;
     const elapsedDays = Math.min(sprintDurationDays, Math.max(0, differenceInDays(today, sprintStart) + 1));
 
+    const written = new Set(logs.map((l) => isoDay(l.date)));
+    const keys = Array.from({ length: Math.max(0, sprintDurationDays) }, (_, i) => shiftDay(first, i));
+    const daysToLog = daysToWrite(keys.slice(0, elapsedDays), sprint.daysOff, written);
+    const daysOn = daysToWrite(keys, sprint.daysOff, new Set());
+
     // 1. Calculate summaries for each promise
     const allPromises = (sprint.goals?.flatMap((goal) =>
         goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
@@ -62,28 +71,10 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
         // Calculate target for whole sprint
         let totalTarget = 0;
         if (promise.type === 'weekly') {
-            const weeks = sprintDurationDays / 7;
+            const weeks = daysOn / 7;
             totalTarget = Math.round(weeks * (promise.weeklyTarget || 3));
         } else {
-            // Daily
-            const daysToCount = promise.scheduleDays?.length || 7;
-            const fullWeeks = Math.floor(sprintDurationDays / 7);
-            const extraDays = sprintDurationDays % 7;
-
-            totalTarget = fullWeeks * daysToCount;
-
-            // Add extra days based on schedule
-            if (promise.scheduleDays) {
-                for (let i = 0; i < extraDays; i++) {
-                    const checkDate = new Date(sprintStart);
-                    checkDate.setDate(checkDate.getDate() + (fullWeeks * 7) + i);
-                    if (promise.scheduleDays.includes(checkDate.getDay())) {
-                        totalTarget++;
-                    }
-                }
-            } else {
-                totalTarget += extraDays;
-            }
+            totalTarget = commitmentInWindow(promise, sprintStart, sprintEnd, sprint);
         }
 
         promiseSummaries[promise.id] = {
@@ -135,6 +126,7 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
         totalPromisesTarget,
         sprintDurationDays,
         elapsedDays,
+        daysToLog,
         velocity: elapsedDays > 0 ? totalPromisesKept / elapsedDays : 0
     };
 }

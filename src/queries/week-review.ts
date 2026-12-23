@@ -12,6 +12,7 @@ import { getDays } from "@/queries/days";
 import { generateAlerts } from "@/use-cases/alerts";
 import { calculateABS } from "@/use-cases/anti-bullshit";
 import { sprintOnDay } from "@/use-cases/day";
+import { daysToWrite } from "@/use-cases/days-off";
 import { localDay } from "@/use-cases/promise-days";
 import { changeBefore, reviewWeek, weekOf, weekToReview } from "@/use-cases/week-review";
 import { calculateWeeklySummary, type WeeklySummary } from "@/use-cases/weekly-summary";
@@ -50,10 +51,10 @@ export async function getWeekNumbers(userId: string, week: string) {
     kept: summary?.totalPromisesKept ?? 0,
     target: summary?.totalPromisesTarget ?? 0,
     numbers: {
-      progressRatios: summary ? Object.fromEntries(Object.entries(summary.prioritySummary).map(([id, p]) => [id, p.ratio])) : {},
+      progressRatios: summary ? Object.fromEntries(Object.entries(summary.prioritySummary).filter(([, p]) => p.target > 0).map(([id, p]) => [id, p.ratio])) : {},
       evidenceRatio: logs.length > 0 ? Math.round((withNote / logs.length) * 100) : 0,
       antiBullshitScore: summary ? calculateABS(summary.motionUnits, summary.actionUnits) : 100,
-      alerts: summary ? generateAlerts(logs, summary) : [],
+      alerts: summary ? generateAlerts(logs, summary, daysToWrite(keys, sprints[0]?.daysOff, new Set(logs.map((log) => dayKey(log.date))))) : [],
     },
   };
 }
@@ -61,7 +62,7 @@ export async function getWeekNumbers(userId: string, week: string) {
 /** Everything the review of one week needs. */
 export async function getWeekReview(asked?: string) {
   const { user } = await getRequiredSession();
-  const [now, { today, days }, reviews] = await Promise.all([getUserNow(user.id), getDays(), getWeeklyReviews(user.id)]);
+  const [now, { today, days, daysOff }, reviews] = await Promise.all([getUserNow(user.id), getDays(), getWeeklyReviews(user.id)]);
   // A week that was reviewed can be opened again, to put something right
   const week = asked && reviews.some((review) => reviewWeek(review.weekEndDate) === asked)
     ? asked
@@ -75,7 +76,7 @@ export async function getWeekReview(asked?: string) {
     isAhead: week > today,
     kept,
     target,
-    record: weekOf(days, week, today),
+    record: weekOf(days, week, today, daysOff),
     saved: reviews.find((review) => reviewWeek(review.weekEndDate) === week) ?? null,
     before: changeBefore(reviews, week),
   };

@@ -7,6 +7,8 @@ import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs
 import { PageHeader } from "@/components/layout/page";
 import { EnergyPicker } from "./energy-picker";
 import { isAvoid } from "@/use-cases/commitments";
+import { isDayOff } from "@/use-cases/days-off";
+import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
@@ -67,6 +69,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
     goal.promises?.filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === goal.goalId)?.text })) || []
   ), [goals, today, yearGoals]);
   const words = wordsForToday(yearGoals, today);
+  const dayOff = isDayOff(activeSprint?.daysOff, dayKey(today));
 
   const form = useForm<DailyAuditData>({
     resolver: zodResolver(DailyAuditSchema),
@@ -280,7 +283,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
         {activeSprint && <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={FIELD_TITLE}>Did you keep it?</h2>
-            {totalCount > 0 && <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>}
+            {dayOff ? <p className="diri-caption text-ink-secondary">Day off, nothing is owed</p> : totalCount > 0 && <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>}
           </div>
 
           {scheduledPromises.length > 0 ? (
