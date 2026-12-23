@@ -100,6 +100,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     });
   /** How many taps each card has had: only the answer to the last one has the last word. */
   const sent = useRef<Record<string, number>>({});
+  /** The last tap of each card that set a total instead of adding to one. */
+  const setAt = useRef<Record<string, number>>({});
 
   // A tap on the round button, an amount typed by hand, or more on top of a counted promise
   const toggle = async (card: PromiseCardData, change: { amount?: number; add?: number } = {}) => {
@@ -113,6 +115,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     const finished = kept && isDone(cards.map((c) => (c.key === card.key ? { ...c, keptToday: true } : c)));
     show(card.key, mark, done);
     const turn = (sent.current[card.key] = (sent.current[card.key] ?? 0) + 1);
+    if (add === undefined) setAt.current[card.key] = turn;
     if (kept && settings.celebrate) {
       // Its own colour for one promise, every colour when it was the last one
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
@@ -139,11 +142,13 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
       // Offline: the same message
     }
     toast.error(problem);
+    // A later tap has set a total of its own, which this one is no part of
+    if (add !== undefined && (setAt.current[card.key] ?? 0) > turn) return false;
     setTaps((all) => {
       const tap = all[card.key];
       // Only this much is taken off again: other taps may have been saved
       if (add !== undefined && tap?.amount !== undefined) {
-        const left = tap.amount - add;
+        const left = Math.max(0, tap.amount - add);
         return { ...all, [card.key]: { ...tap, amount: left, mark: left >= card.target! ? 'kept' : 'none' } };
       }
       return Object.fromEntries(Object.entries(all).filter(([key]) => key !== card.key));

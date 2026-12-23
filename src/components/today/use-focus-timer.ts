@@ -26,6 +26,13 @@ function subscribe(onChange: () => void) {
 /** Kept even where storage is blocked, so a timer still runs while the page is open. */
 let memory: string | null = null;
 
+/** The start of the finished timer whose minutes are on their way. Kept here, so leaving Today does not forget it. */
+let sending: number | null = null;
+const setSending = (startedAt: number | null) => {
+  sending = startedAt;
+  window.dispatchEvent(new Event(CHANGED));
+};
+
 /**
  * The one timer of this browser. When it ends, by itself or by a tap, `save` gets the whole minutes it ran, and the
  * timer is only taken away once that says they are saved. Without a connection they stay, to be saved later.
@@ -36,8 +43,7 @@ export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: 
   const raw = useSyncExternalStore(subscribe, () => stored() ?? memory, () => null);
   const timer = useMemo(() => readTimer(raw), [raw]);
   const [now, setNow] = useState(0);
-  /** The start of the finished timer whose minutes are on their way. */
-  const [saving, setSaving] = useState<number | null>(null);
+  const saving = useSyncExternalStore(subscribe, () => sending, () => null);
   const calls = useRef({ ring, save });
   useEffect(() => { calls.current = { ring, save }; });
 
@@ -71,10 +77,14 @@ export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: 
   }, [current, write]);
 
   const send = useCallback(async (ended: FocusTimer) => {
-    setSaving(ended.startedAt);
-    const saved = await calls.current.save(ended, ended.done!);
-    if (saved && current(ended)) write(null);
-    setSaving(null);
+    if (sending === ended.startedAt) return; // sending it twice would count it twice
+    setSending(ended.startedAt);
+    try {
+      const saved = await calls.current.save(ended, ended.done!);
+      if (saved && current(ended)) write(null);
+    } finally {
+      setSending(null);
+    }
   }, [current, write]);
 
   useEffect(() => {
@@ -112,7 +122,7 @@ export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: 
       if (ended) void send(ended);
     },
     retry: () => {
-      if (timer?.done !== undefined && saving === null) void send(timer);
+      if (timer?.done !== undefined) void send(timer);
     },
     discard: () => write(null),
   };
