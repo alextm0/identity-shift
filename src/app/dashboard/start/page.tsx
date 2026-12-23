@@ -21,9 +21,9 @@ function toDraft(sprint: SprintWithDetails): ExperimentDraft {
   };
 }
 
-export default async function StartPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+export default async function StartPage({ searchParams }: { searchParams: Promise<{ from?: string; goal?: string }> }) {
   const { user } = await getRequiredSession();
-  const { from } = await searchParams;
+  const { from, goal } = await searchParams;
   const [[open], all, choices] = await Promise.all([getActiveSprints(user.id), getSprints(user.id), getMyGoalChoices()]);
 
   if (open) {
@@ -41,6 +41,8 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   }
 
   const previous = from ? all.find((s) => s.id === from) : undefined;
+  // The next one can start from a goal of the year
+  const forGoal = choices.some((c) => c.id === goal) ? goal : undefined;
   const draft = previous ? toDraft(previous) : undefined;
   const isFirst = all.length === 0;
 
@@ -60,7 +62,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </div>
-      <ExperimentForm initial={draft?.promises.length ? draft : undefined} choices={choices} />
+      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} />
     </Page>
   );
 }

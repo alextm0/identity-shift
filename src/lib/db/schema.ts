@@ -179,6 +179,8 @@ export const sprint = pgTable('sprint', {
     decision: text('decision'), // set when it ends: 'persist' | 'pause' | 'pivot'
     decisionNote: text('decisionNote'), // optional: what was learned
     endedOn: text('endedOn'), // YYYY-MM-DD, the person's own day on which it was ended. endDate stays the planned one
+    question: text('question'), // what the person wants to find out with it
+    betDays: integer('betDays'), // on how many days they thought they would keep it, said at the start
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => ({

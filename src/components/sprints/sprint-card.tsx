@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { SprintWithDetails } from "@/lib/types";
 import { DeleteSprintButton } from "./delete-sprint-button";
 import { dateRange } from "./promise-list";
@@ -18,7 +19,9 @@ export function SprintCard({ sprint }: { sprint: SprintWithDetails }) {
     <li className="px-5 py-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="diri-subtitle wrap-anywhere text-ink">{sprint.name}</h3>
+          <h3 className="diri-subtitle wrap-anywhere text-ink">
+            <Link href={`/dashboard/sprint/${sprint.id}`} className="underline underline-offset-4 decoration-border hover:decoration-current">{sprint.name}</Link>
+          </h3>
           <p className="diri-caption mt-0.5 tabular-nums text-ink-secondary">
             {dateRange(sprint.startDate, sprint.endDate, "MMMM d, yyyy")}. {decision ?? "Ended."}
           </p>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { differenceInCalendarDays, format } from "date-fns";
 import { getRequiredSession } from "@/lib/auth/server";
 import { getSprintsData } from "@/queries/sprints";
@@ -78,11 +79,16 @@ export default async function SprintControlPage() {
         activeSprints.map((sprint) => (
           <section key={sprint.id} className="diri-surface-2 divide-y divide-border rounded-2xl">
             <div className="p-5">
-              <h2 className="diri-title wrap-anywhere text-ink">{sprint.name}</h2>
+              <h2 className="diri-title wrap-anywhere text-ink">
+                <Link href={`/dashboard/sprint/${sprint.id}`} className="underline-offset-4 hover:underline">{sprint.name}</Link>
+              </h2>
               <p className="diri-body mt-0.5 tabular-nums text-ink-secondary">
                 {dateRange(sprint.startDate, sprint.endDate)}. {whereItStands(sprint, today)}
               </p>
             </div>
+            <Link href={`/dashboard/sprint/${sprint.id}`} className="diri-body flex min-h-11 items-center justify-between px-5 text-link">
+              How it is going <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
+            </Link>
             <PromiseList sprint={sprint} choices={choices} />
             <div className="flex items-center gap-2 px-5 py-4">
               <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
@@ -108,7 +114,7 @@ export default async function SprintControlPage() {
         </section>
       )}
 
-      <SprintHistory sprints={allSprints} />
+      <SprintHistory sprints={allSprints} choices={choices} canStart={activeSprints.length === 0} />
     </Page>
   );
 }
