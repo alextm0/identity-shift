@@ -10,15 +10,15 @@ import { MAX_PROMISES } from "@/lib/validators";
 import { getMyGoalChoices } from "@/queries/year";
 import type { SprintWithDetails } from "@/lib/types";
 import { notArchived } from "@/use-cases/archive";
+import { questionOf } from "@/use-cases/experiment-record";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
 
 export const metadata: Metadata = { title: "Start an experiment" };
 
-function toDraft(sprint: SprintWithDetails): ExperimentDraft {
-  const goal = sprint.goals[0];
+function toDraft(sprint: SprintWithDetails, yearGoals: string[]): ExperimentDraft {
   return {
     promises: sprint.goals.flatMap((g) => notArchived(g.promises).map((p) => ({ ...toPromiseDraft(p), id: undefined, goalId: g.goalId }))).slice(0, MAX_PROMISES),
-    why: goal && goal.goalText !== sprint.name ? goal.goalText : "",
+    why: questionOf(sprint, yearGoals),
   };
 }
 
@@ -44,7 +44,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const previous = from ? all.find((s) => s.id === from) : undefined;
   // The next one can start from a goal of the year
   const forGoal = choices.some((c) => c.id === goal) ? goal : undefined;
-  const draft = previous ? toDraft(previous) : undefined;
+  const draft = previous ? toDraft(previous, choices.map((choice) => choice.text)) : undefined;
   const isFirst = all.length === 0;
 
   return (

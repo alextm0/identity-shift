@@ -8,7 +8,7 @@ const QUIET_DAYS = 7;
 const QUIET_WEEKS = 2;
 
 export interface PromisePart {
-  promise: MarkedPromise;
+  promise: MarkedPromise & { text?: string };
   sprint: SprintWindow;
 }
 
@@ -50,16 +50,26 @@ export function dayStreak(parts: PromisePart[], kept: Kept, now: Date): Streak {
   return { before: run, current, best: Math.max(best, current) };
 }
 
+/**
+ * What the parts of one promise owe in a week. A "3 times a week" that goes on in a new experiment, or was archived and
+ * added again, still asks for three in the week in which that happens.
+ */
+export function owedTogether(parts: PromisePart[], start: Date, end: Date): number {
+  const owed = parts.map(({ promise, sprint }) => commitmentInWindow(promise, start, end, localWindow(sprint)));
+  const sum = owed.reduce((a, b) => a + b, 0);
+  if (parts[0]?.promise.type !== "weekly") return sum;
+  return Math.min(sum, Math.max(...parts.map(({ promise }, i) => (owed[i] > 0 ? promise.weeklyTarget || 3 : 0))));
+}
+
 /** Weeks in a row in which a "3 times a week" promise was kept that often. */
 export function weekStreak(parts: PromisePart[], kept: Kept, now: Date): Streak {
   const thisMonday = startOfWeek(now, { weekStartsOn: 1 });
   const met = (monday: Date) => {
     const sunday = addDays(monday, 6);
     const [first, last] = [localKey(monday), localKey(sunday)];
-    let owed = 0;
+    const owed = owedTogether(parts, monday, sunday);
     let done = 0;
-    for (const { promise, sprint } of parts) {
-      owed += commitmentInWindow(promise, monday, sunday, localWindow(sprint));
+    for (const { promise } of parts) {
       done += [...(kept.get(promise.id) ?? [])].filter((key) => key >= first && key <= last).length;
     }
     return owed === 0 ? null : done >= owed;
@@ -82,7 +92,19 @@ export function weekStreak(parts: PromisePart[], kept: Kept, now: Date): Streak 
   return { before: run, current, best: Math.max(best, current) };
 }
 
-const sameWords = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const words = (text: string) => text.trim().toLowerCase();
+const sameWords = (a: string, b: string) => words(a) === words(b);
+
+/** The weekly promises with the same words together, and every other promise by itself. */
+export function samePromises<P extends PromisePart>(parts: P[]): P[][] {
+  const groups = new Map<string, P[]>();
+  for (const part of parts) {
+    const { id, text, type } = part.promise;
+    const key = type === "weekly" && text ? `words ${words(text)}` : id;
+    groups.set(key, [...(groups.get(key) ?? []), part]);
+  }
+  return [...groups.values()];
+}
 
 /** The streak of one promise. It goes on when the same promise continues in a new experiment. */
 export function promiseStreak<P extends { promise: MarkedPromise & { text: string }; sprint: SprintWindow }>(

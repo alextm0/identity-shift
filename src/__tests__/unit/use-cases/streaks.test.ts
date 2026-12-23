@@ -1,5 +1,6 @@
 import { addDays, format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
+import { keptTotal } from '@/use-cases/kept-total';
 import { dayStreak, promiseStreak } from '@/use-cases/streaks';
 import { isDueToday, stripDays } from '@/use-cases/today';
 
@@ -38,6 +39,17 @@ describe('streaks', () => {
         expect(promiseStreak(parts[0].promise, parts, kept({ a: three }), now)).toEqual({ before: 3, current: 3, best: 3, unit: 'week' });
         expect(promiseStreak(parts[0].promise, parts, kept({ a: [...three, 1, 0] }), now).current).toBe(4);
         expect(promiseStreak(parts[0].promise, parts, kept({ a: [22, 21, 14, 8, 4] }), now)).toMatchObject({ before: 1, best: 1 });
+    });
+
+    it('asks a weekly promise once in the week in which it goes on in a new experiment', () => {
+        // The first ends on Wednesday, December 16, and the next one starts the day after
+        const parts = [{ promise: weekly('old', 3), sprint: run(22, 6) }, { promise: { ...weekly('new', 3), text: 'gym ' }, sprint: run(5, -10) }];
+        const marks = kept({ old: [22, 21, 20, 15, 14, 13, 8], new: [5, 3] });
+        expect(promiseStreak(parts[1].promise, parts, marks, now)).toMatchObject({ before: 3, best: 3 });
+        expect(keptTotal(parts, marks, addDays(now, -8), addDays(now, -2))).toMatchObject({ kept: 3, target: 3 });
+        // Two different promises are still asked for separately
+        const other = [parts[0], { ...parts[1], promise: { ...weekly('new', 3), text: 'Swim' } }];
+        expect(keptTotal(other, marks, addDays(now, -8), addDays(now, -2)).target).toBe(6);
     });
 });
 

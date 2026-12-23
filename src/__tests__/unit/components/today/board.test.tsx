@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { LooseTimer } from '@/components/today/loose-timer';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
@@ -141,6 +142,36 @@ describe('the day on Today', () => {
         show([]);
         await waitFor(() => expect(localStorage.getItem('identity-shift.timer')).toBeNull());
         expect(markPromiseAction).toHaveBeenCalledWith(expect.objectContaining({ promiseId: 'Meditate', add: 10 }));
+    });
+
+    it('can stop a running timer whose promise has no card', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockResolvedValue({ success: true } as never);
+        timerOn('2026-12-23');
+        show([card('Read', { target: 20, unit: 'minutes' })]);
+        expect(await screen.findByText('The timer for “Meditate” is paused, 20:00 left.')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Stop and save' }));
+        await waitFor(() => expect(localStorage.getItem('identity-shift.timer')).toBeNull());
+        expect(markPromiseAction).toHaveBeenCalledExactlyOnceWith({ promiseId: 'Meditate', date: new Date('2026-12-23T10:00:00Z'), mark: 'none', add: 10 });
+    });
+
+    it('saves the timer of an experiment that ended, on a Today without promises', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockResolvedValue({ success: true } as never);
+        timerOn('2026-12-22');
+        render(<LooseTimer day="2026-12-23" />);
+        await waitFor(() => expect(localStorage.getItem('identity-shift.timer')).toBeNull());
+        expect(markPromiseAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ date: new Date('2026-12-22T10:00:00Z'), add: 10 }));
+    });
+
+    it('forgets a timer that another tab has saved', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockRejectedValue(new Error('offline'));
+        timerOn('2026-12-23');
+        show([card('Meditate', { target: 30, unit: 'minutes' })]);
+        fireEvent.click(screen.getByRole('button', { name: /left/ }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Stop and count 10 minutes' }));
+        await screen.findByText(/not saved yet/);
+        localStorage.removeItem('identity-shift.timer');
+        act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'identity-shift.timer' })); });
+        expect(screen.queryByText(/not saved yet/)).toBeNull();
     });
 
     it('keeps the minutes of a timer until they are saved', async () => {

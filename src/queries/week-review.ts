@@ -11,9 +11,10 @@ import { getUserNow } from "@/lib/user-time-zone";
 import { getDays } from "@/queries/days";
 import { generateAlerts } from "@/use-cases/alerts";
 import { calculateABS } from "@/use-cases/anti-bullshit";
-import { sprintOnDay } from "@/use-cases/day";
+import { sprintOnDay, sprintsOnDay } from "@/use-cases/day";
 import { daysToWrite } from "@/use-cases/days-off";
-import { localDay } from "@/use-cases/promise-days";
+import { keptTotal } from "@/use-cases/kept-total";
+import { keptDays, localDay } from "@/use-cases/promise-days";
 import { changeBefore, reviewWeek, weekOf, weekToReview } from "@/use-cases/week-review";
 import { calculateWeeklySummary, type WeeklySummary } from "@/use-cases/weekly-summary";
 
@@ -34,22 +35,25 @@ export async function getWeekNumbers(userId: string, week: string) {
   const marks = rows.map((row) => ({ ...row, date: stableDay(row.date) })).filter((row) => inWeek(row.date));
 
   // One can end and the next one start in the same week: both count. The week is filed under the latest.
-  const ran = [...new Set(keys.map((key) => sprintOnDay(sprints, key)).filter((s) => s !== undefined))];
-  const sprint = ran.at(-1);
+  const ran = [...new Set(keys.flatMap((key) => sprintsOnDay(sprints, key)))];
+  const sprint = [...keys].reverse().map((key) => sprintOnDay(sprints, key)).find((s) => s !== undefined);
+  const { kept, target } = keptTotal(
+    ran.flatMap((s) => s.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint: s })))), keptDays(marks), localDay(keys[0]), sunday
+  );
   const summaries = ran.map((s) => calculateWeeklySummary(logs, s, marks, min([now, sunday])));
   const total = (of: (summary: WeeklySummary) => number) => summaries.reduce((sum, summary) => sum + of(summary), 0);
   const summary: WeeklySummary | null = summaries.length === 0 ? null : {
     ...summaries[0], // the units and the energy come from the logs, so they are the same in each
     prioritySummary: Object.assign({}, ...summaries.map((s) => s.prioritySummary)),
-    totalPromisesKept: total((s) => s.totalPromisesKept),
-    totalPromisesTarget: total((s) => s.totalPromisesTarget),
+    totalPromisesKept: kept,
+    totalPromisesTarget: target,
     promisesAtRisk: total((s) => s.promisesAtRisk),
   };
   const withNote = logs.filter((log) => (log.proof || log.note)?.trim()).length;
   return {
     sprintId: sprint?.id ?? null,
-    kept: summary?.totalPromisesKept ?? 0,
-    target: summary?.totalPromisesTarget ?? 0,
+    kept,
+    target,
     numbers: {
       progressRatios: summary ? Object.fromEntries(Object.entries(summary.prioritySummary).filter(([, p]) => p.target > 0).map(([id, p]) => [id, p.ratio])) : {},
       evidenceRatio: logs.length > 0 ? Math.round((withNote / logs.length) * 100) : 0,

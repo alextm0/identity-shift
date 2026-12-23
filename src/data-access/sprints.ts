@@ -1,13 +1,14 @@
 
 import { db } from "@/lib/db";
-import { sprint, sprintPriority, sprintGoal, promise, dailyLog, weeklyReview, monthlyReview } from "@/lib/db/schema";
+import { sprint, sprintPriority, sprintGoal, promise, promiseLog, dailyLog, weeklyReview, monthlyReview } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray } from "drizzle-orm";
 import { NewSprint, SprintWithPriorities, SprintWithDetails } from "@/lib/types";
 import { SprintPriority, SprintPriorityType, CreateSprintGoalData, ExperimentDecision } from "@/lib/validators";
-import { createOwnershipCondition, createOwnershipAndIdCondition, withDatabaseErrorHandling } from "@/lib/data-access/base";
+import { createOwnershipCondition, createOwnershipAndIdCondition, normalizeDate, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { randomUUID } from "crypto";
 import { unstable_cache } from 'next/cache';
-import { stableDay } from "@/lib/date-utils";
+import { dayKey, stableDay } from "@/lib/date-utils";
+import { lastDayWhenEnded } from "@/use-cases/experiment";
 import { getSettings } from "./settings";
 import { syncSprintGoalsWithPromises, createSprintGoalWithPromises } from "./sprint-goals";
 
@@ -444,14 +445,21 @@ export async function setSprintNote(id: string, userId: string, note: string | n
     );
 }
 
-export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null, endedOn: string) {
+export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null, today: string) {
     return await withDatabaseErrorHandling(
-        async () => {
-            return await db.update(sprint)
+        async () => await db.transaction(async (tx) => {
+            const [own] = await tx.select({ startDate: sprint.startDate }).from(sprint)
+                .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId)).for("update");
+            if (!own) return [];
+            const [answer] = await tx.select({ id: promiseLog.id }).from(promiseLog)
+                .innerJoin(promise, eq(promiseLog.promiseId, promise.id))
+                .where(and(eq(promise.sprintId, id), eq(promiseLog.date, normalizeDate(new Date(`${today}T10:00:00Z`))))).limit(1);
+            const endedOn = lastDayWhenEnded(dayKey(own.startDate), today, Boolean(answer));
+            return await tx.update(sprint)
                 .set({ active: false, decision, decisionNote: note, endedOn, updatedAt: new Date() })
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
                 .returning();
-        },
+        }),
         "Failed to close sprint"
     );
 }

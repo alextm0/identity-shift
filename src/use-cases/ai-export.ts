@@ -9,6 +9,7 @@ import { isAvoid, isThere } from "./commitments";
 import { isDayOff } from "./days-off";
 import { groupOf } from "./feeling-statistics";
 import { GROUP_LABELS } from "./import/feelings";
+import { localDay } from "./promise-days";
 import { reviewWeek } from "./week-review";
 import type {
   DailyLog, Feeling, HabitDay, MonthlyReviewWithTypedFields, PlanningWithTypedFields, PromiseLog,
@@ -161,17 +162,19 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
     out.push(csv([
       ["date", "weekday", "logged", ...promises.map((p) => p.code), "energy", "blocker", "proof", "noticed", "note", "win", "drain", "sleep_hours", ...(feelings.length > 0 ? ["felt", "exercise_min", "meditation_min"] : [])],
       ...sortedDays.map((day) => {
-        const noon = new Date(`${day}T10:00:00Z`);
+        const date = localDay(day);
         const log = logs.get(day);
         const cells = promises.map(({ promise, first, last }) => {
           const answer = answers.get(`${promise.id} ${day}`);
           const off = isDayOff(daysOff, day);
           if (answer !== undefined && (answer || !off || isAvoid(promise))) return answer ? 1 : 0;
-          const due = !off && isThere(promise, day) && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, noon));
-          return due ? "" : "-";
+          const due = !off && isThere(promise, day) && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, date));
+          if (!due) return "-";
+          // Today only saves what was kept, so on a day that was logged the rest was not
+          return log && day < today && promise.type !== "weekly" && !isAvoid(promise) ? 0 : "";
         });
         return [
-          day, format(noon, "EEE"), log ? "yes" : "no", ...cells,
+          day, format(date, "EEE"), log ? "yes" : "no", ...cells,
           log?.energy, log?.blockerTag, log?.proof, log?.noticed, log?.note, log?.win, log?.drain, log?.sleepHours ?? lastOf(day, "sleepHours"),
           ...(feelings.length > 0 ? [
             [...new Set((checkIns.get(day) ?? []).flatMap((row) => row.feelings))].join("; "), lastOf(day, "exerciseMin"), lastOf(day, "meditationMin"),
