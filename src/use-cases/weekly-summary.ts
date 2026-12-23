@@ -1,8 +1,10 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { startOfWeek, endOfWeek, subDays } from "date-fns";
-import { commitmentInWindow, isThere } from "./commitments";
+import { isThere } from "./commitments";
 import { localKey } from "./promise-days";
 import { averageEnergy } from "./energy";
+import { keptOf, owedTogether, samePromises } from "./streaks";
+import { weekProgress as weekOfPromise } from "./today";
 
 export interface PromiseSummary {
   promiseId: string;
@@ -63,31 +65,24 @@ function calculatePromiseStatus(
   return 'at-risk';
 }
 
-function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithDetails, now: Date): Record<string, PromiseSummary> {
-  const allPromises = (sprint.goals?.flatMap((goal) =>
-    goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
-  ) || []).filter(p => p && p.id && p.text) // Filter out null/undefined promises
-    .filter((p) => isThere(p, localKey(startOfWeek(now, { weekStartsOn: 1 })), localKey(endOfWeek(now, { weekStartsOn: 1 }))));
-
-  // How much of the week is behind them (0-1), counting only the days the
-  // experiment ran: nobody is behind on the day they start.
+/** One row for each promise, also when it went on in a new experiment or was added again. */
+function calculatePrioritySummary(promiseLogs: PromiseLog[], sprints: SprintWithDetails[], now: Date): Record<string, PromiseSummary> {
   const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-  const daysUntil = (end: Date) => commitmentInWindow({ type: 'daily' }, weekStart, end, sprint);
-  const daysThisWeek = daysUntil(endOfWeek(now, { weekStartsOn: 1 }));
-  const weekProgress = daysThisWeek > 0 ? daysUntil(subDays(now, 1)) / daysThisWeek : 0;
+  const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
+  const parts = sprints.flatMap((sprint) => (sprint.goals ?? []).flatMap((goal) =>
+    (goal.promises ?? []).filter((p) => p?.id && p.text).map((promise) => ({ promise, sprint, goalId: goal.id, goalText: goal.goalText }))
+  ));
+  const kept = keptOf(parts, promiseLogs);
 
-  return allPromises.reduce((acc, promise) => {
-    const completionsThisWeek = promiseLogs.filter(log =>
-      log.promiseId === promise.id && log.completed
-    ).length;
+  return samePromises(parts.filter(({ promise }) => isThere(promise, localKey(weekStart), localKey(weekEnd)))).reduce((acc, same) => {
+    const { promise, goalId, goalText } = same[same.length - 1];
+    // How much of the week is behind them (0-1), counting only the days the
+    // experiments ran: nobody is behind on the day they start.
+    const ran = same.map(({ sprint }, i) => ({ promise: { id: String(i), type: 'daily', text: 'ran' }, sprint }));
+    const daysThisWeek = owedTogether(ran, weekStart, weekEnd);
+    const weekProgress = daysThisWeek > 0 ? owedTogether(ran, weekStart, subDays(now, 1)) / daysThisWeek : 0;
 
-    // Only count the days of this week that fall inside the sprint
-    const weeklyTarget = commitmentInWindow(
-      promise,
-      weekStart,
-      endOfWeek(now, { weekStartsOn: 1 }),
-      sprint
-    );
+    const { kept: completionsThisWeek, target: weeklyTarget } = weekOfPromise(same, kept, now);
     // What was kept beyond what was owed must not hide what another promise missed
     const counted = Math.min(completionsThisWeek, weeklyTarget);
     const ratio = weeklyTarget > 0 ? counted / weeklyTarget : 0;
@@ -109,8 +104,8 @@ function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithD
         ratio,
         status,
         type: promise.type as 'daily' | 'weekly',
-        goalId: promise.goalId,
-        goalText: promise.goalText
+        goalId,
+        goalText
       }
     };
   }, {} as Record<string, PromiseSummary>);
@@ -157,8 +152,8 @@ function calculateUnitMetrics(promiseLogs: PromiseLog[]): { totalActualUnits: nu
   };
 }
 
-export function calculateWeeklySummary(logs: DailyLog[], sprint: SprintWithDetails, promiseLogs: PromiseLog[], now: Date = new Date()) {
-  const prioritySummary = calculatePrioritySummary(promiseLogs, sprint, now);
+export function calculateWeeklySummary(logs: DailyLog[], sprints: SprintWithDetails[], promiseLogs: PromiseLog[], now: Date = new Date()) {
+  const prioritySummary = calculatePrioritySummary(promiseLogs, sprints, now);
   const goalSummaries = groupPromisesByGoal(prioritySummary);
   const avgEnergy = averageEnergy(logs);
   const { totalActualUnits, actionUnits, motionUnits } = calculateUnitMetrics(promiseLogs);

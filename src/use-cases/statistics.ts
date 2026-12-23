@@ -5,10 +5,8 @@ import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { isThere } from "./commitments";
 import { isDayOff } from "./days-off";
 import { keptTotal, type KeptTotal } from "./kept-total";
-import {
-  brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type PromiseDay, type PromiseMark,
-} from "./promise-days";
-import { dayStreak } from "./streaks";
+import { brokenDays, isOwedOn, localKey, localWindow, RECENT_DAYS, type PromiseDay, type PromiseMark } from "./promise-days";
+import { daysTogether, dayStreak, keptOf, samePromises } from "./streaks";
 
 const NOTES_SHOWN = 5;
 
@@ -52,11 +50,11 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const from = addDays(today, 1 - RECENT_DAYS);
   const previousTo = addDays(from, -1);
-  const kept = keptDays(marks);
   const broken = brokenDays(marks);
   const logged = new Set(logs.map((log) => dayKey(log.date)));
   const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises)
     .map((promise, index) => ({ promise, sprint, color: promiseLook(promise, index).color })));
+  const kept = keptOf(parts, marks);
 
   const keptOnAny = new Set([...kept.values()].flatMap((days) => [...days]));
   const firstDay = parts.length > 0
@@ -81,20 +79,20 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
 
   const streak = dayStreak(parts, kept, today);
 
-  const promises: PromiseStatistics[] = parts
+  const promises: PromiseStatistics[] = samePromises(parts
     .filter(({ promise, sprint }) => {
       const { startDate, endDate } = localWindow(sprint);
       return startDate <= today && endDate >= from && isThere(promise, localKey(from), localKey(today));
-    })
-    .map((part) => {
-      const known = { logged, broken: broken.get(part.promise.id) };
-      const days = promiseDays(part.promise, part.sprint, kept.get(part.promise.id), from, RECENT_DAYS, today, known);
+    }))
+    .map((same) => {
+      const part = same[same.length - 1];
+      const days = daysTogether(same, kept, from, RECENT_DAYS, today, { logged, broken });
       return {
         id: part.promise.id,
         text: part.promise.text,
         color: part.color,
         experiment: part.sprint.name,
-        ...keptTotal([part], kept, from, today),
+        ...keptTotal(same, kept, from, today),
         days,
         notRecorded: days.filter((day) => day.state === "unknown").length,
         archivedOn: part.promise.archivedOn ?? null,

@@ -39,6 +39,44 @@ describe('a day', () => {
     expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).not.toHaveProperty('write');
   });
 
+  it('asks about both experiments when one ended on the day the next one started', async () => {
+    const user = userEvent.setup();
+    const promise = (id: string, text: string) => ({ id, text, kind: 'do', type: 'daily', scheduleDays: null });
+    const experiment = (id: string, from: string, to: string, promises: object[]) => ({
+      id, name: id, startDate: new Date(`${from}T10:00:00Z`), endDate: new Date(`${to}T10:00:00Z`), goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises }],
+    });
+    const next = experiment('next', '2026-12-22', '2026-12-31', [promise('read2', 'Read'), promise('swim', 'Swim')]);
+    const old = experiment('old', '2026-12-01', '2026-12-22', [promise('read1', 'read '), promise('walk', 'Walk')]);
+    const log = { id: 'd1', date: new Date('2026-12-22T00:00:00Z'), promiseLogs: [{ promiseId: 'read1', completed: true }, { promiseId: 'read2', completed: true }] };
+    render(<DailyLogForm activeSprint={next as never} endedSprints={[old] as never} initialData={log as never} targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    // Read went on in the next one, so it is there once, with the answer it has
+    expect(screen.getAllByRole('checkbox').map((box) => [box.textContent, box.getAttribute('aria-checked')])).toEqual([['ReadKept', 'true'], ['SwimNot kept', 'false'], ['WalkNot kept', 'false']]);
+
+    await user.click(screen.getByRole('checkbox', { name: /Walk/ }));
+    await user.click(screen.getByRole('checkbox', { name: /read/i }));
+    await user.click(screen.getByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalled());
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).toEqual({ walk: true, read1: false, read2: false });
+  });
+
+  it('does not bring back, with the next save, what was taken back in both experiments', async () => {
+    const user = userEvent.setup();
+    const experiment = (id: string, from: string, to: string) => ({
+      id, name: id, startDate: new Date(`${from}T10:00:00Z`), endDate: new Date(`${to}T10:00:00Z`),
+      goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [{ id: `read-${id}`, text: 'Read', kind: 'do', type: 'daily', scheduleDays: null }] }],
+    });
+    const log = { id: 'd1', date: new Date('2026-12-22T00:00:00Z'), promiseLogs: ['read-old', 'read-next'].map((promiseId) => ({ promiseId, completed: true })) };
+    render(<DailyLogForm activeSprint={experiment('next', '2026-12-22', '2026-12-31') as never} endedSprints={[experiment('old', '2026-12-01', '2026-12-22')] as never}
+      initialData={log as never} targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    await user.click(screen.getByRole('checkbox', { name: /Read/ }));
+    await user.click(screen.getByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).toEqual({ 'read-old': false, 'read-next': false });
+    await user.click(await screen.findByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[1][0].promiseCompletions).toEqual({});
+  });
+
   it('does not call anything avoided on a day off, because nobody asked', async () => {
     const user = userEvent.setup();
     const promise = { id: 'phone', text: 'phone', kind: 'avoid', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };

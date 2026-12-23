@@ -20,9 +20,9 @@ import { howOften, isAvoid } from "@/use-cases/commitments";
 import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
 import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
 import { daysAway } from "@/use-cases/away";
-import { dayStreak, promiseStreak } from "@/use-cases/streaks";
-import { isDueToday, stripDays, weekProgress } from "@/use-cases/today";
-import { brokenDays, daysSinceKept, isOwedOn, keptDays, localKey, promiseDays, promiseWeeks, shownWindow } from "@/use-cases/promise-days";
+import { daysTogether, dayStreak, keptOf, promiseStreak } from "@/use-cases/streaks";
+import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
+import { brokenDays, shownWindow } from "@/use-cases/promise-days";
 
 const STRIP_DAYS = 7;
 /** As far back as a streak can go. */
@@ -153,7 +153,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const servedIds = new Set(runningSprints.flatMap(s => s.goals.map(g => g.goalId)));
     const servedGoals = choices.filter(c => servedIds.has(c.id));
 
-    const keptOn = keptDays(recentPromiseLogs);
+    const keptOn = keptOf(parts, recentPromiseLogs);
+    const shownIds = new Set(runningSprints.flatMap((s) => s.goals.flatMap((g) => g.promises.filter((p) => !p.archivedOn).map((p) => p.id))));
     const brokenOn = brokenDays(recentPromiseLogs);
     const logged = new Set(recentLogs.map((log) => dayKey(log.date)));
 
@@ -168,10 +169,10 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         ).map((p, index) => ({ ...p, look: promiseLook(p, index) }))
     ).filter((promise) => !promise.archivedOn && dayKey(promise.sprint.endDate) >= todayKey) // Once an experiment is over, nothing can be marked for it
     .map((promise) => { // After the looks, so that the others keep their colours
-        const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
-        const keptKeys = keptOn.get(promise.id);
-        const { from, count } = shownWindow(promise.sprint, now);
-        const known = { logged, broken: brokenOn.get(promise.id) };
+        const { sprint } = promise;
+        const { parts: same, week, earlier, owedToday, dueToday, lastKept } = standsToday({ promise, sprint }, parts, recentPromiseLogs, shownIds, now);
+        const { from, count } = shownWindow(sprint, now);
+        const known = { logged, broken: brokenOn };
 
         return {
             key: promise.id,
@@ -185,21 +186,22 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             look: promise.look,
             yearGoal: promise.yearGoal,
             type: promise.type,
-            unitsThisWeek: kept,
-            weeklyTarget: target,
-            progress,
-            isComplete: target > 0 && kept >= target,
+            unitsThisWeek: week.kept,
+            weeklyTarget: week.target,
+            progress: week.progress,
+            isComplete: week.target > 0 && week.kept >= week.target,
             howOften: howOften(promise),
-            days: promiseDays(promise, promise.sprint, keptKeys, from, count, now, known),
-            week: promiseDays(promise, promise.sprint, keptKeys, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
-            weeks: promiseWeeks(promise, promise.sprint, keptKeys, now),
+            days: daysTogether(same, keptOn, from, count, now, known),
+            week: daysTogether(same, keptOn, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
+            weeks: promiseWeeks(same, sprint, keptOn, now),
             streak: promiseStreak(promise, parts, keptOn, now),
-            keptToday: keptKeys?.has(localKey(now)) ?? false,
-            brokenToday: isAvoid(promise) && (brokenOn.get(promise.id)?.has(localKey(now)) ?? false),
-            owedToday: isOwedOn(promise, promise.sprint, now),
-            dueToday: isDueToday(promise, promise.sprint, { kept, target }, now),
-            lastKept: daysSinceKept(promise.sprint, keptKeys, now, promise.startsOn),
-            sprintName: promise.sprint.name,
+            keptToday: keptOn.get(promise.id)?.has(todayKey) ?? false,
+            brokenToday: isAvoid(promise) && (brokenOn.get(promise.id)?.has(todayKey) ?? false),
+            earlier,
+            owedToday,
+            dueToday,
+            lastKept,
+            sprintName: sprint.name,
         };
     });
 

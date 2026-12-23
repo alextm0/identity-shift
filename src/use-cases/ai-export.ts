@@ -10,6 +10,7 @@ import { isDayOff } from "./days-off";
 import { groupOf } from "./feeling-statistics";
 import { GROUP_LABELS } from "./import/feelings";
 import { localDay } from "./promise-days";
+import { sameKey } from "./streaks";
 import { reviewWeek } from "./week-review";
 import type {
   DailyLog, Feeling, HabitDay, MonthlyReviewWithTypedFields, PlanningWithTypedFields, PromiseLog,
@@ -85,6 +86,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
   const promises = experiments.flatMap((e) =>
     e.goals.flatMap((g) => g.promises.map((promise) => ({ promise, first: dayKey(e.startDate), last: dayKey(e.endDate) })))
   ).map((p, i) => ({ ...p, code: `P${i + 1}` }));
+  const sameOf = new Map<string, typeof promises>();
+  for (const one of promises) sameOf.set(sameKey(one.promise), [...(sameOf.get(sameKey(one.promise)) ?? []), one]);
   const codeOf = new Map(promises.map((p) => [p.promise.id, p.code]));
 
   const logs = new Map(data.dailyLogs.map((l) => [dayKey(l.date), l] as const).filter(([day]) => day >= from));
@@ -121,6 +124,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       "- `logged` = no means I did not open the app that day. That is unknown, not a miss.",
       "- P columns: 1 = kept, 0 = not kept, - = not due that day, empty = unknown.",
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
+      ...([...sameOf.values()].some((same) => same.length > 1)
+        ? ["- Promises with the same words are one promise that went on. Count them together."] : []),
       ...(promises.some((p) => isAvoid(p.promise))
         ? ["- Some promises are about something to avoid. There, 1 = it did not happen and 0 = it happened."] : []),
       ...(daysOff.length > 0
@@ -164,12 +169,18 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       ...sortedDays.map((day) => {
         const date = localDay(day);
         const log = logs.get(day);
-        const cells = promises.map(({ promise, first, last }) => {
+        const cells = promises.map((one) => {
+          const { promise } = one;
           const answer = answers.get(`${promise.id} ${day}`);
           const off = isDayOff(daysOff, day);
+          const same = sameOf.get(sameKey(promise))!;
+          // It happened, whatever the other experiment of that day says
+          if (answer && isAvoid(promise) && same.some((p) => answers.get(`${p.promise.id} ${day}`) === false)) return "-";
           if (answer !== undefined && (answer || !off || isAvoid(promise))) return answer ? 1 : 0;
-          const due = !off && isThere(promise, day) && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, date));
-          if (!due) return "-";
+          const isDue = (p: typeof promises[number]) => !off && isThere(p.promise, day) && day >= p.first && day <= p.last
+            && (p.promise.type === "weekly" || isPromiseScheduledForDay(p.promise.scheduleDays, date));
+          // On a day that two experiments share it was owed once: by the one that has an answer, else by the newer one
+          if (!isDue(one) || same.some((p) => p !== one && answers.has(`${p.promise.id} ${day}`)) || same.slice(same.indexOf(one) + 1).some(isDue)) return "-";
           // Today only saves what was kept, so on a day that was logged the rest was not
           return log && day < today && promise.type !== "weekly" && !isAvoid(promise) ? 0 : "";
         });

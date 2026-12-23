@@ -57,7 +57,20 @@ describe('marking a promise on Today', () => {
         vi.mocked(getSprints).mockResolvedValue([{ id: 's1', active: true, startDate: at(-3), endDate: at(20), goals }] as never);
         const date = at(0);
         expect(await finishDayAction({ date, energy: 4, win: ' first snow ', noticed: ' calm ', blockerTag: BlockerTag.TIME })).toMatchObject({ success: true, data: { clean: ['phone'] } });
-        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, win: 'first snow', noticed: 'calm', blockerTag: 'time', clean: ['phone'] });
+        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, win: 'first snow', noticed: 'calm', blockerTag: 'time', clean: ['phone'], others: {} });
+    });
+
+    it('knows the same thing to avoid in the experiment that ended today', async () => {
+        const goal = (id: string, promises: object[]) => [{ id, promises }];
+        vi.mocked(getSprints).mockResolvedValue([
+            { id: 'next', active: true, startDate: at(0), endDate: at(20), goals: goal('g2', [{ id: MINE, text: 'Phone', kind: 'avoid', type: 'daily' }, { id: 'read2', text: 'Read', kind: 'do', type: 'daily' }]) },
+            { id: 'old', active: false, startDate: at(-9), endDate: at(0), goals: goal('g1', [{ id: 'phone1', text: 'phone ', kind: 'avoid', type: 'daily' }, { id: 'read1', text: 'Read', kind: 'do', type: 'daily' }]) },
+        ] as never);
+        const others = { [MINE]: ['phone1'], phone1: [MINE] };
+        await finishDayAction({ date: at(0), energy: 4, win: '', noticed: '' });
+        expect(finishDay).toHaveBeenLastCalledWith('u1', expect.anything(), expect.objectContaining({ clean: [MINE], others }));
+        await tap(MINE, at(0), 'broken');
+        expect(markPromise).toHaveBeenLastCalledWith('u1', expect.objectContaining({ promiseId: MINE, mark: 'broken', others: ['phone1'] }));
     });
 
     it('finishing a day off says nothing about what should be avoided', async () => {

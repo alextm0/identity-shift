@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { daysAway } from '@/use-cases/away';
 import { howOften } from '@/use-cases/commitments';
 import { promisesOnDay, sprintOnDay } from '@/use-cases/day';
-import { promiseDays, promiseWeeks } from '@/use-cases/promise-days';
-import { isDueToday, stripDays } from '@/use-cases/today';
+import { promiseDays } from '@/use-cases/promise-days';
+import { isDueToday, promiseWeeks, stripDays } from '@/use-cases/today';
 
 const now = new Date(2026, 11, 22, 21, 0); // Tuesday
 const day = (d: number) => new Date(Date.UTC(2026, 11, d, 10));
@@ -43,7 +43,8 @@ describe('something to do', () => {
     });
 
     it('has one bar for each week, the first one only as long as it ran', () => {
-        const bars = promiseWeeks(read, { startDate: day(17), endDate: day(31) }, new Set([key(17), key(18), key(21)]), now);
+        const ran = { startDate: day(17), endDate: day(31) };
+        const bars = promiseWeeks([{ promise: read, sprint: ran }], ran, new Map([['read', new Set([key(17), key(18), key(21)])]]), now);
         expect(bars.map(({ kept, target, isCurrent }) => [kept, target, isCurrent])).toEqual([[2, 4, false], [1, 7, true]]);
     });
 });

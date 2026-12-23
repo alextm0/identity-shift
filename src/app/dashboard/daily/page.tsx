@@ -7,7 +7,7 @@ import { Page } from "@/components/layout/page";
 import { getDashboardData } from "@/queries/dashboard";
 import { getSprints } from "@/data-access/sprints";
 import { dayKey, toStoredDay } from "@/lib/date-utils";
-import { sprintOnDay } from "@/use-cases/day";
+import { sprintsOnDay } from "@/use-cases/day";
 import { getUserNow, getUserTimeZone } from "@/lib/user-time-zone";
 
 export const metadata: Metadata = { title: "Day" };
@@ -34,11 +34,14 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
     getSprints(user.id),
   ]);
 
+  const [sprint, ...ended] = sprintsOnDay(sprints, dayKey(targetDate));
+
   return (
     <Page>
       <DailyLogForm
         key={dayKey(targetDate)}
-        activeSprint={sprintOnDay(sprints, dayKey(targetDate))}
+        activeSprint={sprint}
+        endedSprints={ended}
         initialData={todayLog}
         targetDate={targetDate}
         timeZone={timeZone}

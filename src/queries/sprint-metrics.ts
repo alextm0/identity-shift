@@ -8,6 +8,7 @@ import { eq, and, gte, lte } from "drizzle-orm";
 import { normalizeDate } from "@/lib/data-access/base";
 import { SprintWithDetails } from "@/lib/types";
 import { stableDay } from "@/lib/date-utils";
+import { marksWithin } from "@/use-cases/streaks";
 
 export async function getSprintMetricsData(sprintId?: string) {
     const session = await getRequiredSession();
@@ -37,31 +38,26 @@ export async function getSprintMetricsData(sprintId?: string) {
     const endDate = normalizeDate(new Date(sprint.endDate));
 
     // Days by their date, not by the experiment they were first written under: the first day of one experiment can
-    // already belong to the one before. A day more on both sides, for days stored on the evening before.
+    // already belong to the one before. A day more on both sides, for days and marks stored on the evening before.
     const [dailyLogs, pLogs, allSprints] = await Promise.all([
         getDailyLogsBetween(userId, addDays(startDate, -1), addDays(endDate, 1)),
         db.select()
             .from(promiseLog)
             .where(and(
                 eq(promiseLog.userId, userId),
-                gte(promiseLog.date, startDate),
-                lte(promiseLog.date, endDate)
+                gte(promiseLog.date, addDays(startDate, -1)),
+                lte(promiseLog.date, addDays(endDate, 1))
             )),
         getSprints(userId)
     ]);
 
-    // Filter promise logs to only include those belonging to this sprint's promises
-    // (This handles cases where dates might overlap between sprints, though rare)
-    const sprintPromiseIds = new Set(
-        sprint.goals?.flatMap(g => g.promises?.map(p => p.id) || []) || []
-    );
-
-    const filteredPromiseLogs = pLogs.filter(log => sprintPromiseIds.has(log.promiseId));
+    const partsOf = (sprints: SprintWithDetails[]) => sprints.flatMap((s) => s.goals.flatMap((g) => g.promises.map((promise) => ({ promise, sprint: s }))));
+    const marks = marksWithin(partsOf([sprint]), partsOf(allSprints), pLogs);
 
     return {
         sprint,
         dailyLogs,
-        promiseLogs: filteredPromiseLogs.map(l => ({ ...l, date: stableDay(l.date) })),
+        promiseLogs: marks.map(l => ({ ...l, date: stableDay(l.date) })),
         allSprints,
         userId
     };

@@ -2,11 +2,11 @@ import { dayKey } from "@/lib/date-utils";
 import type { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import type { DayRange } from "@/lib/user-settings";
 import { addDays, addWeeks, differenceInCalendarDays, min, startOfWeek } from "date-fns";
-import { commitmentInWindow } from "./commitments";
 import { daysToWrite, isDayOff, shiftDay } from "./days-off";
 import { averageEnergy } from "./energy";
 import { keptTotal } from "./kept-total";
-import { keptDays, localKey, localWindow } from "./promise-days";
+import { localKey } from "./promise-days";
+import { keptOf, keptTogether, owedTogether, samePromises } from "./streaks";
 
 export interface WeeklySummaryForMonth {
   weekNumber: number;
@@ -79,8 +79,8 @@ export function calculateMonthlySummary(
   const logs = allLogs.filter((log) => past.includes(dayKey(log.date)));
   const written = new Set(logs.map((log) => dayKey(log.date)));
 
-  const kept = keptDays(promiseLogs);
   const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint, goalId: goal.id }))));
+  const kept = keptOf(parts, promiseLogs);
   const total = keptTotal(parts, kept, monthStart, through);
 
   const weeklySummaries: WeeklySummaryForMonth[] = [];
@@ -93,20 +93,26 @@ export function calculateMonthlySummary(
   }
 
   // A weekly promise is judged by its week, so ticking it does not count for the day
-  const daily = parts.filter(({ promise }) => promise.type !== "weekly");
+  const daily = samePromises(parts.filter(({ promise }) => promise.type !== "weekly")).map((same) => ({ same, days: keptTogether(same, kept) }));
   const calendarData = dates.map((date): CalendarDayData => {
     const key = localKey(date);
-    const keptThen = daily.filter(({ promise }) => kept.get(promise.id)?.has(key)).length;
-    const committed = daily.reduce((sum, { promise, sprint }) => sum + commitmentInWindow(promise, date, date, localWindow(sprint)), 0);
+    const keptThen = daily.filter(({ days }) => days.has(key)).length;
+    const committed = daily.reduce((sum, { same }) => sum + owedTogether(same, date, date), 0);
     return {
       date, hasLog: written.has(key), running: isRunning(key), off: isDayOff(daysOff, key), kept: keptThen, committed,
       ratio: committed > 0 ? Math.min(1, keptThen / committed) : (keptThen > 0 ? 1 : 0),
     };
   });
 
+  // A promise that went on in a new experiment counts for the goal it has now
+  const byGoal = new Map<string, typeof parts>();
+  for (const same of samePromises(parts)) {
+    const { goalId } = same[same.length - 1];
+    byGoal.set(goalId, [...(byGoal.get(goalId) ?? []), ...same]);
+  }
   // A goal that owed nothing in this month says nothing about it
-  const goalRatios = [...new Set(parts.map(({ goalId }) => goalId))].flatMap((id) => {
-    const { kept: done, target } = keptTotal(parts.filter(({ goalId }) => goalId === id), kept, monthStart, through);
+  const goalRatios = [...byGoal.values()].flatMap((its) => {
+    const { kept: done, target } = keptTotal(its, kept, monthStart, through);
     return target > 0 ? [done / target] : [];
   });
 

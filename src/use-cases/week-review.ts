@@ -68,11 +68,12 @@ export function weekOf(all: DayRecord[], week: string, today: string, daysOff: D
   const days = keys.flatMap((key) => all.find((day) => day.key === key) ?? []);
   const promises = new Map<string, WeekPromise>();
   for (const day of days) {
-    for (const { id, text, avoid, color } of day.promises) if (!promises.has(id)) promises.set(id, { id, text, avoid, color, days: [] });
+    // One that went on in a new experiment stays one row, and looks as it does now
+    for (const { id, same, text, avoid, color } of day.promises) promises.set(same, { id, text, avoid, color, days: [] });
   }
-  for (const promise of promises.values()) {
+  for (const [same, promise] of promises) {
     promise.days = keys.map((key) => ({
-      key, state: days.find((day) => day.key === key)?.promises.find((p) => p.id === promise.id)?.state ?? "off",
+      key, state: days.find((day) => day.key === key)?.promises.find((p) => p.same === same)?.state ?? "off",
     }));
   }
   const energies = days.flatMap((day) => day.energy ?? []);

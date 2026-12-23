@@ -25,7 +25,7 @@ describe('the week', () => {
         const week = Array.from({ length: 7 }, (_, i) => `2026-12-${21 + i}`);
         const ran = sprintsOfWeek([read, stretch], week);
         expect(ran.map((s) => s.id)).toEqual(['old', 'new']);
-        const total = calculateWeekTotal([], ran, [kept('stretch', 21), kept('read', 23)] as never, week, new Date(2026, 11, 23, 12))!;
+        const total = calculateWeekTotal([], ran, [kept('stretch', 21), kept('read', 23)] as never, new Date(2026, 11, 23, 12))!;
         expect(total.goalSummaries.map((g) => g.goalId)).toEqual(['g-old', 'g-new']);
         expect(total.totalPromisesKept).toBe(2);
         expect(total.totalPromisesTarget).toBe(2 + 5); // two stretches, and reading from Wednesday to Sunday

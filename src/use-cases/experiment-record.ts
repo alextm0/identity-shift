@@ -5,6 +5,7 @@ import type { SprintWithDetails } from "@/lib/types";
 import { isAvoid, isThere } from "./commitments";
 import type { DayPromiseState, DayRecord } from "./days";
 import { localDay, localKey } from "./promise-days";
+import { sameKey, samePromises } from "./streaks";
 
 export type ExperimentDayState = DayPromiseState | "off" | "ahead";
 
@@ -26,6 +27,24 @@ export interface ExperimentPromise {
 }
 
 /**
+ * How much was counted for each promise in all, "120 minutes", by the id of its row. One that was added again may be
+ * counted in something else since, or not at all. What was counted before still stands: "40 pages and 100 minutes".
+ */
+export function countedTotals(sprint: Pick<SprintWithDetails, "goals" | "startDate" | "endDate">, amounts: { promiseId: string; amount: number }[]) {
+  const parts = sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint })));
+  return Object.fromEntries(samePromises(parts).flatMap((same) => {
+    const sums = new Map<string, number>();
+    for (const { promise } of [...same].reverse()) {
+      const sum = amounts.filter((a) => promise.target && a.promiseId === promise.id).reduce((all, a) => all + a.amount, 0);
+      const unit = promise.unit?.trim() ?? "";
+      if (sum > 0) sums.set(unit, (sums.get(unit) ?? 0) + sum);
+    }
+    const words = [...sums].map(([unit, sum]) => `${sum} ${unit}`.trim()).join(" and ");
+    return words ? [[same[same.length - 1].promise.id, words]] : [];
+  }));
+}
+
+/**
  * What the record says about one experiment, promise by promise. `end` is its last day, which for one that was
  * ended early is the day on which it was ended. Days after it, or after today, are still ahead or never were.
  */
@@ -36,14 +55,16 @@ export function experimentRecord(sprint: SprintWithDetails, days: DayRecord[], t
   for (let date = localDay(first); localKey(date) <= last; date = addDays(date, 1)) keys.push(localKey(date));
   const byKey = new Map(days.map((day) => [day.key, day]));
 
-  const promises: ExperimentPromise[] = sprint.goals.flatMap((goal) => goal.promises).map((promise) => {
+  const parts = sprint.goals.flatMap((goal) => goal.promises.map((promise) => ({ promise, sprint })));
+  const promises: ExperimentPromise[] = samePromises(parts).map((same) => {
+    const { promise } = same[same.length - 1];
     const weekly = promise.type === "weekly";
     let color = "violet";
     const record = keys.map((key) => {
       // A weekly promise is owed on no day in particular
-      const owed = !weekly && isThere(promise, key) && isPromiseScheduledForDay(promise.scheduleDays, localDay(key));
+      const owed = !weekly && same.some(({ promise: part }) => isThere(part, key) && isPromiseScheduledForDay(part.scheduleDays, localDay(key)));
       if (key > today) return { key, owed, state: "ahead" as const };
-      const found = byKey.get(key)?.promises.find((p) => p.id === promise.id);
+      const found = byKey.get(key)?.promises.find((p) => p.same === sameKey(promise));
       if (found) color = found.color;
       return { key, owed, state: found?.state ?? ("off" as const) };
     });

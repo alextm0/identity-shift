@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keptDays, type PromiseMark } from '@/use-cases/promise-days';
 import { stripDays, weekProgress } from '@/use-cases/today';
 
 // Tuesday
@@ -8,20 +9,22 @@ const mark = (d: number, completed = true) => ({ promiseId: 'p1', date: day(d), 
 const daily = { id: 'p1', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
 const sprint = { startDate: day(1), endDate: day(31) };
 
+const progress = (marks: PromiseMark[], ran: typeof sprint, on: Date) => weekProgress([{ promise: daily, sprint: ran }], keptDays(marks), on);
+
 describe('the week on Today', () => {
     it('starts on Monday, so eight kept days in a row are not 8 of 7', () => {
         const marks = [15, 16, 17, 18, 19, 20, 21, 22].map((d) => mark(d));
-        expect(weekProgress(daily, marks, sprint, now)).toMatchObject({ kept: 2, target: 7 });
+        expect(progress(marks, sprint, now)).toMatchObject({ kept: 2, target: 7 });
     });
 
     it('counts Sunday as the last day of the week', () => {
         const sunday = new Date(2026, 11, 27, 23, 30);
-        expect(weekProgress(daily, [mark(20), mark(21), mark(27)], sprint, sunday).kept).toBe(2);
+        expect(progress([mark(20), mark(21), mark(27)], sprint, sunday).kept).toBe(2);
     });
 
     it('only asks for the days the experiment runs', () => {
-        expect(weekProgress(daily, [], { startDate: day(25), endDate: day(31) }, now).target).toBe(3);
-        expect(weekProgress(daily, [], { startDate: day(1), endDate: day(20) }, now)).toMatchObject({ target: 0, progress: 0 });
+        expect(progress([], { startDate: day(25), endDate: day(31) }, now).target).toBe(3);
+        expect(progress([], { startDate: day(1), endDate: day(20) }, now)).toMatchObject({ target: 0, progress: 0 });
     });
 });
 

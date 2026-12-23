@@ -2,18 +2,19 @@
 
 import { addDays, format, isSameDay, startOfWeek } from "date-fns";
 import { usePersonNow } from "@/components/layout/person-now";
-import type { DailyLog, PromiseLog } from "@/lib/types";
+import type { DailyLog } from "@/lib/types";
 import { KeptBarChart, type KeptBar } from "./kept-bar-chart";
 
 interface WeeklyProgressChartProps {
   weeklyLogs: DailyLog[];
-  promiseLogs: PromiseLog[];
+  /** How many promises were kept on a day, YYYY-MM-DD. */
+  keptOn: (day: string) => number;
   /** Promises to keep in the whole week */
   weekTarget: number;
 }
 
 /** Promises kept on each day, Monday to Sunday. */
-export function WeeklyProgressChart({ weeklyLogs, promiseLogs, weekTarget }: WeeklyProgressChartProps) {
+export function WeeklyProgressChart({ weeklyLogs, keptOn, weekTarget }: WeeklyProgressChartProps) {
   const today = usePersonNow();
   const monday = startOfWeek(today, { weekStartsOn: 1 });
   const perDay = Math.round((weekTarget / 7) * 10) / 10;
@@ -21,7 +22,7 @@ export function WeeklyProgressChart({ weeklyLogs, promiseLogs, weekTarget }: Wee
   const bars: KeptBar[] = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
     const logged = weeklyLogs.some((log) => isSameDay(new Date(log.date), date));
-    const kept = promiseLogs.filter((p) => p.completed && isSameDay(new Date(p.date), date)).length;
+    const kept = keptOn(format(date, "yyyy-MM-dd"));
     const future = date > today;
 
     return {

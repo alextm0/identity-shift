@@ -22,7 +22,7 @@ import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { dayKey, toStoredDay } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
 import { sanitizeText } from "@/lib/sanitize";
-import { promisesOnDay, sprintsOnDay, stillOpen } from "@/use-cases/day";
+import { otherAvoidParts, promisesOnDay, sprintsOnDay, stillOpen } from "@/use-cases/day";
 import { success } from "@/lib/actions/result";
 import { createAction, createActionWithoutValidation } from "@/lib/actions/middleware";
 
@@ -78,8 +78,10 @@ function revalidateDay() {
 export const saveDailyAuditAction = createAction(
     DailyAuditSchema,
     async (userId, validated) => {
-        const { sprint, place } = await dayInRecord(userId, validated.date);
+        const { sprint, sprints, place } = await dayInRecord(userId, validated.date);
         const goals = sprint?.goals ?? [];
+        // One experiment can end on the day the next one starts, and the page asks about both
+        const promises = sprints.flatMap((s) => s.goals.flatMap((goal) => goal.promises));
 
         // The focus of the day has to be one of the goals of that experiment
         const chosen = goals.find((goal) => goal.id === validated.mainGoalId);
@@ -88,7 +90,7 @@ export const saveDailyAuditAction = createAction(
         }
 
         // Only this person's own promises: ids come from the browser
-        const ownIds = new Set(goals.flatMap((goal) => goal.promises.map((p) => p.id)));
+        const ownIds = new Set(promises.map((p) => p.id));
         const promiseCompletions = Object.fromEntries(
             Object.entries(validated.promiseCompletions).filter(([id]) => ownIds.has(id))
         );
@@ -104,8 +106,9 @@ export const saveDailyAuditAction = createAction(
             noticed: line(validated.noticed, 280),
             note: validated.note,
             promiseCompletions,
-            clean: (validated.clean ?? []).filter((id) => goals.some((goal) => goal.promises.some((p) => p.id === id && isAvoid(p)))),
-        }, Object.fromEntries(goals.flatMap((goal) => goal.promises).flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
+            clean: (validated.clean ?? []).filter((id) => promises.some((p) => p.id === id && isAvoid(p))),
+            others: otherAvoidParts(sprints),
+        }, Object.fromEntries(promises.flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
 
         revalidateDay();
         return success({ id: logId }, { message: "Daily audit saved successfully", redirect: "dashboard" });
@@ -121,10 +124,10 @@ export const saveDailyAuditAction = createAction(
 export const finishDayAction = createAction(
     FinishDaySchema,
     async (userId, { date, energy, win, noticed, blockerTag }) => {
-        const { place, promises } = await dayInRecord(userId, date);
+        const { place, promises, sprints } = await dayInRecord(userId, date);
         const clean = stillOpen(promises, []); // a day that was marked before keeps its mark
         await finishDay(userId, place, {
-            date, energy, blockerTag, clean,
+            date, energy, blockerTag, clean, others: otherAvoidParts(sprints),
             win: win === undefined ? undefined : sanitizeText(win.trim(), 500),
             noticed: noticed === undefined ? undefined : sanitizeText(noticed.trim(), 280),
         });
@@ -153,7 +156,9 @@ export const markPromiseAction = createAction(
         const target = goal.promises.find((p) => p.id === promiseId)?.target;
         if (add !== undefined && !target) throw new BusinessRuleError("That promise is not counted any more.");
         const done = amount ?? (mark === "kept" ? target : undefined);
+        const others = otherAvoidParts(sprints)[promiseId];
         const total = await markPromise(userId, {
+            ...(others && { others }),
             promiseId, place: { sprintId: sprint.id, mainGoalId: goal.id }, date, mark,
             ...(target && add !== undefined ? { amount: { add, target } } : target && done != null && { amount: { done, target } }),
         });

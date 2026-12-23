@@ -3,9 +3,9 @@ import { TodayBoard } from '@/components/today/today-board';
 import { promiseLook } from '@/lib/promise-look';
 import { DEFAULT_SETTINGS } from '@/lib/user-settings';
 import { howOften } from '@/use-cases/commitments';
-import { daysSinceKept, isOwedOn, promiseDays, promiseWeeks } from '@/use-cases/promise-days';
+import { daysSinceKept, isOwedOn, promiseDays } from '@/use-cases/promise-days';
 import { dayStreak, promiseStreak } from '@/use-cases/streaks';
-import { isDueToday, stripDays, weekProgress } from '@/use-cases/today';
+import { isDueToday, promiseWeeks, stripDays, weekProgress } from '@/use-cases/today';
 
 const TODAY = new Date(2026, 2, 15);
 const START = addDays(TODAY, -19);
@@ -26,7 +26,7 @@ const marks = PROMISES.flatMap(({ promise, keys }) =>
 const logs = marks.map(({ date }) => ({ date }));
 
 const promises = PROMISES.map(({ promise, keys }, index) => {
-    const week = weekProgress(promise, marks, EXPERIMENT, TODAY);
+    const week = weekProgress([parts[index]], kept, TODAY);
     return {
         key: promise.id,
         label: promise.text,
@@ -38,7 +38,7 @@ const promises = PROMISES.map(({ promise, keys }, index) => {
         isComplete: week.kept >= week.target,
         days: promiseDays(promise, EXPERIMENT, keys, START, 28, TODAY),
         week: promiseDays(promise, EXPERIMENT, keys, addDays(TODAY, -6), 7, TODAY),
-        weeks: promiseWeeks(promise, EXPERIMENT, keys, TODAY),
+        weeks: promiseWeeks([parts[index]], EXPERIMENT, kept, TODAY),
         streak: promiseStreak(promise, parts, kept, TODAY),
         keptToday: keys.has(DAY),
         brokenToday: false,

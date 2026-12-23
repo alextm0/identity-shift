@@ -5,17 +5,18 @@ import { generateAlerts } from "@/use-cases/alerts";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
 import { daysAway } from "@/use-cases/away";
 import { daysKept } from "@/use-cases/bet";
-import { commitmentInWindow, commitmentOverRange } from "@/use-cases/commitments";
+import { commitmentInWindow } from "@/use-cases/commitments";
 import { promisesOnDay } from "@/use-cases/day";
 import { buildDays, monthsOf } from "@/use-cases/days";
 import { addRange, endRange, firstDayBack, isDayOff, openRanges } from "@/use-cases/days-off";
 import { experimentRecord } from "@/use-cases/experiment-record";
 import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
-import { daysSinceKept, isOwedOn, promiseDays, promiseWeeks } from "@/use-cases/promise-days";
+import { keptTotal } from "@/use-cases/kept-total";
+import { daysSinceKept, isOwedOn, promiseDays } from "@/use-cases/promise-days";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
 import { buildStatistics } from "@/use-cases/statistics";
 import { dayStreak, weekStreak } from "@/use-cases/streaks";
-import { isDueToday, stripDays } from "@/use-cases/today";
+import { isDueToday, promiseWeeks, stripDays } from "@/use-cases/today";
 import { weekOf } from "@/use-cases/week-review";
 import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { buildYearRecord } from "@/use-cases/year";
@@ -98,7 +99,7 @@ describe("what is owed", () => {
   it("asks for a weekly promise at most as often as days are left", () => {
     const owed = (from: number, to: number) => commitmentInWindow(gym, ...week, sprint(off(from, to)));
     expect([owed(16, 17), owed(14, 18), owed(14, 20)]).toEqual([3, 2, 0]);
-    expect(commitmentOverRange(gym, local(7), local(27), sprint(off(12, 22)))).toBe(3 + 0 + 3);
+    expect(keptTotal([{ promise: gym, sprint: sprint(off(12, 22)) }], new Map(), local(7), local(27)).target).toBe(3 + 0 + 3);
   });
 
   it("is not owed on a day off, and still is on the last day of the experiment at 09:30", () => {
@@ -131,7 +132,7 @@ describe("the record of a promise", () => {
   });
 
   it("has a smaller target in weeks with days off", () => {
-    expect(promiseWeeks(write, sprint(off(12, 22)), undefined, now).map((w) => w.target)).toEqual([6, 5, 0, 5]);
+    expect(promiseWeeks([{ promise: write, sprint: sprint(off(12, 22)) }], sprint(off(12, 22)), new Map(), now).map((w) => w.target)).toEqual([6, 5, 0, 5]);
   });
 });
 
@@ -199,7 +200,7 @@ describe("every screen that counts days", () => {
 
   it("asks for less in the week, the month and the whole experiment", () => {
     const rest = sprint(off(14, 22));
-    const week = calculateWeeklySummary([], rest, [], now);
+    const week = calculateWeeklySummary([], [rest], [], now);
     expect(week.totalPromisesTarget).toBe(5);
     const month = calculateMonthlySummary([log(12), log(13), log(23)], [rest], [], local(1), local(31), now);
     expect(month).toMatchObject({ totalPromisesTarget: 14, daysToLog: 14, daysLogged: 3, longestStreak: 3 });
@@ -208,9 +209,9 @@ describe("every screen that counts days", () => {
   });
 
   it("never warns about a week off", () => {
-    const summary = calculateWeeklySummary([], sprint(off(21, 27), [write, phone, gym]), [], now);
+    const summary = calculateWeeklySummary([], [sprint(off(21, 27), [write, phone, gym])], [], now);
     expect(generateAlerts([], summary, 0)).toEqual([]);
-    expect(generateAlerts([], calculateWeeklySummary([], sprint([]), [], now))).not.toEqual([]);
+    expect(generateAlerts([], calculateWeeklySummary([], [sprint([])], [], now))).not.toEqual([]);
   });
 
   it("measures the days written in a week against the days that were on", () => {

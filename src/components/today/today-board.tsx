@@ -16,7 +16,7 @@ import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
 import { addMinutes, NOT_SAVED, TimerNotice } from './loose-timer';
-import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
+import { isKept, markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
 import { TimerScreen, type TimerSubject } from './timer-screen';
 import { TodayHero } from './today-hero';
 import { useFocusTimer } from './use-focus-timer';
@@ -45,8 +45,8 @@ interface Tap {
 }
 
 // What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
-const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday || card.brokenToday;
-const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
+const countsToday = (card: PromiseCardData) => card.dueToday || isKept(card) || card.brokenToday || card.earlier === 'broken';
+const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every(isKept);
 
 /** A tap stands while the page from the server has not caught up with it, and no one else changed the card. */
 const stands = (tap: Tap | undefined, saved: PromiseCardData, day: string): tap is Tap => tap?.day === day && tap.seen.includes(stateOf(saved));
@@ -54,7 +54,7 @@ const stands = (tap: Tap | undefined, saved: PromiseCardData, day: string): tap 
 /** Kept is all of it, also when it was kept without a number. */
 const amountDone = (card: PromiseCardData) => (card.keptToday ? Math.max(card.amountToday ?? 0, card.target ?? 0) : card.amountToday ?? 0);
 
-const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
+const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter(isKept).length} of ${due.length}` : '');
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
 export function TodayBoard({ promises, strip, streak, day, settings, line, children }: TodayBoardProps) {
@@ -76,10 +76,10 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
   // Archived from today on, it is not owed today any more. With an answer today it is from tomorrow on
   const owing = all.filter((card) => { const { archivedOn } = moved[card.key] ?? {}; return !archivedOn || archivedOn > day; });
   // What was kept today still counts when the promise is archived afterwards
-  const wasKept = known.filter((p) => p.keptToday).length;
+  const wasKept = known.filter(isKept).length;
   const keptElsewhere = Math.max(0, (strip.find((d) => d.isToday)?.kept ?? 0) - wasKept);
-  const keptNow = keptElsewhere + all.filter((c) => c.keptToday).length;
-  const shown = settings.keptLast ? [...cards].sort((a, b) => Number(a.keptToday) - Number(b.keptToday)) : cards;
+  const keptNow = keptElsewhere + all.filter(isKept).length;
+  const shown = settings.keptLast ? [...cards].sort((a, b) => Number(isKept(a)) - Number(isKept(b))) : cards;
   const current = streak.before + (keptNow > 0 ? 1 : 0);
   const shownStrip = strip.map((d) => (d.isToday
     ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: keptNow, due: keptElsewhere + owing.filter(countsToday).length }
@@ -231,7 +231,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
       <div className="space-y-8">
       <TodayHero
-        parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: c.keptToday }))}
+        parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: isKept(c) }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
         showStreak={settings.showStreaks}
         open={open.length}

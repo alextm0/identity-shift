@@ -1,5 +1,6 @@
 import { format } from "date-fns";
-import type { PromiseDay, PromiseWeekBar } from "@/use-cases/promise-days";
+import type { PromiseDay } from "@/use-cases/promise-days";
+import type { PromiseWeekBar } from "@/use-cases/today";
 import { cn } from "@/lib/utils";
 
 type States = Record<PromiseDay["state"], string>;

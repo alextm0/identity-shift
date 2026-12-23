@@ -11,6 +11,7 @@ import { normalizeDate } from "@/lib/data-access/base";
 import { reviewWeek, weekToReview, changeThisWeek } from "@/use-cases/week-review";
 import { dayKey, stableDay } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
+import { localKey } from "@/use-cases/promise-days";
 
 export async function getWeeklyData() {
     const session = await getRequiredSession();
@@ -54,7 +55,7 @@ export async function getWeeklyData() {
         daysOff: sprints[0]?.daysOff,
         weeklyLogs,
         review: changeThisWeek(allReviews, today)
-            ?? allReviews.find((r) => reviewWeek(r.weekEndDate) === week && week <= dayKey(today)) ?? null,
+            ?? allReviews.find((r) => reviewWeek(r.weekEndDate) === week && week <= localKey(today)) ?? null,
         allReviews,
         promiseLogs,
         userId,
