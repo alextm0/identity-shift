@@ -10,7 +10,7 @@ import { dayKey, toStoredDay } from "@/lib/date-utils";
 import { sprintOnDay } from "@/use-cases/day";
 import { getUserNow, getUserTimeZone } from "@/lib/user-time-zone";
 
-export const metadata: Metadata = { title: "Log" };
+export const metadata: Metadata = { title: "Day" };
 
 export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const params = await searchParams;

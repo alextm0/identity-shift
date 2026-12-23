@@ -42,7 +42,7 @@ describe('CommandPalette', () => {
         expect(active()).toHaveTextContent('Today');
         key('ArrowDown');
         expect(screen.getAllByRole('option', { selected: true })).toHaveLength(1);
-        expect(active()).toHaveTextContent('Log');
+        expect(active()).toHaveTextContent('Days');
         expect(input()).toHaveAttribute('aria-activedescendant', active().id);
     });
 

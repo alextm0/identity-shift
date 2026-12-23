@@ -1,0 +1,218 @@
+import { addDays, format } from "date-fns";
+import { dayKey } from "@/lib/date-utils";
+import { promiseLook, type PromiseColor } from "@/lib/promise-look";
+import type { DailyLog, Feeling, HabitDay, SprintWithDetails } from "@/lib/types";
+import { isAvoid } from "./commitments";
+import { promisesOnDay, sprintOnDay } from "./day";
+import type { PromiseMark } from "./promise-days";
+
+/** "open" is a weekly promise that was not kept that day, or a promise of today that has no answer yet. Neither is a miss. */
+export type DayPromiseState = "kept" | "missed" | "unknown" | "open";
+
+export interface DayPromise {
+  id: string;
+  text: string;
+  avoid: boolean;
+  color: PromiseColor;
+  state: DayPromiseState;
+}
+
+export interface DayFeeling {
+  /** HH:mm */
+  time: string;
+  feelings: string[];
+  people: string[];
+  places: string[];
+  events: string[];
+  note: string | null;
+}
+
+export interface DayHabit {
+  name: string;
+  kind: string;
+  state: string;
+  amount: number | null;
+  goal: number | null;
+  unit: string | null;
+  note: string | null;
+}
+
+/** Everything that is known about one day, from every source. */
+export interface DayRecord {
+  /** YYYY-MM-DD */
+  key: string;
+  /** Something was written or marked here. Without that, the day is unknown and not missed. */
+  logged: boolean;
+  promises: DayPromise[];
+  energy: number | null;
+  blocker: string | null;
+  win: string | null;
+  proof: string | null;
+  noticed: string | null;
+  note: string | null;
+  feelings: DayFeeling[];
+  sleepHours: number | null;
+  exerciseMin: number | null;
+  meditationMin: number | null;
+  steps: number | null;
+  habits: DayHabit[];
+}
+
+export interface DaysInput {
+  /** The person's own day, YYYY-MM-DD */
+  today: string;
+  sprints: SprintWithDetails[];
+  logs: DailyLog[];
+  marks: PromiseMark[];
+  feelings: Feeling[];
+  habitDays: HabitDay[];
+}
+
+function byDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
+  const days = new Map<string, T[]>();
+  for (const item of items) {
+    const key = dayOf(item);
+    if (!days.has(key)) days.set(key, []);
+    days.get(key)!.push(item);
+  }
+  return days;
+}
+
+const text = (value: string | null | undefined) => value?.trim() || null;
+/** Each check-in repeats the numbers of its day so far, so the last one that knows is right. */
+const latest = (values: (number | null)[]) => values.filter((value) => value !== null).at(-1) ?? null;
+
+export const isEmptyDay = (day: DayRecord) =>
+  !day.logged && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed");
+
+/** Every day from the first one with a record up to today, newest first. */
+export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: DaysInput): DayRecord[] {
+  const logOf = new Map(logs.map((log) => [dayKey(log.date), log]));
+  const marksOf = byDay(marks, (mark) => dayKey(mark.date));
+  const feelingsOf = byDay(feelings, (row) => row.day);
+  const habitsOf = byDay(habitDays, (row) => row.day);
+  const everyPromise = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises));
+  const colors = new Map(sprints.flatMap((sprint) =>
+    sprint.goals.flatMap((goal) => goal.promises).map((promise, index) => [promise.id, promiseLook(promise, index).color] as const)));
+
+  const first = [...logOf.keys(), ...marksOf.keys(), ...feelingsOf.keys(), ...habitsOf.keys(), ...sprints.map((s) => dayKey(s.startDate))].sort()[0];
+  if (!first || first > today) return [];
+
+  const days: DayRecord[] = [];
+  for (let date = new Date(`${today}T10:00:00Z`); dayKey(date) >= first; date = addDays(date, -1)) {
+    const key = dayKey(date);
+    const log = logOf.get(key);
+    const answers = new Map((marksOf.get(key) ?? []).map((mark) => [mark.promiseId, mark.completed]));
+    const checkIns = [...(feelingsOf.get(key) ?? [])].sort((a, b) => a.at.localeCompare(b.at));
+
+    const stateOf = (promise: { id: string; type: string; kind?: string | null }): DayPromiseState => {
+      const answer = answers.get(promise.id);
+      if (answer) return "kept";
+      if (answer === false && (isAvoid(promise) || promise.type !== "weekly")) return "missed";
+      if (key === today || (log && promise.type === "weekly")) return "open";
+      return log && !isAvoid(promise) ? "missed" : "unknown";
+    };
+
+    // What was owed that day, and what was kept or slipped although it was not
+    const owed = promisesOnDay(sprintOnDay(sprints, key), key);
+    const extra = everyPromise.filter((promise) => answers.has(promise.id) && !owed.some(({ id }) => id === promise.id) && (answers.get(promise.id) || isAvoid(promise)));
+
+    days.push({
+      key,
+      logged: Boolean(log),
+      promises: [...owed, ...extra].map((promise) => ({
+        id: promise.id, text: promise.text, avoid: isAvoid(promise), color: colors.get(promise.id) ?? "violet", state: stateOf(promise),
+      })),
+      energy: log?.energy ?? null,
+      blocker: text(log?.blockerTag),
+      win: text(log?.win),
+      proof: text(log?.proof),
+      noticed: text(log?.noticed),
+      note: text(log?.note),
+      feelings: checkIns.map((row) => ({
+        time: row.at.slice(11, 16), feelings: row.feelings, people: row.people ?? [], places: row.places ?? [], events: row.events ?? [], note: text(row.note),
+      })),
+      sleepHours: log?.sleepHours ?? latest(checkIns.map((row) => row.sleepHours)),
+      exerciseMin: latest(checkIns.map((row) => row.exerciseMin)),
+      meditationMin: latest(checkIns.map((row) => row.meditationMin)),
+      steps: latest(checkIns.map((row) => row.steps)),
+      habits: (habitsOf.get(key) ?? []).map((row) => ({
+        name: row.habit, kind: row.kind, state: row.state, amount: row.amount, goal: row.goal, unit: row.unit, note: text(row.note),
+      })),
+    });
+  }
+  return days;
+}
+
+export type DayRow = { type: "day"; day: DayRecord } | { type: "empty"; from: string; to: string; count: number };
+
+export interface DayMonth {
+  /** YYYY-MM */
+  key: string;
+  rows: DayRow[];
+}
+
+/** Days by month, newest first. Empty days in a row become one line. Today always has its own. */
+export function monthsOf(days: DayRecord[], today: string): DayMonth[] {
+  const months: DayMonth[] = [];
+  for (const day of days) {
+    const key = day.key.slice(0, 7);
+    if (months.at(-1)?.key !== key) months.push({ key, rows: [] });
+    const rows = months.at(-1)!.rows;
+    const last = rows.at(-1);
+    if (day.key === today || !isEmptyDay(day)) rows.push({ type: "day", day });
+    else if (last?.type === "empty") {
+      last.from = day.key;
+      last.count += 1;
+    } else rows.push({ type: "empty", from: day.key, to: day.key, count: 1 });
+  }
+  return months;
+}
+
+const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** What the person wrote or picked that day. The names of promises are left out: they are the same every day. */
+function wordsOf(day: DayRecord): string[] {
+  return [
+    day.win, day.proof, day.noticed, day.note, day.blocker,
+    ...day.feelings.flatMap((row) => [row.note, ...row.feelings, ...row.people, ...row.places, ...row.events]),
+    ...day.habits.map((habit) => habit.note),
+    format(new Date(`${day.key}T00:00:00`), "EEEE, MMMM d, yyyy"),
+  ].filter((value): value is string => Boolean(value));
+}
+
+export interface DayMatch {
+  day: DayRecord;
+  /** The text around the first word that was found, cut in three so the middle can stand out. */
+  found: [before: string, match: string, after: string];
+}
+
+const AROUND = 60;
+
+/** Days that hold every word of the search, in any place and with or without accents. */
+export function searchDays(days: DayRecord[], query: string): DayMatch[] {
+  const terms = plain(query).split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return [];
+  return days.flatMap((day) => {
+    if (isEmptyDay(day)) return [];
+    const words = wordsOf(day);
+    const all = words.map(plain);
+    if (!terms.every((term) => all.some((value) => value.includes(term)))) return [];
+    const line = words[all.findIndex((value) => value.includes(terms[0]))].normalize("NFC");
+    // Accents take their own place in the plain text only when it was not joined, so compare letter by letter
+    const letters = [...line];
+    const flat = letters.map(plain).join("");
+    const at = flat.length === letters.length ? flat.indexOf(terms[0]) : -1;
+    if (at < 0) return [{ day, found: [line.slice(0, AROUND * 2), "", ""] as DayMatch["found"] }];
+    const start = Math.max(0, at - AROUND);
+    const end = at + [...terms[0]].length;
+    return [{
+      day,
+      found: [
+        `${start > 0 ? "…" : ""}${letters.slice(start, at).join("")}`,
+        letters.slice(at, end).join(""),
+        `${letters.slice(end, end + AROUND).join("")}${letters.length > end + AROUND ? "…" : ""}`,
+      ] as DayMatch["found"],
+    }];
+  });
+}

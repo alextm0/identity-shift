@@ -24,12 +24,13 @@ describe('DashboardShell', () => {
         const links = within(sidebar()).getAllByRole('link').slice(1);
         expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             ['Today', '/dashboard'],
-            ['Log', '/dashboard/daily'],
+            ['Days', '/dashboard/days'],
             ['Week', '/dashboard/weekly'],
             ['Month', '/dashboard/monthly'],
             ['Statistics', '/dashboard/statistics'],
             ['Experiment', '/dashboard/sprint'],
             ['Year', '/dashboard/year'],
+            ['Bring in', '/dashboard/import'],
             ['Export for AI', '/dashboard/export'],
             ['Manifesto', '/docs'],
             ['Settings', '/account/settings'],
@@ -78,7 +79,7 @@ describe('DashboardShell', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const menu = screen.getByRole('dialog', { name: 'Menu' });
         expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Week', 'Month', 'Experiment', 'Export for AI', 'Manifesto', 'Settings',
+            'Week', 'Month', 'Experiment', 'Bring in', 'Export for AI', 'Manifesto', 'Settings',
         ]);
         await userEvent.click(within(menu).getByRole('button', { name: 'Search' }));
         expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
