@@ -81,7 +81,7 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="diri-surface-2 space-y-5 rounded-2xl p-5">
+    <section aria-labelledby={`${id}-title`} data-unsaved={changed || undefined} className="diri-surface-2 space-y-5 rounded-2xl p-5">
       <div>
         <h2 id={`${id}-title`} className="diri-title text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h2>
         <p className="diri-body mt-0.5 text-ink-secondary">
