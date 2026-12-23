@@ -15,6 +15,7 @@ export const UserSettingsSchema = z.object({
   showWords: z.boolean(),
   keptLast: z.boolean(),
   celebrate: z.boolean(),
+  sounds: z.boolean(),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
@@ -27,6 +28,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showWords: true,
   keptLast: false,
   celebrate: true,
+  sounds: true,
 };
 
 /** Reads any stored value. Whatever is missing or broken gets its default. */

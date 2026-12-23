@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { finishDayAction } from '@/actions/daily-logs';
@@ -9,6 +9,7 @@ import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { playSound, prepareSound } from '@/lib/sound/player';
 
 export interface DayLine {
   energy: number | null;
@@ -23,23 +24,33 @@ interface FinishDayProps {
   saved: DayLine;
   /** Things to avoid that nobody has answered yet. Finishing says that they did not happen. */
   open?: number;
+  /** Whether finishing the day makes a sound. Changing a finished day never does. */
+  sounds?: boolean;
   onFinished?: () => void;
 }
 
 const isWritten = ({ energy, noticed, more }: DayLine) => energy !== null || noticed !== '' || more;
 
 /** The end of the day, without leaving Today: energy and one line. */
-export function FinishDay({ day, saved: initial, open = 0, onFinished }: FinishDayProps) {
+export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFinished }: FinishDayProps) {
   const id = useId();
   const [saved, setSaved] = useState(initial);
   const [energy, setEnergy] = useState(initial.energy);
   const [noticed, setNoticed] = useState(initial.noticed);
   const [isSaving, setIsSaving] = useState(false);
+  const onScreen = useRef(false);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => { onScreen.current = false; };
+  }, []);
 
   const changed = energy !== saved.energy || noticed.trim() !== saved.noticed;
   const finished = isWritten(saved) && open === 0;
 
   const finish = async () => {
+    const heard = sounds && !finished;
+    // In the tap itself: an iPhone allows no sound that was first asked for after the save
+    if (heard) prepareSound();
     setIsSaving(true);
     let problem = 'Could not save your day. Check your connection and try again.';
     try {
@@ -47,6 +58,8 @@ export function FinishDay({ day, saved: initial, open = 0, onFinished }: FinishD
       if (result.success) {
         setSaved({ energy, noticed: noticed.trim(), more: true });
         onFinished?.();
+        // Not on another page, when they left before a slow save was done
+        if (heard && onScreen.current) playSound('dayDone');
         toast.success('Day saved');
         setIsSaving(false);
         return;

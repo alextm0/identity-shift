@@ -28,7 +28,7 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const [{ todayLog }, { servedGoals }, sprints] = await Promise.all([
+  const [{ todayLog }, { servedGoals, settings }, sprints] = await Promise.all([
     getDailyData(targetDate),
     getDashboardData(),
     getSprints(user.id),
@@ -43,6 +43,7 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
         targetDate={targetDate}
         timeZone={timeZone}
         yearGoals={servedGoals}
+        sounds={settings.sounds}
       />
     </Page>
   );
