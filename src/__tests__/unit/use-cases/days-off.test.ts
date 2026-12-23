@@ -4,10 +4,12 @@ import { readSettings } from "@/lib/user-settings";
 import { generateAlerts } from "@/use-cases/alerts";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
 import { daysAway } from "@/use-cases/away";
+import { daysKept } from "@/use-cases/bet";
 import { commitmentInWindow, commitmentOverRange } from "@/use-cases/commitments";
 import { promisesOnDay } from "@/use-cases/day";
 import { buildDays, monthsOf } from "@/use-cases/days";
 import { addRange, endRange, firstDayBack, isDayOff, openRanges } from "@/use-cases/days-off";
+import { experimentRecord } from "@/use-cases/experiment-record";
 import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
 import { daysSinceKept, isOwedOn, promiseDays, promiseWeeks } from "@/use-cases/promise-days";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
@@ -224,6 +226,14 @@ describe("every screen that counts days", () => {
     expect(day(12).state).toBe("missed");
     expect(day(15)).toMatchObject({ state: "logged", ratio: 1 });
     expect(total.target).toBe(13);
+  });
+
+  it("counts a day off towards a bet only when everything was kept on it anyway", () => {
+    const rest = sprint(off(20, 21), [write, gym]);
+    const record = experimentRecord(rest, buildDays({ ...input, sprints: [rest], marks: [mark("write", 19), mark("write", 20)] }), TODAY);
+    expect(record.promises[0].days.slice(18, 21).map((d) => d.state)).toEqual(["kept", "kept", "off"]);
+    expect(record.promises[0]).toMatchObject({ kept: 2, unknown: 19 }); // 23 days so far: 2 kept, 1 off, and today still open
+    expect(daysKept(record)).toBe(2);
   });
 
   it("tells the AI which days they were", () => {
