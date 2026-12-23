@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
+import { playSound } from '@/lib/sound/player';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import type { Streak } from '@/use-cases/streaks';
@@ -72,6 +73,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
       navigator.vibrate?.(finished ? [12, 60, 24] : 12);
     }
+    if (kept && settings.sounds) playSound('kept');
 
     let problem = 'Could not save that. Check your connection and try again.';
     try {
@@ -115,6 +117,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
         day={day}
         saved={line}
         open={open.length}
+        sounds={settings.sounds}
         onFinished={() => open.forEach((card) => show(card.key, 'kept'))}
       />
     </>

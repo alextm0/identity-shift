@@ -141,7 +141,7 @@ async function DashboardContent() {
         </section>
       )}
 
-      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} />}
+      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} sounds={settings.sounds} />}
 
       <section aria-labelledby="lookback-title" className="space-y-3">
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>

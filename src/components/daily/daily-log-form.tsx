@@ -19,6 +19,7 @@ import { SprintWithDetails, SprintGoal, SprintPromise, DailyLogWithRelations } f
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
+import { playSound, prepareSound } from "@/lib/sound/player";
 import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
 import { Check, Trash2 } from "lucide-react";
@@ -38,9 +39,11 @@ interface DailyLogFormProps {
   timeZone: string;
   /** The goals of the year this experiment serves. */
   yearGoals?: GoalChoice[];
+  /** Whether saving the day makes a sound. */
+  sounds?: boolean;
 }
 
-export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [] }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, yearGoals = [], sounds = false }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -83,6 +86,9 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
       ]) as Record<string, boolean>,
     },
   });
+
+  // Finishing a day makes a sound, changing a day that has words or an energy does not
+  const heard = sounds && !(initialData && (initialData.energy !== null || initialData.proof || initialData.noticed || initialData.note || initialData.blockerTag));
 
   const saveLockRef = useRef<boolean>(false);
   // Initialize previousDataRef with the CURRENT default values to prevent on-mount auto-save
@@ -192,6 +198,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
     try {
       const result = await saveDailyAuditAction(data);
       if (result.success) {
+        if (heard && isMountedRef.current) playSound("dayDone");
         if (result.data?.id) {
           setSavedLogId(result.data.id);
         }
@@ -408,7 +415,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
         {/* Save stays in reach: it floats above the phone tabs, and beside them once they fold */}
         <div className="pointer-events-none sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 transition-[translate,padding] duration-280 ease-diri max-md:-mx-1 max-md:-mb-6 max-md:tabs-folded:translate-y-18 max-md:tabs-folded:pl-19 md:static">
-          <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="pointer-events-auto w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 md:w-auto">
+          <Button type="submit" size="lg" onClick={() => heard && prepareSound()} disabled={isPending} aria-busy={isPending} className="pointer-events-auto w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 md:w-auto">
             {isPending && <DotLoader label="Saving" />}
             Save my day
           </Button>
