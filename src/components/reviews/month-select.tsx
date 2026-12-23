@@ -40,7 +40,7 @@ export function MonthSelect({ month, experimentStart, reviews }: MonthSelectProp
         {[...months].filter(Boolean).sort((a, b) => b.localeCompare(a)).map((m) => (
           <SelectItem key={m} value={m}>
             {monthLabel(m)}
-            {reviewed.has(m) && <span className="diri-caption text-ink-secondary">, reviewed</span>}
+            {reviewed.has(m) && <span className="diri-caption text-ink-secondary">, rated</span>}
           </SelectItem>
         ))}
       </SelectContent>
