@@ -1,5 +1,3 @@
-import { authClient } from '@/lib/auth/client';
-import { NeonAuthUIProvider } from '@neondatabase/neon-js/auth/react/ui';
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Inter, JetBrains_Mono } from "next/font/google";
@@ -84,16 +82,10 @@ export default async function RootLayout({
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: bootstrap }} />
       </head>
       <body className={`${inter.variable} ${jetbrainsMono.variable}`}>
-        <NeonAuthUIProvider
-          authClient={authClient}
-          redirectTo="/account/settings"
-          emailOTP
-        >
-          <ThemeProvider>
-            <TimeZoneSync />
-            {children}
-          </ThemeProvider>
-        </NeonAuthUIProvider>
+        <ThemeProvider>
+          <TimeZoneSync />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
