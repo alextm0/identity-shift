@@ -1,5 +1,6 @@
 import { addDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
+import { isPromiseScheduledForDay } from "@/lib/scoring";
 import type { SprintWithDetails } from "@/lib/types";
 import { isAvoid } from "./commitments";
 import type { DayPromiseState, DayRecord } from "./days";
@@ -15,7 +16,7 @@ export interface ExperimentPromise {
   weeklyTarget: number;
   color: string;
   /** One for each day from the first to the last one planned. */
-  days: { key: string; state: ExperimentDayState }[];
+  days: { key: string; state: ExperimentDayState; owed: boolean }[];
   kept: number;
   /** Days that were owed and are decided: kept, missed or never recorded. */
   due: number;
@@ -37,10 +38,12 @@ export function experimentRecord(sprint: SprintWithDetails, days: DayRecord[], t
     const weekly = promise.type === "weekly";
     let color = "violet";
     const record = keys.map((key) => {
-      if (key > today) return { key, state: "ahead" as const };
+      // A weekly promise is owed on no day in particular
+      const owed = !weekly && isPromiseScheduledForDay(promise.scheduleDays, localDay(key));
+      if (key > today) return { key, owed, state: "ahead" as const };
       const found = byKey.get(key)?.promises.find((p) => p.id === promise.id);
       if (found) color = found.color;
-      return { key, state: found?.state ?? ("off" as const) };
+      return { key, owed, state: found?.state ?? ("off" as const) };
     });
     const count = (state: ExperimentDayState) => record.filter((day) => day.state === state).length;
     return {

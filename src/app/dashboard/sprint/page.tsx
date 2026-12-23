@@ -5,7 +5,7 @@ import { differenceInCalendarDays, format } from "date-fns";
 import { getRequiredSession } from "@/lib/auth/server";
 import { getSprintsData } from "@/queries/sprints";
 import { getPlanningData } from "@/queries/planning";
-import { getMyGoalChoices } from "@/queries/year";
+import { getMyAllGoals, getMyGoalChoices } from "@/queries/year";
 import { Page, PageHeader } from "@/components/layout/page";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
@@ -38,7 +38,7 @@ function whereItStands(sprint: SprintWithDetails, today: string) {
 
 export default async function SprintControlPage() {
   const { activeSprints, allSprints } = await getSprintsData();
-  const [{ planning }, choices] = await Promise.all([getPlanningData(), getMyGoalChoices()]);
+  const [{ planning }, choices, goals] = await Promise.all([getPlanningData(), getMyGoalChoices(), getMyAllGoals()]);
   const { user } = await getRequiredSession();
   const today = format(await getUserNow(user.id), 'yyyy-MM-dd');
   // Combine all goal sources to ensure legacy data is available
@@ -94,7 +94,7 @@ export default async function SprintControlPage() {
             <Link href={`/dashboard/sprint/${sprint.id}`} className="diri-body flex min-h-11 items-center justify-between px-5 text-link">
               How it is going <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
             </Link>
-            <PromiseList sprint={sprint} choices={choices} />
+            <PromiseList sprint={sprint} choices={choices} goals={goals} />
             <div className="flex items-center gap-2 px-5 py-4">
               <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
               <CloseSprintButton sprintId={sprint.id} />
@@ -119,7 +119,7 @@ export default async function SprintControlPage() {
         </section>
       )}
 
-      <SprintHistory sprints={allSprints} choices={choices} canStart={activeSprints.length === 0} />
+      <SprintHistory sprints={allSprints} choices={choices} goals={goals} canStart={activeSprints.length === 0} />
     </Page>
   );
 }

@@ -1,5 +1,9 @@
 import { addDays, format } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
+import { daysKept } from "@/use-cases/bet";
+import { buildDays } from "@/use-cases/days";
+import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
+import { goalChoices } from "@/use-cases/year";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { isAvoid } from "./commitments";
 import { groupOf } from "./feeling-statistics";
@@ -72,6 +76,9 @@ function pairs(record: Record<string, string | number> | null | undefined): stri
 /** The whole record as one Markdown file written for an AI to read. Holds no name, email or signature. */
 export function buildAiExport(data: AiExportData, { from = "", withJournal = false }: AiExportOptions = {}): string {
   const { today } = data;
+  // For the question and the bet of each experiment
+  const record = buildDays({ today: data.today, sprints: data.experiments, logs: data.dailyLogs, marks: data.promiseLogs, feelings: [], habitDays: [] });
+  const yearGoalTexts = goalChoices(data.plans).map((goal) => goal.text);
   const experiments = data.experiments.filter((e) => dayKey(e.endDate) >= from).sort((a, b) => dayKey(a.startDate).localeCompare(dayKey(b.startDate)));
   const promises = experiments.flatMap((e) =>
     e.goals.flatMap((g) => g.promises.map((promise) => ({ promise, first: dayKey(e.startDate), last: dayKey(e.endDate) })))
@@ -126,12 +133,16 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
   if (experiments.length === 0) out.push("None yet.");
   for (const e of experiments) {
     const state = e.decision ? `ended, decision: ${e.decision}` : e.active ? "running" : "ended, no decision recorded";
+    const question = questionOf(e, yearGoalTexts);
+    const goalTexts = [...new Set(e.goals.map((g) => g.goalText).filter((text) => text !== e.name && text !== question))];
     out.push([
       `### ${line(e.name)}`,
       `${dayKey(e.startDate)} to ${dayKey(e.endDate)} (${state})`,
+      ...(question ? [`What I wanted to find out: ${line(question)}`] : []),
+      ...(e.betDays != null ? [`My bet: ${e.betDays} days kept. ${e.active ? "So far" : "Kept"}: ${daysKept(experimentRecord(e, record, data.today))}.`] : []),
       ...(e.decisionNote ? [`What I learned: ${line(e.decisionNote)}`] : []),
+      ...goalTexts.map((text) => `Why: ${line(text)}`),
       ...e.goals.flatMap((g) => [
-        ...(g.goalText !== e.name ? [`Why: ${line(g.goalText)}`] : []),
         ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue)].filter(Boolean).join(", ")})`),
       ]),
     ].join("\n"));
