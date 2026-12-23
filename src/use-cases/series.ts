@@ -16,7 +16,10 @@ export function earlierPromises(sprints: SprintWithDetails[]): (CreatePromiseDat
   const newest = samePromises(parts).map((same) => same[same.length - 1]);
   // From the cache the dates are text, so they are compared as days
   newest.sort((a, b) => dayKey(b.sprint.startDate).localeCompare(dayKey(a.sprint.startDate)) || a.promise.sortOrder - b.promise.sortOrder);
-  return newest.map(({ promise }) => ({ ...toPromiseDraft(promise), id: undefined, seriesId: seriesOf(promise) }));
+  // One that changed its kind on the way stands in two groups of one series. It is offered once, as it stands now
+  const offered = new Map<string, (typeof newest)[number]["promise"]>();
+  for (const { promise } of newest) if (!offered.has(seriesOf(promise))) offered.set(seriesOf(promise), promise);
+  return [...offered].map(([seriesId, promise]) => ({ ...toPromiseDraft(promise), id: undefined, seriesId }));
 }
 
 /** What is left to offer: not what another promise in the same form already holds. */

@@ -89,6 +89,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
   const sameOf = new Map<string, typeof promises>();
   for (const one of promises) sameOf.set(sameKey(one.promise), [...(sameOf.get(sameKey(one.promise)) ?? []), one]);
   const codeOf = new Map(promises.map((p) => [p.promise.id, p.code]));
+  const wentOn = [...sameOf.values()].filter((same) => same.length > 1).map((same) => same.map((p) => p.code).join(" and "));
 
   const logs = new Map(data.dailyLogs.map((l) => [dayKey(l.date), l] as const).filter(([day]) => day >= from));
   const feelings = data.feelings.filter((row) => row.day >= from && row.day <= today).sort((a, b) => a.at.localeCompare(b.at));
@@ -123,8 +124,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       "- `logged` = no means I wrote nothing that day. What I owed then still counts as missed.",
       "- P columns: 1 = kept, 0 = not kept, - = not due that day, empty = not answered.",
       "- For a “times a week” promise a 0 is not a miss. Count the 1s per week, Monday to Sunday.",
-      ...([...sameOf.values()].some((same) => same.length > 1)
-        ? ["- Promises with the same words are one promise that went on. Count them together."] : []),
+      ...(wentOn.length > 0
+        ? [`- Some columns are one promise that went on: ${wentOn.join("; ")}. Count each of these together.`] : []),
       ...(promises.some((p) => isAvoid(p.promise))
         ? ["- Some promises are about something to avoid. There, 1 = it did not happen and 0 = it happened."] : []),
       ...(daysOff.length > 0

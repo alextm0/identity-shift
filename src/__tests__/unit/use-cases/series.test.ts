@@ -15,6 +15,14 @@ describe("earlierPromises", () => {
     ]);
     expect(list.map((p) => [p.text, p.seriesId, p.id, p.color])).toEqual([["Read 10 pages", "a", undefined, "teal"], ["Walk", "b", undefined, null]]);
   });
+  it("offers a series once, also when it changed its kind on the way", () => {
+    const list = earlierPromises([
+      experiment("old", "2026-10-01", [promise("a", { text: "Gym" })]),
+      experiment("new", "2026-11-01", [promise("b", { text: "Gym", seriesId: "a", type: "weekly", weeklyTarget: 3 })]),
+    ]);
+    expect(list.map((p) => [p.seriesId, p.type])).toEqual([["a", "weekly"]]);
+  });
+
   it("takes dates as the cache gives them back, as text", () => {
     const cached = JSON.parse(JSON.stringify([experiment("old", "2026-10-01", [promise("a")]), experiment("new", "2026-11-01", [promise("b")])]));
     expect(earlierPromises(cached).map((p) => p.seriesId)).toEqual(["b", "a"]);

@@ -285,7 +285,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
 
 const getCachedDashboardData = unstable_cache(
     fetchDashboardData,
-    ['dashboard-data'],
+    ['dashboard-data-2'],
     { tags: ['dashboard'], revalidate: 60 }
 );
 

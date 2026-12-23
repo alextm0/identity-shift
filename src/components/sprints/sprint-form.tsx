@@ -377,7 +377,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
                     watch={form.watch}
                     setValue={form.setValue}
                     canAdd={promiseCount < promiseLimit}
-                    earlier={earlier}
+                    // Not one that is saved here: taken out of the form, it is deleted with its record
+                    earlier={stillFree(earlier, notArchived(sprintToEdit?.goals.flatMap((g) => g.promises) ?? []))}
                   />
                 ))}
               </div>

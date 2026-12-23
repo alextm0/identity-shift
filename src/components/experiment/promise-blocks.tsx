@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { LookPicker, PROMISE_VIEW_LABELS } from "@/components/today/look-picker";
 import { PromiseIcon } from "@/components/today/promise-icon";
+import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
@@ -139,6 +140,13 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         <p className="diri-caption text-ink-secondary">
           {avoid ? "Each day counts as clean once you finish it on Today." : "Pick something you do, not a result you hope for."}
         </p>
+        {continued && (
+          // In sight, not only behind the block: rewritten words would otherwise inherit a record unnoticed
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className="diri-caption min-w-0 wrap-anywhere text-ink">Carries on the record of “{continued.text}”.</p>
+            <Button type="button" variant="ghost" onClick={() => set({ seriesId: null })} className="-ml-3">Start a new record</Button>
+          </div>
+        )}
       </div>
 
       <div className="diri-surface-2 divide-y divide-border rounded-2xl">

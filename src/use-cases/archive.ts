@@ -28,6 +28,6 @@ export function bringBack(promises: Archivable[], id: string, today: string): Ar
   const archivedOn = promises.find((p) => p.id === id)?.archivedOn;
   if (!archivedOn) return { problem: "This promise is not archived." };
   if (notArchived(promises).length >= MAX_PROMISES) return { problem: `There are ${MAX_PROMISES} promises already. Archive another one first.` };
-  if (!canBringBack(promises, archivedOn, today)) return { problem: "It was archived too long ago. Add it as a new promise with the same words, and its streak goes on." };
+  if (!canBringBack(promises, archivedOn, today)) return { problem: "It was archived too long ago. Add a promise and pick it under “Continue an earlier one”, and its streak goes on." };
   return { archivedOn: null };
 }

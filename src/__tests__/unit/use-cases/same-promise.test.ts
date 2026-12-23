@@ -224,6 +224,11 @@ describe("the day two experiments share, on the other pages", () => {
     expect(line).toMatch(/^2026-12-16,Wed,yes,-,-,0,,/);
   });
 
+  it("tells the AI which columns are one promise, so that it does not go by their words", () => {
+    const data = { today: TODAY, experiments: sprints, dailyLogs: logs, promiseLogs: marks, weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [], feelings: [], habitDays: [] };
+    expect(buildAiExport(data as unknown as AiExportData)).toContain("one promise that went on: P1 and P3; P2 and P4.");
+  });
+
   it("knows an answer that was given on another weekday than the old one asked for", () => {
     const mondays = experiment("mondays", 1, 16, [write("w1", { scheduleDays: [1] }), write("p1", { text: "Phone", kind: "avoid", scheduleDays: [1] })]);
     const daily = experiment("daily", 16, 31, [write("w2"), write("p2", { text: "Phone", kind: "avoid" })], true);
