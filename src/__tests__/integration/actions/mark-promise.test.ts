@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { markPromiseAction } from '@/actions/daily-logs';
-import { markPromise } from '@/data-access/daily-logs';
-import { getActiveSprints } from '@/data-access/sprints';
+import { finishDayAction, markPromiseAction } from '@/actions/daily-logs';
+import { finishDay, markPromise } from '@/data-access/daily-logs';
+import { getSprints } from '@/data-access/sprints';
 import { getRequiredSession } from '@/lib/auth/server';
 
 vi.mock('@/lib/auth/server', async () => ({ ...(await vi.importActual('@/lib/auth/server')), getRequiredSession: vi.fn() }));
@@ -14,21 +14,21 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), 
 const MINE = '550e8400-e29b-41d4-a716-446655440000';
 const NOT_MINE = '550e8400-e29b-41d4-a716-446655440001';
 const at = (days: number) => new Date(Date.now() + days * 86_400_000);
-const tap = (promiseId: string, date: Date, completed = true) => markPromiseAction({ promiseId, date, completed });
+const tap = (promiseId: string, date: Date, mark: 'kept' | 'broken' | 'none' = 'kept') => markPromiseAction({ promiseId, date, mark });
 
 describe('marking a promise on Today', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(getRequiredSession).mockResolvedValue({ user: { id: 'u1' } } as never);
-        vi.mocked(getActiveSprints).mockResolvedValue([
-            { id: 's1', startDate: at(-3), endDate: at(20), goals: [{ id: 'g1', promises: [{ id: MINE }] }] },
+        vi.mocked(getSprints).mockResolvedValue([
+            { id: 's1', active: true, startDate: at(-3), endDate: at(20), goals: [{ id: 'g1', promises: [{ id: MINE }] }] },
         ] as never);
     });
 
     it('saves it under the experiment and goal it belongs to', async () => {
         const date = at(-1);
         expect((await tap(MINE, date)).success).toBe(true);
-        expect(markPromise).toHaveBeenCalledWith('u1', { promiseId: MINE, sprintId: 's1', sprintGoalId: 'g1', date, kept: true });
+        expect(markPromise).toHaveBeenCalledWith('u1', { promiseId: MINE, place: { sprintId: 's1', mainGoalId: 'g1' }, date, mark: 'kept' });
     });
 
     it('refuses a promise of someone else, a coming day and a day before the start', async () => {
@@ -36,5 +36,32 @@ describe('marking a promise on Today', () => {
             expect((await tap(id, at(days))).success).toBe(false);
         }
         expect(markPromise).not.toHaveBeenCalled();
+    });
+
+    it('can still fill in a day of an experiment that has ended', async () => {
+        vi.mocked(getSprints).mockResolvedValue([
+            { id: 'now', active: true, startDate: at(-1), endDate: at(20), goals: [] },
+            { id: 'old', active: false, startDate: at(-9), endDate: at(-2), goals: [{ id: 'g1', promises: [{ id: MINE }] }] },
+        ] as never);
+        expect((await tap(MINE, at(-4), 'broken')).success).toBe(true);
+        expect(markPromise).toHaveBeenCalledWith('u1', expect.objectContaining({ place: { sprintId: 'old', mainGoalId: 'g1' }, mark: 'broken' }));
+        expect((await tap(MINE, at(0))).success).toBe(false);
+    });
+
+    it('finishing the day counts as clean only what should be avoided on that day', async () => {
+        const goals = [{ id: 'g1', promises: [
+            { id: 'read', kind: 'do', type: 'daily' }, { id: 'phone', kind: 'avoid', type: 'daily' },
+            { id: 'other-day', kind: 'avoid', type: 'daily', scheduleDays: [(new Date().getUTCDay() + 3) % 7] },
+        ] }];
+        vi.mocked(getSprints).mockResolvedValue([{ id: 's1', active: true, startDate: at(-3), endDate: at(20), goals }] as never);
+        const date = at(0);
+        expect(await finishDayAction({ date, energy: 4, noticed: ' calm ' })).toMatchObject({ success: true, data: { clean: ['phone'] } });
+        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, noticed: 'calm', clean: ['phone'] });
+    });
+
+    it('finishes a day on which nothing is running', async () => {
+        vi.mocked(getSprints).mockResolvedValue([]);
+        expect((await finishDayAction({ date: at(0), energy: 2, noticed: '' })).success).toBe(true);
+        expect(finishDay).toHaveBeenCalledWith('u1', null, expect.objectContaining({ energy: 2, clean: [] }));
     });
 });

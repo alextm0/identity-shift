@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { OneChangeOption, SprintPriorityType, DesiredIdentityStatus } from "@/lib/enums";
+import { PROMISE_COLORS, PROMISE_ICONS, PROMISE_VIEWS } from "@/lib/promise-look";
 export { OneChangeOption, SprintPriorityType, DesiredIdentityStatus };
 
 // --- Validations for JSON columns ---
@@ -85,10 +86,20 @@ export enum SprintConfidenceStatus {
     OFF_TRACK = 'off_track',
 }
 
-// Promise schema (binary only - no numeric tracking)
+/** Something to do, or something to avoid. */
+export const PROMISE_KINDS = ['do', 'avoid'] as const;
+export type PromiseKind = (typeof PROMISE_KINDS)[number];
+export const MAX_CUE = 80;
+
+// Promise schema (binary only - no numeric tracking). Whatever is left out stays as it is saved.
 export const PromiseSchema = z.object({
     id: z.string().uuid().optional(),
-    text: z.string().min(1).max(200),
+    text: z.string().trim().min(1).max(200),
+    kind: z.enum(PROMISE_KINDS).optional(),
+    cue: z.string().trim().max(MAX_CUE).nullish(), // when and where
+    color: z.enum(PROMISE_COLORS).nullish(),
+    icon: z.enum(PROMISE_ICONS).nullish(),
+    view: z.enum(PROMISE_VIEWS).nullish(),
     type: z.nativeEnum(PromiseType),
     scheduleDays: z.array(z.number().min(0).max(6)).optional(), // For daily: 0=Sun, 1=Mon...6=Sat
     weeklyTarget: z.number().min(1).max(7).optional(),          // For weekly: e.g., 3 for "gym 3x/week"
@@ -115,7 +126,7 @@ export type PromiseLogData = z.infer<typeof PromiseLogSchema>;
 // Daily Audit schema
 export const DailyAuditSchema = z.object({
     date: z.date(),
-    mainGoalId: z.string().uuid(),  // Required: today's focus goal
+    mainGoalId: z.string().uuid().nullish(), // empty when nothing was running
     promiseCompletions: z.record(z.string(), z.boolean()), // {promiseId: completed}
     energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
@@ -125,13 +136,23 @@ export const DailyAuditSchema = z.object({
 });
 export type DailyAuditData = z.infer<typeof DailyAuditSchema>;
 
-// Quick promise log (for logging weekly promises without full audit)
+/** One tap: kept, broken (what should be avoided happened), or the mark taken back. */
+export const PROMISE_MARKS = ['kept', 'broken', 'none'] as const;
+export type PromiseMarkValue = (typeof PROMISE_MARKS)[number];
+
 export const QuickPromiseLogSchema = z.object({
     promiseId: z.string().uuid(),
     date: z.date(),
-    completed: z.boolean(),
+    mark: z.enum(PROMISE_MARKS),
 });
 export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
+
+/** The end of the day on Today. */
+export const FinishDaySchema = z.object({
+    date: z.date(),
+    energy: z.number().int().min(1).max(5).nullable(),
+    noticed: z.string().max(280),
+});
 
 // Input Schemas for Forms
 export const CreatePromiseSchema = PromiseSchema; // ID is now optional
@@ -175,16 +196,19 @@ export const CloseExperimentSchema = z.object({
 export type ExperimentDecision = (typeof EXPERIMENT_DECISIONS)[number];
 export type CloseExperimentData = z.infer<typeof CloseExperimentSchema>;
 
+/** A daily promise needs weekdays, a weekly one a number. Something to avoid has no number: it is owed on its days. */
+const hasDays = (p: { kind?: PromiseKind; type: PromiseType; scheduleDays?: number[]; weeklyTarget?: number }) =>
+    p.type === PromiseType.WEEKLY ? p.kind !== 'avoid' && Boolean(p.weeklyTarget) : Boolean(p.scheduleDays?.length);
+
 // "I will do X for Y weeks"
 export const MAX_PROMISES = 3;
 export const ExperimentFormSchema = z.object({
-    promises: z.array(z.object({
+    promises: z.array(PromiseSchema.omit({ id: true }).extend({
         text: z.string().trim().min(3, "Say what you will do").max(200),
-        timesPerWeek: z.number().int().min(1).max(7), // 7 = every day
-    })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
+        goalId: z.string().uuid().nullish(), // the yearly goal it serves
+    }).refine(hasDays, { message: "Choose at least one day" })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
     weeks: z.number().int().min(1).max(12),
     why: z.string().trim().max(200).optional(),
-    goalId: z.string().uuid().optional(), // the yearly goal it serves
 });
 
 /** Attaches a goal of an experiment to a yearly goal, or lets it stand alone again. */

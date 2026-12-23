@@ -10,7 +10,7 @@ type AudioNavigator = Navigator & {
 };
 
 const LOWPASS_HZ = 2400;
-const MASTER_GAIN = 0.14;
+const MASTER_GAIN = 0.18;
 const OVERTONE_RATIO = 2;
 const OVERTONE_GAIN = 0.2;
 const ATTACK_SECONDS = 0.015;
@@ -46,7 +46,6 @@ function getAudio(): { ctx: AudioContext; input: BiquadFilterNode } | null {
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
   filter.frequency.value = LOWPASS_HZ;
-  if (filter.Q) filter.Q.value = 0.707;
 
   const master = ctx.createGain();
   master.gain.value = MASTER_GAIN;

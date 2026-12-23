@@ -5,12 +5,13 @@ import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
 import { playSound } from '@/lib/sound/player';
+import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { DayStrip } from './day-strip';
-import { LogCard } from './log-card';
-import { PromiseCard, withMark, type PromiseCardData } from './promise-card';
+import { FinishDay, type DayLine } from './finish-day';
+import { markOf, PromiseCard, withMark, type PromiseCardData } from './promise-card';
 import { TodayHero } from './today-hero';
 
 interface TodayBoardProps {
@@ -20,22 +21,22 @@ interface TodayBoardProps {
   /** YYYY-MM-DD */
   day: string;
   settings: UserSettings;
-  /** Today's log: whether there is one, and whether it has words. */
-  log: { exists: boolean; written: boolean };
+  /** What was written about today. */
+  line: DayLine;
 }
 
 /** A tap shows at once, and stands until the page from the server says the same. */
 interface Tap {
   day: string;
-  before: boolean;
-  kept: boolean;
+  before: PromiseMarkValue;
+  mark: PromiseMarkValue;
 }
 
 const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday;
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
-export function TodayBoard({ promises, strip, streak, day, settings, log }: TodayBoardProps) {
+export function TodayBoard({ promises, strip, streak, day, settings, line }: TodayBoardProps) {
   const [taps, setTaps] = useState<Record<string, Tap>>({});
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
@@ -43,7 +44,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, log }: Toda
   const cards = promises.map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
-    return tap?.day === day && tap.before === promise.keptToday ? withMark(promise, day, tap.kept) : promise;
+    return tap?.day === day && tap.before === markOf(promise) ? withMark(promise, day, tap.mark) : promise;
   });
   const keptNow = cards.filter((c) => c.keptToday).length;
   const wasKept = promises.filter((p) => p.keptToday).length;
@@ -54,25 +55,28 @@ export function TodayBoard({ promises, strip, streak, day, settings, log }: Toda
     : d));
   const showExperiment = new Set(promises.map((p) => p.sprintName)).size > 1;
 
-  // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
-  // So whatever a mark changes on this screen is worked out here, the log card included.
-  const tapped = Object.values(taps).some((tap) => tap.day === day);
-  const logged = tapped ? log.written || keptNow > 0 : log.exists;
+  const open = cards.filter((c) => c.kind === 'avoid' && c.owedToday && markOf(c) === 'none');
 
-  const toggle = async (promise: PromiseCardData, card: PromiseCardData) => {
-    const kept = !card.keptToday;
+  // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
+  // So whatever a mark changes on this screen is worked out here.
+  const show = (key: string, mark: PromiseMarkValue) =>
+    setTaps((all) => ({ ...all, [key]: { day, before: markOf(promises.find((p) => p.key === key)!), mark } }));
+
+  const toggle = async (card: PromiseCardData) => {
+    const mark: PromiseMarkValue = card.kind === 'avoid' ? (card.brokenToday ? 'none' : 'broken') : card.keptToday ? 'none' : 'kept';
+    const kept = mark === 'kept';
     const finished = kept && isDone(cards.map((c) => (c.key === card.key ? { ...c, keptToday: true } : c)));
-    setTaps((all) => ({ ...all, [card.key]: { day, before: promise.keptToday, kept } }));
+    show(card.key, mark);
     if (kept && settings.celebrate) {
       // Its own colour for one promise, every colour when it was the last one
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
       navigator.vibrate?.(finished ? [12, 60, 24] : 12);
     }
-    if (kept && settings.sounds) playSound(finished ? 'dayDone' : 'kept');
+    if (kept && settings.sounds) playSound('kept');
 
     let problem = 'Could not save that. Check your connection and try again.';
     try {
-      const result = await markPromiseAction({ promiseId: card.key, date: new Date(`${day}T10:00:00Z`), completed: kept });
+      const result = await markPromiseAction({ promiseId: card.key, date: new Date(`${day}T10:00:00Z`), mark });
       if (result.success) return;
       problem = result.error;
     } catch {
@@ -88,6 +92,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, log }: Toda
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: c.keptToday }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
         showStreak={settings.showStreaks}
+        open={open.length}
       />
       <DayStrip days={shownStrip} />
       <section aria-labelledby="promises-title" className="space-y-3">
@@ -101,12 +106,19 @@ export function TodayBoard({ promises, strip, streak, day, settings, log }: Toda
               showExperiment={showExperiment}
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
-              onToggle={() => toggle(promises.find((p) => p.key === card.key)!, card)}
+              onToggle={() => toggle(card)}
             />
           ))}
         </ul>
       </section>
-      <LogCard logged={logged} written={log.written} />
+      <FinishDay
+        key={day}
+        day={day}
+        saved={line}
+        open={open.length}
+        sounds={settings.sounds}
+        onFinished={() => open.forEach((card) => show(card.key, 'kept'))}
+      />
     </>
   );
 }

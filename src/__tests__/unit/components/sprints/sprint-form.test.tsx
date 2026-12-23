@@ -73,17 +73,30 @@ describe('editing an experiment', () => {
     it('saves a promise that went from daily to weekly and back', async () => {
         const user = await open();
         await next(user);
-        for (const type of ['Weekly', 'Daily']) {
-            (await screen.findByRole('combobox', { name: 'How often, promise 1' })).focus();
-            await user.keyboard('{Enter}');
-            (await screen.findByRole('option', { name: type })).focus();
-            await user.keyboard('{Enter}');
-            if (type === 'Weekly') await screen.findByRole('spinbutton', { name: 'Times a week, promise 1' });
-        }
+        await user.click(await screen.findByRole('button', { name: 'Change promise 1' }));
+        await user.click(screen.getByRole('button', { name: /Which days/ }));
+        await user.click(await screen.findByRole('radio', { name: 'Per week' }));
+        await screen.findByRole('radio', { name: '3×' });
+        await user.click(screen.getByRole('radio', { name: 'Every day' }));
         await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         expect(savedPromises()[0]).toMatchObject({ type: 'daily', weeklyTarget: undefined });
+    });
+
+    it('turns something to do into something to avoid, with a moment and a place', async () => {
+        const user = await open();
+        await next(user);
+        await user.click(await screen.findByRole('button', { name: 'Change promise 2' }));
+        await user.click(screen.getByRole('radio', { name: 'Avoid it' }));
+        await user.click(screen.getByRole('button', { name: /When and where/ }));
+        await user.type(await screen.findByRole('textbox', { name: 'When and where' }), 'After lunch');
+        await next(user);
+        await user.click(await screen.findByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
+        // Three times a week makes no sense for something to avoid
+        expect(savedPromises()[1]).toMatchObject({ id: GYM, kind: 'avoid', cue: 'After lunch', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] });
+        expect(savedPromises()[0]).toMatchObject({ id: READ, kind: 'do' });
     });
 
     it('stops at three promises over all goals together', async () => {

@@ -192,7 +192,6 @@ describe('sound player', () => {
 
   it('schedules soft-attacked, stopped oscillators through one low-pass filter and quiet master gain', async () => {
     const { SOUNDS } = await import('@/lib/sound/sounds');
-    const { playSound } = await import('@/lib/sound/player');
     const names: SoundName[] = ['kept', 'dayDone', 'timerDone'];
 
     for (const name of names) {
@@ -258,9 +257,6 @@ describe('sound player', () => {
       );
       expect(worstCasePeak).toBeLessThan(0.25);
     }
-
-    // Also make sure original import stays unused without throwing
-    expect(playSound).toBeTypeOf('function');
   });
 
   it.each(['suspended', 'interrupted'] as const)(

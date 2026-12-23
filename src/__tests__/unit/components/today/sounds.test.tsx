@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DailyLogForm } from '@/components/daily/daily-log-form';
+import { FinishDay } from '@/components/today/finish-day';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import type { SprintWithDetails } from '@/lib/types';
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   markPromiseAction: vi.fn(),
   saveDailyAuditAction: vi.fn(),
   deleteDailyLogAction: vi.fn(),
+  finishDayAction: vi.fn(),
 }));
 
 vi.mock('@/lib/sound/player', () => ({
@@ -24,6 +26,7 @@ vi.mock('@/actions/daily-logs', () => ({
   markPromiseAction: mocks.markPromiseAction,
   saveDailyAuditAction: mocks.saveDailyAuditAction,
   deleteDailyLogAction: mocks.deleteDailyLogAction,
+  finishDayAction: mocks.finishDayAction,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -40,10 +43,11 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function makeCard(key: string, label: string, color: 'green' | 'blue'): PromiseCardData {
+function makeCard(key: string, label: string, color: 'green' | 'blue', kind: PromiseCardData['kind'] = 'do'): PromiseCardData {
   return {
     key,
     label,
+    kind,
     look: { color, icon: 'target', view: null },
     howOften: 'Every day',
     unitsThisWeek: 0,
@@ -51,8 +55,10 @@ function makeCard(key: string, label: string, color: 'green' | 'blue'): PromiseC
     isComplete: false,
     days: [{ key: DAY, state: 'today', label: 'Wed' }],
     week: [{ key: DAY, state: 'today', label: 'Wed' }],
+    weeks: [],
     streak: { before: 0, current: 0, best: 0, unit: 'day' },
     keptToday: false,
+    brokenToday: false,
     owedToday: true,
     dueToday: true,
     lastKept: { days: 0, ever: false },
@@ -63,19 +69,16 @@ const strip: StripDay[] = [
   { key: DAY, hasLog: false, kept: 0, due: 2, isToday: true },
 ];
 
-function renderBoard(overrides: Partial<UserSettings> = {}) {
+function renderBoard(overrides: Partial<UserSettings> = {}, promises = [makeCard('p1', 'Read', 'green'), makeCard('p2', 'Walk', 'blue')]) {
   const settings = { ...DEFAULT_SETTINGS, ...overrides };
   render(
     <TodayBoard
-      promises={[
-        makeCard('p1', 'Read', 'green'),
-        makeCard('p2', 'Walk', 'blue'),
-      ]}
+      promises={promises}
       strip={strip}
       streak={{ before: 0, current: 0, best: 0 }}
       day={DAY}
       settings={settings}
-      log={{ exists: false, written: false }}
+      line={{ energy: null, noticed: '', more: false }}
     />,
   );
 }
@@ -116,7 +119,7 @@ beforeEach(() => {
 });
 
 describe('TodayBoard sounds', () => {
-  it('plays kept on the first tap and dayDone on the last tap, before the save finishes, and is silent when taking back', async () => {
+  it('plays kept on every kept promise, before the save finishes, and is silent when taking back', async () => {
     const first = deferred<{ success: true }>();
     const second = deferred<{ success: true }>();
     const undo = deferred<{ success: true }>();
@@ -137,7 +140,7 @@ describe('TodayBoard sounds', () => {
 
     fireEvent.click(walkBtn);
     expect(mocks.playSound).toHaveBeenCalledTimes(2);
-    expect(mocks.playSound).toHaveBeenLastCalledWith('dayDone');
+    expect(mocks.playSound).toHaveBeenLastCalledWith('kept');
     second.resolve({ success: true });
 
     fireEvent.click(readBtn);
@@ -160,6 +163,54 @@ describe('TodayBoard sounds', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Kept today: Read' }));
     fireEvent.click(screen.getByRole('button', { name: 'Kept today: Walk' }));
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+});
+
+describe('something to avoid', () => {
+  it('is silent when it happened', () => {
+    mocks.markPromiseAction.mockResolvedValue({ success: true });
+    renderBoard({ sounds: true }, [makeCard('p1', 'Phone in bed', 'green', 'avoid')]);
+    fireEvent.click(screen.getByRole('button', { name: 'It happened: Phone in bed' }));
+    expect(mocks.markPromiseAction).toHaveBeenCalledOnce();
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+});
+
+describe('FinishDay sounds', () => {
+  const line = { energy: null, noticed: '', more: false };
+  const finish = (name = 'Finish the day') => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('opens sound in the tap and plays dayDone only after the save', async () => {
+    const save = deferred<{ success: true; data: { clean: string[] } }>();
+    mocks.finishDayAction.mockReturnValueOnce(save.promise);
+    render(<FinishDay day={DAY} saved={line} open={1} sounds />);
+    finish();
+    expect(mocks.prepareSound).toHaveBeenCalledOnce();
+    expect(mocks.playSound).not.toHaveBeenCalled();
+    save.resolve({ success: true, data: { clean: [] } });
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('dayDone'));
+  });
+
+  it.each([
+    ['the save fails', { success: false, error: 'No' }, { sounds: true }],
+    ['sounds are off', { success: true, data: { clean: [] } }, { sounds: false }],
+  ])('is silent when %s', async (_, result, props) => {
+    mocks.finishDayAction.mockResolvedValueOnce(result);
+    render(<FinishDay day={DAY} saved={line} open={1} {...props} />);
+    finish();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Finish the day' })).toBeEnabled());
+    expect(mocks.finishDayAction).toHaveBeenCalledOnce();
+    expect(mocks.playSound).not.toHaveBeenCalled();
+  });
+
+  it('is silent when a finished day is changed', async () => {
+    mocks.finishDayAction.mockResolvedValueOnce({ success: true, data: { clean: [] } });
+    render(<FinishDay day={DAY} saved={{ ...line, energy: 3 }} sounds />);
+    fireEvent.click(screen.getByRole('button', { name: 'Energy 4 of 5' }));
+    finish('Save changes');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled());
+    expect(mocks.finishDayAction).toHaveBeenCalledOnce();
     expect(mocks.playSound).not.toHaveBeenCalled();
   });
 });

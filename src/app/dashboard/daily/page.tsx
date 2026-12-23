@@ -5,7 +5,9 @@ import { getDailyData } from "@/queries/daily";
 import { DailyLogForm } from "@/components/daily/daily-log-form";
 import { Page } from "@/components/layout/page";
 import { getDashboardData } from "@/queries/dashboard";
-import { toStoredDay } from "@/lib/date-utils";
+import { getSprints } from "@/data-access/sprints";
+import { dayKey, toStoredDay } from "@/lib/date-utils";
+import { sprintOnDay } from "@/use-cases/day";
 import { getUserNow, getUserTimeZone } from "@/lib/user-time-zone";
 
 export const metadata: Metadata = { title: "Log" };
@@ -16,7 +18,8 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
 
   const { user } = await getRequiredSession();
   const [timeZone, now] = await Promise.all([getUserTimeZone(), getUserNow(user.id)]);
-  let targetDate = toStoredDay(now);
+  const today = toStoredDay(now);
+  let targetDate = today;
   if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
     const parsed = new Date(`${dateParam}T10:00:00Z`);
     // Future days cannot be logged: proof of what was done, not what is planned.
@@ -25,14 +28,24 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const [{ todayLog }, { activeSprint, upcomingSprints, servedGoals, settings }] = await Promise.all([
+  const [{ todayLog }, { servedGoals, settings }, sprints] = await Promise.all([
     getDailyData(targetDate),
     getDashboardData(),
+    getSprints(user.id),
   ]);
 
   return (
     <Page>
-      <DailyLogForm activeSprint={activeSprint ?? undefined} upcomingSprint={upcomingSprints[0]} initialData={todayLog} targetDate={targetDate} timeZone={timeZone} yearGoals={servedGoals} sounds={settings.sounds} />
+      <DailyLogForm
+        key={dayKey(targetDate)}
+        activeSprint={sprintOnDay(sprints, dayKey(targetDate))}
+        isToday={dayKey(targetDate) === dayKey(today)}
+        initialData={todayLog}
+        targetDate={targetDate}
+        timeZone={timeZone}
+        yearGoals={servedGoals}
+        sounds={settings.sounds}
+      />
     </Page>
   );
 }

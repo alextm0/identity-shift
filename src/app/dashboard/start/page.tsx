@@ -9,18 +9,15 @@ import { MANIFESTO_TITLE, RHYTHM } from "@/lib/content/manifesto";
 import { MAX_PROMISES } from "@/lib/validators";
 import { getMyGoalChoices } from "@/queries/year";
 import type { SprintWithDetails } from "@/lib/types";
+import { toPromiseDraft } from "@/use-cases/promise-draft";
 
 export const metadata: Metadata = { title: "Start an experiment" };
 
 function toDraft(sprint: SprintWithDetails): ExperimentDraft {
   const goal = sprint.goals[0];
   return {
-    promises: sprint.goals.flatMap((g) => g.promises).slice(0, MAX_PROMISES).map((p) => ({
-      text: p.text,
-      timesPerWeek: p.type === "weekly" ? Math.min(7, p.weeklyTarget ?? 3) : p.scheduleDays?.length || 7,
-    })),
+    promises: sprint.goals.flatMap((g) => g.promises.map((p) => ({ ...toPromiseDraft(p), id: undefined, goalId: g.goalId }))).slice(0, MAX_PROMISES),
     why: goal && goal.goalText !== sprint.name ? goal.goalText : "",
-    goalId: goal?.goalId,
   };
 }
 

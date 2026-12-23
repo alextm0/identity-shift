@@ -7,6 +7,8 @@ import { addDays, differenceInCalendarDays, endOfWeek, startOfDay, startOfWeek }
  * counted as if it were daily.
  */
 export interface CommitmentPromise {
+  /** 'avoid' is something not to do. Anything else is something to do. */
+  kind?: string | null;
   type: string;
   weeklyTarget?: number | null;
   scheduleDays?: number[] | null;
@@ -61,9 +63,17 @@ export function commitmentOverRange(
   return total;
 }
 
+export const isAvoid = (promise: { kind?: string | null }) => promise.kind === "avoid";
+
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 export function howOften({ type, scheduleDays, weeklyTarget }: CommitmentPromise) {
   if (type === "weekly") return weeklyTarget === 1 ? "Once a week" : `${weeklyTarget ?? 3} times a week`;
   const days = scheduleDays?.length || 7;
   if (days === 7) return "Every day";
-  return days === 1 ? "One day a week" : `${days} days a week`;
+  const chosen = WEEK.filter((day) => scheduleDays!.includes(day));
+  if (chosen.join() === "1,2,3,4,5") return "Weekdays";
+  if (chosen.join() === "6,0") return "Weekends";
+  return chosen.map((day) => DAY_NAMES[day]).join(", ");
 }

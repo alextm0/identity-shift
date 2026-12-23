@@ -3,18 +3,13 @@
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { changeSettingsAction } from '@/actions/settings';
-import { Segmented } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SettingRow, Switch } from '@/components/ui/setting-row';
-import type { PromiseView } from '@/lib/promise-look';
+import { PROMISE_VIEWS, type PromiseView } from '@/lib/promise-look';
 import { playSound } from '@/lib/sound/player';
+import { PROMISE_VIEW_LABELS } from '@/components/today/look-picker';
 import { LATEST_DAY_START, type UserSettings } from '@/lib/user-settings';
 
-const VIEWS: readonly { value: PromiseView; label: string }[] = [
-    { value: 'days', label: 'Days' },
-    { value: 'week', label: 'Week' },
-    { value: 'none', label: 'Nothing' },
-];
 
 type SwitchKey = { [K in keyof UserSettings]: UserSettings[K] extends boolean ? K : never }[keyof UserSettings];
 
@@ -79,13 +74,14 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
                     </Select>
                 </SettingRow>
                 <SettingRow id={`${id}-view`} label="Record on a card" hint="A promise can have its own choice: tap its icon on Today.">
-                    <Segmented
-                        labelledBy={`${id}-view`}
-                        value={settings.view}
-                        options={VIEWS}
-                        onChange={(value) => change('view', value)}
-                        className="w-60"
-                    />
+                    <Select value={settings.view} onValueChange={(value) => change('view', value as PromiseView)}>
+                        <SelectTrigger aria-labelledby={`${id}-view`} aria-describedby={`${id}-view-hint`} className="w-32">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {PROMISE_VIEWS.map((view) => <SelectItem key={view} value={view}>{PROMISE_VIEW_LABELS[view]}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
                 </SettingRow>
                 {SWITCHES.map(({ key, label, hint }) => (
                     <div key={key} className="[&>div]:flex-nowrap">
