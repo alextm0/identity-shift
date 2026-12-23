@@ -1,17 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
+import { formatDay } from '@/lib/date-utils';
 import { playSound, prepareSound } from '@/lib/sound/player';
+import { Button } from '@/components/ui/button';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
-import { clock, elapsedMs, type FocusTimer } from '@/use-cases/timer';
+import { clock, elapsedMs } from '@/use-cases/timer';
 import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
@@ -34,8 +36,8 @@ interface TodayBoardProps {
 /** A tap shows at once, and stands until the page from the server says the same. */
 interface Tap {
   day: string;
-  /** Where the card stood when it was tapped. */
-  before: string;
+  /** Where the card stood before, and after each earlier tap: a page that is behind shows one of these. */
+  seen: string[];
   mark: PromiseMarkValue;
   amount?: number;
 }
@@ -43,6 +45,14 @@ interface Tap {
 // What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
 const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday || card.brokenToday;
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
+
+/** A tap stands while the page from the server has not caught up with it, and no one else changed the card. */
+const stands = (tap: Tap | undefined, saved: PromiseCardData, day: string): tap is Tap => tap?.day === day && tap.seen.includes(stateOf(saved));
+
+/** Kept is all of it, also when it was kept without a number. */
+const amountDone = (card: PromiseCardData) => (card.keptToday ? Math.max(card.amountToday ?? 0, card.target ?? 0) : card.amountToday ?? 0);
+
+const NOT_SAVED = 'Could not save that. Check your connection and try again.';
 
 const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
 
@@ -53,16 +63,18 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
 
   // Archived here, or archived and brought back. The page from the server may be older or newer than that.
-  const [moved, setMoved] = useState<Record<string, { card: PromiseCardData; archived: boolean }>>({});
-  const returned = Object.values(moved).filter(({ card, archived }) => !archived && !promises.some((p) => p.key === card.key));
+  const [moved, setMoved] = useState<Record<string, { card: PromiseCardData; archivedOn: string | null }>>({});
+  const returned = Object.values(moved).filter(({ card, archivedOn }) => !archivedOn && !promises.some((p) => p.key === card.key));
   const known = [...promises, ...returned.map(({ card }) => card)];
 
   const all = known.map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
-    return tap?.day === day && tap.before === stateOf(promise) ? withMark(promise, day, tap.mark, tap.amount) : promise;
+    return stands(tap, promise, day) ? withMark(promise, day, tap.mark, tap.amount) : promise;
   });
-  const cards = all.filter((card) => !moved[card.key]?.archived);
+  const cards = all.filter((card) => !moved[card.key]?.archivedOn);
+  // Archived from today on, it is not owed today any more. With an answer today it is from tomorrow on
+  const owing = all.filter((card) => { const { archivedOn } = moved[card.key] ?? {}; return !archivedOn || archivedOn > day; });
   // What was kept today still counts when the promise is archived afterwards
   const wasKept = known.filter((p) => p.keptToday).length;
   const keptElsewhere = Math.max(0, (strip.find((d) => d.isToday)?.kept ?? 0) - wasKept);
@@ -70,7 +82,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const shown = settings.keptLast ? [...cards].sort((a, b) => Number(a.keptToday) - Number(b.keptToday)) : cards;
   const current = streak.before + (keptNow > 0 ? 1 : 0);
   const shownStrip = strip.map((d) => (d.isToday
-    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: keptNow, due: Math.max(keptNow, all.filter(countsToday).length) }
+    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: keptNow, due: keptElsewhere + owing.filter(countsToday).length }
     : d));
   const dayOff = isDayOff(settings.daysOff, day);
   const showExperiment = new Set(promises.map((p) => p.sprintName)).size > 1;
@@ -80,10 +92,19 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
   // So whatever a mark changes on this screen is worked out here.
   const show = (key: string, mark: PromiseMarkValue, amount?: number) =>
-    setTaps((all) => ({ ...all, [key]: { day, before: stateOf(known.find((p) => p.key === key)!), mark, amount } }));
+    setTaps((all) => {
+      const saved = known.find((p) => p.key === key)!;
+      const tap = all[key];
+      const seen = stands(tap, saved, day) ? [...tap.seen, stateOf(withMark(saved, day, tap.mark, tap.amount))] : [stateOf(saved)];
+      return { ...all, [key]: { day, seen, mark, amount } };
+    });
+  /** How many taps each card has had: only the answer to the last one has the last word. */
+  const sent = useRef<Record<string, number>>({});
 
-  // A tap on the round button, or a new amount for a counted promise
-  const toggle = async (card: PromiseCardData, amount?: number) => {
+  // A tap on the round button, an amount typed by hand, or more on top of a counted promise
+  const toggle = async (card: PromiseCardData, change: { amount?: number; add?: number } = {}) => {
+    const { add } = change;
+    const amount = add === undefined ? change.amount : amountDone(card) + add;
     const mark: PromiseMarkValue = card.kind === 'avoid' ? (card.brokenToday ? 'none' : 'broken')
       : amount !== undefined ? (amount >= card.target! ? 'kept' : 'none')
         : card.keptToday ? 'none' : 'kept';
@@ -91,6 +112,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     const kept = mark === 'kept' && !card.keptToday;
     const finished = kept && isDone(cards.map((c) => (c.key === card.key ? { ...c, keptToday: true } : c)));
     show(card.key, mark, done);
+    const turn = (sent.current[card.key] = (sent.current[card.key] ?? 0) + 1);
     if (kept && settings.celebrate) {
       // Its own colour for one promise, every colour when it was the last one
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
@@ -98,29 +120,67 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     }
     if (kept && settings.sounds) playSound('kept');
 
-    let problem = 'Could not save that. Check your connection and try again.';
+    let problem = NOT_SAVED;
     try {
-      const result = await markPromiseAction({ promiseId: card.key, date: new Date(`${day}T10:00:00Z`), mark, amount });
-      if (result.success) return;
+      // More is sent as more, not as a total: what is saved may be further than this page knows
+      const result = await markPromiseAction({
+        promiseId: card.key, date: new Date(`${day}T10:00:00Z`), mark,
+        ...(add === undefined ? { amount: change.amount } : { add }),
+      });
+      if (result.success) {
+        const total = result.data?.amount;
+        if (add !== undefined && total !== undefined && total !== done && sent.current[card.key] === turn) {
+          show(card.key, total >= card.target! ? 'kept' : 'none', total);
+        }
+        return true;
+      }
       problem = result.error;
     } catch {
       // Offline: the same message
     }
     toast.error(problem);
-    setTaps((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== card.key)));
+    setTaps((all) => {
+      const tap = all[card.key];
+      // Only this much is taken off again: other taps may have been saved
+      if (add !== undefined && tap?.amount !== undefined) {
+        const left = tap.amount - add;
+        return { ...all, [card.key]: { ...tap, amount: left, mark: left >= card.target! ? 'kept' : 'none' } };
+      }
+      return Object.fromEntries(Object.entries(all).filter(([key]) => key !== card.key));
+    });
+    return false;
+  };
+
+  /** Minutes for a day or a promise that is not on this screen. */
+  const addElsewhere = async (promiseId: string, on: string, minutes: number) => {
+    let problem = NOT_SAVED;
+    try {
+      const result = await markPromiseAction({ promiseId, date: new Date(`${on}T10:00:00Z`), mark: 'none', add: minutes });
+      if (result.success) {
+        toast.success(`Counted ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} for ${formatDay(on, 'MMMM d')}`);
+        return true;
+      }
+      problem = result.error;
+    } catch {
+      // Offline: the same message
+    }
+    toast.error(problem);
+    return false;
   };
 
   const move = async (card: PromiseCardData, archived: boolean) => {
     if (archived && timer?.id === card.key) return void toast.error('Stop the timer first.');
-    let problem = 'Could not save that. Check your connection and try again.';
+    if (archived && ended?.id === card.key) return void toast.error('Save or discard the finished timer first.');
+    let problem = NOT_SAVED;
     try {
       const result = await (archived ? archivePromiseAction : bringBackPromiseAction)({ promiseId: card.key });
-      if (result.success) {
-        setMoved((others) => ({ ...others, [card.key]: { card, archived } }));
+      if (result.success && result.data) {
+        const { archivedOn } = result.data;
+        setMoved((others) => ({ ...others, [card.key]: { card, archivedOn } }));
         if (archived) toast('Archived', { action: { label: 'Undo', onClick: () => void move(card, false) } });
         return;
       }
-      problem = result.error;
+      if (!result.success) problem = result.error;
     } catch {
       // Offline: the same message
     }
@@ -130,36 +190,36 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // The timer: its screen can be hidden while it runs
   const [watched, setWatched] = useState<{ subject: TimerSubject; finished: number | null } | null>(null);
   const [showTimer, setShowTimer] = useState(false);
-  const count = (timer: FocusTimer, minutes: number) => {
-    const card = cards.find((c) => c.key === timer.id);
-    if (card && timer.day === day) void toggle(card, (card.amountToday ?? 0) + minutes);
-    else if (card?.target) {
-      // Started on an earlier day, so it counts for that one
-      const amount = timer.before + minutes;
-      void markPromiseAction({ promiseId: card.key, date: new Date(`${timer.day}T10:00:00Z`), mark: amount >= card.target ? 'kept' : 'none', amount })
-        .then((result) => (result.success ? toast.success(`Counted ${minutes} minutes for ${timer.day}`) : toast.error(result.error)))
-        .catch(() => toast.error('Could not save the timer. Add the minutes by hand.'));
-    }
-  };
-  const { timer, now, start, pause, resume, stop } = useFocusTimer(day, (due, minutes) => {
-    const card = cards.find((c) => c.key === due.id);
-    if (!card || minutes < 1) return;
-    if (settings.sounds) playSound('timerDone');
-    navigator.vibrate?.([30, 80, 30]);
-    setWatched({ subject: { label: card.label, color: card.look.color }, finished: minutes });
-    setShowTimer(true);
-    count(due, minutes);
-  });
+  const { timer, ended, saving, now, start, pause, resume, stop, retry, discard } = useFocusTimer(
+    day,
+    (due, minutes) => {
+      const card = cards.find((c) => c.key === due.id);
+      if (!card) return;
+      if (settings.sounds) playSound('timerDone');
+      navigator.vibrate?.([30, 80, 30]);
+      setWatched({ subject: { label: card.label, color: card.look.color }, finished: minutes });
+      setShowTimer(true);
+    },
+    (due, minutes) => {
+      const card = cards.find((c) => c.key === due.id);
+      // Started on an earlier day, it counts for that one
+      return card?.target && due.day === day ? toggle(card, { add: minutes }) : addElsewhere(due.id, due.day, minutes);
+    },
+  );
   const timed = timer && cards.find((c) => c.key === timer.id);
   const subject = timed ? { label: timed.label, color: timed.look.color } : watched?.subject;
 
   const openTimer = (card: PromiseCardData) => {
     // Sound can only be woken by a tap, and the end comes without one
     if (settings.sounds) prepareSound();
+    if (ended) {
+      toast.error('Save or discard the finished timer first.');
+      return;
+    }
     if (timer && timer.id !== card.key) {
       toast.error('A timer is already running. Stop it first.');
     } else if (!timer) {
-      start(card.key, card.amountToday ?? 0, card.target!);
+      start(card.key, card.label, card.amountToday ?? 0, card.target!);
     }
     setWatched(null);
     setShowTimer(true);
@@ -175,6 +235,17 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
         backOn={dayOff ? firstDayBack(settings.daysOff, day) : undefined}
       />
       <DayStrip days={shownStrip} />
+      {ended && !saving && (
+        <div role="status" className="diri-surface-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
+          <p className="diri-body wrap-anywhere text-ink">
+            {ended.done} {ended.done === 1 ? 'minute' : 'minutes'} on “{cards.find((c) => c.key === ended.id)?.label ?? ended.label ?? 'a promise'}” {ended.done === 1 ? 'is' : 'are'} not saved yet.
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" onClick={retry}>Save</Button>
+            <Button type="button" variant="ghost" onClick={discard}>Discard</Button>
+          </div>
+        </div>
+      )}
       <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promises</h2>
         {byGroup(shown).map(({ name, items }) => (
@@ -194,9 +265,10 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
               showExperiment={showExperiment}
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
-              onToggle={() => toggle(card)}
+              onToggle={() => void toggle(card)}
               onArchive={() => move(card, true)}
-              onAmount={(amount) => toggle(card, amount)}
+              onAmount={(amount) => void toggle(card, { amount })}
+              onAdd={(add) => void toggle(card, { add })}
               onTimer={() => openTimer(card)}
               timeLeft={timer?.id === card.key ? clock(timer.minutes * 60_000 - elapsedMs(timer, Math.max(now, timer.startedAt))) : undefined}
             />
@@ -213,18 +285,18 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
           timer={timer}
           now={now}
           finished={timer ? null : watched?.finished ?? null}
+          unsaved={Boolean(ended) && !saving}
           onPause={pause}
           onResume={() => {
             if (settings.sounds) prepareSound();
             resume();
           }}
           onStop={() => {
-            const minutes = stop();
-            if (timer && minutes > 0) count(timer, minutes);
+            stop();
             setShowTimer(false);
           }}
           onDiscard={() => {
-            stop();
+            discard();
             setShowTimer(false);
           }}
         />

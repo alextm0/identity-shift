@@ -15,7 +15,10 @@ interface AmountProps {
   card: Pick<PromiseCardData, 'label' | 'unit' | 'amountToday'>;
   target: number;
   kept: boolean;
+  /** A new amount in all, typed by hand. */
   onAmount: (amount: number) => void;
+  /** One of the buttons: this much more. */
+  onAdd: (step: number) => void;
   /** For a promise counted in minutes: start the timer, or go back to the one that runs. */
   onTimer?: () => void;
   /** What is left on the timer of this promise, while there is one. */
@@ -23,7 +26,7 @@ interface AmountProps {
 }
 
 /** How far a counted promise is today, with a button or two to add to it. */
-export function Amount({ card, target, kept, onAmount, onTimer, timeLeft }: AmountProps) {
+export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft }: AmountProps) {
   const [draft, setDraft] = useState<string | null>(null);
   // Kept is all of it, also when another screen kept it without a number, so adding more never takes it back
   const done = kept ? Math.max(card.amountToday ?? 0, target) : card.amountToday ?? 0;
@@ -72,7 +75,7 @@ export function Amount({ card, target, kept, onAmount, onTimer, timeLeft }: Amou
           </Button>
           <div className="flex gap-2">
             {amountSteps(target).map((step) => (
-              <Button key={step} type="button" variant="outline" aria-label={`Add ${step} ${unit}: ${card.label}`} onClick={() => onAmount(done + step)} className={outline}>
+              <Button key={step} type="button" variant="outline" aria-label={`Add ${step} ${unit}: ${card.label}`} onClick={() => onAdd(step)} className={outline}>
                 +{step}
               </Button>
             ))}
