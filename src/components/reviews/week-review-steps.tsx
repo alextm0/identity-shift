@@ -33,6 +33,7 @@ const MARKS: Record<WeekPromise["days"][number]["state"], string> = {
   unknown: "border border-dashed border-ink-muted/60",
   open: "bg-fill-active",
   off: "bg-fill-hover",
+  skipped: "border border-ink-muted/40 bg-fill-hover",
 };
 
 function Numbers({ record, kept, target }: Pick<WeekReview, "record" | "kept" | "target">) {

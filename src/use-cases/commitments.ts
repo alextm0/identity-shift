@@ -18,11 +18,13 @@ export interface CommitmentPromise {
   startsOn?: string | null;
   /** The first day on which it owes nothing any more. */
   archivedOn?: string | null;
+  /** The one day on which its experiment was ended before it was marked. */
+  skippedOn?: string | null;
 }
 
 /** Whether a promise was there from `first` to `last`, at least for a day. Every rule about owing asks this. */
-export const isThere = ({ startsOn, archivedOn }: Pick<CommitmentPromise, "startsOn" | "archivedOn">, first: string, last = first) =>
-  (!startsOn || startsOn <= last) && (!archivedOn || archivedOn > first);
+export const isThere = ({ startsOn, archivedOn, skippedOn }: Pick<CommitmentPromise, "startsOn" | "archivedOn" | "skippedOn">, first: string, last = first) =>
+  (!startsOn || startsOn <= last) && (!archivedOn || archivedOn > first) && !(first === last && skippedOn === first);
 
 export interface SprintWindow {
   startDate: Date | string;

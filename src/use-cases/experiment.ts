@@ -2,6 +2,8 @@ import { randomUUID } from "crypto";
 import { addDays } from "date-fns";
 import type { ExperimentFormData, CreateSprintGoalData } from "@/lib/validators";
 import { toStoredDay } from "@/lib/date-utils";
+import type { CommitmentPromise, SprintWindow } from "./commitments";
+import { isOwedOn, localDay } from "./promise-days";
 import { shiftDay } from "./days-off";
 
 const MAX_NAME = 80;
@@ -12,6 +14,14 @@ const MAX_NAME = 80;
  */
 export const lastDayWhenEnded = (firstDay: string, today: string, answeredToday: boolean) =>
     answeredToday || firstDay >= today ? today : shiftDay(today, -1);
+
+/**
+ * What is skipped when an experiment is ended today: what today asked for and nobody marked. It stays visible as
+ * skipped, and does not count against the person. A number of times a week is owed on no day, so it is left alone.
+ */
+export const skippedWhenEnded = <P extends CommitmentPromise & { id: string }>(
+    promises: P[], window: SprintWindow, marked: Set<string>, today: string
+): string[] => promises.filter((p) => !marked.has(p.id) && isOwedOn(p, window, localDay(today))).map((p) => p.id);
 
 /**
  * Turns "I will do X for Y weeks" into the sprint it is stored as: one goal for each yearly goal served,

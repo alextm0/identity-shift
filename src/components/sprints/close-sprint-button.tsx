@@ -71,7 +71,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>What did you decide?</DialogTitle>
-            <DialogDescription>This ends the experiment. Your record stays.</DialogDescription>
+            <DialogDescription>This ends the experiment. Your record stays. What you have not marked today shows as skipped, not missed.</DialogDescription>
           </DialogHeader>
           <div role="radiogroup" aria-label="Decision" className="-mx-3 space-y-0.5">
             {CHOICES.map((c) => {

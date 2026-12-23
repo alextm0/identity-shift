@@ -8,7 +8,7 @@ import { createOwnershipCondition, createOwnershipAndIdCondition, normalizeDate,
 import { randomUUID } from "crypto";
 import { unstable_cache } from 'next/cache';
 import { dayKey, stableDay } from "@/lib/date-utils";
-import { lastDayWhenEnded } from "@/use-cases/experiment";
+import { lastDayWhenEnded, skippedWhenEnded } from "@/use-cases/experiment";
 import { getSettings } from "./settings";
 import { syncSprintGoalsWithPromises, createSprintGoalWithPromises, ownSeries } from "./sprint-goals";
 import { joinable } from "@/use-cases/series";
@@ -461,9 +461,10 @@ export async function setSprintNote(id: string, userId: string, note: string | n
 }
 
 export async function closeSprintById(id: string, userId: string, decision: ExperimentDecision, note: string | null, today: string) {
+    const { daysOff } = await getSettings(userId);
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
-            const [own] = await tx.select({ startDate: sprint.startDate }).from(sprint)
+            const [own] = await tx.select({ startDate: sprint.startDate, endDate: sprint.endDate }).from(sprint)
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId)).for("update");
             if (!own) return [];
             // A part of a target that was counted has no mark yet, but it was done today
@@ -475,6 +476,12 @@ export async function closeSprintById(id: string, userId: string, decision: Expe
                 .innerJoin(promise, eq(promiseAmount.promiseId, promise.id))
                 .where(and(eq(promise.sprintId, id), eq(promiseAmount.date, date))).limit(1);
             const endedOn = lastDayWhenEnded(dayKey(own.startDate), today, Boolean(mark ?? amount));
+            const its = await tx.select().from(promise).where(eq(promise.sprintId, id));
+            const marked = await tx.select({ id: promiseLog.promiseId }).from(promiseLog)
+                .innerJoin(promise, eq(promiseLog.promiseId, promise.id))
+                .where(and(eq(promise.sprintId, id), eq(promiseLog.date, date)));
+            const skipped = skippedWhenEnded(its, { startDate: own.startDate, endDate: own.endDate, daysOff }, new Set(marked.map((m) => m.id)), today);
+            if (skipped.length > 0) await tx.update(promise).set({ skippedOn: today, updatedAt: new Date() }).where(inArray(promise.id, skipped));
             return await tx.update(sprint)
                 .set({ active: false, decision, decisionNote: note, endedOn, updatedAt: new Date() })
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))

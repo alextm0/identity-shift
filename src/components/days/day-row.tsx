@@ -14,8 +14,9 @@ const MARKS: Record<DayPromiseState, string> = {
   missed: "border border-ink-muted",
   unknown: "border border-dashed border-ink-muted/60",
   open: "bg-fill-active",
+  skipped: "border border-ink-muted/40 bg-fill-hover",
 };
-const ANSWERS: Record<DayPromiseState, string> = { kept: "Kept", missed: "Not kept", unknown: "Missed, not logged", open: "Not this day" };
+const ANSWERS: Record<DayPromiseState, string> = { kept: "Kept", missed: "Not kept", unknown: "Missed, not logged", open: "Not this day", skipped: "Skipped" };
 const answerOf = ({ avoid, state }: DayPromise, isToday: boolean) =>
   isToday && state === "open" ? "Open" : avoid && state === "missed" ? "It happened" : avoid && state === "kept" ? "Clean" : ANSWERS[state];
 
@@ -202,5 +203,7 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
 
 function countKept({ promises, energy }: DayRecord) {
   if (promises.length === 0) return energy === null ? "Logged" : `Energy ${energy} of 5`;
-  return `${promises.filter((p) => p.state === "kept").length} of ${promises.length} kept`;
+  const counted = promises.filter((p) => p.state !== "skipped");
+  if (counted.length === 0) return "Skipped";
+  return `${counted.filter((p) => p.state === "kept").length} of ${counted.length} kept`;
 }
