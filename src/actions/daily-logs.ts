@@ -93,13 +93,15 @@ export const saveDailyAuditAction = createAction(
             Object.entries(validated.promiseCompletions).filter(([id]) => ownIds.has(id))
         );
 
+        // What the form left out stays as it is
+        const line = (words: string | undefined, max: number) => (words === undefined ? undefined : sanitizeText(words.trim(), max));
         const logId = await saveDailyAudit(userId, place && chosen ? { ...place, mainGoalId: chosen.id } : place, {
             date: validated.date,
             energy: validated.energy,
             blockerTag: validated.blockerTag,
-            win: sanitizeText(validated.win?.trim(), 500),
-            proof: sanitizeText(validated.proof?.trim(), 280),
-            noticed: sanitizeText(validated.noticed?.trim(), 280),
+            win: line(validated.win, 500),
+            proof: line(validated.proof, 280),
+            noticed: line(validated.noticed, 280),
             note: validated.note,
             promiseCompletions,
             clean: (validated.clean ?? []).filter((id) => goals.some((goal) => goal.promises.some((p) => p.id === id && isAvoid(p)))),

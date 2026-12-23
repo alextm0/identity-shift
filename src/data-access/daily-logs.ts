@@ -232,7 +232,7 @@ async function markClean(tx: Tx, userId: string, day: Pick<DailyLog, "id" | "dat
     }))).onConflictDoNothing();
 }
 
-/** The whole form of one day. */
+/** The whole form of one day. A field that is left out stays as it is, so a page that is out of date erases nothing. */
 export async function saveDailyAudit(
     userId: string,
     place: DayPlace,
@@ -256,12 +256,12 @@ export async function saveDailyAudit(
             const day = await ensureDay(tx, userId, normalizeDate(data.date), place);
             await tx.update(dailyLog).set({
                 ...(place && { mainGoalId: place.mainGoalId }),
-                energy: data.energy ?? null,
-                blockerTag: data.blockerTag ?? null,
-                win: data.win || null,
-                proof: data.proof || null,
-                noticed: data.noticed || null,
-                note: data.note || null,
+                ...(data.energy !== undefined && { energy: data.energy }),
+                ...(data.blockerTag !== undefined && { blockerTag: data.blockerTag }),
+                ...(data.win !== undefined && { win: data.win || null }),
+                ...(data.proof !== undefined && { proof: data.proof || null }),
+                ...(data.noticed !== undefined && { noticed: data.noticed || null }),
+                ...(data.note !== undefined && { note: data.note || null }),
                 updatedAt: new Date(),
             }).where(eq(dailyLog.id, day.id));
 
