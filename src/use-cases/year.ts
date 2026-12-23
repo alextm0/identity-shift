@@ -51,6 +51,7 @@ export interface YearDay {
     state: DayState;
     /** Part of the day's promises that was kept, from 0 to 1. */
     ratio: number;
+    win: string | null;
 }
 
 export interface WeekKept {
@@ -72,7 +73,7 @@ interface YearInput {
     /** The person's own day, from appNow(). */
     today: Date;
     sprints: SprintWithDetails[];
-    logs: Pick<DailyLog, "date">[];
+    logs: Pick<DailyLog, "date" | "win">[];
     promiseLogs: Pick<PromiseLog, "promiseId" | "date" | "completed">[];
 }
 
@@ -92,6 +93,7 @@ export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: Yea
     const inYear = all.filter((s) => s.endDate >= first);
 
     const logged = new Set(logs.map((l) => dayKey(l.date)));
+    const winOn = new Map(logs.map((l) => [dayKey(l.date), l.win?.trim() || null]));
     const keptOn = new Map<string, Set<string>>();
     for (const log of promiseLogs) {
         if (!log.completed) continue;
@@ -114,6 +116,7 @@ export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: Yea
             key,
             state: key > todayKey ? "future" : logged.has(key) ? "logged" : running.length > 0 && key < todayKey ? "missed" : "outside",
             ratio: planned > 0 ? kept / planned : 0,
+            win: winOn.get(key) ?? null,
         });
     }
 

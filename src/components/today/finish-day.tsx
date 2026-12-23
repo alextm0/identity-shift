@@ -7,12 +7,14 @@ import { finishDayAction } from '@/actions/daily-logs';
 import { EnergyPicker } from '@/components/daily/energy-picker';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { playSound, prepareSound } from '@/lib/sound/player';
 
 export interface DayLine {
   energy: number | null;
+  win: string;
   noticed: string;
   /** Anything else was written in the full form. */
   more: boolean;
@@ -29,13 +31,14 @@ interface FinishDayProps {
   onFinished?: () => void;
 }
 
-const isWritten = ({ energy, noticed, more }: DayLine) => energy !== null || noticed !== '' || more;
+const isWritten = ({ energy, win, noticed, more }: DayLine) => energy !== null || win !== '' || noticed !== '' || more;
 
-/** The end of the day, without leaving Today: energy and one line. */
+/** The end of the day, without leaving Today: energy, the win and one line. */
 export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFinished }: FinishDayProps) {
   const id = useId();
   const [saved, setSaved] = useState(initial);
   const [energy, setEnergy] = useState(initial.energy);
+  const [win, setWin] = useState(initial.win);
   const [noticed, setNoticed] = useState(initial.noticed);
   const [isSaving, setIsSaving] = useState(false);
   const onScreen = useRef(false);
@@ -44,7 +47,7 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
     return () => { onScreen.current = false; };
   }, []);
 
-  const changed = energy !== saved.energy || noticed.trim() !== saved.noticed;
+  const changed = energy !== saved.energy || win.trim() !== saved.win || noticed.trim() !== saved.noticed;
   const finished = isWritten(saved) && open === 0;
 
   const finish = async () => {
@@ -54,9 +57,14 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
     setIsSaving(true);
     let problem = 'Could not save your day. Check your connection and try again.';
     try {
-      const result = await finishDayAction({ date: new Date(`${day}T10:00:00Z`), energy, noticed });
+      const result = await finishDayAction({
+        date: new Date(`${day}T10:00:00Z`),
+        ...(energy !== saved.energy && { energy }),
+        ...(win.trim() !== saved.win && { win: win.trim() }),
+        ...(noticed.trim() !== saved.noticed && { noticed: noticed.trim() }),
+      });
       if (result.success) {
-        setSaved({ energy, noticed: noticed.trim(), more: true });
+        setSaved({ energy, win: win.trim(), noticed: noticed.trim(), more: true });
         onFinished?.();
         // Not on another page, when they left before a slow save was done
         if (heard && onScreen.current) playSound('dayDone');
@@ -77,12 +85,26 @@ export function FinishDay({ day, saved: initial, open = 0, sounds = false, onFin
       <div>
         <h2 id={`${id}-title`} className="diri-title text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h2>
         <p className="diri-body mt-0.5 text-ink-secondary">
-          {finished ? 'You can still change it.' : open > 0 ? 'This also counts what you avoided today as clean.' : 'How it was, in one line.'}
+          {finished ? 'You can still change it.' : open > 0 ? 'This also counts what you avoided today as clean.' : 'How it was, in a line or two.'}
         </p>
       </div>
       <div className="space-y-2">
         <p id={`${id}-energy`} className="diri-body text-ink">Energy today</p>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
+        <Input
+          id={`${id}-win`}
+          value={win}
+          maxLength={140}
+          autoComplete="off"
+          enterKeyHint="done"
+          placeholder="One thing you want to remember"
+          onChange={(e) => setWin(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          className="max-md:scroll-mb-44"
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor={`${id}-line`} className="block">What did you notice?</Label>

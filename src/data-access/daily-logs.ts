@@ -209,6 +209,7 @@ export async function saveDailyAudit(
         date: Date;
         energy?: number | null;
         blockerTag?: string | null;
+        win?: string;
         proof?: string;
         noticed?: string;
         note?: string;
@@ -222,6 +223,7 @@ export async function saveDailyAudit(
                 ...(place && { mainGoalId: place.mainGoalId }),
                 energy: data.energy ?? null,
                 blockerTag: data.blockerTag ?? null,
+                win: data.win || null,
                 proof: data.proof || null,
                 noticed: data.noticed || null,
                 note: data.note || null,
@@ -238,19 +240,24 @@ export async function saveDailyAudit(
 }
 
 /**
- * The end of a day on Today: energy and one line. Everything else that was written stays.
+ * The end of a day on Today: energy, the win and one line. Everything else that was written stays.
  * `clean` are the promises to avoid something: finishing says that it did not happen, unless it was marked before.
  */
 export async function finishDay(
     userId: string,
     place: DayPlace,
-    data: { date: Date; energy: number | null; noticed: string; clean: string[] }
+    data: { date: Date; energy?: number | null; win?: string; noticed?: string; clean: string[] }
 ) {
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
             const day = await ensureDay(tx, userId, normalizeDate(data.date), place);
             await tx.update(dailyLog)
-                .set({ energy: data.energy, noticed: data.noticed || null, updatedAt: new Date() })
+                .set({
+                    ...(data.energy !== undefined && { energy: data.energy }),
+                    ...(data.win !== undefined && { win: data.win || null }),
+                    ...(data.noticed !== undefined && { noticed: data.noticed || null }),
+                    updatedAt: new Date(),
+                })
                 .where(eq(dailyLog.id, day.id));
             if (data.clean.length > 0) {
                 await tx.insert(promiseLog).values(data.clean.map((promiseId) => ({

@@ -113,6 +113,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       ...(feelings.length > 0
         ? [`- felt holds the words I picked in How We Feel, ${feelings.length} check-ins in all. Some sleep hours come from there too.`] : []),
       "- energy is 1 (low) to 5 (high). Empty means I did not choose one.",
+      ...(sortedDays.some((d) => logs.get(d)?.win) ? ["- win is the one good thing I chose to remember from that day."] : []),
       ...(sortedDays.some((d) => d < ENERGY_CHOSEN_SINCE && logs.get(d)?.energy === 3)
         ? [`- Before ${ENERGY_CHOSEN_SINCE} the app preselected energy 3, so do not trust a 3 from those days.`]
         : []),
