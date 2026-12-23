@@ -224,6 +224,14 @@ async function setMark(tx: Tx, userId: string, promiseId: string, day: Pick<Dail
     });
 }
 
+/** Says of things to avoid that they did not happen, where nothing is marked yet. */
+async function markClean(tx: Tx, userId: string, day: Pick<DailyLog, "id" | "date">, promiseIds: string[]) {
+    if (promiseIds.length === 0) return;
+    await tx.insert(promiseLog).values(promiseIds.map((promiseId) => ({
+        id: randomUUID(), userId, promiseId, date: day.date, dailyLogId: day.id, completed: true,
+    }))).onConflictDoNothing();
+}
+
 /** The whole form of one day. */
 export async function saveDailyAudit(
     userId: string,
@@ -237,6 +245,8 @@ export async function saveDailyAudit(
         noticed?: string;
         note?: string;
         promiseCompletions: Record<string, boolean>;
+        /** Avoided as far as anyone says: a mark that is there already stays. */
+        clean?: string[];
     },
     /** The daily target of each counted promise. */
     targets: Record<string, number> = {}
@@ -260,6 +270,7 @@ export async function saveDailyAudit(
                 if (target) await matchAmount(tx, userId, promiseId, day.date, completed, target);
                 await setMark(tx, userId, promiseId, day, completed);
             }
+            await markClean(tx, userId, day, data.clean ?? []);
             return day.id;
         }),
         "Failed to save daily audit"
@@ -286,11 +297,7 @@ export async function finishDay(
                     updatedAt: new Date(),
                 })
                 .where(eq(dailyLog.id, day.id));
-            if (data.clean.length > 0) {
-                await tx.insert(promiseLog).values(data.clean.map((promiseId) => ({
-                    id: randomUUID(), userId, promiseId, date: day.date, dailyLogId: day.id, completed: true,
-                }))).onConflictDoNothing();
-            }
+            await markClean(tx, userId, day, data.clean);
             return day.id;
         }),
         "Failed to finish the day"
