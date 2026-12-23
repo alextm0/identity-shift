@@ -4,15 +4,18 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
-import { playSound } from '@/lib/sound/player';
+import { playSound, prepareSound } from '@/lib/sound/player';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
+import { clock, elapsedMs, type FocusTimer } from '@/use-cases/timer';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
 import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
+import { TimerScreen, type TimerSubject } from './timer-screen';
 import { TodayHero } from './today-hero';
+import { useFocusTimer } from './use-focus-timer';
 
 interface TodayBoardProps {
   promises: PromiseCardData[];
@@ -93,6 +96,44 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     setTaps((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== card.key)));
   };
 
+  // The timer: its screen can be hidden while it runs
+  const [watched, setWatched] = useState<{ subject: TimerSubject; finished: number | null } | null>(null);
+  const [showTimer, setShowTimer] = useState(false);
+  const count = (timer: FocusTimer, minutes: number) => {
+    const card = cards.find((c) => c.key === timer.id);
+    if (card && timer.day === day) void toggle(card, (card.amountToday ?? 0) + minutes);
+    else if (card?.target) {
+      // Started on an earlier day, so it counts for that one
+      const amount = timer.before + minutes;
+      void markPromiseAction({ promiseId: card.key, date: new Date(`${timer.day}T10:00:00Z`), mark: amount >= card.target ? 'kept' : 'none', amount })
+        .then((result) => (result.success ? toast.success(`Counted ${minutes} minutes for ${timer.day}`) : toast.error(result.error)))
+        .catch(() => toast.error('Could not save the timer. Add the minutes by hand.'));
+    }
+  };
+  const { timer, now, start, pause, resume, stop } = useFocusTimer(day, (due, minutes) => {
+    const card = cards.find((c) => c.key === due.id);
+    if (!card || minutes < 1) return;
+    if (settings.sounds) playSound('timerDone');
+    navigator.vibrate?.([30, 80, 30]);
+    setWatched({ subject: { label: card.label, color: card.look.color }, finished: minutes });
+    setShowTimer(true);
+    count(due, minutes);
+  });
+  const timed = timer && cards.find((c) => c.key === timer.id);
+  const subject = timed ? { label: timed.label, color: timed.look.color } : watched?.subject;
+
+  const openTimer = (card: PromiseCardData) => {
+    // Sound can only be woken by a tap, and the end comes without one
+    if (settings.sounds) prepareSound();
+    if (timer && timer.id !== card.key) {
+      toast.error('A timer is already running. Stop it first.');
+    } else if (!timer) {
+      start(card.key, card.amountToday ?? 0, card.target!);
+    }
+    setWatched(null);
+    setShowTimer(true);
+  };
+
   return (
     <>
       <TodayHero
@@ -115,10 +156,36 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
               onToggle={() => toggle(card)}
               onAmount={(amount) => toggle(card, amount)}
+              onTimer={() => openTimer(card)}
+              timeLeft={timer?.id === card.key ? clock(timer.minutes * 60_000 - elapsedMs(timer, Math.max(now, timer.startedAt))) : undefined}
             />
           ))}
         </ul>
       </section>
+      {subject && (
+        <TimerScreen
+          open={showTimer}
+          onOpenChange={setShowTimer}
+          subject={subject}
+          timer={timer}
+          now={now}
+          finished={timer ? null : watched?.finished ?? null}
+          onPause={pause}
+          onResume={() => {
+            if (settings.sounds) prepareSound();
+            resume();
+          }}
+          onStop={() => {
+            const minutes = stop();
+            if (timer && minutes > 0) count(timer, minutes);
+            setShowTimer(false);
+          }}
+          onDiscard={() => {
+            stop();
+            setShowTimer(false);
+          }}
+        />
+      )}
       <FinishDay
         key={day}
         day={day}
