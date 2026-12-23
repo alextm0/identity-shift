@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Days", description: "Every day you r
 export default async function DaysPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const [{ view }, { today, days }] = await Promise.all([searchParams, getDays()]);
   return (
-    <Page>
+    <Page className="lg:max-w-4xl">
       <PageHeader title="Days">
         <Button asChild variant="outline"><Link href={`/dashboard/daily?date=${today}`}>Write about today</Link></Button>
       </PageHeader>

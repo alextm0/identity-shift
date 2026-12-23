@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
@@ -21,6 +21,7 @@ import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './
 import { TimerScreen, type TimerSubject } from './timer-screen';
 import { TodayHero } from './today-hero';
 import { useFocusTimer } from './use-focus-timer';
+import { useTodayKeys } from './use-today-keys';
 
 interface TodayBoardProps {
   promises: PromiseCardData[];
@@ -31,6 +32,8 @@ interface TodayBoardProps {
   settings: UserSettings;
   /** What was written about today. */
   line: DayLine;
+  /** What stands under the end of the day, beside the promises on a wide screen. */
+  children?: ReactNode;
 }
 
 /** A tap shows at once, and stands until the page from the server says the same. */
@@ -57,7 +60,7 @@ const NOT_SAVED = 'Could not save that. Check your connection and try again.';
 const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
-export function TodayBoard({ promises, strip, streak, day, settings, line }: TodayBoardProps) {
+export function TodayBoard({ promises, strip, streak, day, settings, line, children }: TodayBoardProps) {
   const [taps, setTaps] = useState<Record<string, Tap>>({});
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
@@ -230,8 +233,16 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     setShowTimer(true);
   };
 
+  // 1 to 9 keep the things to do, in the order they were written, and W goes to the win
+  const numbered = cards.filter((c) => c.kind !== 'avoid').slice(0, 9);
+  useTodayKeys({
+    ...Object.fromEntries(numbered.map((card, i) => [String(i + 1), () => void toggle(card)])),
+    w: () => document.querySelector<HTMLInputElement>('[data-win]')?.focus(),
+  });
+
   return (
-    <>
+    <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
+      <div className="space-y-8">
       <TodayHero
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: c.keptToday }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
@@ -266,6 +277,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
             <PromiseCard
               key={card.key}
               card={card}
+              shortcut={numbered.indexOf(card) + 1 || undefined}
               settings={dayOff ? { ...settings, showLapses: false } : settings}
               showExperiment={showExperiment}
               burst={burst?.key === card.key ? burst.colors : null}
@@ -306,6 +318,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
           }}
         />
       )}
+      </div>
+      <div className="space-y-8">
       <FinishDay
         key={day}
         day={day}
@@ -315,6 +329,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
         sounds={settings.sounds}
         onFinished={() => open.forEach((card) => show(card.key, 'kept'))}
       />
-    </>
+      {children}
+      </div>
+    </div>
   );
 }

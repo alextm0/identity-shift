@@ -88,8 +88,48 @@ async function DashboardContent() {
     { href: '/dashboard/year', label: turning ? `Your year: ${turning}` : 'Your year' },
   ];
 
+  // What follows the promises, or stands beside them on a wide screen
+  const rest = (
+    <>
+      {!activeSprint && upcomingSprints[0] && (
+        <NotStartedCard name={upcomingSprints[0].name} startDate={upcomingSprints[0].startDate} />
+      )}
+
+      {activeSprintsWithMetrics.length === 0 && (
+        <section className="diri-surface-2 rounded-2xl p-5">
+          <h2 className="diri-title text-ink">Nothing is running</h2>
+          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">When you are ready, pick one small thing to try.</p>
+          <Button asChild size="lg" className="w-full sm:w-auto">
+            <Link href="/dashboard/start">Start an experiment</Link>
+          </Button>
+        </section>
+      )}
+
+      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} sounds={settings.sounds} />}
+
+      <section aria-labelledby="lookback-title" className="space-y-3">
+        <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
+        <LinkList links={lookBack} />
+      </section>
+
+      <div className="border-t border-border pt-6">
+        {words ? (
+          <Link href="/dashboard/year" className="block rounded-lg">
+            <p className="diri-title wrap-anywhere text-pretty text-ink">“{words.why}”</p>
+            <p className="diri-body mt-0.5 wrap-anywhere text-ink-secondary">What you said about: {words.text}</p>
+          </Link>
+        ) : (
+          <Link href="/docs" className="block rounded-lg">
+            <p className="diri-title text-ink">{principle.title}</p>
+            <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
+          </Link>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <Page>
+    <Page className={prioritiesWithProgress.length > 0 ? 'xl:max-w-5xl' : undefined}>
       <PageHeader
         title={format(now, 'EEEE, MMMM d')}
         description={
@@ -130,45 +170,15 @@ async function DashboardContent() {
           day={today}
           settings={settings}
           line={line}
-        />
+        >
+          {rest}
+        </TodayBoard>
       ) : (
-        <DayStrip days={consistencyData} />
+        <>
+          <DayStrip days={consistencyData} />
+          {rest}
+        </>
       )}
-
-      {!activeSprint && upcomingSprints[0] && (
-        <NotStartedCard name={upcomingSprints[0].name} startDate={upcomingSprints[0].startDate} />
-      )}
-
-      {activeSprintsWithMetrics.length === 0 && (
-        <section className="diri-surface-2 rounded-2xl p-5">
-          <h2 className="diri-title text-ink">Nothing is running</h2>
-          <p className="diri-body mt-0.5 mb-4 text-ink-secondary">When you are ready, pick one small thing to try.</p>
-          <Button asChild size="lg" className="w-full sm:w-auto">
-            <Link href="/dashboard/start">Start an experiment</Link>
-          </Button>
-        </section>
-      )}
-
-      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} sounds={settings.sounds} />}
-
-      <section aria-labelledby="lookback-title" className="space-y-3">
-        <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
-        <LinkList links={lookBack} />
-      </section>
-
-      <div className="border-t border-border pt-6">
-        {words ? (
-          <Link href="/dashboard/year" className="block rounded-lg">
-            <p className="diri-title wrap-anywhere text-pretty text-ink">“{words.why}”</p>
-            <p className="diri-body mt-0.5 wrap-anywhere text-ink-secondary">What you said about: {words.text}</p>
-          </Link>
-        ) : (
-          <Link href="/docs" className="block rounded-lg">
-            <p className="diri-title text-ink">{principle.title}</p>
-            <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
-          </Link>
-        )}
-      </div>
     </Page>
   );
 }

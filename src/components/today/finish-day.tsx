@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { BLOCKERS, type BlockerTag } from '@/lib/blockers';
 import { playSound, prepareSound } from '@/lib/sound/player';
 import { cn } from '@/lib/utils';
+import { useModKey } from '@/hooks/use-mod-key';
 
 export interface DayLine {
   energy: number | null;
@@ -42,6 +43,7 @@ const isWritten = ({ energy, win, noticed, blocker, more }: DayLine) => energy !
 /** The end of the day, without leaving Today: energy, the win and one line. */
 export function FinishDay({ day, saved: initial, open = 0, unkept = false, sounds = false, onFinished }: FinishDayProps) {
   const id = useId();
+  const mod = useModKey();
   const [saved, setSaved] = useState(initial);
   const [energy, setEnergy] = useState(initial.energy);
   const [win, setWin] = useState(initial.win);
@@ -92,7 +94,16 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} data-unsaved={changed || undefined} className="diri-surface-2 space-y-5 rounded-2xl p-5">
+    <section
+      aria-labelledby={`${id}-title`}
+      data-unsaved={changed || undefined}
+      className="diri-surface-2 space-y-5 rounded-2xl p-5"
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || isSaving || (!changed && open === 0)) return;
+        e.preventDefault();
+        void finish();
+      }}
+    >
       <div>
         <h2 id={`${id}-title`} className="diri-title text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h2>
         <p className="diri-body mt-0.5 text-ink-secondary">
@@ -128,6 +139,8 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
         <Input
           id={`${id}-win`}
+          data-win
+          aria-keyshortcuts="w"
           value={win}
           maxLength={140}
           autoComplete="off"
@@ -150,7 +163,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
           className="resize-none max-md:scroll-mb-44"
         />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}>
           {isSaving && <DotLoader label="Saving" />}
           {finished ? 'Save changes' : 'Finish the day'}
@@ -159,6 +172,9 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
           <Link href={`/dashboard/daily?date=${day}`}>{asksBlocker ? 'Add proof' : 'Proof and what got in the way'}</Link>
         </Button>
       </div>
+      <p className="diri-caption hidden text-ink-muted lg:pointer-fine:block">
+        <kbd className="diri-kbd">W</kbd> goes to the win, <kbd className="diri-kbd">{mod === '⌘' ? '⌘' : 'Ctrl'}</kbd> <kbd className="diri-kbd">Enter</kbd> saves.
+      </p>
     </section>
   );
 }
