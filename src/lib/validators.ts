@@ -85,6 +85,8 @@ export const MAX_CUE = 80;
 
 // Promise schema (binary only - no numeric tracking). Whatever is left out stays as it is saved.
 export const MAX_AMOUNT = 10000;
+/** A win can be a few sentences. The limit only keeps a page from being sent by mistake. */
+export const MAX_WIN = 2000;
 export const MAX_UNIT = 20;
 export const MAX_GROUP = 24;
 
@@ -131,7 +133,7 @@ export const DailyAuditSchema = z.object({
     clean: z.array(z.string()).max(50).optional(),
     energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
-    win: z.string().max(500).optional(),     // the one good thing of the day; the first app allowed 500
+    win: z.string().max(MAX_WIN).optional(), // the one good thing of the day, as long as it needs to be
     proof: z.string().max(280).optional(),   // one line of evidence
     noticed: z.string().max(280).optional(), // one thing noticed
     note: z.string().max(140).optional(),
@@ -157,7 +159,7 @@ export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
 export const FinishDaySchema = z.object({
     date: z.date(),
     energy: z.number().int().min(1).max(5).nullable().optional(),
-    win: z.string().max(500).optional(),
+    win: z.string().max(MAX_WIN).optional(),
     noticed: z.string().max(280).optional(),
     /** Null takes it back. */
     blockerTag: z.nativeEnum(BlockerTag).nullable().optional(),

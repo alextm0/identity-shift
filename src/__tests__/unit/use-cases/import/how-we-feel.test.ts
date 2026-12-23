@@ -46,6 +46,11 @@ describe("readHowWeFeel", () => {
     expect(read(night, 0).rows[0].day).toBe("2026-11-04");
   });
 
+  it("keeps a 0 of sleep or exercise as a 0, and reads no answer from a 0 of meditation", () => {
+    const [row] = read([{ Date: "2026 Tue Nov 3 8:05 PM", Mood: "Calm", Exercise: "0.0", Sleep: "0.0", Meditation: "0.0" }]).rows;
+    expect(row).toMatchObject({ exerciseMin: 0, sleepHours: 0, meditationMin: null });
+  });
+
   it("reads dates from a phone with a 24-hour clock, and with a narrow space before PM", () => {
     expect(read([{ Date: "2026 Tue Nov 3 20:05", Mood: "Calm" }]).rows[0].at).toBe("2026-11-03T20:05");
     expect(read([{ Date: "2026 Tue Nov 3 8:05\u202FPM", Mood: "Calm" }]).rows[0].at).toBe("2026-11-03T20:05");

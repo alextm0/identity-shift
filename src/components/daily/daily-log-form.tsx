@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BLOCKERS, type BlockerTag } from "@/lib/blockers";
-import { DailyAuditSchema, type DailyAuditData } from "@/lib/validators";
+import { DailyAuditSchema, MAX_WIN, type DailyAuditData } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
 import { EnergyPicker } from "./energy-picker";
@@ -14,7 +14,6 @@ import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -359,7 +358,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
 
         <div className="space-y-2">
           <label htmlFor="win" className={FIELD_TITLE}>Win of the day {OPTIONAL}</label>
-          <Input id="win" {...form.register("win")} maxLength={140} autoComplete="off" placeholder="One thing you want to remember" className={CLEAR_OF_BARS} />
+          <Textarea id="win" {...form.register("win")} maxLength={MAX_WIN} rows={1} autoComplete="off" placeholder="One thing you want to remember" className={cn("field-sizing-content max-h-60 min-h-11 resize-none", CLEAR_OF_BARS)} />
         </div>
         <div className="space-y-2">
           <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>

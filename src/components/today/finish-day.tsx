@@ -7,12 +7,12 @@ import { finishDayAction } from '@/actions/daily-logs';
 import { EnergyPicker } from '@/components/daily/energy-picker';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { BLOCKERS, type BlockerTag } from '@/lib/blockers';
 import { playSound, prepareSound } from '@/lib/sound/player';
 import { cn } from '@/lib/utils';
+import { MAX_WIN } from '@/lib/validators';
 import { useModKey } from '@/hooks/use-mod-key';
 
 export interface DayLine {
@@ -137,18 +137,24 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
       )}
       <div className="space-y-2">
         <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
-        <Input
+        <Textarea
           id={`${id}-win`}
           data-win
           aria-keyshortcuts="w"
           value={win}
-          maxLength={140}
+          maxLength={MAX_WIN}
+          rows={1}
           autoComplete="off"
           enterKeyHint="done"
           placeholder="One thing you want to remember"
           onChange={(e) => setWin(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          className="max-md:scroll-mb-44"
+          // Enter is "done", as it was on the one line field. Shift with Enter starts a new line
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+          }}
+          className="field-sizing-content max-h-60 min-h-11 resize-none max-md:scroll-mb-44"
         />
       </div>
       <div className="space-y-2">

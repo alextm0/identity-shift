@@ -220,7 +220,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
   useTodayKeys({
     ...Object.fromEntries(numbered.map((card, i) => [String(i + 1), () => void toggle(card)])),
     w: () => {
-      const win = document.querySelector<HTMLInputElement>('[data-win]');
+      const win = document.querySelector<HTMLTextAreaElement>('[data-win]');
       win?.focus();
       // What is there gets added to, not written in front of
       win?.setSelectionRange(win.value.length, win.value.length);
