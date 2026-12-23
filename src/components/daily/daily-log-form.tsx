@@ -34,6 +34,9 @@ const OPTIONAL = <span className="diri-body font-normal text-ink-muted">Optional
 /** Keeps a field that gets focus clear of the save bar and the tab bar on a phone. */
 const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 
+/** What the person writes or picks, apart from the ticks. */
+const WRITTEN = ["energy", "blockerTag", "win", "proof", "noticed", "note"] as const;
+
 interface DailyLogFormProps {
   /** The experiment that ran on this day. A day can also be written without one. */
   activeSprint?: SprintWithDetails;
@@ -109,18 +112,24 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
   const watchedData = form.watch();
 
-  // The ticks as they were when the page opened, and the ones changed here since
-  const [loaded] = useState(() => ({ ...form.getValues("promiseCompletions") }));
-  const changed = useRef(new Set<string>());
+  // The form as it is saved, as far as this page knows: as it opened, and then as it last sent it
+  const [saved] = useState(() => ({ ...form.getValues(), promiseCompletions: { ...form.getValues("promiseCompletions") } }));
 
   /**
-   * Only the ticks that the person changed are sent: the page may be older than what is saved, for example after a
-   * tap on Today in another tab, and the rest would take that back.
+   * Only what the person changed is sent: the page may be older than what is saved, for example after a tap on Today
+   * in another tab, and the rest would take that back.
    */
   const changedOnly = useCallback((data: DailyAuditData): DailyAuditData => {
-    for (const [id, tick] of Object.entries(data.promiseCompletions)) if (tick !== loaded[id]) changed.current.add(id);
-    return { ...data, promiseCompletions: Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id]) => changed.current.has(id))) };
-  }, [loaded]);
+    const words = Object.fromEntries(WRITTEN.filter((key) => data[key] !== saved[key]).map((key) => [key, data[key]]));
+    const ticks = Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, tick]) => tick !== saved.promiseCompletions[id]));
+    return { date: data.date, mainGoalId: data.mainGoalId, ...words, promiseCompletions: ticks };
+  }, [saved]);
+
+  /** After a save has worked, what it sent is not sent again. */
+  const remember = useCallback(({ promiseCompletions, ...words }: DailyAuditData) => {
+    Object.assign(saved, words);
+    Object.assign(saved.promiseCompletions, promiseCompletions);
+  }, [saved]);
 
   // Determine if we have a persisted ID
   const currentLogId = savedLogId || initialData?.id;
@@ -158,8 +167,10 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
       setIsSaving(true);
       try {
-        const result = await saveDailyAuditAction(changedOnly(watchedData as DailyAuditData));
+        const sent = changedOnly(watchedData as DailyAuditData);
+        const result = await saveDailyAuditAction(sent);
         if (!result.success) throw new Error(result.error);
+        remember(sent);
 
         // Only update state if component is still mounted
         if (isMountedRef.current) {
@@ -184,7 +195,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [watchedData, isPending, isSaving, isNewEntry, changedOnly]);
+  }, [watchedData, isPending, isSaving, isNewEntry, changedOnly, remember]);
 
   const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
@@ -196,14 +207,15 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
     setIsPending(true);
     try {
-      const ticks = changedOnly(data);
+      const sent = changedOnly(data);
       // Only the button says that what should be avoided, and was not answered, did not happen
       const answered = new Set((initialData?.promiseLogs ?? []).map((log) => log.promiseId));
       const clean = scheduledPromises
-        .filter((p) => isAvoid(p) && data.promiseCompletions[p.id] && !answered.has(p.id) && !changed.current.has(p.id))
+        .filter((p) => isAvoid(p) && data.promiseCompletions[p.id] && !answered.has(p.id) && !(p.id in sent.promiseCompletions))
         .map((p) => p.id);
-      const result = await saveDailyAuditAction({ ...ticks, clean });
+      const result = await saveDailyAuditAction({ ...sent, clean });
       if (result.success) {
+        remember(sent);
         if (heard && isMountedRef.current) playSound("dayDone");
         if (result.data?.id) {
           setSavedLogId(result.data.id);
