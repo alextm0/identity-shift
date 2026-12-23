@@ -8,7 +8,8 @@ import { Segmented } from "@/components/ui/segmented";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import type { GoalRecord, YearGoal } from "@/use-cases/year";
 import type { GoalOutcome } from "@/lib/validators/planning";
-import { DIMENSION_LABELS } from "@/lib/validators/yearly-review";
+import type { Area } from "@/use-cases/areas";
+import { AreaBlock } from "./area-list";
 import { GoalRecordRow } from "./goal-record";
 
 const OUTCOMES: { value: GoalOutcome; label: string }[] = [
@@ -19,31 +20,35 @@ const OUTCOMES: { value: GoalOutcome; label: string }[] = [
 
 interface YearGoalsProps {
   planId: string;
-  goals: YearGoal[];
+  /** The areas that have a goal. */
+  areas: Area[];
   records: Record<string, GoalRecord>;
   /** The year is ending or over, so each goal can be answered for. */
   closing: boolean;
+  /** The year is not over, so an area can say that nothing is running. */
+  open: boolean;
 }
 
-/** Each goal of the year with the person's own words and the record next to it. */
-export function YearGoals({ planId, goals, records, closing }: YearGoalsProps) {
+/** The goals of the year by area of life, each with the person's own words and the record next to it. */
+export function YearGoals({ planId, areas, records, closing, open }: YearGoalsProps) {
   return (
     <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
-      {goals.map((goal) => (
-        <li key={goal.id} className="space-y-3 p-4 sm:p-5">
-          <div>
-            <h3 className="diri-subtitle wrap-anywhere text-ink">{goal.text}</h3>
-            {goal.category && <p className="diri-caption text-ink-secondary">{DIMENSION_LABELS[goal.category]}</p>}
-          </div>
-          {(goal.whyMatters || goal.definitionOfDone) && (
-            <div className="diri-body space-y-1 wrap-anywhere text-ink-secondary">
-              {goal.whyMatters && <p><span className="text-ink-muted">You said: </span>“{goal.whyMatters}”</p>}
-              {goal.definitionOfDone && <p><span className="text-ink-muted">Done when: </span>{goal.definitionOfDone}</p>}
+      {areas.map((area) => (
+        <AreaBlock key={area.label} area={area} open={open}>
+          {area.goals.map((goal) => (
+            <div key={goal.id} className="space-y-3">
+              <h4 className="diri-body font-medium wrap-anywhere text-ink">{goal.text}</h4>
+              {(goal.whyMatters || goal.definitionOfDone) && (
+                <div className="diri-body space-y-1 wrap-anywhere text-ink-secondary">
+                  {goal.whyMatters && <p><span className="text-ink-muted">You said: </span>“{goal.whyMatters}”</p>}
+                  {goal.definitionOfDone && <p><span className="text-ink-muted">Done when: </span>{goal.definitionOfDone}</p>}
+                </div>
+              )}
+              <GoalRecordRow record={records[goal.id]} />
+              {closing && <Outcome planId={planId} goal={goal} />}
             </div>
-          )}
-          <GoalRecordRow record={records[goal.id]} />
-          {closing && <Outcome planId={planId} goal={goal} />}
-        </li>
+          ))}
+        </AreaBlock>
       ))}
     </ul>
   );

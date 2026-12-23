@@ -2,6 +2,7 @@ import { Figures } from "@/components/reviews/figures";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { yearGoals, type YearRecord } from "@/use-cases/year";
 import { YearDays } from "./year-days";
+import { lifeAreas } from "@/use-cases/areas";
 import { YearGoals } from "./year-goals";
 
 /** What the year was meant to be next to what it was, before anything gets rated. */
@@ -29,7 +30,7 @@ export function LookBack({ year, plan, record }: { year: number; plan: PlanningW
       {plan && goals.length > 0 && (
         <section aria-labelledby="then-goals" className="space-y-3">
           <h2 id="then-goals" className="diri-title text-ink">How did each goal end?</h2>
-          <YearGoals planId={plan.id} goals={goals} records={record.byGoal} closing />
+          <YearGoals planId={plan.id} areas={lifeAreas(goals, record.byGoal, null, null).filter((a) => a.goals.length > 0)} records={record.byGoal} closing open={false} />
         </section>
       )}
       {hasRecord && (
