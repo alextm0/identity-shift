@@ -8,7 +8,7 @@ export function generateAlerts(logs: DailyLog[], summary: WeeklySummary, daysToL
   // Visibility gap (most important - put first)
   const daysLogged = logs.length;
   if (daysLogged < Math.min(5, daysToLog)) {
-    alerts.push(`VISIBILITY_GAP: ${daysLogged} of ${daysToLog} days logged this week. The other days are unknown.`);
+    alerts.push(`VISIBILITY_GAP: ${daysLogged} of ${daysToLog} days logged this week. Nothing was written on the others.`);
   }
 
   // Critical Energy Level

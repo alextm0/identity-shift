@@ -24,7 +24,7 @@ describe("buildDays", () => {
     expect(build({ sprints: [] })).toEqual([]);
   });
 
-  it("never calls a day missed when nobody wrote about it", () => {
+  it("tells a day nobody wrote about apart from one that was not kept", () => {
     // "walk" is a weekly promise: no single day owes it, so there is nothing that is not known
     expect(states({}, "2026-11-04")).toEqual(["unknown", "open", "unknown"]);
     expect(states({ logs: [log("2026-11-04")] }, "2026-11-04")).toEqual(["missed", "open", "unknown"]);
@@ -66,6 +66,15 @@ describe("monthsOf", () => {
     const [month] = monthsOf(build({ logs: [log("2026-11-02")] }), "2026-11-05");
     expect(month.rows.map((row) => (row.type === "day" ? row.day.key : `${row.from} ${row.to} ${row.count}`)))
       .toEqual(["2026-11-05", "2026-11-03 2026-11-04 2", "2026-11-02"]);
+  });
+
+  it("marks a run of unwritten days on which something was owed, so that they can be logged", () => {
+    const [owed] = monthsOf(build({ logs: [log("2026-11-02")] }), "2026-11-05");
+    expect(owed.rows[1]).toMatchObject({ type: "empty", count: 2, owed: true });
+    // Nothing is due on a Wednesday or a Thursday here
+    const mondays = { ...sprint, goals: [{ ...sprint.goals[0], promises: [promise("write", { scheduleDays: [1] })] }] } as unknown as SprintWithDetails;
+    const [free] = monthsOf(build({ sprints: [mondays], logs: [log("2026-11-02")] }), "2026-11-05");
+    expect(free.rows[1]).toMatchObject({ type: "empty", count: 2, owed: false });
   });
 
   it("keeps a day that only another app knows about", () => {

@@ -59,7 +59,7 @@ describe("buildAiExport", () => {
         });
         expect(row(text, "2027-01-01")).toBe("2027-01-01,Fri,yes,1,-,0,4,,,,,,,");
         expect(row(text, "2027-01-02")).toBe("2027-01-02,Sat,yes,0,-,1,,,,,,,,");
-        expect(row(text, "2027-01-03")).toBe("2027-01-03,Sun,no,,-,,,,,,,,,");
+        expect(row(text, "2027-01-03")).toBe("2027-01-03,Sun,no,0,-,,,,,,,,,");
         expect(row(text, "2027-01-04")).toBe("2027-01-04,Mon,no,,,,,,,,,,,");
         expect(text).toContain("2 of 4 days are logged");
         expect(text).not.toContain("\n2027-01-05,");

@@ -58,7 +58,7 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
               <div className="min-w-0">
                 <h3 className="diri-body wrap-anywhere text-ink">{promise.text}</h3>
                 {promise.notRecorded > 0 && (
-                  <p className="diri-caption tabular-nums text-ink-secondary">{days(promise.notRecorded)} not recorded</p>
+                  <p className="diri-caption tabular-nums text-ink-secondary">{days(promise.notRecorded)} not logged</p>
                 )}
                 {promise.archivedOn && <p className="diri-caption tabular-nums text-ink-secondary">Archived {format(asDate(promise.archivedOn), "MMMM d")}</p>}
                 {severalExperiments && <p className="diri-caption wrap-anywhere text-ink-secondary">{promise.experiment}</p>}
@@ -76,7 +76,7 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-ink-secondary" />Kept</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ink-muted" />Missed</li>
         {promises.some((promise) => promise.notRecorded > 0) && (
-          <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-ink-muted/60" />Not recorded</li>
+          <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-ink-muted/60" />Missed, not logged</li>
         )}
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-fill-active" />Nothing owed</li>
       </ul>
