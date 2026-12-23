@@ -16,10 +16,12 @@ import { getGoalChoices } from "@/queries/year";
 import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
-import { howOften } from "@/use-cases/commitments";
+import { howOften, isAvoid } from "@/use-cases/commitments";
+import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
+import { daysAway } from "@/use-cases/away";
 import { dayStreak, promiseStreak } from "@/use-cases/streaks";
 import { isDueToday, stripDays, weekProgress } from "@/use-cases/today";
-import { daysSinceKept, isOwedOn, keptDays, localKey, promiseDays, shownWindow } from "@/use-cases/promise-days";
+import { brokenDays, daysSinceKept, isOwedOn, keptDays, localKey, promiseDays, promiseWeeks, shownWindow } from "@/use-cases/promise-days";
 
 const STRIP_DAYS = 7;
 /** As far back as a streak can go. */
@@ -77,7 +79,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         activeSprintsPromise,
         getSprints(userId),
         getTodayLogForUser(userId, normalizeDate(now)),
-        getDailyLogs(userId, 31), // The calendar shows the whole month
+        getDailyLogs(userId, 90), // As far back as the squares on a card go
         getWeeklyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest weekly review
         getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
         getCompletedYearlyReview(userId, CURRENT_YEAR),
@@ -147,6 +149,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const servedGoals = choices.filter(c => servedIds.has(c.id));
 
     const keptOn = keptDays(recentPromiseLogs);
+    const brokenOn = brokenDays(recentPromiseLogs);
+    const logged = new Set(recentLogs.map((log) => dayKey(log.date)));
 
     // Calculate progress for each promise (the new Focus Priorities) - Aggregate from ONLY RUNNING sprints
     const prioritiesWithProgress = runningSprints.flatMap(sprint =>
@@ -161,10 +165,13 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
         const keptKeys = keptOn.get(promise.id);
         const { from, count } = shownWindow(promise.sprint, now);
+        const known = { logged, broken: brokenOn.get(promise.id) };
 
         return {
             key: promise.id,
             label: promise.text,
+            kind: isAvoid(promise) ? 'avoid' as const : 'do' as const,
+            cue: promise.cue,
             look: promise.look,
             yearGoal: promise.yearGoal,
             type: promise.type,
@@ -173,16 +180,24 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             progress,
             isComplete: kept >= target,
             howOften: howOften(promise),
-            days: promiseDays(promise, promise.sprint, keptKeys, from, count, now),
-            week: promiseDays(promise, promise.sprint, keptKeys, startOfWeek(now, { weekStartsOn: 1 }), 7, now),
+            days: promiseDays(promise, promise.sprint, keptKeys, from, count, now, known),
+            week: promiseDays(promise, promise.sprint, keptKeys, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
+            weeks: promiseWeeks(promise, promise.sprint, keptKeys, now),
             streak: promiseStreak(promise, parts, keptOn, now),
             keptToday: keptKeys?.has(localKey(now)) ?? false,
+            brokenToday: isAvoid(promise) && (brokenOn.get(promise.id)?.has(localKey(now)) ?? false),
             owedToday: isOwedOn(promise, promise.sprint, now),
             dueToday: isDueToday(promise, promise.sprint, { kept, target }, now),
             lastKept: daysSinceKept(promise.sprint, keptKeys, now),
             sprintName: promise.sprint.name,
         };
     }).filter((p) => p.weeklyTarget > 0); // Nothing is due this week once the experiment is over
+
+    // The days nobody wrote anything about since the last time, with what can still be filled in
+    const away = daysAway(recentLogs, parts.map(({ sprint }) => sprint), now).map((key) => ({
+        key,
+        promises: promisesOnDay(sprintOnDay(rawRecentSprints, key), key).map((p) => ({ id: p.id, text: p.text, kind: p.kind })),
+    }));
 
     // Calculate time metrics (year, quarter, sprint)
     const yearStart = startOfYear(now);
@@ -247,6 +262,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         consistencyData,
         prioritiesWithProgress,
         streak: dayStreak(parts, keptOn, now),
+        away,
         servedGoals,
         timeMetrics,
         datesWithLogs,

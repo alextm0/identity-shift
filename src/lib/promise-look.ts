@@ -13,7 +13,7 @@ export const PROMISE_ICONS = [
 ] as const;
 export type PromiseIconName = (typeof PROMISE_ICONS)[number];
 
-export const PROMISE_VIEWS = ["days", "week", "none"] as const;
+export const PROMISE_VIEWS = ["days", "week", "weeks", "none"] as const;
 export type PromiseView = (typeof PROMISE_VIEWS)[number];
 
 export interface PromiseLook {

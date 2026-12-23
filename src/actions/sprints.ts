@@ -17,7 +17,8 @@ import { setSprintGoalLink } from "@/data-access/sprint-goals";
 import { getGoalChoices } from "@/queries/year";
 import { getUserNow } from "@/lib/user-time-zone";
 import { buildExperiment } from "@/use-cases/experiment";
-import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, MAX_PROMISES } from "@/lib/validators";
+import { localKey } from "@/use-cases/promise-days";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, MAX_CUE, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -62,15 +63,18 @@ export const startExperimentAction = createAction(
         await requireNoOpenExperiment(userId);
 
         const now = await getUserNow(userId);
-        const goal = validated.goalId ? await requireOwnGoal(userId, validated.goalId, now) : undefined;
+        const goalTexts = new Map<string, string>();
+        for (const goalId of new Set(validated.promises.map((p) => p.goalId))) {
+            if (goalId) goalTexts.set(goalId, (await requireOwnGoal(userId, goalId, now)).text);
+        }
         const experiment = buildExperiment(
             {
                 ...validated,
                 why: sanitizeText(validated.why, 200),
-                promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200) })),
+                promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200), cue: sanitizeText(p.cue, MAX_CUE) })),
             },
             now,
-            goal?.text
+            goalTexts
         );
         const id = randomUUID();
         await createSprint({ id, userId, active: true, ...experiment });
@@ -123,7 +127,8 @@ export const startSprintAction = createAction(
                 goalText: sanitizeText(g.goalText, 500),
                 promises: g.promises.map(p => ({
                     ...p,
-                    text: sanitizeText(p.text, 200)
+                    text: sanitizeText(p.text, 200),
+                    cue: p.cue && sanitizeText(p.cue, MAX_CUE)
                 }))
             }))
         });
@@ -185,7 +190,8 @@ export const updateSprintAction = createActionWithParam(
                 goalText: sanitizeText(g.goalText, 500),
                 promises: g.promises.map(p => ({
                     ...p,
-                    text: sanitizeText(p.text, 200)
+                    text: sanitizeText(p.text, 200),
+                    cue: p.cue && sanitizeText(p.cue, MAX_CUE)
                 }))
             }));
         }
@@ -248,7 +254,7 @@ export const closeSprintAction = createAction(
             throw new BusinessRuleError("This experiment has already ended");
         }
 
-        await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null);
+        await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null, localKey(await getUserNow(userId)));
 
         revalidateSprintPaths();
 

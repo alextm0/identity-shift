@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { finishDayAction, saveDailyAuditAction } from '@/actions/daily-logs';
+import { DailyLogForm } from '@/components/daily/daily-log-form';
+import { FinishDay } from '@/components/today/finish-day';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('@/actions/daily-logs', () => ({
+  saveDailyAuditAction: vi.fn().mockResolvedValue({ success: true, data: { id: 'd1' } }),
+  finishDayAction: vi.fn().mockResolvedValue({ success: true, data: { clean: [] } }),
+  deleteDailyLogAction: vi.fn(),
+}));
+
+describe('a day', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('can be written when nothing is running', async () => {
+    const user = userEvent.setup();
+    render(<DailyLogForm targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    expect(screen.queryByText('Did you keep it?')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/What did you notice/), 'slept late');
+    await user.click(screen.getByRole('button', { name: 'Energy 2 of 5' }));
+    await user.click(screen.getByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalledOnce());
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0]).toMatchObject({ mainGoalId: null, energy: 2, noticed: 'slept late', promiseCompletions: {} });
+  });
+
+  it('is finished on Today with energy and one line', async () => {
+    const user = userEvent.setup();
+    const onFinished = vi.fn();
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, noticed: '', more: false }} onFinished={onFinished} />);
+    expect(screen.getByRole('button', { name: 'Finish the day' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Energy 4 of 5' }));
+    await user.type(screen.getByLabelText('What did you notice?'), 'good walk');
+    await user.click(screen.getByRole('button', { name: 'Finish the day' }));
+    await screen.findByRole('heading', { name: 'Today is finished' });
+    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, noticed: 'good walk' });
+    expect(onFinished).toHaveBeenCalledOnce();
+  });
+
+  it('can be finished without a word when there is something to count as clean', () => {
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, noticed: '', more: false }} open={1} />);
+    expect(screen.getByRole('button', { name: 'Finish the day' })).toBeEnabled();
+  });
+});

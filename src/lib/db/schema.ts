@@ -1,4 +1,4 @@
-import { pgTable, pgSchema, text, integer, bigint, timestamp, boolean, json, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { pgTable, pgSchema, text, integer, bigint, real, timestamp, boolean, json, uniqueIndex, index } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 const authSchema = pgSchema('neon_auth');
@@ -178,6 +178,7 @@ export const sprint = pgTable('sprint', {
     active: boolean('active').notNull().default(true),
     decision: text('decision'), // set when it ends: 'persist' | 'pause' | 'pivot'
     decisionNote: text('decisionNote'), // optional: what was learned
+    endedOn: text('endedOn'), // YYYY-MM-DD, the person's own day on which it was ended. endDate stays the planned one
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 }, (table) => ({
@@ -204,6 +205,8 @@ export const promise = pgTable('promise', {
     type: text('type').notNull(),             // 'daily' | 'weekly'
     scheduleDays: integer('scheduleDays').array(), // For daily: [1,2,3,4,5] = Mon-Fri (0=Sun, 1=Mon, ..., 6=Sat)
     weeklyTarget: integer('weeklyTarget'),           // For weekly: e.g., 3 for "gym 3x/week"
+    kind: text('kind').notNull().default('do'), // 'do' | 'avoid'
+    cue: text('cue'), // optional: when and where
     color: text('color'), // null: chosen by src/lib/promise-look.ts
     icon: text('icon'),
     view: text('view'), // null: follows the setting
@@ -284,6 +287,9 @@ export const weeklyReview = pgTable('weeklyReview', {
     alerts: json('alerts').notNull(), // JSON: [string alert messages]
     oneChange: text('oneChange').notNull(), // 'CUT_SCOPE'|'ADD_RECOVERY'|'FIX_MORNING'|'REMOVE_DISTRACTION'|'KEEP_SAME'
     changeReason: text('changeReason'), // optional: user's reasoning
+    changeText: text('changeText'), // the change in their own words
+    lastChange: text('lastChange'), // 'yes' | 'partly' | 'no': did last week's change happen
+    shareLine: text('shareLine'), // optional: one line to send to someone
     createdAt: timestamp('createdAt').notNull().defaultNow(),
 }, (table) => ({
     weeklyReviewOrderIdx: index('weeklyReview_userId_weekEndDate_idx').on(table.userId, table.weekEndDate),
@@ -350,6 +356,49 @@ export const auditLog = pgTable('auditLog', {
     auditLogUserIdx: index('auditLog_userId_createdAt_idx').on(table.userId, table.createdAt),
     // Index for querying entity history
     auditLogEntityIdx: index('auditLog_entityType_entityId_idx').on(table.entityType, table.entityId),
+}));
+
+// FEELING: one check-in brought in from a mood app
+export const feeling = pgTable('feeling', {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull().references(() => users.id),
+    source: text('source').notNull(), // 'how-we-feel'
+    externalId: text('externalId').notNull(), // the same check-in in a later file has the same one
+    day: text('day').notNull(), // YYYY-MM-DD, after the hour at which the person's day starts
+    at: text('at').notNull(), // YYYY-MM-DDTHH:mm on the person's own clock
+    feelings: json('feelings').$type<string[]>().notNull(),
+    people: json('people').$type<string[]>(),
+    places: json('places').$type<string[]>(),
+    events: json('events').$type<string[]>(),
+    note: text('note'),
+    sleepHours: real('sleepHours'),
+    exerciseMin: real('exerciseMin'),
+    meditationMin: real('meditationMin'),
+    steps: integer('steps'),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => ({
+    uniqueCheckIn: uniqueIndex('feeling_userId_source_externalId_idx').on(table.userId, table.source, table.externalId),
+    feelingDayIdx: index('feeling_userId_day_idx').on(table.userId, table.day),
+}));
+
+// HABIT_DAY: one day that was marked in another habit app
+export const habitDay = pgTable('habitDay', {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull().references(() => users.id),
+    source: text('source').notNull(), // 'grit'
+    externalId: text('externalId').notNull(),
+    habit: text('habit').notNull(),
+    kind: text('kind').notNull(), // 'do' | 'avoid' | 'track'
+    day: text('day').notNull(), // YYYY-MM-DD
+    state: text('state').notNull(), // 'kept' | 'partly' | 'missed' | 'skipped' | 'tracked'
+    amount: real('amount'),
+    goal: real('goal'),
+    unit: text('unit'),
+    note: text('note'),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => ({
+    uniqueHabitDay: uniqueIndex('habitDay_userId_source_externalId_idx').on(table.userId, table.source, table.externalId),
+    habitDayDayIdx: index('habitDay_userId_day_idx').on(table.userId, table.day),
 }));
 
 // RATE_LIMIT (Security)

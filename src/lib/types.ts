@@ -11,7 +11,9 @@ import {
     yearlyReview,
     sprintGoal,
     promise,
-    promiseLog
+    promiseLog,
+    feeling,
+    habitDay
 } from '@/lib/db/schema';
 import type { WheelOfLife, SprintPriority, DailyPriorityLog, ProofOfWork, PlanningGoal, SimplifiedGoal, AnnualGoal, AntiGoal } from '@/lib/validators';
 
@@ -37,6 +39,12 @@ export type PromiseLog = InferSelectModel<typeof promiseLog>;
 export type NewPromiseLog = InferInsertModel<typeof promiseLog>;
 
 
+
+export type Feeling = InferSelectModel<typeof feeling>;
+export type NewFeeling = InferInsertModel<typeof feeling>;
+
+export type HabitDay = InferSelectModel<typeof habitDay>;
+export type NewHabitDay = InferInsertModel<typeof habitDay>;
 
 export type DailyLog = InferSelectModel<typeof dailyLog>;
 export type NewDailyLog = InferInsertModel<typeof dailyLog>;
@@ -77,6 +85,8 @@ export interface PlanningWithTypedFields extends Omit<Planning, 'wheelOfLife' | 
  */
 export interface SprintWithPriorities extends Omit<Sprint, 'priorities'> {
     priorities: SprintPriority[];
+    /** endDate is the last day it really ran. This is the day it was meant to end, for the edit form. */
+    plannedEndDate?: Date;
 }
 
 export interface SprintWithDetails extends SprintWithPriorities {

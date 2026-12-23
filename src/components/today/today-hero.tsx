@@ -42,9 +42,11 @@ function Ring({ parts }: { parts: RingPart[] }) {
         })}
       </svg>
       <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-        <span className="diri-display tabular-nums text-ink">
-          {kept}<span className="text-ink-secondary">/{parts.length}</span>
-        </span>
+        {parts.length > 0 && (
+          <span className="diri-display tabular-nums text-ink">
+            {kept}<span className="text-ink-secondary">/{parts.length}</span>
+          </span>
+        )}
       </span>
     </div>
   );
@@ -52,9 +54,13 @@ function Ring({ parts }: { parts: RingPart[] }) {
 
 const inARow = (count: number) => (count === 1 ? '1 day' : `${count} days in a row`);
 
-function message(parts: RingPart[], streak: Streak, showStreak: boolean) {
+function message(parts: RingPart[], streak: Streak, showStreak: boolean, open: number) {
   const kept = parts.filter((p) => p.kept).length;
   const left = parts.length - kept;
+  // What should be avoided can only be counted once the day is over
+  if (left === 0 && open > 0) {
+    return { title: parts.length > 0 ? 'All done, clean so far' : 'Clean so far', text: 'Finish the day tonight to count it.' };
+  }
   if (parts.length === 0) return { title: 'Nothing is owed today', text: 'What you keep anyway still counts.' };
   if (left === 0) {
     const longest = showStreak && streak.current > 1 && streak.current === streak.best;
@@ -73,11 +79,13 @@ interface TodayHeroProps {
   parts: RingPart[];
   streak: Streak;
   showStreak: boolean;
+  /** Things to avoid that nobody has answered yet. */
+  open?: number;
 }
 
 /** How far today is, and how long the run is. */
-export function TodayHero({ parts, streak, showStreak }: TodayHeroProps) {
-  const { title, text } = message(parts, streak, showStreak);
+export function TodayHero({ parts, streak, showStreak, open = 0 }: TodayHeroProps) {
+  const { title, text } = message(parts, streak, showStreak, open);
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
       <Ring parts={parts} />

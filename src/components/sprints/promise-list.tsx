@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { AttachGoal } from "@/components/year/goal-select";
-import { howOften } from "@/use-cases/commitments";
+import { howOften, isAvoid } from "@/use-cases/commitments";
 import type { GoalChoice } from "@/use-cases/year";
 import type { SprintWithDetails } from "@/lib/types";
 
@@ -17,8 +17,11 @@ export function PromiseList({ sprint, choices = [] }: { sprint: SprintWithDetail
           <ul className="space-y-2">
             {goal.promises.map((promise) => (
               <li key={promise.id} className="diri-body flex items-baseline justify-between gap-4">
-                <span className="min-w-0 wrap-anywhere text-ink">{promise.text}</span>
-                <span className="shrink-0 tabular-nums text-ink-secondary">{howOften(promise)}</span>
+                <span className="min-w-0 wrap-anywhere text-ink">
+                  {promise.text}
+                  {promise.cue && <span className="diri-caption block text-ink-secondary">{promise.cue}</span>}
+                </span>
+                <span className="shrink-0 tabular-nums text-ink-secondary">{isAvoid(promise) && "Avoid. "}{howOften(promise)}</span>
               </li>
             ))}
           </ul>
