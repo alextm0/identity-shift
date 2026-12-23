@@ -123,7 +123,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
     // Auto-save when step changes (not during typing)
     useEffect(() => {
-        if (currentStep > 1 && isDirty && !isCompleting) {
+        if (isDirty && !isCompleting) {
             const timeoutId = setTimeout(() => {
                 autoSave();
             }, 2000); // Debounce 2 seconds to avoid interrupting typing
@@ -131,7 +131,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
             return () => clearTimeout(timeoutId);
         }
         return undefined;
-    }, [currentStep, autoSave, isDirty, isCompleting]);
+    }, [autoSave, isDirty, isCompleting]);
 
     /** A new step starts at its title, not where the last one was scrolled to. */
     const turnPage = (to: 1 | -1) => {

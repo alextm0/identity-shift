@@ -5,7 +5,7 @@ import { getPlanningByUserIdAndYear, getPlanYears } from "@/data-access/planning
 import { getPromiseLogsForDateRange } from "@/data-access/promises";
 import { getSprints } from "@/data-access/sprints";
 import { getYearlyReviews } from "@/data-access/yearly-reviews";
-import { dayKey, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { dayKey, toStoredDay, getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
 import { parseWheelRatings } from "@/lib/type-helpers";
 import { buildYearRecord, goalChoices } from "@/use-cases/year";
@@ -68,6 +68,8 @@ export async function getYearData(requested?: number) {
     const known = new Set(choices.map((c) => c.id));
     const unattached = sprints.filter((s) => s.active && !s.goals.some((g) => known.has(g.goalId))).map((s) => ({ name: s.name }));
 
+    const open = sprints.find((s) => s.active);
+
     return {
         year,
         years,
@@ -85,7 +87,8 @@ export async function getYearData(requested?: number) {
                 review: turnReview?.status === "completed" ? "done" as const : turnReview ? "started" as const : "open" as const,
                 plan: nextPlan?.status === "completed" ? "done" as const : nextPlan ? "started" as const : "open" as const,
                 attached: sprints.some((s) => s.active && s.goals.some((g) => (nextPlan?.annualGoals ?? []).some((a) => a.id === g.goalId))),
-                hasOpenExperiment: sprints.some((s) => s.active),
+                /** "over" still waits for its decision, and only then can the next one start. */
+                experiment: !open ? "none" as const : dayKey(open.endDate) < dayKey(toStoredDay(now)) ? "over" as const : "running" as const,
             }
             : null,
     };
