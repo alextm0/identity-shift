@@ -27,7 +27,8 @@ const IDENTITY_OPTIONS = [
 ];
 
 interface MonthlyReviewPanelNewProps {
-  activeSprint: SprintWithDetails;
+  /** Every experiment that ran in this month, the latest one last. */
+  sprints: SprintWithDetails[];
   monthlyLogs: DailyLog[];
   promiseLogs: PromiseLog[];
   monthStr: string;
@@ -42,7 +43,7 @@ function savedRating(review: MonthlyReviewWithTypedFields) {
 
 /** One month. Give it the month as its key: what is typed is read from the saved review only once, so a page that comes back later erases nothing. */
 export function MonthlyReviewPanelNew({
-  activeSprint,
+  sprints,
   monthlyLogs,
   promiseLogs,
   monthStr,
@@ -57,7 +58,6 @@ export function MonthlyReviewPanelNew({
   const [oneChange, setOneChange] = useState(latestReview?.oneChange ?? "");
   const [rating, setRating] = useState(latestReview ? savedRating(latestReview) : null);
   const selfRating = rating ?? 5;
-  const nothingLogged = monthlyLogs.length === 0;
 
   // The rating comes before the numbers, or they would decide it. Without a logged day there is nothing to hide.
   const [isRated, setIsRated] = useState(Boolean(latestReview));
@@ -72,16 +72,14 @@ export function MonthlyReviewPanelNew({
     const monthStart = startOfMonth(parsedDate);
     const monthEnd = endOfMonth(parsedDate);
 
-    return calculateMonthlySummary(monthlyLogs, activeSprint, promiseLogs, monthStart, monthEnd, now);
-  }, [monthlyLogs, activeSprint, promiseLogs, monthStr, now]);
+    return calculateMonthlySummary(monthlyLogs, sprints, promiseLogs, monthStart, monthEnd, now);
+  }, [monthlyLogs, sprints, promiseLogs, monthStr, now]);
 
   // Calculate reality rating from data
   const realityRating = useMemo(() => {
     const promisesKeptWeight = summary.promisesKeptRatio * 10 * 0.5;
     const daysLoggedWeight = (summary.daysLogged / (summary.daysToLog || 1)) * 10 * 0.3;
-    const goalsWeight = summary.goalSummaries.length > 0
-      ? (summary.goalSummaries.reduce((sum, g) => sum + g.ratio, 0) / summary.goalSummaries.length) * 10 * 0.2
-      : 0;
+    const goalsWeight = summary.goalsRatio * 10 * 0.2;
 
     return Math.min(10, promisesKeptWeight + daysLoggedWeight + goalsWeight);
   }, [summary]);
@@ -91,7 +89,7 @@ export function MonthlyReviewPanelNew({
     setIsPending(true);
     try {
       const result = await createMonthlyReviewAction({
-        sprintId: activeSprint.id,
+        sprintId: sprints[sprints.length - 1].id,
         month: monthStr,
         ...(!onlyRating && { whoWereYou, desiredIdentity, oneChange }),
         perceivedProgress: { overall: selfRating },
@@ -121,6 +119,7 @@ export function MonthlyReviewPanelNew({
     if (await save()) toast.success("Month saved");
   }
 
+  const nothingLogged = summary.daysLogged === 0;
   const percent = (ratio: number) => `${(ratio * 100).toFixed(0)}%`;
 
   if (!isRated && !nothingLogged) {
@@ -160,11 +159,7 @@ export function MonthlyReviewPanelNew({
         />
       </div>
 
-      <MonthlyCalendarHeatmap
-        calendarData={summary.calendarData}
-        experimentStart={activeSprint.startDate}
-        experimentEnd={activeSprint.endDate}
-      />
+      <MonthlyCalendarHeatmap calendarData={summary.calendarData} />
       <MonthlyWeeklyTrend weeklySummaries={summary.weeklySummaries} />
 
       <IntegrityMirror

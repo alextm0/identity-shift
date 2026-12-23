@@ -3,7 +3,6 @@
 import { format, getDay } from "date-fns";
 import { Check } from "lucide-react";
 import { usePersonNow } from "@/components/layout/person-now";
-import { dayKey } from "@/lib/date-utils";
 import type { CalendarDayData } from "@/use-cases/monthly-summary";
 import { cn } from "@/lib/utils";
 
@@ -18,14 +17,10 @@ const SHADES = [
 
 interface MonthlyCalendarHeatmapProps {
   calendarData: CalendarDayData[];
-  experimentStart: Date;
-  experimentEnd: Date;
 }
 
-export function MonthlyCalendarHeatmap({ calendarData, experimentStart, experimentEnd }: MonthlyCalendarHeatmapProps) {
+export function MonthlyCalendarHeatmap({ calendarData }: MonthlyCalendarHeatmapProps) {
   const today = format(usePersonNow(), "yyyy-MM-dd");
-  const first = dayKey(experimentStart);
-  const last = dayKey(experimentEnd);
 
   return (
     <section aria-labelledby="calendar-title" className="space-y-3">
@@ -38,7 +33,7 @@ export function MonthlyCalendarHeatmap({ calendarData, experimentStart, experime
           {calendarData.map((day, index) => {
             const date = format(day.date, "yyyy-MM-dd");
             const isToday = date === today;
-            const expected = date >= first && date <= last && date <= today && !day.off;
+            const expected = day.running && date <= today && !day.off;
             const planned = day.committed > 0;
             const state = day.hasLog
               ? planned ? `${day.kept} of ${day.committed} kept` : "logged"

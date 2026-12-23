@@ -134,7 +134,7 @@ describe("its record", () => {
   });
 
   it("asks for the right number in the month, the year and the whole experiment", () => {
-    expect(calculateMonthlySummary(logs, both, marks as never, local(1), local(31), now).totalPromisesTarget).toBe(23);
+    expect(calculateMonthlySummary(logs, [both], marks as never, local(1), local(31), now).totalPromisesTarget).toBe(23);
     expect(buildYearRecord({ year: 2026, today: now, sprints: [both], logs, promiseLogs: marks }).total.target).toBe(23);
     const summary = calculateSprintSummary([], sprint([old, { ...gym, startsOn: key(18) }]), [], now);
     expect(summary.goalSummaries[0].promises.map((p) => p.target)).toEqual([20, 6]);
