@@ -63,8 +63,8 @@ describe('marking a promise on Today', () => {
     it('knows the same thing to avoid in the experiment that ended today', async () => {
         const goal = (id: string, promises: object[]) => [{ id, promises }];
         vi.mocked(getSprints).mockResolvedValue([
-            { id: 'next', active: true, startDate: at(0), endDate: at(20), goals: goal('g2', [{ id: MINE, text: 'Phone', kind: 'avoid', type: 'daily' }, { id: 'read2', text: 'Read', kind: 'do', type: 'daily' }]) },
-            { id: 'old', active: false, startDate: at(-9), endDate: at(0), goals: goal('g1', [{ id: 'phone1', text: 'phone ', kind: 'avoid', type: 'daily' }, { id: 'read1', text: 'Read', kind: 'do', type: 'daily' }]) },
+            { id: 'next', active: true, startDate: at(0), endDate: at(20), goals: goal('g2', [{ id: MINE, seriesId: 'phone', text: 'Phone', kind: 'avoid', type: 'daily' }, { id: 'read2', seriesId: 'read', text: 'Read', kind: 'do', type: 'daily' }]) },
+            { id: 'old', active: false, startDate: at(-9), endDate: at(0), goals: goal('g1', [{ id: 'phone1', seriesId: 'phone', text: 'phone ', kind: 'avoid', type: 'daily' }, { id: 'read1', seriesId: 'read', text: 'Read', kind: 'do', type: 'daily' }]) },
         ] as never);
         const others = { [MINE]: ['phone1'], phone1: [MINE] };
         await finishDayAction({ date: at(0), energy: 4, win: '', noticed: '' });

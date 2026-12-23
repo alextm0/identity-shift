@@ -92,6 +92,8 @@ export const MAX_GROUP = 24;
 
 export const PromiseSchema = z.object({
     id: z.string().uuid().optional(),
+    /** For a new promise: the earlier one it continues. Never changes one that is saved. */
+    seriesId: z.string().uuid().nullish(),
     text: z.string().trim().min(1).max(200),
     kind: z.enum(PROMISE_KINDS).optional(),
     cue: z.string().trim().max(MAX_CUE).nullish(), // when and where

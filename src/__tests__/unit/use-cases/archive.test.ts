@@ -24,8 +24,8 @@ const at = (d: number) => new Date(`${key(d)}T10:00:00Z`);
 const local = (d: number, hour = 0) => new Date(2026, 11, d, hour);
 const set = (...days: number[]) => new Set(days.map(key));
 
-const write = { id: "write", text: "Write", type: "daily", kind: "do", scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
-const read = { ...write, id: "read", text: "Read" };
+const write = { id: "write", seriesId: "write", text: "Write", type: "daily", kind: "do", scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
+const read = { ...write, id: "read", seriesId: "read", text: "Read" };
 const gym = { id: "gym", text: "Gym", type: "weekly", kind: "do", weeklyTarget: 3 };
 /** Runs from Tuesday, December 1, to Thursday, December 31. */
 const sprint = (promises: object[]) => ({
@@ -96,7 +96,7 @@ describe("a promise that is there for a part of its experiment", () => {
     expect(daysSinceKept(sprint([]), undefined, now, key(21))).toMatchObject({ days: 2, ever: false });
   });
 
-  it("keeps its best streak, and the same words carry the streak on", () => {
+  it("keeps its best streak, and added again it carries the streak on", () => {
     const old = { ...write, archivedOn: key(21) };
     const parts = [{ promise: old, sprint: sprint([]) }];
     const kept = new Map([["write", set(17, 18, 19, 20)], ["again", set(23)]]);

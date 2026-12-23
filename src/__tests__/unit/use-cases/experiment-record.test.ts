@@ -8,7 +8,7 @@ const sprint = {
   goals: [{ goalId: "g", goalText: "Do I write more in the morning?", promises: [{ id: "p", text: "Write", type: "daily" }] }],
 } as unknown as SprintWithDetails;
 
-const day = (key: string, state: string) => ({ key, promises: [{ id: "p", same: "daily do write", state, color: "green" }] }) as unknown as DayRecord;
+const day = (key: string, state: string) => ({ key, promises: [{ id: "p", same: "daily do p", state, color: "green" }] }) as unknown as DayRecord;
 
 describe("experimentRecord", () => {
   it("counts decided days only, and leaves the rest ahead", () => {

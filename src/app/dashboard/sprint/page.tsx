@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { dayKey } from "@/lib/date-utils";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import type { SprintWithDetails } from "@/lib/types";
+import { earlierPromises } from "@/use-cases/series";
 import { getUserNow } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
 
@@ -65,6 +66,8 @@ export default async function SprintControlPage() {
     }
   }
 
+  const earlier = earlierPromises(allSprints);
+
   return (
     <Page>
       <PageHeader title="Experiment">
@@ -96,7 +99,7 @@ export default async function SprintControlPage() {
             </Link>
             <PromiseList sprint={sprint} today={today} choices={choices} goals={goals} />
             <div className="flex items-center gap-2 px-5 py-4">
-              <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
+              <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />
               <CloseSprintButton sprintId={sprint.id} />
               <div className="-mr-2 ml-auto">
                 <DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} />
@@ -114,7 +117,7 @@ export default async function SprintControlPage() {
             <Button asChild size="lg">
               <Link href="/dashboard/start">Start an experiment</Link>
             </Button>
-            {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} />}
+            {annualGoals.length > 0 && <SprintForm annualGoals={annualGoals} earlier={earlier} />}
           </div>
         </section>
       )}

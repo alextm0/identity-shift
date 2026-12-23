@@ -41,7 +41,7 @@ describe('a day', () => {
 
   it('asks about both experiments when one ended on the day the next one started', async () => {
     const user = userEvent.setup();
-    const promise = (id: string, text: string) => ({ id, text, kind: 'do', type: 'daily', scheduleDays: null });
+    const promise = (id: string, text: string) => ({ id, seriesId: text.trim().toLowerCase(), text, kind: 'do', type: 'daily', scheduleDays: null });
     const experiment = (id: string, from: string, to: string, promises: object[]) => ({
       id, name: id, startDate: new Date(`${from}T10:00:00Z`), endDate: new Date(`${to}T10:00:00Z`), goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises }],
     });
@@ -63,7 +63,7 @@ describe('a day', () => {
     const user = userEvent.setup();
     const experiment = (id: string, from: string, to: string) => ({
       id, name: id, startDate: new Date(`${from}T10:00:00Z`), endDate: new Date(`${to}T10:00:00Z`),
-      goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [{ id: `read-${id}`, text: 'Read', kind: 'do', type: 'daily', scheduleDays: null }] }],
+      goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [{ id: `read-${id}`, seriesId: 'read', text: 'Read', kind: 'do', type: 'daily', scheduleDays: null }] }],
     });
     const log = { id: 'd1', date: new Date('2026-12-22T00:00:00Z'), promiseLogs: ['read-old', 'read-next'].map((promiseId) => ({ promiseId, completed: true })) };
     render(<DailyLogForm activeSprint={experiment('next', '2026-12-22', '2026-12-31') as never} endedSprints={[experiment('old', '2026-12-01', '2026-12-22')] as never}

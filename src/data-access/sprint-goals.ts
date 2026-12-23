@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import { NotFoundError } from "@/lib/errors";
 import { unstable_cache } from "next/cache";
 import { dayKey } from "@/lib/date-utils";
+import { joinable, seriesOf } from "@/use-cases/series";
 import type { SprintGoal, SprintPromise } from "@/lib/types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -76,6 +77,7 @@ export async function createSprintGoalWithPromises(
         color?: string | null;
         icon?: string | null;
         view?: string | null;
+        seriesId?: string | null;
     }[],
     tx: DbInstance // Required transaction object
 ) {
@@ -109,12 +111,22 @@ export async function createSprintGoalWithPromises(
                 color: p.color ?? null,
                 icon: p.icon ?? null,
                 view: p.view ?? null,
+                seriesId: p.seriesId ?? null,
                 sortOrder: index,
             }))
         );
     }
 
     return newGoal;
+}
+
+/** Every series this person has. Ids come from the browser, so only these may be continued. */
+export async function ownSeries(userId: string, database: DbInstance): Promise<Set<string>> {
+    const rows: { id: string; seriesId: string | null }[] = await database.select({ id: promise.id, seriesId: promise.seriesId })
+        .from(promise)
+        .innerJoin(sprint, eq(promise.sprintId, sprint.id))
+        .where(eq(sprint.userId, userId));
+    return new Set(rows.map(seriesOf));
 }
 
 /**
@@ -176,6 +188,13 @@ export async function syncSprintGoalsWithPromises(
     if (incomingGoalIds.some((id) => !ownGoalIds.has(id))) {
         throw new NotFoundError("That goal is not part of this experiment");
     }
+
+    // Which earlier promise each new one goes on from, when the person chose one
+    const isDropped = (p: SprintPromise) => removed.includes(p.id) && !p.archivedOn;
+    const stays = currentGoals.flatMap((cg: { promises?: SprintPromise[] }) => (cg.promises ?? []).filter((p) => !p.archivedOn && !isDropped(p)));
+    const added = goals.flatMap((g) => g.promises.filter((p) => !p.id));
+    const wanted = joinable(added.map((p) => p.seriesId), added.some((p) => p.seriesId) ? await ownSeries(userId, database) : new Set(), new Set(stays.map(seriesOf)));
+    const seriesFor = new Map(added.map((p, i) => [p, wanted[i]]));
 
     // 2. Delete goals not in incoming (batched for performance)
     const isRemoved = (p: SprintPromise) => removed.includes(p.id) && !archivedIds.has(p.id);
@@ -281,6 +300,7 @@ export async function syncSprintGoalsWithPromises(
                     sprintId,
                     sprintGoalId: dbGoalId,
                     startsOn,
+                    seriesId: seriesFor.get(p) ?? null,
                     ...pData
                 });
             }

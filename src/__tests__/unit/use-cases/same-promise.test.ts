@@ -23,8 +23,8 @@ const TODAY = key(20); // Sunday
 const now = local(20, 21);
 const WEEK = Array.from({ length: 7 }, (_, i) => key(14 + i));
 
-const write = (id: string, over: object = {}) => ({ id, text: "Write", type: "daily", kind: "do", scheduleDays: null, ...over });
-const gym = (id: string, over: object = {}) => ({ id, text: "Gym", type: "weekly", kind: "do", weeklyTarget: 3, ...over });
+const write = (id: string, over: object = {}) => ({ id, seriesId: "write", text: "Write", type: "daily", kind: "do", scheduleDays: null, ...over });
+const gym = (id: string, over: object = {}) => ({ id, seriesId: "gym", text: "Gym", type: "weekly", kind: "do", weeklyTarget: 3, ...over });
 const experiment = (id: string, from: number, to: number, promises: object[], active = false) => ({
   id, name: id, active, startDate: at(from), endDate: at(to),
   goals: [{ id: `goal-${id}`, goalId: "y", goalText: "Goal", promises }],
@@ -132,14 +132,14 @@ describe("what makes it the same promise", () => {
   const count = (first: object, second: object) =>
     keptTotal(partsOf(experiment("old", 1, 16, [first]), experiment("next", 16, 31, [second])), new Map(), local(14), local(20)).target;
 
-  it("is its words, however they are written", () => {
-    expect(count(write("a"), write("b", { text: " write " }))).toBe(7);
+  it("is what the person chose to continue, whatever its words say", () => {
+    expect(count(write("a", { seriesId: null }), write("b", { seriesId: "a", text: "Write more" }))).toBe(7);
   });
 
-  it("is not something close to it", () => {
-    expect(count(write("a"), write("b", { text: "Write more" }))).toBe(8);
+  it("is not made by the same words alone, nor kept by another kind of promise", () => {
+    expect(count(write("a", { seriesId: null }), write("b", { seriesId: null }))).toBe(8);
     expect(count(write("a"), write("b", { kind: "avoid" }))).toBe(8);
-    expect(count(gym("a"), gym("b", { text: "The gym" }))).toBe(6);
+    expect(count(gym("a"), write("b", { seriesId: "gym" }))).toBe(8);
   });
 });
 
@@ -222,6 +222,11 @@ describe("the day two experiments share, on the other pages", () => {
     const data = { today: TODAY, experiments: sprints, dailyLogs: logs, promiseLogs: marksOf({ w1: [15] }), weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [], feelings: [], habitDays: [] };
     const line = buildAiExport(data as unknown as AiExportData).split("\n").find((text) => text.startsWith(`${key(16)},`))!;
     expect(line).toMatch(/^2026-12-16,Wed,yes,-,-,0,,/);
+  });
+
+  it("tells the AI which columns are one promise, so that it does not go by their words", () => {
+    const data = { today: TODAY, experiments: sprints, dailyLogs: logs, promiseLogs: marks, weeklyReviews: [], monthlyReviews: [], plans: [], yearlyReviews: [], feelings: [], habitDays: [] };
+    expect(buildAiExport(data as unknown as AiExportData)).toContain("one promise that went on: P1 and P3; P2 and P4.");
   });
 
   it("knows an answer that was given on another weekday than the old one asked for", () => {
