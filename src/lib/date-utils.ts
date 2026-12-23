@@ -1,3 +1,5 @@
+import { format } from "date-fns";
+
 /**
  * Utility to determine which years should be used for Annual Review and Planning
  * based on the current date.
@@ -76,3 +78,6 @@ export function dayKey(value: Date | string): string {
 export function toStoredDay(local: Date): Date {
     return new Date(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate(), 10));
 }
+
+/** "December 23, 2026" for a day written as YYYY-MM-DD. */
+export const formatDay = (day: string, shape = "MMMM d, yyyy") => format(new Date(`${day}T00:00:00`), shape);

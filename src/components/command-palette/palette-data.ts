@@ -45,7 +45,8 @@ export const PAGE_TITLES: Record<PalettePage, string> = {
 
 const PAGE_KEYWORDS: Record<string, string> = {
     '/dashboard': 'home dashboard',
-    '/dashboard/daily': 'day write evidence',
+    '/dashboard/days': 'log history diary journal search wins feelings',
+    '/dashboard/import': 'import csv json how we feel grit upload',
     '/dashboard/weekly': 'weekly review',
     '/dashboard/monthly': 'monthly review',
     '/dashboard/statistics': 'stats streak gaps numbers completion notes',

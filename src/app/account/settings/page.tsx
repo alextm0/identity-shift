@@ -54,6 +54,9 @@ export default async function AccountSettingsPage() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                         <Button asChild variant="outline">
+                            <Link href="/dashboard/import">Bring in How We Feel or Grit</Link>
+                        </Button>
+                        <Button asChild variant="outline">
                             <Link href="/dashboard/export">Export for AI</Link>
                         </Button>
                         <ExportDataButton />

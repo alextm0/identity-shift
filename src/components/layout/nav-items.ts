@@ -4,8 +4,9 @@ import {
   CalendarDays,
   CalendarRange,
   ChartNoAxesColumn,
+  FileUp,
   House,
-  PenLine,
+  Rows3,
   Settings,
   Sparkles,
   Target,
@@ -21,7 +22,7 @@ export interface NavItem {
 }
 
 const today: NavItem = { icon: House, label: "Today", href: "/dashboard" };
-const log: NavItem = { icon: PenLine, label: "Log", href: "/dashboard/daily" };
+const days: NavItem = { icon: Rows3, label: "Days", href: "/dashboard/days", covers: ["/dashboard/daily"] };
 const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
 const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
 const statistics: NavItem = { icon: ChartNoAxesColumn, label: "Statistics", href: "/dashboard/statistics" };
@@ -33,10 +34,11 @@ const year: NavItem = {
   covers: ["/dashboard/planning", "/review"],
 };
 const exportAi: NavItem = { icon: Bot, label: "Export for AI", href: "/dashboard/export" };
+const bringIn: NavItem = { icon: FileUp, label: "Bring in", href: "/dashboard/import" };
 const manifesto: NavItem = { icon: BookOpen, label: "Manifesto", href: "/docs" };
 const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings" };
 
-export const mainItems = [today, log, week, month, statistics, experiment, year];
-export const quietItems = [exportAi, manifesto, settings];
-export const phoneTabs = [today, log, statistics, year];
-export const phoneMenuItems = [week, month, experiment, exportAi, manifesto, settings];
+export const mainItems = [today, days, week, month, statistics, experiment, year];
+export const quietItems = [bringIn, exportAi, manifesto, settings];
+export const phoneTabs = [today, days, statistics, year];
+export const phoneMenuItems = [week, month, experiment, bringIn, exportAi, manifesto, settings];
