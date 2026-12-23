@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
+import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
 import { playSound, prepareSound } from '@/lib/sound/player';
 import type { PromiseMarkValue } from '@/lib/validators';
@@ -48,17 +49,24 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
 
-  const cards = promises.map((saved) => {
+  // Archived here, or archived and brought back. The page from the server may be older or newer than that.
+  const [moved, setMoved] = useState<Record<string, { card: PromiseCardData; archived: boolean }>>({});
+  const returned = Object.values(moved).filter(({ card, archived }) => !archived && !promises.some((p) => p.key === card.key));
+
+  const all = [...promises, ...returned.map(({ card }) => card)].map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
     return tap?.day === day && tap.before === stateOf(promise) ? withMark(promise, day, tap.mark, tap.amount) : promise;
   });
-  const keptNow = cards.filter((c) => c.keptToday).length;
+  const cards = all.filter((card) => !moved[card.key]?.archived);
+  // What was kept today still counts when the promise is archived afterwards
   const wasKept = promises.filter((p) => p.keptToday).length;
+  const keptElsewhere = Math.max(0, (strip.find((d) => d.isToday)?.kept ?? 0) - wasKept);
+  const keptNow = keptElsewhere + all.filter((c) => c.keptToday).length;
   const shown = settings.keptLast ? [...cards].sort((a, b) => Number(a.keptToday) - Number(b.keptToday)) : cards;
   const current = streak.before + (keptNow > 0 ? 1 : 0);
   const shownStrip = strip.map((d) => (d.isToday
-    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: d.kept + keptNow - wasKept, due: cards.filter(countsToday).length }
+    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: keptNow, due: Math.max(keptNow, all.filter(countsToday).length) }
     : d));
   const dayOff = isDayOff(settings.daysOff, day);
   const showExperiment = new Set(promises.map((p) => p.sprintName)).size > 1;
@@ -68,7 +76,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
   // So whatever a mark changes on this screen is worked out here.
   const show = (key: string, mark: PromiseMarkValue, amount?: number) =>
-    setTaps((all) => ({ ...all, [key]: { day, before: stateOf(promises.find((p) => p.key === key)!), mark, amount } }));
+    setTaps((all) => ({ ...all, [key]: { day, before: stateOf([...promises, ...returned.map(({ card }) => card)].find((p) => p.key === key)!), mark, amount } }));
 
   // A tap on the round button, or a new amount for a counted promise
   const toggle = async (card: PromiseCardData, amount?: number) => {
@@ -96,6 +104,23 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     }
     toast.error(problem);
     setTaps((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== card.key)));
+  };
+
+  const move = async (card: PromiseCardData, archived: boolean) => {
+    if (archived && timer?.id === card.key) return void toast.error('Stop the timer first.');
+    let problem = 'Could not save that. Check your connection and try again.';
+    try {
+      const result = await (archived ? archivePromiseAction : bringBackPromiseAction)({ promiseId: card.key });
+      if (result.success) {
+        setMoved((others) => ({ ...others, [card.key]: { card, archived } }));
+        if (archived) toast('Archived', { action: { label: 'Undo', onClick: () => void move(card, false) } });
+        return;
+      }
+      problem = result.error;
+    } catch {
+      // Offline: the same message
+    }
+    toast.error(problem);
   };
 
   // The timer: its screen can be hidden while it runs
@@ -158,6 +183,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
               onToggle={() => toggle(card)}
+              onArchive={() => move(card, true)}
               onAmount={(amount) => toggle(card, amount)}
               onTimer={() => openTimer(card)}
               timeLeft={timer?.id === card.key ? clock(timer.minutes * 60_000 - elapsedMs(timer, Math.max(now, timer.startedAt))) : undefined}

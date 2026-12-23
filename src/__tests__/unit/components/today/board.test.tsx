@@ -5,8 +5,12 @@ import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
 import { DEFAULT_SETTINGS, type DayRange } from '@/lib/user-settings';
 import { markPromiseAction } from '@/actions/daily-logs';
+import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
+import { toast } from 'sonner';
 
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
+vi.mock('@/actions/promises', () => ({ archivePromiseAction: vi.fn(), bringBackPromiseAction: vi.fn() }));
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => ({
     key, label: key, kind: 'do', look: promiseLook({ text: key }, 0), howOften: 'Every day', unitsThisWeek: 0, weeklyTarget: 7,
@@ -38,6 +42,42 @@ describe('the day on Today', () => {
     it('does not hold days off against a promise afterwards', () => {
         show([card('Write', { lastKept: { days: 11, off: 10, ever: true } }), card('Read', { lastKept: { days: 11, off: 9, ever: true } })]);
         expect(screen.getAllByText('Last kept 11 days ago')).toHaveLength(1);
+    });
+
+    const archive = async (name: string) => {
+        fireEvent.click(screen.getByRole('button', { name: `Colour and icon: ${name}` }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Archive this promise' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+    };
+
+    it('takes an archived promise away at once, keeps today\'s streak, and brings it back', async () => {
+        vi.mocked(archivePromiseAction).mockResolvedValue({ success: true, data: { archivedOn: '2026-12-24' } } as never);
+        vi.mocked(bringBackPromiseAction).mockResolvedValue({ success: true, data: { archivedOn: null } } as never);
+        const promises = [card('Write', { keptToday: true }), card('Read', {})];
+        const board = (list: PromiseCardData[]) => (
+            <TodayBoard promises={list} strip={[{ key: '2026-12-23', isToday: true, hasLog: true, kept: 1, due: 2 }]} streak={{ before: 4, current: 5, best: 5 }} day="2026-12-23"
+                settings={DEFAULT_SETTINGS} line={{ energy: null, win: '', noticed: '', more: false }} />
+        );
+        const { rerender } = render(board(promises));
+        await archive('Write');
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'Write' })).toBeNull());
+        expect(archivePromiseAction).toHaveBeenCalledWith({ promiseId: 'Write' });
+        expect(screen.getByText('5 days in a row')).toBeInTheDocument();
+
+        rerender(board([promises[1]])); // the page from the server, without it
+        expect(screen.getByText('5 days in a row')).toBeInTheDocument();
+        const [, options] = vi.mocked(toast).mock.calls.at(-1)!;
+        (options!.action as { onClick: () => void }).onClick();
+        expect(await screen.findByRole('heading', { name: 'Write' })).toBeInTheDocument();
+        expect(bringBackPromiseAction).toHaveBeenCalledWith({ promiseId: 'Write' });
+    });
+
+    it('keeps the card when a promise cannot be archived', async () => {
+        vi.mocked(archivePromiseAction).mockResolvedValue({ success: false, error: 'This is the only promise left.' } as never);
+        show([card('Write', {})]);
+        await archive('Write');
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith('This is the only promise left.'));
+        expect(screen.getAllByRole('heading', { name: 'Write' }).length).toBeGreaterThan(0);
     });
 
     it('counts up to a target and keeps the promise when it is reached', async () => {

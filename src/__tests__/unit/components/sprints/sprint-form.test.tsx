@@ -30,9 +30,9 @@ const annualGoals = [{ id: GOAL, text: 'Finish the thesis', category: 'career' }
 
 const savedPromises = () => vi.mocked(updateSprintAction).mock.calls[0][1]!.goals!.flatMap((g) => g.promises);
 
-async function open() {
+async function open(edited = sprint) {
     const user = userEvent.setup();
-    render(<SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />);
+    render(<SprintForm sprintToEdit={edited} annualGoals={annualGoals} />);
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     return user;
 }
@@ -42,6 +42,17 @@ describe('editing an experiment', () => {
     // Missing in jsdom, used by the select
     Element.prototype.scrollIntoView ??= vi.fn();
     beforeEach(() => vi.mocked(updateSprintAction).mockClear());
+
+    it('leaves archived promises out, without asking about their record', async () => {
+        const [goal] = sprint.goals;
+        const user = await open({ ...sprint, goals: [{ ...goal, promises: [goal.promises[0], { ...goal.promises[1], archivedOn: '2026-12-20' }] }] });
+        await next(user);
+        expect(await screen.findByText('1 of 3 promises')).toBeInTheDocument();
+        await next(user);
+        await user.click(await screen.findByRole('button', { name: 'Save' }));
+        await waitFor(() => expect(updateSprintAction).toHaveBeenCalled());
+        expect(savedPromises().map((p) => p.id)).toEqual([READ]);
+    });
 
     it('asks before a removed promise takes its record with it', async () => {
         const user = await open();

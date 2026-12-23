@@ -22,6 +22,7 @@ interface PromiseLookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (look: PromiseLook) => void;
+  onArchive?: () => void;
 }
 
 function LookForm({ promiseId, look, onSaved }: { promiseId: string; look: PromiseLook; onSaved: (look: PromiseLook) => void }) {
@@ -69,7 +70,7 @@ function LookForm({ promiseId, look, onSaved }: { promiseId: string; look: Promi
 }
 
 /** Colour, icon and view of one promise. */
-export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, onSaved }: PromiseLookDialogProps) {
+export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, onSaved, onArchive }: PromiseLookDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -78,6 +79,11 @@ export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, 
           <DialogDescription>How this promise looks, here and in Statistics.</DialogDescription>
         </DialogHeader>
         <LookForm promiseId={promiseId} look={look} onSaved={onSaved} />
+        {onArchive && (
+          <div className="border-t border-border pt-3">
+            <Button type="button" variant="ghost" onClick={onArchive} className="-ml-3">Archive this promise</Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

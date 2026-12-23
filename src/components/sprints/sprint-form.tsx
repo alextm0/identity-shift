@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { SprintFormSchema, MAX_PROMISES, type SprintFormData, type AnnualGoal } from "@/lib/validators";
 import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
 import { howOften } from "@/use-cases/commitments";
+import { notArchived } from "@/use-cases/archive";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
 import { newPromise, PromiseBlocks, promiseProblem, PromisePreview } from "@/components/experiment/promise-blocks";
 import { dateRange } from "./promise-list";
@@ -41,11 +42,12 @@ function toFormValues(sprint: SprintWithDetails | null | undefined, now: Date): 
     name: sprint.name || "",
     startDate: format(new Date(sprint.startDate), DAY),
     endDate: format(new Date(sprint.plannedEndDate ?? sprint.endDate), DAY),
-    goals: sprint.goals.map((g) => ({
+    // Archived promises are not edited, and the server keeps them whatever is sent
+    goals: sprint.goals.filter((g) => g.promises.length === 0 || notArchived(g.promises).length > 0).map((g) => ({
       id: g.id,
       goalId: g.goalId,
       goalText: g.goalText,
-      promises: g.promises.map(toPromiseDraft),
+      promises: notArchived(g.promises).map(toPromiseDraft),
     })),
   };
 }
@@ -159,7 +161,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
   /** Saved promises that this edit deletes, and with them every day marked for them. */
   const droppedPromises = (data: SprintFormData) => {
     const kept = new Set(data.goals.flatMap((g) => g.promises.map((p) => p.id)));
-    return (sprintToEdit?.goals ?? []).flatMap((g) => g.promises).filter((p) => !kept.has(p.id));
+    return notArchived((sprintToEdit?.goals ?? []).flatMap((g) => g.promises)).filter((p) => !kept.has(p.id));
   };
 
   const onSubmit = (data: SprintFormData) => {
@@ -240,7 +242,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
 
   const promiseCount = (form.watch("goals") ?? []).reduce((n, g) => n + (g.promises?.length ?? 0), 0);
   // One that already has more may keep them, but not grow
-  const promiseLimit = Math.max(MAX_PROMISES, sprintToEdit?.goals.flatMap((g) => g.promises).length ?? 0);
+  const promiseLimit = Math.max(MAX_PROMISES, notArchived(sprintToEdit?.goals.flatMap((g) => g.promises) ?? []).length);
   const values = step === STEPS ? form.getValues() : null;
   const dropped = toConfirm ? droppedPromises(toConfirm) : [];
 
@@ -418,7 +420,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
           open={isConfirming}
           onOpenChange={setIsConfirming}
           title={dropped.length === 1 ? "Delete this promise and its record?" : `Delete ${dropped.length} promises and their record?`}
-          description={`${dropped.map((p) => `“${p.text}”`).join(", ")}: every day you marked for ${dropped.length === 1 ? "it" : "them"} is deleted too. This cannot be undone.`}
+          description={`${dropped.map((p) => `“${p.text}”`).join(", ")}: every day you marked for ${dropped.length === 1 ? "it" : "them"} is deleted too. This cannot be undone.${sprintToEdit?.active ? " To keep the record, archive it instead: tap its icon on Today." : ""}`}
           confirmText="Delete and save"
           variant="destructive"
           onConfirm={() => { if (toConfirm) void save(toConfirm); }}

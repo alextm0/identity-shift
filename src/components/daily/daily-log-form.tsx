@@ -6,7 +6,7 @@ import { DailyAuditSchema, type DailyAuditData, BlockerTag } from "@/lib/validat
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
 import { EnergyPicker } from "./energy-picker";
-import { isAvoid } from "@/use-cases/commitments";
+import { isAvoid, isThere } from "@/use-cases/commitments";
 import { isDayOff } from "@/use-cases/days-off";
 import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
@@ -66,7 +66,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
   const goals = useMemo(() => activeSprint?.goals || [], [activeSprint?.goals]);
 
   const scheduledPromises = useMemo(() => goals.flatMap((goal) =>
-    goal.promises?.filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === goal.goalId)?.text })) || []
+    goal.promises?.filter((p: SprintPromise) => isThere(p, dayKey(today))).filter((p: SprintPromise) => p.type === 'weekly' || isPromiseScheduledForDay(p.scheduleDays, today)).map((p: SprintPromise) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === goal.goalId)?.text })) || []
   ), [goals, today, yearGoals]);
   const words = wordsForToday(yearGoals, today);
   const dayOff = isDayOff(activeSprint?.daysOff, dayKey(today));

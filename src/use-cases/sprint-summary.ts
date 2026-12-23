@@ -1,6 +1,6 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { differenceInDays, startOfDay } from "date-fns";
-import { commitmentInWindow } from "./commitments";
+import { commitmentInWindow, isThere } from "./commitments";
 import { daysToWrite, shiftDay } from "./days-off";
 import { averageEnergy } from "./energy";
 
@@ -54,7 +54,6 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
     const written = new Set(logs.map((l) => isoDay(l.date)));
     const keys = Array.from({ length: Math.max(0, sprintDurationDays) }, (_, i) => shiftDay(first, i));
     const daysToLog = daysToWrite(keys.slice(0, elapsedDays), sprint.daysOff, written);
-    const daysOn = daysToWrite(keys, sprint.daysOff, new Set());
 
     // 1. Calculate summaries for each promise
     const allPromises = (sprint.goals?.flatMap((goal) =>
@@ -71,7 +70,7 @@ export function calculateSprintSummary(allLogs: DailyLog[], sprint: SprintWithDe
         // Calculate target for whole sprint
         let totalTarget = 0;
         if (promise.type === 'weekly') {
-            const weeks = daysOn / 7;
+            const weeks = daysToWrite(keys.filter((key) => isThere(promise, key)), sprint.daysOff, new Set()) / 7;
             totalTarget = Math.round(weeks * (promise.weeklyTarget || 3));
         } else {
             totalTarget = commitmentInWindow(promise, sprintStart, sprintEnd, sprint);

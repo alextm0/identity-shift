@@ -1,5 +1,7 @@
 import { format } from "date-fns";
 import { AttachGoal } from "@/components/year/goal-select";
+import { ArchivedPromise } from "./archived-promise";
+import { canBringBack, notArchived } from "@/use-cases/archive";
 import { howOften, isAvoid } from "@/use-cases/commitments";
 import type { GoalChoice } from "@/use-cases/year";
 import type { SprintWithDetails } from "@/lib/types";
@@ -8,20 +10,23 @@ export const dateRange = (start: Date | string, end: Date | string, lastFormat =
   `${format(new Date(start), "MMMM d")} to ${format(new Date(end), lastFormat)}`;
 
 /** The promises of an experiment, and the yearly goal each group serves. A title that only repeats another one is left out. */
-export function PromiseList({ sprint, choices = [], goals = choices }: {
+export function PromiseList({ sprint, today, choices = [], goals = choices }: {
   sprint: SprintWithDetails;
+  /** The person's own day, YYYY-MM-DD. */
+  today: string;
   /** The goals a group can be attached to. */
   choices?: GoalChoice[];
   /** Every goal there has been, so that one of an earlier year is still known. */
   goals?: GoalChoice[];
 }) {
+  const all = sprint.goals.flatMap((goal) => goal.promises);
   return (
     <div className="divide-y divide-border">
       {sprint.goals.map((goal) => (
         <div key={goal.id} className="px-5 py-4">
           {goal.goalText !== sprint.name && !goals.some((c) => c.id === goal.goalId && c.text === goal.goalText) && <h3 className="diri-caption mb-2 text-ink-muted">{goal.goalText}</h3>}
           <ul className="space-y-2">
-            {goal.promises.map((promise) => (
+            {notArchived(goal.promises).map((promise) => (
               <li key={promise.id} className="diri-body flex items-baseline justify-between gap-4">
                 <span className="min-w-0 wrap-anywhere text-ink">
                   {promise.text}
@@ -29,6 +34,9 @@ export function PromiseList({ sprint, choices = [], goals = choices }: {
                 </span>
                 <span className="shrink-0 tabular-nums text-ink-secondary">{isAvoid(promise) && "Avoid. "}{howOften(promise)}</span>
               </li>
+            ))}
+            {goal.promises.map((promise) => promise.archivedOn && (
+              <ArchivedPromise key={promise.id} id={promise.id} text={promise.text} archivedOn={promise.archivedOn} canReturn={canBringBack(all, promise.archivedOn, today)} />
             ))}
           </ul>
           {choices.length > 0 && (

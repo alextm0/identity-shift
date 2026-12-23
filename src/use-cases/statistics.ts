@@ -2,7 +2,7 @@ import { addDays, addWeeks, differenceInCalendarDays, startOfWeek } from "date-f
 import { dayKey } from "@/lib/date-utils";
 import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
-import { commitmentInWindow } from "./commitments";
+import { commitmentInWindow, isThere } from "./commitments";
 import { isDayOff } from "./days-off";
 import {
   brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
@@ -37,6 +37,8 @@ export interface PromiseStatistics extends KeptTotal {
   days: PromiseDay[];
   /** Days owed on which nothing was written. They are not misses, and not kept either. */
   notRecorded: number;
+  /** YYYY-MM-DD, when it was put away. */
+  archivedOn: string | null;
 }
 
 export interface Gap {
@@ -104,9 +106,9 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const streak = dayStreak(parts, kept, today);
 
   const promises: PromiseStatistics[] = parts
-    .filter(({ sprint }) => {
+    .filter(({ promise, sprint }) => {
       const { startDate, endDate } = localWindow(sprint);
-      return startDate <= today && endDate >= from;
+      return startDate <= today && endDate >= from && isThere(promise, localKey(from), localKey(today));
     })
     .map((part) => {
       const known = { logged, broken: broken.get(part.promise.id) };
@@ -119,6 +121,7 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
         ...keptTotal([part], kept, from, today),
         days,
         notRecorded: days.filter((day) => day.state === "unknown").length,
+        archivedOn: part.promise.archivedOn ?? null,
       };
     });
 

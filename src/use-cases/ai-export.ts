@@ -5,7 +5,7 @@ import { buildDays } from "@/use-cases/days";
 import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { goalChoices } from "@/use-cases/year";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
-import { isAvoid } from "./commitments";
+import { isAvoid, isThere } from "./commitments";
 import { isDayOff } from "./days-off";
 import { groupOf } from "./feeling-statistics";
 import { GROUP_LABELS } from "./import/feelings";
@@ -149,7 +149,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       ...(e.decisionNote ? [`What I learned: ${line(e.decisionNote)}`] : []),
       ...goalTexts.map((text) => `Why: ${line(text)}`),
       ...e.goals.flatMap((g) => [
-        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue)].filter(Boolean).join(", ")})`),
+        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue), p.startsOn && `added on ${p.startsOn}`, p.archivedOn && `archived, not owed from ${p.archivedOn} on`].filter(Boolean).join(", ")})`),
       ]),
     ].join("\n"));
   }
@@ -167,7 +167,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
           const answer = answers.get(`${promise.id} ${day}`);
           const off = isDayOff(daysOff, day);
           if (answer !== undefined && (answer || !off || isAvoid(promise))) return answer ? 1 : 0;
-          const due = !off && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, noon));
+          const due = !off && isThere(promise, day) && day >= first && day <= last && (promise.type === "weekly" || isPromiseScheduledForDay(promise.scheduleDays, noon));
           return due ? "" : "-";
         });
         return [
