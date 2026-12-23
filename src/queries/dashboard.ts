@@ -18,6 +18,7 @@ import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { howOften, isAvoid } from "@/use-cases/commitments";
 import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
+import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
 import { daysAway } from "@/use-cases/away";
 import { dayStreak, promiseStreak } from "@/use-cases/streaks";
 import { isDueToday, stripDays, weekProgress } from "@/use-cases/today";
@@ -80,7 +81,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         getSprints(userId),
         getTodayLogForUser(userId, normalizeDate(now)),
         getDailyLogs(userId, 90), // As far back as the squares on a card go
-        getWeeklyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest weekly review
+        getWeeklyReviews(userId),
         getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
         getCompletedYearlyReview(userId, CURRENT_YEAR),
         db.query.promiseLog.findMany({
@@ -251,7 +252,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         recentSprints,
         todayLog,
         recentLogs,
-        latestWeeklyReview: weeklyReviews[0] || null,
+        weekChange: changeThisWeek(weeklyReviews, now),
+        isReviewDue: results[5].status === 'fulfilled' && isReviewDue(now, weeklyReviews, recentLogs.map((log) => dayKey(log.date))),
         latestMonthlyReview: monthlyReviews[0] || null,
         completedYearlyReview: completedYearlyReview ? { year: completedYearlyReview.year } : null,
         daysLeft,

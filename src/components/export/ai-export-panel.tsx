@@ -1,11 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { addDays } from "date-fns";
 import { Check, ChevronRight, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
+import { SettingRow, Switch } from "@/components/ui/setting-row";
+import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
+import { localDay, localKey } from "@/use-cases/promise-days";
 
-export function AiExportPanel({ text, fileName }: { text: string; fileName: string }) {
+const PERIODS = [
+  { value: 28, label: "4 weeks" },
+  { value: 90, label: "3 months" },
+  { value: 0, label: "Everything" },
+] as const;
+
+export function AiExportPanel({ record }: { record: AiExportData }) {
+  const [days, setDays] = useState<number>(0);
+  const [withJournal, setWithJournal] = useState(false);
+  const text = useMemo(() => {
+    const from = days > 0 ? localKey(addDays(localDay(record.today), 1 - days)) : undefined;
+    return buildAiExport(record, { from, withJournal });
+  }, [record, days, withJournal]);
+  const fileName = `my-record-${record.today}.md`;
+  const hasJournal = [...record.feelings, ...record.habitDays].some((row) => row.note);
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -30,6 +49,14 @@ export function AiExportPanel({ text, fileName }: { text: string; fileName: stri
 
   return (
     <div className="space-y-4">
+      <Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />
+      {hasJournal && (
+        <div className="diri-surface-2 rounded-2xl">
+          <SettingRow id="with-journal" label="Include my notes" hint="From How We Feel and Grit.">
+            <Switch labelledBy="with-journal" checked={withJournal} onChange={setWithJournal} />
+          </SettingRow>
+        </div>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button onClick={copy} size="lg">
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}

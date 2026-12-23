@@ -53,7 +53,10 @@ async function ensureUserExists(authUser: { id: string; name?: string | null; em
  * 
  * @returns Session data with user if authenticated, null otherwise
  */
-export const getSession = cache(async () => {
+/** neonAuth() is untyped, so say what comes back: otherwise a wrong field name compiles. */
+type Session = { id: string; user: { id: string; name: string; email: string; image?: string | null } & Record<string, unknown> } & Record<string, unknown>;
+
+export const getSession = cache(async (): Promise<Session | null> => {
     try {
         const { session, user: authUser } = await neonAuth();
         if (!session || !authUser) {

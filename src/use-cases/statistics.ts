@@ -4,7 +4,7 @@ import { promiseLook, type PromiseColor } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { commitmentInWindow } from "./commitments";
 import {
-  isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
+  brokenDays, isOwedOn, keptDays, localKey, localWindow, promiseDays, RECENT_DAYS, type MarkedPromise, type PromiseDay, type PromiseMark,
 } from "./promise-days";
 import { dayStreak } from "./streaks";
 
@@ -34,6 +34,8 @@ export interface PromiseStatistics extends KeptTotal {
   color: PromiseColor;
   experiment: string;
   days: PromiseDay[];
+  /** Days owed on which nothing was written. They are not misses, and not kept either. */
+  notRecorded: number;
 }
 
 export interface Gap {
@@ -72,6 +74,8 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const from = addDays(today, 1 - RECENT_DAYS);
   const previousTo = addDays(from, -1);
   const kept = keptDays(marks);
+  const broken = brokenDays(marks);
+  const logged = new Set(logs.map((log) => dayKey(log.date)));
   const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises)
     .map((promise, index) => ({ promise, sprint, color: promiseLook(promise, index).color })));
 
@@ -103,14 +107,19 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
       const { startDate, endDate } = localWindow(sprint);
       return startDate <= today && endDate >= from;
     })
-    .map((part) => ({
-      id: part.promise.id,
-      text: part.promise.text,
-      color: part.color,
-      experiment: part.sprint.name,
-      ...keptTotal([part], kept, from, today),
-      days: promiseDays(part.promise, part.sprint, kept.get(part.promise.id), from, RECENT_DAYS, today),
-    }));
+    .map((part) => {
+      const known = { logged, broken: broken.get(part.promise.id) };
+      const days = promiseDays(part.promise, part.sprint, kept.get(part.promise.id), from, RECENT_DAYS, today, known);
+      return {
+        id: part.promise.id,
+        text: part.promise.text,
+        color: part.color,
+        experiment: part.sprint.name,
+        ...keptTotal([part], kept, from, today),
+        days,
+        notRecorded: days.filter((day) => day.state === "unknown").length,
+      };
+    });
 
   const notes: DayNote[] = logs
     .filter((log) => log.proof?.trim() || log.noticed?.trim())

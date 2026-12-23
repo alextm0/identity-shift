@@ -4,22 +4,20 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
-  createWeeklyReviewAction,
-  updateWeeklyReviewAction,
+  saveWeekReviewAction,
   createMonthlyReviewAction,
   updateMonthlyReviewAction
 } from '@/actions/reviews';
 import { getRequiredSession } from '@/lib/auth/server';
 import {
-  createWeeklyReview,
-  getWeeklyReviewById,
-  updateWeeklyReview,
+  saveWeeklyReview,
   saveMonthlyReview,
   getMonthlyReviewById,
   updateMonthlyReview
 } from '@/data-access/reviews';
+import { getWeekNumbers } from '@/queries/week-review';
 import { getSprintById } from '@/data-access/sprints';
-import { createMockSprint, createMockWeeklyReview, createMockMonthlyReview } from '@/__tests__/mocks/db';
+import { createMockSprint, createMockMonthlyReview } from '@/__tests__/mocks/db';
 import { NotFoundError } from '@/lib/errors';
 import { OneChangeOption } from '@/lib/enums';
 
@@ -36,6 +34,7 @@ vi.mock('@/lib/auth/server', async () => {
   };
 });
 vi.mock('@/data-access/reviews');
+vi.mock('@/queries/week-review', () => ({ getWeekNumbers: vi.fn() }));
 vi.mock('@/data-access/sprints');
 vi.mock('@/lib/rate-limit', () => ({
   enforceRateLimit: vi.fn(),
@@ -47,95 +46,36 @@ vi.mock('next/cache', () => ({
   unstable_cache: vi.fn((fn) => fn),
 }));
 
-describe('createWeeklyReviewAction', () => {
+describe('saveWeekReviewAction', () => {
+  const week = { week: '2024-01-14', oneChange: OneChangeOption.FIX_MORNING, changeText: ' Write first ', lastChange: 'partly' as const, shareLine: 'Kept 4 of 7' };
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getRequiredSession).mockResolvedValue({
       user: { id: TEST_USER_ID },
     } as unknown as { user: { id: string } });
-  });
-
-  it('should create a weekly review successfully', async () => {
-    const sprint = createMockSprint({ id: TEST_SPRINT_ID, userId: TEST_USER_ID });
-    vi.mocked(getSprintById).mockResolvedValue(sprint);
-    vi.mocked(createWeeklyReview).mockResolvedValue([]);
-
-    const formData = {
-      sprintId: TEST_SPRINT_ID,
-      weekEndDate: new Date('2024-01-14'),
-      progressRatios: { 'priority-1': 0.8 },
-      evidenceRatio: 75,
-      antiBullshitScore: 80,
-      alerts: ['Low energy detected'],
-      oneChange: OneChangeOption.KEEP_SAME,
-      changeReason: 'Everything is working well',
-    };
-
-    const result = await createWeeklyReviewAction(formData);
-
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.id).toBeDefined();
-    }
-    expect(createWeeklyReview).toHaveBeenCalled();
-  });
-
-  it('keeps alert text as typed (React escapes it on screen)', async () => {
-    const sprint = createMockSprint({ id: TEST_SPRINT_ID, userId: TEST_USER_ID });
-    vi.mocked(getSprintById).mockResolvedValue(sprint);
-    vi.mocked(createWeeklyReview).mockResolvedValue([]);
-
-    const formData = {
-      sprintId: TEST_SPRINT_ID,
-      weekEndDate: new Date('2024-01-14'),
-      progressRatios: { 'priority-1': 0.8 },
-      evidenceRatio: 75,
-      antiBullshitScore: 80,
-      alerts: ['<script>alert("xss")</script>Valid alert'],
-      oneChange: OneChangeOption.KEEP_SAME,
-    };
-
-    await createWeeklyReviewAction(formData);
-
-    const createCall = vi.mocked(createWeeklyReview).mock.calls[0][0];
-    expect((createCall.alerts as string[])[0]).toBe('<script>alert("xss")</script>Valid alert');
-  });
-});
-
-describe('updateWeeklyReviewAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getRequiredSession).mockResolvedValue({
-      user: { id: 'user-1' },
-    } as unknown as { user: { id: string } });
-  });
-
-  it('should update a weekly review successfully', async () => {
-    const existingReview = createMockWeeklyReview({ id: 'review-1', userId: 'user-1' });
-    vi.mocked(getWeeklyReviewById).mockResolvedValue(existingReview);
-    vi.mocked(updateWeeklyReview).mockResolvedValue([]);
-
-    const updateAction = updateWeeklyReviewAction('review-1');
-    const result = await updateAction({
-      oneChange: OneChangeOption.ADD_RECOVERY,
-      changeReason: 'Need more rest',
+    vi.mocked(getWeekNumbers).mockResolvedValue({
+      sprintId: null, kept: 4, target: 7, numbers: { progressRatios: { p1: 0.5 }, evidenceRatio: 40, antiBullshitScore: 100, alerts: [] },
     });
-
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.id).toBe('review-1');
-    }
-    expect(updateWeeklyReview).toHaveBeenCalled();
+    vi.mocked(saveWeeklyReview).mockResolvedValue('review-1');
   });
 
-  it('should throw NotFoundError when review does not exist', async () => {
-    vi.mocked(getWeeklyReviewById).mockResolvedValue(undefined);
+  it('saves the answers with the numbers of that week, also without an experiment', async () => {
+    const result = await saveWeekReviewAction(week);
 
-    const updateAction = updateWeeklyReviewAction('non-existent');
+    expect(result).toMatchObject({ success: true, data: { id: 'review-1' } });
+    expect(getWeekNumbers).toHaveBeenCalledWith(TEST_USER_ID, '2024-01-14');
+    expect(saveWeeklyReview).toHaveBeenCalledWith(TEST_USER_ID, '2024-01-14', {
+      sprintId: null, progressRatios: { p1: 0.5 }, evidenceRatio: 40, antiBullshitScore: 100, alerts: [],
+      oneChange: OneChangeOption.FIX_MORNING, changeText: 'Write first', lastChange: 'partly', shareLine: 'Kept 4 of 7',
+    });
+  });
 
-    await expect(updateAction({
-      oneChange: OneChangeOption.KEEP_SAME,
-    })).rejects.toThrow(NotFoundError);
+  it('refuses a week that does not end on a Sunday', async () => {
+    const result = await saveWeekReviewAction({ ...week, week: '2024-01-15' });
+
+    expect(result.success).toBe(false);
+    expect(saveWeeklyReview).not.toHaveBeenCalled();
   });
 });
 

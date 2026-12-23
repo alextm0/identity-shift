@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import type { WeeklyReview } from "@/lib/types";
-import { oneChangeLabel } from "./one-change-selector";
+import { formatDay } from "@/lib/date-utils";
+import { reviewWeek } from "@/use-cases/week-review";
+import { changeText } from "./change-text";
 
 const SHOWN = 3;
+
+/** About the change of the week before. */
+const CHANGE_HAPPENED: Record<string, string> = {
+  yes: "The change before this one happened.",
+  partly: "The change before this one happened partly.",
+  no: "The change before this one did not happen.",
+};
 
 /** Alerts are saved as "SCOPE_OVERLOAD: the sentence". The oldest ones have only the name. */
 function alertText(alert: string) {
@@ -38,11 +46,14 @@ export function WeeklyHistory({ reviews }: { reviews: WeeklyReview[] }) {
             return (
               <li key={review.id} className="px-4 py-3.5">
                 <div className="flex items-baseline justify-between gap-4">
-                  <p className="diri-body text-ink">{oneChangeLabel(review.oneChange)}</p>
+                  <p className="diri-body text-ink">{changeText(review)}</p>
                   <p className="diri-caption shrink-0 tabular-nums text-ink-secondary">
-                    {format(new Date(review.weekEndDate), "MMM d, yyyy")}
+                    {formatDay(reviewWeek(review.weekEndDate), "MMM d, yyyy")}
                   </p>
                 </div>
+                {review.lastChange && (
+                  <p className="diri-body text-ink-secondary">{CHANGE_HAPPENED[review.lastChange]}</p>
+                )}
                 {review.changeReason && (
                   <p className="diri-body break-words text-ink-secondary">{review.changeReason}</p>
                 )}

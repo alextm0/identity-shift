@@ -7,7 +7,7 @@ import { getWeeklyData } from "@/queries/weekly";
 export const metadata: Metadata = { title: "Weekly review" };
 
 export default async function WeeklyReviewPage() {
-  const { activeSprint, weeklyLogs, promiseLogs, allReviews, weekEnd } = await getWeeklyData();
+  const { activeSprint, weeklyLogs, promiseLogs, allReviews, review, weekEnd } = await getWeeklyData();
   const weekStart = startOfWeek(weekEnd, { weekStartsOn: 1 });
 
   return (
@@ -20,7 +20,8 @@ export default async function WeeklyReviewPage() {
         activeSprint={activeSprint || undefined}
         weeklyLogs={weeklyLogs}
         promiseLogs={promiseLogs}
-        allReviews={allReviews || []}
+        allReviews={allReviews}
+        review={review}
       />
     </Page>
   );
