@@ -29,13 +29,18 @@ export interface PlanningSyncState {
     status: PlanningStatus;
     isDirty: boolean;
     isSaving: boolean;
+    /** What the server has, as far as this browser knows. */
+    saved: Partial<PlanningFormData>;
 }
 export interface PlanningSyncActions {
     loadFromServer: (data: PlanningWithTypedFields) => void;
     reset: () => void;
     getFormData: () => Partial<PlanningFormData>;
     markSaving: (saving: boolean) => void;
-    markAsSaved: () => void;
+    /** What still has to be saved, emptied fields included. */
+    getChanges: () => Partial<PlanningFormData>;
+    /** Marks what was sent as saved, or everything. What was written since stays unsaved. */
+    markAsSaved: (sent?: Partial<PlanningFormData>) => void;
 }
 export type PlanningSyncSlice = PlanningSyncState & PlanningSyncActions;
 

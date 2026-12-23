@@ -3,6 +3,8 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { usePlanningStore } from "@/hooks/stores/use-planning-store";
+import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { toast } from "sonner";
@@ -19,6 +21,9 @@ export function LogoutButton() {
                 const { error } = await authClient.signOut({
                     fetchOptions: {
                         onSuccess: () => {
+                            // The next person in this tab must not find this one's words
+                            usePlanningStore.getState().reset();
+                            useReviewStore.getState().reset();
                             toast.success("Signed out");
                             router.push("/auth/sign-in");
                             router.refresh();

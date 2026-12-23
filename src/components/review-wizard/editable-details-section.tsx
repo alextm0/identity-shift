@@ -2,6 +2,7 @@
 
 import { updateOtherDetailsAction } from "@/actions/yearly-reviews";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_DETAILS_LENGTH } from "@/lib/constants/review";
 import { useEditableSection } from "@/hooks/use-editable-section";
 import { EditableSection } from "./editable-section";
 
@@ -45,6 +46,7 @@ export function EditableDetailsSection({
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                     placeholder="Add more details about your year..."
+                    maxLength={MAX_DETAILS_LENGTH}
                     className="min-h-40"
                     autoFocus
                 />

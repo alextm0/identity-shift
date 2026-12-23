@@ -8,6 +8,7 @@
 import { create } from "zustand";
 import { YearlyReviewFormData, LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
 import type { YearlyReviewWithTypedFields } from "@/lib/types";
+import { changedFields } from "@/lib/unsaved";
 
 interface ReviewStore {
     // Current wizard state
@@ -15,6 +16,8 @@ interface ReviewStore {
     reviewId: string | null;
     isDirty: boolean;
     isSaving: boolean;
+    /** What the server has, as far as this browser knows. */
+    saved: Partial<YearlyReviewFormData>;
 
     // Step data
     wheelRatings: Record<string, number>;
@@ -37,7 +40,10 @@ interface ReviewStore {
     loadFromServer: (data: YearlyReviewWithTypedFields) => void;
     reset: () => void;
     getFormData: () => Partial<YearlyReviewFormData>;
-    markClean: () => void;
+    /** What still has to be saved, emptied fields included. */
+    getChanges: () => Partial<YearlyReviewFormData>;
+    /** Marks what was sent as saved, or everything. What was written since stays unsaved. */
+    markAsSaved: (sent?: Partial<YearlyReviewFormData>) => void;
     markSaving: (saving: boolean) => void;
 }
 
@@ -51,11 +57,21 @@ LIFE_DIMENSIONS.forEach(dim => {
     initialWheelAudit[dim] = "";
 });
 
+const contentsOf = (state: ReviewStore): Partial<YearlyReviewFormData> => ({
+    currentStep: state.currentStep,
+    wheelRatings: state.wheelRatings,
+    wheelWins: state.wheelWins,
+    wheelGaps: state.wheelGaps,
+    wins: state.wins.filter((win) => win && win.trim()),
+    otherDetails: state.otherDetails,
+});
+
 export const useReviewStore = create<ReviewStore>((set, get) => ({
     currentStep: 1,
     reviewId: null,
     isDirty: false,
     isSaving: false,
+    saved: {},
 
     wheelRatings: { ...initialWheelRatings },
     wheelWins: { ...initialWheelAudit },
@@ -116,6 +132,9 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
     setOtherDetails: (text) => set({ otherDetails: text, isDirty: true }),
 
     loadFromServer: (data) => {
+        // Words that never reached the server are kept, all else is what the server has now
+        const unsaved = get().reviewId === data.id && get().isDirty ? get().getChanges() : {};
+
         // Use new fields
         const wins = data.wins && Array.isArray(data.wins) && data.wins.length > 0
             ? data.wins.filter(w => w && w.trim())
@@ -133,7 +152,14 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
             wins: wins.length > 0 ? wins : [""],
             otherDetails,
             isDirty: false,
+            isSaving: false,
         });
+        set({ saved: contentsOf(get()) });
+        if (Object.keys(unsaved).length > 0) {
+            set({ ...(unsaved as Partial<ReviewStore>), isDirty: true });
+            // The step always shows one field
+            if (get().wins.length === 0) set({ wins: [""] });
+        }
     },
 
     reset: () => {
@@ -142,6 +168,7 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
             reviewId: null,
             isDirty: false,
             isSaving: false,
+            saved: {},
             wheelRatings: { ...initialWheelRatings },
             wheelWins: { ...initialWheelAudit },
             wheelGaps: { ...initialWheelAudit },
@@ -189,6 +216,10 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
     },
 
     markSaving: (saving) => set({ isSaving: saving }),
-    markClean: () => set({ isDirty: false }),
+    getChanges: () => changedFields(contentsOf(get()), get().saved),
+    markAsSaved: (sent) => {
+        set({ saved: { ...get().saved, ...(sent ?? contentsOf(get())) }, isSaving: false });
+        set({ isDirty: Object.keys(get().getChanges()).length > 0 });
+    },
 }));
 
