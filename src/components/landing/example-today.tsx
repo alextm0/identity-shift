@@ -65,7 +65,7 @@ export function ExampleToday() {
                     streak={dayStreak(parts, kept, TODAY)}
                     day={DAY}
                     settings={DEFAULT_SETTINGS}
-                    line={{ energy: null, noticed: '', more: false }}
+                    line={{ energy: null, win: '', noticed: '', more: false }}
                 />
             </div>
             <figcaption className="diri-caption text-ink-muted">

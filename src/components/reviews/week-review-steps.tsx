@@ -70,8 +70,9 @@ function HowItWas({ record }: Pick<WeekReview, "record">) {
   const days = record.days.map((day) => ({
     key: day.key,
     words: [...new Set(day.feelings.flatMap((row) => row.feelings))],
-    lines: [day.win, day.proof, day.noticed, day.note].filter((line): line is string => Boolean(line)),
-  })).filter((day) => day.words.length > 0 || day.lines.length > 0);
+    win: day.win,
+    lines: [day.proof, day.noticed, day.note].filter((line): line is string => Boolean(line)),
+  })).filter((day) => day.words.length > 0 || day.win || day.lines.length > 0);
   if (days.length === 0) {
     return (
       <p className="diri-body text-ink-secondary">
@@ -86,7 +87,8 @@ function HowItWas({ record }: Pick<WeekReview, "record">) {
         <li key={day.key} className="flex gap-4 px-4 py-3">
           <p className="diri-body w-9 shrink-0 text-ink-secondary">{formatDay(day.key, "EEE")}</p>
           <div className="min-w-0 space-y-1">
-            {day.lines.map((line) => <p key={line} className="diri-body wrap-anywhere text-ink">{line}</p>)}
+            {day.win && <p className="diri-body wrap-anywhere font-medium text-ink"><span className="sr-only">Win: </span>{day.win}</p>}
+            {day.lines.map((line, i) => <p key={i} className="diri-body wrap-anywhere text-ink-secondary">{line}</p>)}
             {day.words.length > 0 && (
               <p className="diri-body flex items-center gap-2 text-ink-secondary"><FeelingMark words={day.words} />{day.words.join(", ")}</p>
             )}

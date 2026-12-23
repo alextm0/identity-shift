@@ -55,13 +55,13 @@ describe('marking a promise on Today', () => {
         ] }];
         vi.mocked(getSprints).mockResolvedValue([{ id: 's1', active: true, startDate: at(-3), endDate: at(20), goals }] as never);
         const date = at(0);
-        expect(await finishDayAction({ date, energy: 4, noticed: ' calm ' })).toMatchObject({ success: true, data: { clean: ['phone'] } });
-        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, noticed: 'calm', clean: ['phone'] });
+        expect(await finishDayAction({ date, energy: 4, win: ' first snow ', noticed: ' calm ' })).toMatchObject({ success: true, data: { clean: ['phone'] } });
+        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, win: 'first snow', noticed: 'calm', clean: ['phone'] });
     });
 
     it('finishes a day on which nothing is running', async () => {
         vi.mocked(getSprints).mockResolvedValue([]);
-        expect((await finishDayAction({ date: at(0), energy: 2, noticed: '' })).success).toBe(true);
+        expect((await finishDayAction({ date: at(0), energy: 2, win: '', noticed: '' })).success).toBe(true);
         expect(finishDay).toHaveBeenCalledWith('u1', null, expect.objectContaining({ energy: 2, clean: [] }));
     });
 });

@@ -78,7 +78,7 @@ function renderBoard(overrides: Partial<UserSettings> = {}, promises = [makeCard
       streak={{ before: 0, current: 0, best: 0 }}
       day={DAY}
       settings={settings}
-      line={{ energy: null, noticed: '', more: false }}
+      line={{ energy: null, win: '', noticed: '', more: false }}
     />,
   );
 }
@@ -178,7 +178,7 @@ describe('something to avoid', () => {
 });
 
 describe('FinishDay sounds', () => {
-  const line = { energy: null, noticed: '', more: false };
+  const line = { energy: null, win: '', noticed: '', more: false };
   const finish = (name = 'Finish the day') => fireEvent.click(screen.getByRole('button', { name }));
 
   it('opens sound in the tap and plays dayDone only after the save', async () => {

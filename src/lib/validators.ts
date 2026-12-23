@@ -130,6 +130,7 @@ export const DailyAuditSchema = z.object({
     promiseCompletions: z.record(z.string(), z.boolean()), // {promiseId: completed}
     energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
+    win: z.string().max(500).optional(),     // the one good thing of the day; the first app allowed 500
     proof: z.string().max(280).optional(),   // one line of evidence
     noticed: z.string().max(280).optional(), // one thing noticed
     note: z.string().max(140).optional(),
@@ -147,11 +148,12 @@ export const QuickPromiseLogSchema = z.object({
 });
 export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
 
-/** The end of the day on Today. */
+/** The end of the day on Today. Only what was changed there is sent, so a page that is out of date erases nothing. */
 export const FinishDaySchema = z.object({
     date: z.date(),
-    energy: z.number().int().min(1).max(5).nullable(),
-    noticed: z.string().max(280),
+    energy: z.number().int().min(1).max(5).nullable().optional(),
+    win: z.string().max(500).optional(),
+    noticed: z.string().max(280).optional(),
 });
 
 // Input Schemas for Forms

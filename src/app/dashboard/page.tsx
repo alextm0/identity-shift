@@ -66,6 +66,7 @@ async function DashboardContent() {
   const today = format(now, 'yyyy-MM-dd');
   const line = {
     energy: todayLog?.energy ?? null,
+    win: todayLog?.win ?? '',
     noticed: todayLog?.noticed ?? '',
     // Something to avoid only reads as clean today once the day was finished, so that counts as written
     more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note
