@@ -22,6 +22,7 @@ const MARKS: Record<ExperimentDayState, string> = {
   missed: "border border-ink-muted",
   unknown: "border border-dashed border-ink-muted/60",
   open: "bg-fill-active",
+  skipped: "border border-ink-muted/40 bg-fill-hover",
   off: "bg-fill-hover/50",
   ahead: "bg-fill-hover",
 };
@@ -65,6 +66,9 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
     : record.day === 0 ? "Not started yet."
       : record.day >= record.length && experiment.today > record.last ? "It is over and waits for your decision."
         : `Day ${record.day} of ${record.length}.`;
+
+  // Left open when the experiment was ended: listed, because that day can fall after its last one
+  const skipped = sprint.goals.flatMap((goal) => goal.promises).filter((p) => p.skippedOn);
 
   return (
     <Page>
@@ -113,8 +117,13 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
         <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
           {record.promises.map((promise) => <Days key={promise.id} promise={promise} total={totals[promise.id]} />)}
         </ul>
+        {skipped.length > 0 && (
+          <p className="diri-body wrap-anywhere text-ink-secondary">
+            Skipped on {formatDay(skipped[0].skippedOn!, "MMMM d")}, when you ended it: {skipped.map((p) => p.text).join(", ")}. Not counted against you.
+          </p>
+        )}
         <p className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary">
-          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Missed, not logged"], [MARKS.ahead, "Ahead"]] as const).map(([mark, label]) => (
+          {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Missed, not logged"], [MARKS.ahead, "Ahead"], ...(skipped.length > 0 ? [[MARKS.skipped, "Skipped"] as const] : [])] as const).map(([mark, label]) => (
             <span key={label} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-3 rounded-[3px]", mark)} />{label}</span>
           ))}
         </p>

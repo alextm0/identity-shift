@@ -9,7 +9,7 @@ import type { PromiseMark } from "./promise-days";
 import { sameKey } from "./streaks";
 
 /** "open" is a weekly promise that was not kept that day, or a promise of today that has no answer yet. Neither is a miss. */
-export type DayPromiseState = "kept" | "missed" | "unknown" | "open";
+export type DayPromiseState = "kept" | "missed" | "unknown" | "open" | "skipped";
 
 export interface DayPromise {
   id: string;
@@ -85,7 +85,7 @@ function byDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
 }
 
 /** What says most about a promise that two experiments share on one day comes first. */
-const STATES: DayPromiseState[] = ["kept", "missed", "open", "unknown"];
+const STATES: DayPromiseState[] = ["kept", "missed", "open", "unknown", "skipped"];
 
 const text = (value: string | null | undefined) => value?.trim() || null;
 /**
@@ -118,7 +118,9 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
     const answers = new Map((marksOf.get(key) ?? []).map((mark) => [mark.promiseId, mark.completed]));
     const checkIns = [...(feelingsOf.get(key) ?? [])].sort((a, b) => a.at.localeCompare(b.at));
 
-    const stateOf = (promise: { id: string; type: string; kind?: string | null }): DayPromiseState => {
+    const stateOf = (promise: { id: string; type: string; kind?: string | null; skippedOn?: string | null }): DayPromiseState => {
+      // Left open when its experiment was ended that day: nothing was owed for it
+      if (promise.skippedOn === key) return "skipped";
       const answer = answers.get(promise.id);
       if (answer) return "kept";
       if (answer === false && (isAvoid(promise) || promise.type !== "weekly")) return "missed";
@@ -135,7 +137,9 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
     // One promise that ends and goes on that day is there once. It was kept when either part was, and what should
     // have been avoided happened when either part says so
     const promises = new Map<string, DayPromise>();
-    for (const promise of [...owed, ...extra]) {
+    // Ending can put this day after the experiment's last one, and the skipped ones are still shown on it
+    const skipped = everyPromise.filter((promise) => promise.skippedOn === key);
+    for (const promise of [...owed, ...extra, ...skipped]) {
       const same = sameKey(promise);
       const avoid = isAvoid(promise);
       const state = stateOf(promise);

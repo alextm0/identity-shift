@@ -155,7 +155,7 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       ...(e.decisionNote ? [`What I learned: ${line(e.decisionNote)}`] : []),
       ...goalTexts.map((text) => `Why: ${line(text)}`),
       ...e.goals.flatMap((g) => [
-        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue), p.startsOn && `added on ${p.startsOn}`, p.archivedOn && `archived, not owed from ${p.archivedOn} on`].filter(Boolean).join(", ")})`),
+        ...g.promises.map((p) => `- ${codeOf.get(p.id)}: ${line(p.text)} (${[isAvoid(p) && "to avoid", howOften(p), p.cue && line(p.cue), p.startsOn && `added on ${p.startsOn}`, p.archivedOn && `archived, not owed from ${p.archivedOn} on`, p.skippedOn && `skipped on ${p.skippedOn}, when I ended the experiment`].filter(Boolean).join(", ")})`),
       ]),
     ].join("\n"));
   }

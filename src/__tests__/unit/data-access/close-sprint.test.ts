@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeSprintById } from '@/data-access/sprints';
-import { promiseAmount, promiseLog, sprint } from '@/lib/db/schema';
+import { promise, promiseAmount, promiseLog, sprint } from '@/lib/db/schema';
 
 const rows = new Map<unknown, object[]>();
 const set = vi.fn();
 
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
+vi.mock('@/data-access/settings', () => ({ getSettings: async () => ({ daysOff: [] }) }));
 vi.mock('@/lib/db', () => {
     const read = (table: unknown) => {
         const found = rows.get(table) ?? [];
@@ -27,11 +28,18 @@ const endedOn = async () => {
 describe('the last day of an experiment that is ended today', () => {
     beforeEach(() => {
         rows.clear();
-        rows.set(sprint, [{ startDate: new Date('2026-12-14T10:00:00Z') }]);
+        set.mockClear();
+        rows.set(sprint, [{ startDate: new Date('2026-12-14T10:00:00Z'), endDate: new Date('2027-01-10T10:00:00Z') }]);
     });
 
     it('is yesterday when nothing was done for it today', async () => {
         expect(await endedOn()).toBe('2026-12-22');
+    });
+
+    it('notes what was left open today as skipped', async () => {
+        rows.set(promise, [{ id: 'write', type: 'daily', kind: 'do' }]);
+        await endedOn();
+        expect(set.mock.calls[0][0]).toMatchObject({ skippedOn: '2026-12-23' });
     });
 
     it('is today when something was marked', async () => {
