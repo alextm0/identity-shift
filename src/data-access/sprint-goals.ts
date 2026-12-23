@@ -72,6 +72,7 @@ export async function createSprintGoalWithPromises(
         cue?: string | null;
         target?: number | null;
         unit?: string | null;
+        groupName?: string | null;
         color?: string | null;
         icon?: string | null;
         view?: string | null;
@@ -104,6 +105,7 @@ export async function createSprintGoalWithPromises(
                 cue: p.cue || null,
                 target: p.target ?? null,
                 unit: p.unit || null,
+                groupName: p.groupName || null,
                 color: p.color ?? null,
                 icon: p.icon ?? null,
                 view: p.view ?? null,
@@ -255,6 +257,7 @@ export async function syncSprintGoalsWithPromises(
                 cue: p.cue === undefined ? undefined : p.cue || null,
                 target: p.target,
                 unit: p.unit === undefined ? undefined : p.unit || null,
+                groupName: p.groupName === undefined ? undefined : p.groupName || null,
                 color: p.color,
                 icon: p.icon,
                 view: p.view,

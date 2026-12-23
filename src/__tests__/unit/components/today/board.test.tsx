@@ -69,6 +69,7 @@ describe('the day on Today', () => {
         const [, options] = vi.mocked(toast).mock.calls.at(-1)!;
         (options!.action as { onClick: () => void }).onClick();
         expect(await screen.findByRole('heading', { name: 'Write' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /1 of 2 kept/ })).toBeInTheDocument(); // still one kept, not two
         expect(bringBackPromiseAction).toHaveBeenCalledWith({ promiseId: 'Write' });
     });
 

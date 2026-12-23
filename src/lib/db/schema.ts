@@ -211,6 +211,7 @@ export const promise = pgTable('promise', {
     cue: text('cue'), // optional: when and where
     target: integer('target'), // null: kept or not. Otherwise how much a day takes, in `unit`
     unit: text('unit'), // "minutes", "pages"
+    groupName: text('groupName'), // "Morning": promises with the same one stand together on Today
     color: text('color'), // null: chosen by src/lib/promise-look.ts
     icon: text('icon'),
     view: text('view'), // null: follows the setting

@@ -12,6 +12,7 @@ import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { clock, elapsedMs, type FocusTimer } from '@/use-cases/timer';
+import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
 import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
@@ -43,6 +44,8 @@ interface Tap {
 const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday || card.brokenToday;
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
 
+const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
+
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
 export function TodayBoard({ promises, strip, streak, day, settings, line }: TodayBoardProps) {
   const [taps, setTaps] = useState<Record<string, Tap>>({});
@@ -52,15 +55,16 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // Archived here, or archived and brought back. The page from the server may be older or newer than that.
   const [moved, setMoved] = useState<Record<string, { card: PromiseCardData; archived: boolean }>>({});
   const returned = Object.values(moved).filter(({ card, archived }) => !archived && !promises.some((p) => p.key === card.key));
+  const known = [...promises, ...returned.map(({ card }) => card)];
 
-  const all = [...promises, ...returned.map(({ card }) => card)].map((saved) => {
+  const all = known.map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
     return tap?.day === day && tap.before === stateOf(promise) ? withMark(promise, day, tap.mark, tap.amount) : promise;
   });
   const cards = all.filter((card) => !moved[card.key]?.archived);
   // What was kept today still counts when the promise is archived afterwards
-  const wasKept = promises.filter((p) => p.keptToday).length;
+  const wasKept = known.filter((p) => p.keptToday).length;
   const keptElsewhere = Math.max(0, (strip.find((d) => d.isToday)?.kept ?? 0) - wasKept);
   const keptNow = keptElsewhere + all.filter((c) => c.keptToday).length;
   const shown = settings.keptLast ? [...cards].sort((a, b) => Number(a.keptToday) - Number(b.keptToday)) : cards;
@@ -76,7 +80,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
   // So whatever a mark changes on this screen is worked out here.
   const show = (key: string, mark: PromiseMarkValue, amount?: number) =>
-    setTaps((all) => ({ ...all, [key]: { day, before: stateOf([...promises, ...returned.map(({ card }) => card)].find((p) => p.key === key)!), mark, amount } }));
+    setTaps((all) => ({ ...all, [key]: { day, before: stateOf(known.find((p) => p.key === key)!), mark, amount } }));
 
   // A tap on the round button, or a new amount for a counted promise
   const toggle = async (card: PromiseCardData, amount?: number) => {
@@ -173,8 +177,16 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
       <DayStrip days={shownStrip} />
       <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promises</h2>
+        {byGroup(shown).map(({ name, items }) => (
+          <div key={name ?? ''} className="space-y-3">
+            {name !== null && (
+              <h3 className="diri-subtitle flex items-baseline justify-between pt-1 text-ink">
+                <span className="wrap-anywhere">{name}</span>
+                <span className="diri-caption tabular-nums text-ink-secondary">{groupLine(items.filter(countsToday))}</span>
+              </h3>
+            )}
         <ul className="space-y-3">
-          {shown.map((card) => (
+          {items.map((card) => (
             <PromiseCard
               key={card.key}
               card={card}
@@ -190,6 +202,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
             />
           ))}
         </ul>
+          </div>
+        ))}
       </section>
       {subject && (
         <TimerScreen

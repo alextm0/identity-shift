@@ -179,6 +179,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             cue: promise.cue,
             target: promise.target,
             unit: promise.unit,
+            group: promise.groupName,
             amountToday: amounts.get(promise.id) ?? 0,
             look: promise.look,
             yearGoal: promise.yearGoal,

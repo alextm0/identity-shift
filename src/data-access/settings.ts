@@ -11,7 +11,10 @@ async function storedSettings(userId: string): Promise<UserSettings> {
     return readSettings(row?.settings);
 }
 
-export const getSettings = unstable_cache(storedSettings, ['user-settings'], { tags: ['settings'], revalidate: 60 });
+const cachedSettings = unstable_cache(storedSettings, ['user-settings'], { tags: ['settings'], revalidate: 60 });
+
+/** Read again after the cache: it outlives a release, and then holds settings from before a new one existed. */
+export const getSettings = async (userId: string): Promise<UserSettings> => readSettings(await cachedSettings(userId));
 
 export async function changeSettings(userId: string, change: Partial<Omit<UserSettings, 'daysOff'>>): Promise<UserSettings> {
     return await withDatabaseErrorHandling(

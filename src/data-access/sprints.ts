@@ -265,6 +265,7 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
                                 cue: p.cue,
                                 target: p.target,
                                 unit: p.unit,
+                                groupName: p.groupName,
                                 color: p.color ?? looks.get(p.text.trim().toLowerCase())?.color,
                                 icon: p.icon ?? looks.get(p.text.trim().toLowerCase())?.icon,
                                 view: p.view ?? looks.get(p.text.trim().toLowerCase())?.view,

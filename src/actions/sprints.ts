@@ -19,7 +19,7 @@ import { getUserNow } from "@/lib/user-time-zone";
 import { notArchived } from "@/use-cases/archive";
 import { buildExperiment } from "@/use-cases/experiment";
 import { localKey } from "@/use-cases/promise-days";
-import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, QuestionSchema, LearnedSchema, MAX_CUE, MAX_PROMISES, MAX_UNIT } from "@/lib/validators";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, QuestionSchema, LearnedSchema, MAX_CUE, MAX_PROMISES, MAX_UNIT, MAX_GROUP } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -104,7 +104,7 @@ export const startExperimentAction = createAction(
             {
                 ...validated,
                 why: sanitizeText(validated.why, 200),
-                promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200), cue: sanitizeText(p.cue, MAX_CUE), unit: p.unit && sanitizeText(p.unit, MAX_UNIT) })),
+                promises: validated.promises.map(p => ({ ...p, text: sanitizeText(p.text, 200), cue: sanitizeText(p.cue, MAX_CUE), unit: p.unit && sanitizeText(p.unit, MAX_UNIT), groupName: p.groupName && sanitizeText(p.groupName, MAX_GROUP) })),
             },
             now,
             goalTexts
@@ -162,7 +162,7 @@ export const startSprintAction = createAction(
                     ...p,
                     text: sanitizeText(p.text, 200),
                     cue: p.cue && sanitizeText(p.cue, MAX_CUE),
-                    unit: p.unit && sanitizeText(p.unit, MAX_UNIT)
+                    unit: p.unit && sanitizeText(p.unit, MAX_UNIT), groupName: p.groupName && sanitizeText(p.groupName, MAX_GROUP)
                 }))
             }))
         });
@@ -228,7 +228,7 @@ export const updateSprintAction = createActionWithParam(
                     ...p,
                     text: sanitizeText(p.text, 200),
                     cue: p.cue && sanitizeText(p.cue, MAX_CUE),
-                    unit: p.unit && sanitizeText(p.unit, MAX_UNIT)
+                    unit: p.unit && sanitizeText(p.unit, MAX_UNIT), groupName: p.groupName && sanitizeText(p.groupName, MAX_GROUP)
                 }))
             }));
         }
