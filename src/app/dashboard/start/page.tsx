@@ -12,12 +12,13 @@ import type { SprintWithDetails } from "@/lib/types";
 import { notArchived } from "@/use-cases/archive";
 import { questionOf } from "@/use-cases/experiment-record";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
+import { earlierPromises, seriesOf } from "@/use-cases/series";
 
 export const metadata: Metadata = { title: "Start an experiment" };
 
 function toDraft(sprint: SprintWithDetails, yearGoals: string[]): ExperimentDraft {
   return {
-    promises: sprint.goals.flatMap((g) => notArchived(g.promises).map((p) => ({ ...toPromiseDraft(p), id: undefined, goalId: g.goalId }))).slice(0, MAX_PROMISES),
+    promises: sprint.goals.flatMap((g) => notArchived(g.promises).map((p) => ({ ...toPromiseDraft(p), id: undefined, seriesId: seriesOf(p), goalId: g.goalId }))).slice(0, MAX_PROMISES),
     why: questionOf(sprint, yearGoals),
   };
 }
@@ -63,7 +64,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </div>
-      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} />
+      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} earlier={earlierPromises(all)} />
     </Page>
   );
 }

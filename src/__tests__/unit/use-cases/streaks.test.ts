@@ -10,8 +10,8 @@ const ago = (n: number) => format(addDays(now, -n), 'yyyy-MM-dd');
 const stored = (n: number) => `${ago(n)}T10:00:00Z`;
 const kept = (days: Record<string, number[]>) =>
     new Map(Object.entries(days).map(([id, list]) => [id, new Set(list.map(ago))]));
-const daily = (id: string, text = 'Write', scheduleDays = [0, 1, 2, 3, 4, 5, 6]) => ({ id, text, type: 'daily', scheduleDays });
-const weekly = (id: string, weeklyTarget: number) => ({ id, text: 'Gym', type: 'weekly', weeklyTarget });
+const daily = (id: string, text = 'Write', scheduleDays = [0, 1, 2, 3, 4, 5, 6]) => ({ id, seriesId: text.trim().toLowerCase(), text, type: 'daily', scheduleDays });
+const weekly = (id: string, weeklyTarget: number) => ({ id, seriesId: 'gym', text: 'Gym', type: 'weekly', weeklyTarget });
 const run = (from: number, to: number) => ({ startDate: stored(from), endDate: stored(to) });
 
 describe('streaks', () => {
@@ -48,7 +48,7 @@ describe('streaks', () => {
         expect(promiseStreak(parts[1].promise, parts, marks, now)).toMatchObject({ before: 3, best: 3 });
         expect(keptTotal(parts, marks, addDays(now, -8), addDays(now, -2))).toMatchObject({ kept: 3, target: 3 });
         // Two different promises are still asked for separately
-        const other = [parts[0], { ...parts[1], promise: { ...weekly('new', 3), text: 'Swim' } }];
+        const other = [parts[0], { ...parts[1], promise: { ...weekly('new', 3), seriesId: 'swim', text: 'Swim' } }];
         expect(keptTotal(other, marks, addDays(now, -8), addDays(now, -2)).target).toBe(6);
     });
 });

@@ -33,7 +33,7 @@ describe('the week', () => {
 });
 
 describe('a weekly promise that was archived and added again', () => {
-    const gym = (id: string, extra: object) => ({ id, kind: 'do', text: 'Gym', type: 'weekly', weeklyTarget: 3, ...extra });
+    const gym = (id: string, extra: object) => ({ id, seriesId: 'gym', kind: 'do', text: 'Gym', type: 'weekly', weeklyTarget: 3, ...extra });
     const once = {
         id: 'e', name: 'e', active: true, startDate: at(14), endDate: at(20),
         goals: [{ id: 'g', goalId: 'y', goalText: 'Goal', promises: [gym('first', { archivedOn: '2026-12-16' }), gym('again', { startsOn: '2026-12-16' })] }],

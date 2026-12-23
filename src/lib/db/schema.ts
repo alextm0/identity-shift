@@ -217,6 +217,7 @@ export const promise = pgTable('promise', {
     view: text('view'), // null: follows the setting
     startsOn: text('startsOn'), // YYYY-MM-DD, null: from the first day. Set when it was added later
     archivedOn: text('archivedOn'), // YYYY-MM-DD, the first day on which it owes nothing any more
+    seriesId: text('seriesId'), // set when it was chosen to continue an earlier promise: the id of the first one
     sortOrder: integer('sortOrder').notNull(),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),

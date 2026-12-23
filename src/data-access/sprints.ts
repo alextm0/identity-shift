@@ -10,7 +10,8 @@ import { unstable_cache } from 'next/cache';
 import { dayKey, stableDay } from "@/lib/date-utils";
 import { lastDayWhenEnded } from "@/use-cases/experiment";
 import { getSettings } from "./settings";
-import { syncSprintGoalsWithPromises, createSprintGoalWithPromises } from "./sprint-goals";
+import { syncSprintGoalsWithPromises, createSprintGoalWithPromises, ownSeries } from "./sprint-goals";
+import { joinable } from "@/use-cases/series";
 import { removeIfEmpty } from "./daily-logs";
 
 /**
@@ -141,7 +142,7 @@ export async function getActiveSprintsCached(userId: string): Promise<SprintWith
 
 const cachedActiveSprints = unstable_cache(
     async (userId: string) => readActiveSprints(userId),
-    ['active-sprints'],
+    ['active-sprints-2'],
     {
         tags: ['active-sprint'], // Share the same tag for invalidation
         revalidate: 60,
@@ -177,7 +178,7 @@ const cachedSprints = unstable_cache(
             "Failed to fetch sprints"
         );
     },
-    ['sprints-list-3'],
+    ['sprints-list-4'],
     { tags: ['active-sprint'] }
 );
 
@@ -243,13 +244,10 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
 
                 // Insert goals (if provided)
                 if (Array.isArray(data.goals) && data.goals.length > 0) {
-                    // A promise that goes on in a new experiment keeps the look it had
-                    const earlier = await tx.select({ text: promise.text, color: promise.color, icon: promise.icon, view: promise.view })
-                        .from(promise)
-                        .innerJoin(sprint, eq(promise.sprintId, sprint.id))
-                        .where(eq(sprint.userId, newSprint.userId))
-                        .orderBy(asc(promise.createdAt));
-                    const looks = new Map(earlier.map(({ text, ...look }) => [text.trim().toLowerCase(), look]));
+                    // Which earlier promise each one goes on from, when the person chose one
+                    const all = data.goals.flatMap(g => g.promises);
+                    const wanted = joinable(all.map(p => p.seriesId), all.some(p => p.seriesId) ? await ownSeries(newSprint.userId, tx) : new Set(), new Set());
+                    const seriesFor = new Map(all.map((p, i) => [p, wanted[i]]));
 
                     let sortOrder = 0;
                     for (const goal of data.goals) {
@@ -268,9 +266,10 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
                                 target: p.target,
                                 unit: p.unit,
                                 groupName: p.groupName,
-                                color: p.color ?? looks.get(p.text.trim().toLowerCase())?.color,
-                                icon: p.icon ?? looks.get(p.text.trim().toLowerCase())?.icon,
-                                view: p.view ?? looks.get(p.text.trim().toLowerCase())?.view,
+                                color: p.color,
+                                icon: p.icon,
+                                view: p.view,
+                                seriesId: seriesFor.get(p),
                             })),
                             tx
                         );

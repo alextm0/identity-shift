@@ -13,8 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import type { GoalChoice } from "@/use-cases/year";
 import { betScale } from "@/use-cases/bet";
+import { stillFree } from "@/use-cases/series";
 import { MAX_PROMISES } from "@/lib/validators";
-import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type PromiseDraft } from "./promise-blocks";
+import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type EarlierPromise, type PromiseDraft } from "./promise-blocks";
 
 const WEEK_CHOICES = [2, 4, 6, 8];
 
@@ -24,7 +25,9 @@ export interface ExperimentDraft {
 }
 
 /** Up to three promises, for a few weeks. One is open at a time, the others stand as their cards. */
-export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[] }) {
+export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: {
+  initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[]; earlier?: EarlierPromise[];
+}) {
   const router = useRouter();
   const now = usePersonNow();
   const goalOf = (id?: string | null) => choices.find((c) => c.id === id);
@@ -88,6 +91,7 @@ export function ExperimentForm({ initial, goalId, choices = [] }: { initial?: Ex
                 value={promise}
                 index={i}
                 choices={choices}
+                earlier={stillFree(earlier, promises.filter((_, j) => j !== i))}
                 placeholder={i > 0 && promise.kind !== "avoid" ? "walk for 20 minutes" : undefined}
                 onChange={(next) => setPromises((all) => all.map((p, j) => (j === i ? next : p)))}
               />

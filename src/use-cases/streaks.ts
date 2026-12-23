@@ -11,7 +11,7 @@ const QUIET_DAYS = 7;
 const QUIET_WEEKS = 2;
 
 export interface PromisePart {
-  promise: MarkedPromise & { text?: string };
+  promise: MarkedPromise & { seriesId?: string | null };
   sprint: SprintWindow;
 }
 
@@ -53,14 +53,13 @@ export function dayStreak(parts: PromisePart[], kept: Kept, now: Date): Streak {
   return { before: run, current, best: Math.max(best, current) };
 }
 
-const words = (text: string) => text.trim().toLowerCase();
-
 /**
- * Which promise it is, whatever experiment it stands in: the same words, for the same kind of promise. One that goes on
- * in a new experiment, or was archived and added again, is one promise everywhere, and its parts are counted together.
+ * Which promise it is, whatever experiment it stands in. The parts of one share a series: the person chose to continue
+ * it in a new experiment, or to add it again. The same words alone link nothing. Changing what kind of promise it is
+ * starts another one.
  */
-export const sameKey = ({ id, text, type, kind }: PromisePart["promise"]) =>
-  (text ? `${type === "weekly" ? "weekly" : "daily"} ${isAvoid({ kind }) ? "avoid" : "do"} ${words(text)}` : id);
+export const sameKey = ({ id, seriesId, type, kind }: PromisePart["promise"]) =>
+  `${type === "weekly" ? "weekly" : "daily"} ${isAvoid({ kind }) ? "avoid" : "do"} ${seriesId ?? id}`;
 
 const firstDay = ({ promise, sprint }: PromisePart) => {
   const start = dayKey(sprint.startDate);
@@ -186,8 +185,8 @@ export function weekStreak(parts: PromisePart[], kept: Kept, now: Date): Streak 
 }
 
 /** The streak of one promise. It goes on when the same promise continues in a new experiment. */
-export function promiseStreak<P extends { promise: MarkedPromise & { text: string }; sprint: SprintWindow }>(
-  promise: MarkedPromise & { text: string }, all: P[], kept: Kept, now: Date
+export function promiseStreak<P extends { promise: MarkedPromise & { seriesId?: string | null }; sprint: SprintWindow }>(
+  promise: MarkedPromise & { seriesId?: string | null }, all: P[], kept: Kept, now: Date
 ): Streak & { unit: "day" | "week" } {
   const [parts = []] = samePromises(all.filter((part) => sameKey(part.promise) === sameKey(promise)));
   return promise.type === "weekly"

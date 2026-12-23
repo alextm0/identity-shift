@@ -9,6 +9,7 @@ export function toPromiseDraft(promise: SprintPromise): CreatePromiseData {
   const weekly = promise.type === "weekly";
   return {
     id: promise.id,
+    seriesId: promise.seriesId ?? null,
     text: promise.text,
     kind: isAvoid(promise) ? "avoid" : "do",
     cue: promise.cue ?? "",

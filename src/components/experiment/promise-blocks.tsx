@@ -69,15 +69,39 @@ interface PromiseBlocksProps {
   /** Yearly goals to choose from. Left out where the goal is chosen elsewhere. */
   choices?: GoalChoice[];
   placeholder?: string;
+  /** Promises from before that a new one may continue. */
+  earlier?: EarlierPromise[];
+}
+
+export type EarlierPromise = CreatePromiseData & { seriesId: string };
+
+function EarlierChoice({ chosen, detail, onClick, children }: { chosen: boolean; detail?: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={chosen}
+      onClick={onClick}
+      className="diri-body diri-focus flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-fill-hover active:bg-fill-pressed"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block wrap-anywhere text-ink">{children}</span>
+        {detail && <span className="diri-caption block text-ink-secondary">{detail}</span>}
+      </span>
+      <Check className={cn("size-4 shrink-0 text-primary", !chosen && "invisible")} strokeWidth={2.5} aria-hidden />
+    </button>
+  );
 }
 
 /** One promise, put together from blocks. */
-export function PromiseBlocks({ value, onChange, index, choices = [], placeholder }: PromiseBlocksProps) {
+export function PromiseBlocks({ value, onChange, index, choices = [], placeholder, earlier = [] }: PromiseBlocksProps) {
   const id = useId();
   const avoid = isAvoid(value);
   const look = promiseLook(value, index);
   const days = dayChoice(value);
   const set = (change: Partial<PromiseDraft>) => onChange({ ...value, ...change });
+  // Only a new one can be joined to an earlier one: a saved one already has its record
+  const offered = value.id ? [] : earlier;
+  const continued = offered.find((e) => e.seriesId === value.seriesId);
 
   const setDays = (choice: DayChoice) => {
     if (choice === "times") set({ type: PromiseType.WEEKLY, weeklyTarget: value.weeklyTarget ?? 3, scheduleDays: undefined });
@@ -118,6 +142,29 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
       </div>
 
       <div className="diri-surface-2 divide-y divide-border rounded-2xl">
+        {offered.length > 0 && (
+          <Disclosure title="Continue an earlier one" detail={<Detail>{continued?.text ?? "No"}</Detail>}>
+            <div className="space-y-2">
+              <div role="group" aria-label="Continue an earlier one" className="max-h-72 space-y-1 overflow-y-auto">
+                <EarlierChoice chosen={!continued} onClick={() => set({ seriesId: null })}>No, this one is new</EarlierChoice>
+                {offered.map((e) => (
+                  <EarlierChoice
+                    key={e.seriesId}
+                    chosen={e === continued}
+                    detail={`${isAvoid(e) ? "Avoid. " : ""}${howOften(e)}`}
+                    onClick={() => onChange({ ...e, goalId: value.goalId })}
+                  >
+                    {e.text}
+                  </EarlierChoice>
+                ))}
+              </div>
+              <p className="diri-caption text-ink-secondary">
+                Its record and streak go on. Changing between do and avoid, or between chosen days and times a week, starts a new record.
+              </p>
+            </div>
+          </Disclosure>
+        )}
+
         <Disclosure title="Which days" detail={<Detail>{howOften(value)}</Detail>}>
           <div className="space-y-3">
             <Segmented<DayChoice>

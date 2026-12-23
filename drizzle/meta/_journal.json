@@ -169,6 +169,13 @@
       "when": 1798005600000,
       "tag": "0023_archive_promise",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798020000000,
+      "tag": "0024_promise_series",
+      "breakpoints": true
     }
   ]
 }

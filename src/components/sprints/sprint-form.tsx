@@ -23,7 +23,8 @@ import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-re
 import { howOften } from "@/use-cases/commitments";
 import { notArchived } from "@/use-cases/archive";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
-import { newPromise, PromiseBlocks, promiseProblem, PromisePreview } from "@/components/experiment/promise-blocks";
+import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type EarlierPromise } from "@/components/experiment/promise-blocks";
+import { stillFree } from "@/use-cases/series";
 import { dateRange } from "./promise-list";
 
 const DAY = "yyyy-MM-dd";
@@ -60,9 +61,10 @@ interface GoalPromiseSectionProps {
   /** How many promises stand before this goal, which picks the colours. */
   before: number;
   canAdd: boolean;
+  earlier: EarlierPromise[];
 }
 
-function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAdd }: GoalPromiseSectionProps) {
+function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAdd, earlier }: GoalPromiseSectionProps) {
   const path = `goals.${goalIndex}.promises` as const;
   const { fields, append, remove } = useFieldArray({ control, name: path });
   const promises = watch(path) ?? [];
@@ -82,6 +84,7 @@ function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAd
                   <PromiseBlocks
                     value={promise}
                     index={before + i}
+                    earlier={stillFree(earlier, (watch("goals") ?? []).flatMap((g) => g.promises ?? []).filter((other) => other !== promise))}
                     onChange={(next) => setValue(`${path}.${i}`, next, { shouldDirty: true })}
                   />
                 )}
@@ -112,9 +115,11 @@ interface SprintFormProps {
   sprintToEdit?: SprintWithDetails;
   annualGoals?: AnnualGoal[];
   iconOnly?: boolean;
+  /** Promises from before that a new one may continue. */
+  earlier?: EarlierPromise[];
 }
 
-export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }: SprintFormProps) {
+export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, earlier = [] }: SprintFormProps) {
   const router = useRouter();
   const now = usePersonNow();
   const id = useId();
@@ -372,6 +377,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
                     watch={form.watch}
                     setValue={form.setValue}
                     canAdd={promiseCount < promiseLimit}
+                    earlier={earlier}
                   />
                 ))}
               </div>
