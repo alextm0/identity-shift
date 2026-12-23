@@ -127,6 +127,8 @@ export const DailyAuditSchema = z.object({
     date: z.date(),
     mainGoalId: z.string().uuid().nullish(), // empty when nothing was running
     promiseCompletions: z.record(z.string(), z.boolean()), // {promiseId: completed}
+    /** Things to avoid that nobody answered: saving the day says they did not happen, without undoing a mark. */
+    clean: z.array(z.string()).max(50).optional(),
     energy: z.number().int().min(1).max(5).nullish(), // empty when not chosen, never a default
     blockerTag: z.nativeEnum(BlockerTag).nullish(),
     win: z.string().max(500).optional(),     // the one good thing of the day; the first app allowed 500

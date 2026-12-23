@@ -8,6 +8,7 @@ import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { CatchUp } from '@/components/today/catch-up';
+import { NewDay } from '@/components/today/new-day';
 import { FinishDay } from '@/components/today/finish-day';
 import { BLOCKERS } from '@/lib/blockers';
 import { WeekRows } from '@/components/today/week-rows';
@@ -106,6 +107,8 @@ async function DashboardContent() {
           </Button>
         }
       />
+
+      <NewDay day={today} />
 
       {endedSprint && (
         <section className="diri-surface-2 rounded-2xl p-5">

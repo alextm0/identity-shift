@@ -26,6 +26,19 @@ describe('a day', () => {
     expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0]).toMatchObject({ mainGoalId: null, energy: 2, noticed: 'slept late', promiseCompletions: {} });
   });
 
+  it('sends only the ticks that were changed, and says what else was avoided without undoing a mark', async () => {
+    const user = userEvent.setup();
+    const promise = (id: string, kind: 'do' | 'avoid') => ({ id, text: id, kind, type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] });
+    const sprint = { id: 's1', name: 'x', goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [promise('write', 'do'), promise('read', 'do'), promise('phone', 'avoid')] }] };
+    render(<DailyLogForm activeSprint={sprint as never} targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    await user.click(screen.getByRole('checkbox', { name: /read/ }));
+    await user.click(screen.getByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalled());
+    // "write" was not touched: it may have been kept on Today since this page was opened
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0]).toMatchObject({ promiseCompletions: { read: true }, clean: ['phone'] });
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).not.toHaveProperty('write');
+  });
+
   it('is finished on Today with energy and one line', async () => {
     const user = userEvent.setup();
     const onFinished = vi.fn();

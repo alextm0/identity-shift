@@ -99,9 +99,6 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
   const previousDataRef = useRef<string>(JSON.stringify(form.getValues()));
   const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const isMountedRef = useRef<boolean>(true);
-  // What was avoided and has an answer in the database, also one that was saved from this page
-  const answeredRef = useRef(new Set((initialData?.promiseLogs ?? []).map((log) => log.promiseId)));
-
   // Auto-save logic hooks
   useEffect(() => {
     isMountedRef.current = true;
@@ -112,19 +109,18 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
   const watchedData = form.watch();
 
+  // The ticks as they were when the page opened, and the ones changed here since
+  const [loaded] = useState(() => ({ ...form.getValues("promiseCompletions") }));
+  const changed = useRef(new Set<string>());
+
   /**
-   * Saving in the background must not say that something was avoided when nobody said so, on today or on an
-   * earlier day. Only the button does, so what was not answered yet is left out.
+   * Only the ticks that the person changed are sent: the page may be older than what is saved, for example after a
+   * tap on Today in another tab, and the rest would take that back.
    */
-  const withoutOpen = useCallback((data: DailyAuditData): DailyAuditData => {
-    const answered = answeredRef.current;
-    for (const [id, clean] of Object.entries(data.promiseCompletions)) if (!clean) answered.add(id);
-    const open = new Set(scheduledPromises.filter((p) => isAvoid(p) && !answered.has(p.id)).map((p) => p.id));
-    return {
-      ...data,
-      promiseCompletions: Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id, clean]) => !clean || !open.has(id))),
-    };
-  }, [scheduledPromises]);
+  const changedOnly = useCallback((data: DailyAuditData): DailyAuditData => {
+    for (const [id, tick] of Object.entries(data.promiseCompletions)) if (tick !== loaded[id]) changed.current.add(id);
+    return { ...data, promiseCompletions: Object.fromEntries(Object.entries(data.promiseCompletions).filter(([id]) => changed.current.has(id))) };
+  }, [loaded]);
 
   // Determine if we have a persisted ID
   const currentLogId = savedLogId || initialData?.id;
@@ -162,7 +158,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
       setIsSaving(true);
       try {
-        const result = await saveDailyAuditAction(withoutOpen(watchedData as DailyAuditData));
+        const result = await saveDailyAuditAction(changedOnly(watchedData as DailyAuditData));
         if (!result.success) throw new Error(result.error);
 
         // Only update state if component is still mounted
@@ -188,7 +184,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [watchedData, isPending, isSaving, isNewEntry, withoutOpen]);
+  }, [watchedData, isPending, isSaving, isNewEntry, changedOnly]);
 
   const title = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
@@ -200,7 +196,13 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
 
     setIsPending(true);
     try {
-      const result = await saveDailyAuditAction(data);
+      const ticks = changedOnly(data);
+      // Only the button says that what should be avoided, and was not answered, did not happen
+      const answered = new Set((initialData?.promiseLogs ?? []).map((log) => log.promiseId));
+      const clean = scheduledPromises
+        .filter((p) => isAvoid(p) && data.promiseCompletions[p.id] && !answered.has(p.id) && !changed.current.has(p.id))
+        .map((p) => p.id);
+      const result = await saveDailyAuditAction({ ...ticks, clean });
       if (result.success) {
         if (heard && isMountedRef.current) playSound("dayDone");
         if (result.data?.id) {

@@ -15,6 +15,7 @@
 import { revalidateTag } from "next/cache";
 import { revalidateDashboard } from "@/lib/revalidate";
 import { getDailyLogById, deleteDailyLog, finishDay, markPromise, saveDailyAudit } from "@/data-access/daily-logs";
+import { isAvoid } from "@/use-cases/commitments";
 import { getSprints } from "@/data-access/sprints";
 import { DailyAuditSchema, FinishDaySchema, QuickPromiseLogSchema } from "@/lib/validators";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
@@ -101,6 +102,7 @@ export const saveDailyAuditAction = createAction(
             noticed: sanitizeText(validated.noticed?.trim(), 280),
             note: validated.note,
             promiseCompletions,
+            clean: (validated.clean ?? []).filter((id) => goals.some((goal) => goal.promises.some((p) => p.id === id && isAvoid(p)))),
         }, Object.fromEntries(goals.flatMap((goal) => goal.promises).flatMap((p) => (p.target ? [[p.id, p.target]] : []))));
 
         revalidateDay();

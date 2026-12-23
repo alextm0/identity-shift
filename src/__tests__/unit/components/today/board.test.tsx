@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
@@ -168,6 +168,33 @@ describe('the day on Today', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Stop and count 10 minutes' }));
         await waitFor(() => expect(screen.getByText('40 of 30 minutes')).toBeTruthy());
         expect(markPromiseAction).toHaveBeenCalledWith(expect.objectContaining({ mark: 'kept', add: 10 }));
+    });
+
+    it('does not take a failed +5 off a total that a later tap has set', async () => {
+        let fail!: (reason: Error) => void;
+        vi.mocked(markPromiseAction).mockClear()
+            .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
+            .mockResolvedValue({ success: true } as never);
+        show([card('Meditate', { target: 30, unit: 'minutes', amountToday: 25 })]);
+        fireEvent.click(screen.getByRole('button', { name: 'Add 5 minutes: Meditate' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Meditate' }));
+        expect(screen.getByText('0 of 30 minutes')).toBeTruthy();
+        await act(async () => fail(new Error('offline')));
+        expect(screen.getByText('0 of 30 minutes')).toBeTruthy();
+    });
+
+    it('does not offer to save a timer again while it is on its way', async () => {
+        let saved!: (value: never) => void;
+        vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise((resolve) => { saved = resolve; }));
+        timerOn('2026-12-22');
+        const first = show([card('Meditate', { target: 30, unit: 'minutes' })]);
+        await waitFor(() => expect(markPromiseAction).toHaveBeenCalledTimes(1));
+        first.unmount();
+        show([card('Meditate', { target: 30, unit: 'minutes' })]);
+        expect(screen.queryByText(/not saved yet/)).toBeNull();
+        await act(async () => saved({ success: true } as never));
+        expect(localStorage.getItem('identity-shift.timer')).toBeNull();
+        expect(markPromiseAction).toHaveBeenCalledTimes(1);
     });
 
     it('counts three quick taps, also when the page of the first arrives late', () => {

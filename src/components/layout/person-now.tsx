@@ -32,3 +32,6 @@ export function usePersonNow() {
     [clock, inBrowser]
   );
 }
+
+/** The hour at which the person's day begins. */
+export const useDayStart = () => useContext(Clock)?.dayStartsAt ?? 0;
