@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { closeSprintAction } from "@/actions/sprints";
+import { timerInTheWay } from "@/components/today/use-focus-timer";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,6 +35,13 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
   const [note, setNote] = useState("");
   const [isPending, setIsPending] = useState(false);
 
+  /** Runs `then`, or says which timer has to be stopped first. */
+  function withoutTimer(then: () => void) {
+    const problem = timerInTheWay();
+    if (problem) toast.error(problem);
+    else then();
+  }
+
   async function handleEnd() {
     if (!decision) return;
     setIsPending(true);
@@ -56,7 +64,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
 
   return (
     <>
-      <Button onClick={() => setOpen(true)} variant="outline" className={className}>
+      <Button onClick={() => withoutTimer(() => setOpen(true))} variant="outline" className={className}>
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -124,7 +132,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
             />
           </div>
           <DialogFooter>
-            <Button onClick={handleEnd} disabled={!decision || isPending} aria-busy={isPending}>
+            <Button onClick={() => withoutTimer(handleEnd)} disabled={!decision || isPending} aria-busy={isPending}>
               {isPending && <DotLoader label="Saving" />}
               Save decision
             </Button>

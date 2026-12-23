@@ -467,10 +467,15 @@ export async function closeSprintById(id: string, userId: string, decision: Expe
             const [own] = await tx.select({ startDate: sprint.startDate }).from(sprint)
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId)).for("update");
             if (!own) return [];
-            const [answer] = await tx.select({ id: promiseLog.id }).from(promiseLog)
+            // A part of a target that was counted has no mark yet, but it was done today
+            const date = normalizeDate(new Date(`${today}T10:00:00Z`));
+            const [mark] = await tx.select({ id: promiseLog.id }).from(promiseLog)
                 .innerJoin(promise, eq(promiseLog.promiseId, promise.id))
-                .where(and(eq(promise.sprintId, id), eq(promiseLog.date, normalizeDate(new Date(`${today}T10:00:00Z`))))).limit(1);
-            const endedOn = lastDayWhenEnded(dayKey(own.startDate), today, Boolean(answer));
+                .where(and(eq(promise.sprintId, id), eq(promiseLog.date, date))).limit(1);
+            const [amount] = await tx.select({ id: promiseAmount.id }).from(promiseAmount)
+                .innerJoin(promise, eq(promiseAmount.promiseId, promise.id))
+                .where(and(eq(promise.sprintId, id), eq(promiseAmount.date, date))).limit(1);
+            const endedOn = lastDayWhenEnded(dayKey(own.startDate), today, Boolean(mark ?? amount));
             return await tx.update(sprint)
                 .set({ active: false, decision, decisionNote: note, endedOn, updatedAt: new Date() })
                 .where(createOwnershipAndIdCondition(sprint.id, id, sprint.userId, userId))
