@@ -82,6 +82,13 @@ describe("feelingGroup", () => {
     ]);
   });
 
+  it("puts words where How We Feel puts them", () => {
+    expect(["Nostalgic", "Disgusted", "Insecure", "Vulnerable", "Humiliated", "Blissful", "Hyper", "Wishful", "Blessed"].map(feelingGroup)).toEqual([
+      "low-unpleasant", "low-unpleasant", "low-unpleasant", "low-unpleasant", "low-unpleasant", "low-pleasant",
+      "high-unpleasant", "high-pleasant", "low-pleasant",
+    ]);
+  });
+
   it("does not guess an unknown word", () => {
     expect(feelingGroup("Zorbed")).toBeNull();
   });
