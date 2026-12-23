@@ -88,7 +88,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
   });
 
   // Finishing a day makes a sound, changing a day that has words or an energy does not
-  const heard = sounds && !(initialData && (initialData.energy !== null || initialData.proof || initialData.noticed || initialData.note || initialData.blockerTag));
+  const heard = sounds && !(initialData && (initialData.energy !== null || initialData.win || initialData.proof || initialData.noticed || initialData.note || initialData.blockerTag));
 
   const saveLockRef = useRef<boolean>(false);
   // Initialize previousDataRef with the CURRENT default values to prevent on-mount auto-save
