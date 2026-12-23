@@ -25,6 +25,8 @@ export interface PromiseCardData {
   kind: 'do' | 'avoid';
   /** When and where */
   cue?: string | null;
+  /** Promises with the same one stand together */
+  group?: string | null;
   /** How much a day takes, when it is counted, and how much is done today. */
   target?: number | null;
   unit?: string | null;

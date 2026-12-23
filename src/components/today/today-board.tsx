@@ -10,6 +10,7 @@ import type { UserSettings } from '@/lib/user-settings';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { clock, elapsedMs, type FocusTimer } from '@/use-cases/timer';
+import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
 import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
@@ -40,6 +41,8 @@ interface Tap {
 // What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
 const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday || card.brokenToday;
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
+
+const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter((c) => c.keptToday).length} of ${due.length}` : '');
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
 export function TodayBoard({ promises, strip, streak, day, settings, line }: TodayBoardProps) {
@@ -145,8 +148,16 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
       <DayStrip days={shownStrip} />
       <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promises</h2>
+        {byGroup(shown).map(({ name, items }) => (
+          <div key={name ?? ''} className="space-y-3">
+            {name !== null && (
+              <h3 className="diri-subtitle flex items-baseline justify-between pt-1 text-ink">
+                <span className="wrap-anywhere">{name}</span>
+                <span className="diri-caption tabular-nums text-ink-secondary">{groupLine(items.filter(countsToday))}</span>
+              </h3>
+            )}
         <ul className="space-y-3">
-          {shown.map((card) => (
+          {items.map((card) => (
             <PromiseCard
               key={card.key}
               card={card}
@@ -161,6 +172,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
             />
           ))}
         </ul>
+          </div>
+        ))}
       </section>
       {subject && (
         <TimerScreen

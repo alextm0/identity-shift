@@ -94,6 +94,7 @@ export const MAX_CUE = 80;
 // Promise schema (binary only - no numeric tracking). Whatever is left out stays as it is saved.
 export const MAX_AMOUNT = 10000;
 export const MAX_UNIT = 20;
+export const MAX_GROUP = 24;
 
 export const PromiseSchema = z.object({
     id: z.string().uuid().optional(),
@@ -102,6 +103,7 @@ export const PromiseSchema = z.object({
     cue: z.string().trim().max(MAX_CUE).nullish(), // when and where
     target: z.number().int().min(1).max(MAX_AMOUNT).nullish(), // how much a day takes, when it is counted
     unit: z.string().trim().max(MAX_UNIT).nullish(),
+    groupName: z.string().trim().max(MAX_GROUP).nullish(),
     color: z.enum(PROMISE_COLORS).nullish(),
     icon: z.enum(PROMISE_ICONS).nullish(),
     view: z.enum(PROMISE_VIEWS).nullish(),
