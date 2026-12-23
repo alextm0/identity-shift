@@ -12,13 +12,13 @@
  * - All data is filtered by authenticated userId
  */
 import { revalidateDashboard } from "@/lib/revalidate";
-import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, setSprintQuestion, getActiveSprints } from "@/data-access/sprints";
+import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintById, setSprintQuestion, setSprintNote, getActiveSprints } from "@/data-access/sprints";
 import { setSprintGoalLink } from "@/data-access/sprint-goals";
 import { getGoalChoices } from "@/queries/year";
 import { getUserNow } from "@/lib/user-time-zone";
 import { buildExperiment } from "@/use-cases/experiment";
 import { localKey } from "@/use-cases/promise-days";
-import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, QuestionSchema, MAX_CUE, MAX_PROMISES } from "@/lib/validators";
+import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, QuestionSchema, LearnedSchema, MAX_CUE, MAX_PROMISES } from "@/lib/validators";
 import { sanitizeText } from "@/lib/sanitize";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { success } from "@/lib/actions/result";
@@ -69,6 +69,22 @@ export const setQuestionAction = createAction(
     {
         rateLimit: { key: 'set-question', limit: 30, windowMs: 60000 },
         errorMessage: "Could not save the question. Please try again.",
+        returnErrors: true
+    }
+);
+
+export const setLearnedAction = createAction(
+    LearnedSchema,
+    async (userId, { sprintId, note }) => {
+        const saved = await setSprintNote(sprintId, userId, sanitizeText(note, 280) || null);
+        if (saved.length === 0) throw new NotFoundError("Experiment not found");
+
+        revalidateSprintPaths();
+        return success({ sprintId }, { message: "Saved" });
+    },
+    {
+        rateLimit: { key: 'set-learned', limit: 30, windowMs: 60000 },
+        errorMessage: "Could not save what you learned. Please try again.",
         returnErrors: true
     }
 );

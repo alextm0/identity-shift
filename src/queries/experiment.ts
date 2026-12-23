@@ -5,6 +5,7 @@ import { dayKey } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
 import { getDays } from "@/queries/days";
 import { getGoalChoices } from "@/queries/year";
+import { daysKept } from "@/use-cases/bet";
 import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { reviewWeek } from "@/use-cases/week-review";
 
@@ -28,5 +29,24 @@ export async function getExperiment(id: string) {
     .filter((review) => review.week >= dayKey(sprint.startDate) && review.sprintId === sprint.id)
     .sort((a, b) => a.week.localeCompare(b.week));
 
-  return { sprint, today, record, goals, changes, question: questionOf(sprint, choices.map((c) => c.text)) };
+  return { sprint, today, record, goals, changes, kept: daysKept(record), question: questionOf(sprint, choices.map((c) => c.text)) };
+}
+
+/** What every finished experiment taught, newest first. */
+export async function getLearned() {
+  const { user } = await getRequiredSession();
+  const [sprints, { today, days }] = await Promise.all([getSprints(user.id), getDays()]);
+  return sprints
+    .filter((sprint) => !sprint.active)
+    .sort((a, b) => dayKey(b.endDate).localeCompare(dayKey(a.endDate)))
+    .map((sprint) => {
+      const record = experimentRecord(sprint, days, today);
+      return {
+        id: sprint.id,
+        name: sprint.name,
+        ended: dayKey(sprint.endDate),
+        note: sprint.decisionNote ?? "",
+        bet: sprint.betDays == null ? null : { bet: sprint.betDays, kept: daysKept(record) },
+      };
+    });
 }

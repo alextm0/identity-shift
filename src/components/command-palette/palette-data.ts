@@ -1,6 +1,5 @@
 import {
-    ChartNoAxesColumn, Moon, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon,
-} from 'lucide-react';
+    ChartNoAxesColumn, Moon, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon, Target } from 'lucide-react';
 import { mainItems, quietItems } from '@/components/layout/nav-items';
 import { customChoices, presetChoices, type ThemeChoice } from '@/components/theme/theme-choices';
 import { MAX_CUSTOM_THEMES } from '@/lib/theme/storage';
@@ -84,6 +83,15 @@ function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
             group: 'Go to',
             keywords: 'metrics charts',
             action: { type: 'go', href: '/dashboard/sprint/metrics' },
+            searchOnly: true,
+        },
+        {
+            id: '/dashboard/learned',
+            label: 'What I know about me',
+            icon: Target,
+            group: 'Go to',
+            keywords: 'learned lessons bets',
+            action: { type: 'go', href: '/dashboard/learned' },
             searchOnly: true,
         },
         {
