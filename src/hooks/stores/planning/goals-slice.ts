@@ -38,10 +38,11 @@ export const createPlanningGoalsSlice: StateCreator<
         }));
     },
     updateGoal: (id, updates) => {
+        const change = <G extends { id: string }>(g: G) => (g.id === id ? { ...g, ...updates, updatedAt: new Date() } : g);
         set((state) => ({
-            goals: state.goals.map(g =>
-                g.id === id ? { ...g, ...updates, updatedAt: new Date() } : g
-            ),
+            goals: state.goals.map(change),
+            // A chosen goal is kept a second time, with its details. It is the one the year shows
+            annualGoals: state.annualGoals.map(change),
             isDirty: true,
         }));
     },

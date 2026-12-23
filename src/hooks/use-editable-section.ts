@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ActionResult } from "@/lib/actions/result";
@@ -21,13 +21,19 @@ export function useEditableSection<T>({
     onSaveSuccess,
 }: UseEditableSectionProps<T>) {
     const router = useRouter();
-    const [isEditing, setIsEditing] = useState(false);
+    const [isEditing, setEditing] = useState(false);
+    const editing = useRef(false);
     const [isSaving, setIsSaving] = useState(false);
     const [value, setValue] = useState<T>(initialValue);
 
-    // Sync with initialValue changes from props
+    const setIsEditing = (on: boolean) => {
+        editing.current = on;
+        setEditing(on);
+    };
+
+    // Saving another section loads the page again. What is being written here stays.
     useEffect(() => {
-        setValue(initialValue);
+        if (!editing.current) setValue(initialValue);
     }, [initialValue]);
 
     const handleSave = async () => {
