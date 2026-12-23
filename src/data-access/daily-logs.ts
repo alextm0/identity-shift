@@ -246,13 +246,18 @@ export async function saveDailyAudit(
 export async function finishDay(
     userId: string,
     place: DayPlace,
-    data: { date: Date; energy: number | null; win: string; noticed: string; clean: string[] }
+    data: { date: Date; energy?: number | null; win?: string; noticed?: string; clean: string[] }
 ) {
     return await withDatabaseErrorHandling(
         async () => await db.transaction(async (tx) => {
             const day = await ensureDay(tx, userId, normalizeDate(data.date), place);
             await tx.update(dailyLog)
-                .set({ energy: data.energy, win: data.win || null, noticed: data.noticed || null, updatedAt: new Date() })
+                .set({
+                    ...(data.energy !== undefined && { energy: data.energy }),
+                    ...(data.win !== undefined && { win: data.win || null }),
+                    ...(data.noticed !== undefined && { noticed: data.noticed || null }),
+                    updatedAt: new Date(),
+                })
                 .where(eq(dailyLog.id, day.id));
             if (data.clean.length > 0) {
                 await tx.insert(promiseLog).values(data.clean.map((promiseId) => ({

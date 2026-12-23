@@ -46,7 +46,12 @@ export function FinishDay({ day, saved: initial, open = 0, onFinished }: FinishD
     setIsSaving(true);
     let problem = 'Could not save your day. Check your connection and try again.';
     try {
-      const result = await finishDayAction({ date: new Date(`${day}T10:00:00Z`), energy, win, noticed });
+      const result = await finishDayAction({
+        date: new Date(`${day}T10:00:00Z`),
+        ...(energy !== saved.energy && { energy }),
+        ...(win.trim() !== saved.win && { win: win.trim() }),
+        ...(noticed.trim() !== saved.noticed && { noticed: noticed.trim() }),
+      });
       if (result.success) {
         setSaved({ energy, win: win.trim(), noticed: noticed.trim(), more: true });
         onFinished?.();
@@ -84,6 +89,7 @@ export function FinishDay({ day, saved: initial, open = 0, onFinished }: FinishD
           enterKeyHint="done"
           placeholder="One thing you want to remember"
           onChange={(e) => setWin(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           className="max-md:scroll-mb-44"
         />
       </div>

@@ -29,6 +29,11 @@ const VIEWS: { value: DaysView; label: string }[] = [{ value: "all", label: "Eve
 /** Every day, newest first, with a search through the person's own words. */
 export function DaysList({ days, today, initialView = "all" }: { days: DayRecord[]; today: string; initialView?: DaysView }) {
   const [view, setView] = useState(initialView);
+  // In the address, so that coming back from a day lands on the same list
+  const show = (next: DaysView) => {
+    setView(next);
+    window.history.replaceState(null, "", next === "wins" ? "?view=wins" : window.location.pathname);
+  };
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(MONTHS_AT_ONCE);
   const [foundShown, setFoundShown] = useState(FOUND_AT_ONCE);
@@ -38,7 +43,7 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
 
   return (
     <div className="space-y-6">
-      <Segmented label="What to show" value={view} options={VIEWS} onChange={setView} className="sm:max-w-xs" />
+      <Segmented label="What to show" value={view} options={VIEWS} onChange={show} className="sm:max-w-xs" />
       {view === "wins" ? <Wins days={days} /> : <>
       <div className="relative">
         <Search aria-hidden strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />

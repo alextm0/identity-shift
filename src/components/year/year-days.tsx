@@ -119,6 +119,8 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
             ))}
           </ul>
         </div>
+      ) : days.every((d) => d.state !== "future") ? (
+        <p className="diri-body text-ink-secondary">No wins were written in this year.</p>
       ) : (
         <p className="diri-body text-ink-secondary">
           No wins in this year yet. Write one when you{" "}

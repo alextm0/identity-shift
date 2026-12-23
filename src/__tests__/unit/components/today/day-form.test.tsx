@@ -35,7 +35,7 @@ describe('a day', () => {
     await user.type(screen.getByLabelText('What did you notice?'), 'good walk');
     await user.click(screen.getByRole('button', { name: 'Finish the day' }));
     await screen.findByRole('heading', { name: 'Today is finished' });
-    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, win: '', noticed: 'good walk' });
+    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, noticed: 'good walk' });
     expect(onFinished).toHaveBeenCalledOnce();
   });
 
