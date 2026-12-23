@@ -6,7 +6,7 @@ import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
 import { differenceInDays, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
-import { promiseLog } from "@/lib/db/schema";
+import { promiseAmount, promiseLog } from "@/lib/db/schema";
 import { eq, and, gte } from "drizzle-orm";
 import { SprintWithDetails } from "@/lib/types";
 import { normalizeDate } from "@/lib/data-access/base";
@@ -90,7 +90,10 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
                 gte(promiseLog.date, marksStart)
             )
         }),
-        getGoalChoices(userId, now)
+        getGoalChoices(userId, now),
+        db.query.promiseAmount.findMany({
+            where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, normalizeDate(now)))
+        })
     ]);
 
     // Extract results with graceful fallbacks
@@ -103,6 +106,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const monthlyReviews = results[6].status === 'fulfilled' ? results[6].value : [];
     const completedYearlyReview = results[7].status === 'fulfilled' ? results[7].value : undefined;
     const recentPromiseLogs = results[8].status === 'fulfilled' ? results[8].value : [];
+    const amounts = new Map((results[10].status === 'fulfilled' ? results[10].value : []).map((a) => [a.promiseId, a.amount]));
 
     const activeSprints = rawActiveSprints;
 
@@ -173,6 +177,9 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             label: promise.text,
             kind: isAvoid(promise) ? 'avoid' as const : 'do' as const,
             cue: promise.cue,
+            target: promise.target,
+            unit: promise.unit,
+            amountToday: amounts.get(promise.id) ?? 0,
             look: promise.look,
             yearGoal: promise.yearGoal,
             type: promise.type,

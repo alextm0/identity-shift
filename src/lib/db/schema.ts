@@ -209,6 +209,8 @@ export const promise = pgTable('promise', {
     weeklyTarget: integer('weeklyTarget'),           // For weekly: e.g., 3 for "gym 3x/week"
     kind: text('kind').notNull().default('do'), // 'do' | 'avoid'
     cue: text('cue'), // optional: when and where
+    target: integer('target'), // null: kept or not. Otherwise how much a day takes, in `unit`
+    unit: text('unit'), // "minutes", "pages"
     color: text('color'), // null: chosen by src/lib/promise-look.ts
     icon: text('icon'),
     view: text('view'), // null: follows the setting
@@ -275,6 +277,19 @@ export const promiseLog = pgTable('promiseLog', {
     promiseLogUnique: uniqueIndex('promiseLog_promiseId_date_unique').on(table.promiseId, table.date), // One log per promise per day
     promiseLogUserDateIdx: index('promiseLog_userId_date_idx').on(table.userId, table.date),
     promiseLogPromiseDateIdx: index('promiseLog_promiseId_date_idx').on(table.promiseId, table.date),
+}));
+
+/** How much of a promise with a target was done on a day. Reaching the target writes the promiseLog. */
+export const promiseAmount = pgTable('promiseAmount', {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull().references(() => users.id),
+    promiseId: text('promiseId').notNull().references(() => promise.id, { onDelete: 'cascade' }),
+    date: timestamp('date').notNull(),
+    amount: integer('amount').notNull(),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => ({
+    promiseAmountUnique: uniqueIndex('promiseAmount_promiseId_date_unique').on(table.promiseId, table.date),
+    promiseAmountUserDateIdx: index('promiseAmount_userId_date_idx').on(table.userId, table.date),
 }));
 
 // WEEKLY_REVIEW

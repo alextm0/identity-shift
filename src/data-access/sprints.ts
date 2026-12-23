@@ -244,6 +244,8 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
                                 weeklyTarget: p.weeklyTarget,
                                 kind: p.kind,
                                 cue: p.cue,
+                                target: p.target,
+                                unit: p.unit,
                                 color: p.color ?? looks.get(p.text.trim().toLowerCase())?.color,
                                 icon: p.icon ?? looks.get(p.text.trim().toLowerCase())?.icon,
                                 view: p.view ?? looks.get(p.text.trim().toLowerCase())?.view,

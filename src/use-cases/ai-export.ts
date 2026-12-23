@@ -21,6 +21,8 @@ export interface AiExportData {
   yearlyReviews: YearlyReviewWithTypedFields[];
   feelings: Feeling[];
   habitDays: HabitDay[];
+  /** How much was counted on a day, for promises with a target. */
+  amounts?: { promiseId: string; date: Date; amount: number }[];
 }
 
 /** Until this day the form preselected energy 3, so a 3 may never have been chosen. */
@@ -158,6 +160,17 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
           ] : []),
         ];
       }),
+    ]));
+  }
+
+  const counted = (data.amounts ?? [])
+    .map((a) => ({ day: dayKey(a.date), code: codeOf.get(a.promiseId), amount: a.amount, promise: promises.find((p) => p.promise.id === a.promiseId)?.promise }))
+    .filter((a) => a.code && a.day >= from)
+    .sort((a, b) => a.day.localeCompare(b.day) || a.code!.localeCompare(b.code!));
+  if (counted.length > 0) {
+    out.push("## Amounts", "What I counted, also on days that stayed short of the target.", csv([
+      ["date", "promise", "amount", "target", "unit"],
+      ...counted.map((a) => [a.day, a.code, a.amount, a.promise?.target, a.promise?.unit]),
     ]));
   }
 

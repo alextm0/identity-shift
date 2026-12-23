@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { PromiseDay, PromiseWeekBar } from '@/use-cases/promise-days';
 import type { Streak } from '@/use-cases/streaks';
+import { Amount } from './amount';
 import { Burst } from './burst';
 import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
 import { PromiseIcon } from './promise-icon';
@@ -24,6 +25,10 @@ export interface PromiseCardData {
   kind: 'do' | 'avoid';
   /** When and where */
   cue?: string | null;
+  /** How much a day takes, when it is counted, and how much is done today. */
+  target?: number | null;
+  unit?: string | null;
+  amountToday?: number;
   /** "Every day", "3 times a week" */
   howOften: string;
   unitsThisWeek: number;
@@ -53,11 +58,15 @@ function lapse({ kind, lastKept, keptToday, owedToday }: PromiseCardData) {
   return lastKept.ever ? `Last kept ${lastKept.days} days ago` : 'Not kept yet';
 }
 
+/** Where a card stands today, as a tap changes it. */
+export const stateOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'amountToday'>) => `${markOf(card)} ${card.amountToday ?? 0}`;
+
 export const markOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday'>): PromiseMarkValue =>
   (card.keptToday ? 'kept' : card.brokenToday ? 'broken' : 'none');
 
 /** What the card shows between the tap and the answer of the server. */
-export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue): PromiseCardData {
+export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue, amount?: number): PromiseCardData {
+  if (amount !== undefined) card = { ...card, amountToday: amount };
   if (markOf(card) === mark) return card;
   const kept = mark === 'kept';
   const change = Number(kept) - Number(card.keptToday);
@@ -87,11 +96,13 @@ interface PromiseCardProps {
   /** Colours of the squares that fly from the button after a tap. */
   burst: PromiseColor[] | null;
   onToggle: () => void;
+  /** For a counted promise: how much is done today in all. */
+  onAmount?: (amount: number) => void;
   onLook: (look: PromiseLook) => void;
 }
 
 /** One promise in its own colour. The whole card fills with it once it is kept. */
-export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onLook }: PromiseCardProps) {
+export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onLook }: PromiseCardProps) {
   const [editing, setEditing] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const kept = card.keptToday;
@@ -181,6 +192,9 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
             {card.brokenToday ? 'Take it back' : 'It happened'}
           </Button>
         </div>
+      )}
+      {!avoid && card.target && onAmount && (
+        <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} />
       )}
       {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
       {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}

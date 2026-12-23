@@ -29,7 +29,7 @@ const MARKS: Record<ExperimentDayState, string> = {
 const DECISIONS: Record<string, string> = { persist: "You decided to persist.", pause: "You decided to pause.", pivot: "You decided to pivot." };
 
 /** Every day of the experiment as a square: a column for each week, Monday on top. */
-function Days({ promise }: { promise: ExperimentPromise }) {
+function Days({ promise, total }: { promise: ExperimentPromise; total?: string }) {
   const offset = (new Date(`${promise.days[0].key}T10:00:00Z`).getUTCDay() + 6) % 7;
   const counted = promise.weekly
     ? `Kept ${promise.kept} ${promise.kept === 1 ? "time" : "times"}. Planned: ${promise.weeklyTarget} a week.`
@@ -39,7 +39,7 @@ function Days({ promise }: { promise: ExperimentPromise }) {
     <li data-hue={promise.color} className="px-5 py-4">
       <p className="diri-body wrap-anywhere text-ink">{promise.text}</p>
       <p className="diri-caption tabular-nums text-ink-secondary">
-        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}
+        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}{total && ` ${total} in all.`}
       </p>
       <div role="img" aria-label={counted} className="mt-3 flex gap-2">
         <div aria-hidden className="grid grid-rows-7 gap-1.5">
@@ -59,7 +59,7 @@ function Days({ promise }: { promise: ExperimentPromise }) {
 export default async function ExperimentPage({ params }: { params: Promise<{ id: string }> }) {
   const experiment = await getExperiment((await params).id);
   if (!experiment) notFound();
-  const { sprint, record, question, goals, changes, kept } = experiment;
+  const { sprint, record, question, goals, changes, kept, totals } = experiment;
   const stands = !sprint.active
     ? `Ended. ${(sprint.decision && DECISIONS[sprint.decision]) ?? ""}`
     : record.day === 0 ? "Not started yet."
@@ -111,7 +111,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
       <section aria-labelledby="going-title" className="space-y-3">
         <h2 id="going-title" className="diri-title text-ink">{sprint.active ? "How it is going" : "How it went"}</h2>
         <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
-          {record.promises.map((promise) => <Days key={promise.id} promise={promise} />)}
+          {record.promises.map((promise) => <Days key={promise.id} promise={promise} total={totals[promise.id]} />)}
         </ul>
         <p className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-secondary">
           {([["bg-ink-secondary", "Kept"], [MARKS.missed, "Missed"], [MARKS.unknown, "Not recorded"], [MARKS.ahead, "Ahead"]] as const).map(([mark, label]) => (
