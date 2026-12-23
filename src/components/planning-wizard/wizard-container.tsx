@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useCallback, lazy, Suspense, useState } from "react";
+import { useEffect, useCallback, lazy, Suspense, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { savePlanningProgressAction } from "@/actions/planning";
 import { usePlanningCompletion } from "@/hooks/use-planning-completion";
+import { useKeepSaved } from "@/hooks/use-keep-saved";
 import { Page, PageLoading } from "@/components/layout/page";
+import { UnsavedNotice } from "@/components/layout/unsaved-notice";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SPRING_SHEET } from "@/lib/motion/springs";
@@ -15,10 +17,10 @@ import { WizardProgress } from "./wizard-progress";
 import { WizardNavigation } from "./wizard-navigation";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { PLANNING_STEPS } from "@/lib/constants/planning";
-import { PlanningStatus } from "@/lib/validators/planning";
+import { PlanningStatus, type PlanningFormData } from "@/lib/validators/planning";
 
 interface PlanningWizardContainerProps {
-    initialPlanning?: PlanningWithTypedFields;
+    initialPlanning: PlanningWithTypedFields;
     isEditMode?: boolean;
 }
 
@@ -49,16 +51,15 @@ const DISABLED_HINTS: Record<number, string> = {
 
 export function PlanningWizardContainer({ initialPlanning, isEditMode = false }: PlanningWizardContainerProps) {
     const router = useRouter();
-    const [autoSaveError, setAutoSaveError] = useState<string | null>(null);
+    const id = initialPlanning.id;
+    const initial = useRef(initialPlanning);
     const [showExitDialog, setShowExitDialog] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
     const [direction, setDirection] = useState(0);
 
     // Actions are stable and don't need re-renders
     const loadFromServer = usePlanningStore(state => state.loadFromServer);
-    const markSaving = usePlanningStore(state => state.markSaving);
     const markAsSaved = usePlanningStore(state => state.markAsSaved);
-    const getFormData = usePlanningStore(state => state.getFormData);
     const nextStep = usePlanningStore(state => state.nextStep);
     const prevStep = usePlanningStore(state => state.prevStep);
 
@@ -83,55 +84,26 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
     const { complete, error, setError } = usePlanningCompletion({
         planningId,
-        initialPlanningId: initialPlanning?.id,
+        initialPlanningId: id,
         isEditMode,
     });
 
-    // Load initial data from server into the store, runs only once
+    // Every visit starts from what the server has. Not after each save: that would change the text under the cursor.
     useEffect(() => {
-        if (initialPlanning && !planningId) {
-            loadFromServer(initialPlanning);
-        }
-    }, [initialPlanning, planningId, loadFromServer]);
+        loadFromServer(initial.current);
+    }, [loadFromServer]);
 
     // The next step is ready before it is asked for
     useEffect(() => {
         void STEP_LOADERS[currentStep + 1]?.();
     }, [currentStep]);
 
-    // Auto-save on step change (debounced)
-    const autoSave = useCallback(async () => {
-        const activeId = planningId;
-        if (!activeId || !isDirty) return true;
-
-        markSaving(true);
-        setAutoSaveError(null);
-        try {
-            const formData = getFormData();
-            await savePlanningProgressAction(activeId, formData);
-            // Something typed in the meantime still has to be saved
-            if (JSON.stringify(getFormData()) === JSON.stringify(formData)) markAsSaved();
-            else markSaving(false);
-            return true;
-        } catch (error) {
-            console.error("Failed to auto-save:", error);
-            setAutoSaveError("Your last changes aren’t saved.");
-            markSaving(false);
-            return false;
-        }
-    }, [planningId, isDirty, getFormData, markSaving, markAsSaved]);
-
-    // Auto-save when step changes (not during typing)
-    useEffect(() => {
-        if (isDirty && !isCompleting) {
-            const timeoutId = setTimeout(() => {
-                autoSave();
-            }, 2000); // Debounce 2 seconds to avoid interrupting typing
-
-            return () => clearTimeout(timeoutId);
-        }
-        return undefined;
-    }, [autoSave, isDirty, isCompleting]);
+    const getDraft = useCallback(() => {
+        const draft = usePlanningStore.getState();
+        return draft.planningId === id ? draft : null;
+    }, [id]);
+    const send = useCallback((changes: Partial<PlanningFormData>) => savePlanningProgressAction(id, changes), [id]);
+    const { save, failed } = useKeepSaved({ getDraft, send, isDirty, isSaving, paused: isCompleting });
 
     /** A new step starts at its title, not where the last one was scrolled to. */
     const turnPage = (to: 1 | -1) => {
@@ -145,16 +117,15 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
             setIsCompleting(true);
             if (await complete()) {
                 // The store still says draft, and an auto-save would write that over the finished plan
-                usePlanningStore.setState({ status: PlanningStatus.COMPLETED, isDirty: false, isSaving: false });
+                usePlanningStore.setState({ status: PlanningStatus.COMPLETED });
+                markAsSaved();
             } else {
                 setIsCompleting(false);
             }
         } else {
             turnPage(1);
             nextStep();
-            if (isDirty && planningId) {
-                await autoSave();
-            }
+            if (isDirty) await save();
         }
     };
 
@@ -170,13 +141,14 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
     const handleExit = async () => {
         // The message says what is wrong, and leaving would lose the last changes
-        if (!(await autoSave())) return;
+        if (!(await save())) return;
         router.push("/dashboard");
     };
 
     const StepComponent = STEP_COMPONENTS[currentStep];
 
-    if (!planningId) return <PageLoading />;
+    // Until this plan is loaded, the store is empty or holds another one
+    if (planningId !== id) return <PageLoading />;
 
     return (
         <Page>
@@ -205,14 +177,7 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
 
             {error && <p role="alert" className="diri-body text-status-danger-ink">{error}</p>}
 
-            {autoSaveError && (
-                <div role="alert" className="flex items-center justify-between gap-4">
-                    <p className="diri-body text-status-danger-ink">{autoSaveError}</p>
-                    <Button variant="outline" size="sm" onClick={autoSave}>
-                        Try again
-                    </Button>
-                </div>
-            )}
+            {failed && <UnsavedNotice onRetry={save} />}
 
             <WizardNavigation
                 isLastStep={isLastStep}

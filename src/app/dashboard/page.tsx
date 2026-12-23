@@ -58,8 +58,11 @@ async function DashboardContent() {
   // Their own reason comes first, the manifesto only when there is none
   const words = settings.showWords ? wordsForToday(servedGoals, now) : null;
   const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
-  const turning = (now.getMonth() === 11 || now.getMonth() === 0)
-    && !(completedYearlyReview && planning?.status === 'completed');
+  // What is still open at the turn of the year
+  const turning = now.getMonth() === 11 || now.getMonth() === 0 ? [
+    !completedYearlyReview && `review ${reviewYear}`,
+    planning?.status !== 'completed' && `plan ${planningYear}`,
+  ].filter(Boolean).join(', ') : '';
   const today = format(now, 'yyyy-MM-dd');
   const line = {
     energy: todayLog?.energy ?? null,
@@ -79,7 +82,7 @@ async function DashboardContent() {
     { href: '/dashboard/weekly', label: 'Weekly review' },
     { href: '/dashboard/monthly', label: 'Monthly review' },
     { href: '/dashboard/statistics', label: 'Statistics' },
-    { href: '/dashboard/year', label: turning ? `Your year: review ${reviewYear}, plan ${planningYear}` : 'Your year' },
+    { href: '/dashboard/year', label: turning ? `Your year: ${turning}` : 'Your year' },
   ];
 
   return (

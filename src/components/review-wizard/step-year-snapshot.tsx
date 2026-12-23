@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { MAX_DETAILS_LENGTH } from "@/lib/constants/review";
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
 import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { prepareWheelValues } from "@/lib/utils/dimension-analysis";
@@ -49,6 +50,7 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
                     value={otherDetails}
                     onChange={(e) => setOtherDetails(e.target.value)}
                     placeholder="Reflections, context, or notes for your future self..."
+                    maxLength={MAX_DETAILS_LENGTH}
                     className="min-h-32"
                 />
             </div>
