@@ -31,7 +31,8 @@ interface Tap {
   mark: PromiseMarkValue;
 }
 
-const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday;
+// What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
+const countsToday = (card: PromiseCardData) => card.dueToday || card.keptToday || card.brokenToday;
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every((c) => c.keptToday);
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */

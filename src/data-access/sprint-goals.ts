@@ -153,6 +153,12 @@ export async function syncSprintGoalsWithPromises(
 
     const incomingGoalIds = goals.map(g => g.id).filter(Boolean) as string[];
 
+    // Ids come from the browser: one that is not part of this experiment could be another person's row
+    const ownGoalIds = new Set(currentGoals.map((cg: SprintGoal) => cg.id));
+    if (incomingGoalIds.some((id) => !ownGoalIds.has(id))) {
+        throw new NotFoundError("That goal is not part of this experiment");
+    }
+
     // 2. Delete goals not in incoming (batched for performance)
     const goalsToDelete = currentGoals
         .filter((cg: SprintGoal) => !incomingGoalIds.includes(cg.id))
@@ -176,7 +182,7 @@ export async function syncSprintGoalsWithPromises(
                     goalText: g.goalText,
                     sortOrder: i
                 })
-                .where(eq(sprintGoal.id, dbGoalId));
+                .where(and(eq(sprintGoal.id, dbGoalId), eq(sprintGoal.sprintId, sprintId)));
         } else {
             // Create goal
             const [newGoal] = await database.insert(sprintGoal)
@@ -239,7 +245,7 @@ export async function syncSprintGoalsWithPromises(
                 // Days already marked stay marked: the person can untick today if it no longer fits
                 await database.update(promise)
                     .set(pData)
-                    .where(eq(promise.id, p.id));
+                    .where(and(eq(promise.id, p.id), eq(promise.sprintId, sprintId)));
             } else {
                 // Collect new promise for batch insert
                 promisesToInsert.push({

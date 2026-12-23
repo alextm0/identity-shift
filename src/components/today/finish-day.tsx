@@ -45,7 +45,7 @@ export function FinishDay({ day, saved: initial, open = 0, onFinished }: FinishD
     try {
       const result = await finishDayAction({ date: new Date(`${day}T10:00:00Z`), energy, noticed });
       if (result.success) {
-        setSaved({ ...saved, energy, noticed: noticed.trim() });
+        setSaved({ energy, noticed: noticed.trim(), more: true });
         onFinished?.();
         toast.success('Day saved');
         setIsSaving(false);

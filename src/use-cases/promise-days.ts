@@ -1,4 +1,4 @@
-import { addDays, addWeeks, differenceInCalendarDays, format, startOfWeek } from "date-fns";
+import { addDays, addWeeks, differenceInCalendarDays, format, startOfWeek, startOfDay } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { commitmentInWindow, isAvoid, type CommitmentPromise, type SprintWindow } from "./commitments";
 
@@ -62,8 +62,9 @@ function notKept(promise: CommitmentPromise, key: string, known?: Known): Promis
 
 export function isOwedOn(promise: CommitmentPromise, sprint: SprintWindow, date: Date): boolean {
   const { startDate, endDate } = localWindow(sprint);
+  const day = startOfDay(date); // `date` can carry the time of day, and the window ends at the start of its last day
   return promise.type !== "weekly"
-    && date >= startDate && date <= endDate
+    && day >= startDate && day <= endDate
     && (!promise.scheduleDays?.length || promise.scheduleDays.includes(date.getDay()));
 }
 

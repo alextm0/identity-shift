@@ -98,6 +98,11 @@ describe('coming back after some empty days', () => {
         expect(daysAway([onDay(5), filled], running, today)).toEqual(all.slice(0, 3));
     });
 
+    it('never goes further back than seven days of the calendar', () => {
+        const ended = { startDate: day(1), endDate: day(5) };
+        expect(daysAway(logs(2), [ended], now)).toEqual([]);
+    });
+
     it('does not ask about days on which nothing was running', () => {
         expect(daysAway(logs(10), [{ startDate: day(1), endDate: day(10) }], now)).toEqual([]);
         expect(daysAway([], [], now)).toEqual([]);
