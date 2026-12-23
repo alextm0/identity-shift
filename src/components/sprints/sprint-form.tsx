@@ -165,8 +165,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false }:
   };
 
   const onSubmit = (data: SprintFormData) => {
-    if (droppedPromises(data).length === 0) return void save(data);
-    setToConfirm(data);
+    const removed = droppedPromises(data).map((p) => p.id);
+    if (removed.length === 0) return void save(data);
+    setToConfirm({ ...data, removed });
     setIsConfirming(true);
   };
 

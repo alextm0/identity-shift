@@ -216,11 +216,18 @@ export const updateSprintAction = createActionWithParam(
             // An experiment that already has more may keep them, but not grow. Archived ones take no place.
             const saved = sprint.goals.flatMap((g) => g.promises);
             const archived = new Set(saved.filter((p) => p.archivedOn).map((p) => p.id));
-            const count = validated.goals.flatMap((g) => g.promises).filter((p) => !p.id || !archived.has(p.id)).length;
+            const sent = validated.goals.flatMap((g) => g.promises).filter((p) => !p.id || !archived.has(p.id));
+            // Added in another tab or on another device since this form was opened. They stay, so they take a place.
+            const known = new Set([...sent.map((p) => p.id), ...(validated.removed ?? [])]);
+            const elsewhere = notArchived(saved).filter((p) => !known.has(p.id)).length;
+            const count = sent.length + elsewhere;
             const limit = Math.max(MAX_PROMISES, notArchived(saved).length);
             if (count > limit) {
-                throw new BusinessRuleError(`Keep it to ${limit} promises at most. You have ${count}.`);
+                throw new BusinessRuleError(elsewhere > 0
+                    ? "This experiment was changed somewhere else. Close this and open it again."
+                    : `Keep it to ${limit} promises at most. You have ${count}.`);
             }
+            updateData.removed = validated.removed;
             updateData.goals = validated.goals.map(g => ({
                 ...g,
                 goalText: sanitizeText(g.goalText, 500),

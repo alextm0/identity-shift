@@ -178,6 +178,8 @@ export const BaseSprintFormSchema = z.object({
     goals: z.array(CreateSprintGoalSchema)
         .min(1, "At least one goal is required")
         .max(3, "Focus on no more than 3 goals per sprint"),
+    /** Saved promises that the person removed in this form. Only these are deleted, not everything the form does not send. */
+    removed: z.array(z.string().uuid()).max(50).optional(),
 });
 
 export const SprintFormSchema = BaseSprintFormSchema.refine(
