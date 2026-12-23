@@ -306,6 +306,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
         day={day}
         saved={line}
         open={open.length}
+        unkept={cards.some((c) => c.kind === 'do' && c.dueToday && !c.keptToday)}
         sounds={settings.sounds}
         onFinished={() => open.forEach((card) => show(card.key, 'kept'))}
       />

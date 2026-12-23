@@ -2,7 +2,8 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DailyAuditSchema, type DailyAuditData, BlockerTag } from "@/lib/validators";
+import { BLOCKERS, type BlockerTag } from "@/lib/blockers";
+import { DailyAuditSchema, type DailyAuditData } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
 import { EnergyPicker } from "./energy-picker";
@@ -398,10 +399,7 @@ export function DailyLogForm({ activeSprint, initialData, targetDate, timeZone, 
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="NONE">Nothing</SelectItem>
-                  <SelectItem value={BlockerTag.ENERGY}>Energy</SelectItem>
-                  <SelectItem value={BlockerTag.TIME}>Time</SelectItem>
-                  <SelectItem value={BlockerTag.MOTIVATION}>Motivation</SelectItem>
-                  <SelectItem value={BlockerTag.EXTERNAL}>External</SelectItem>
+                  {BLOCKERS.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}

@@ -9,6 +9,7 @@ import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { CatchUp } from '@/components/today/catch-up';
 import { FinishDay } from '@/components/today/finish-day';
+import { BLOCKERS } from '@/lib/blockers';
 import { WeekRows } from '@/components/today/week-rows';
 import { changeText } from '@/components/reviews/change-text';
 import { TodayBoard } from '@/components/today/today-board';
@@ -68,8 +69,9 @@ async function DashboardContent() {
     energy: todayLog?.energy ?? null,
     win: todayLog?.win ?? '',
     noticed: todayLog?.noticed ?? '',
+    blocker: BLOCKERS.find(({ value }) => value === todayLog?.blockerTag)?.value ?? null,
     // Something to avoid only reads as clean today once the day was finished, so that counts as written
-    more: Boolean(todayLog?.proof || todayLog?.blockerTag || todayLog?.note
+    more: Boolean(todayLog?.proof || todayLog?.note
       || (todayLog && prioritiesWithProgress.some((p) => p.kind === 'avoid' && p.keptToday))),
   };
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishDayAction, markPromiseAction } from '@/actions/daily-logs';
+import { BlockerTag } from '@/lib/blockers';
 import { finishDay, markPromise } from '@/data-access/daily-logs';
 import { getSprints } from '@/data-access/sprints';
 import { getRequiredSession } from '@/lib/auth/server';
@@ -55,8 +56,8 @@ describe('marking a promise on Today', () => {
         ] }];
         vi.mocked(getSprints).mockResolvedValue([{ id: 's1', active: true, startDate: at(-3), endDate: at(20), goals }] as never);
         const date = at(0);
-        expect(await finishDayAction({ date, energy: 4, win: ' first snow ', noticed: ' calm ' })).toMatchObject({ success: true, data: { clean: ['phone'] } });
-        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, win: 'first snow', noticed: 'calm', clean: ['phone'] });
+        expect(await finishDayAction({ date, energy: 4, win: ' first snow ', noticed: ' calm ', blockerTag: BlockerTag.TIME })).toMatchObject({ success: true, data: { clean: ['phone'] } });
+        expect(finishDay).toHaveBeenCalledWith('u1', { sprintId: 's1', mainGoalId: 'g1' }, { date, energy: 4, win: 'first snow', noticed: 'calm', blockerTag: 'time', clean: ['phone'] });
     });
 
     it('finishing a day off says nothing about what should be avoided', async () => {
