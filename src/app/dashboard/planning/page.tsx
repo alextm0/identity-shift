@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
 import { verifySession } from "@/lib/auth/server";
 import { getOrCreatePlanning } from "@/data-access/planning";
+import { GoTo } from "@/components/layout/go-to";
 import { PlanningWizardContainer } from "@/components/planning-wizard/wizard-container";
 
 interface PlanningPageProps {
@@ -20,7 +20,7 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
 
     // If planning is completed and not in edit mode, redirect to view page
     if (planning.status === 'completed' && !editMode) {
-        redirect('/dashboard/planning/view');
+        return <GoTo href="/dashboard/planning/view" />;
     }
 
     return (

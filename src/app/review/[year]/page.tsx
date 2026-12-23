@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { redirect } from "next/navigation";
 import { verifySession } from "@/lib/auth/server";
 import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
 import { toYearlyReviewWithTypedFields } from "@/lib/type-helpers";
+import { GoTo } from '@/components/layout/go-to';
 import { YearlyReviewView } from "@/components/review-wizard/yearly-review-view";
 
 interface ReviewYearPageProps {
@@ -30,14 +30,14 @@ export default async function ReviewYearPage({ params }: ReviewYearPageProps) {
     const yearNum = parseInt(year, 10);
 
     if (isNaN(yearNum)) {
-        redirect("/dashboard");
+        return <GoTo href="/dashboard" />;
     }
 
     // Get completed review for this year
     const review = await getCompletedYearlyReview(userId, yearNum);
     
     if (!review) {
-        redirect("/dashboard");
+        return <GoTo href="/dashboard" />;
     }
 
     const typedReview = toYearlyReviewWithTypedFields(review);

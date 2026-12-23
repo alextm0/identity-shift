@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { format, getISOWeek } from 'date-fns';
 import { SlidersHorizontal } from 'lucide-react';
 import { getDashboardData } from '@/queries/dashboard';
+import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { CatchUp } from '@/components/today/catch-up';
@@ -51,7 +51,7 @@ async function DashboardContent() {
   } = await getDashboardData();
 
   // A new person starts with one experiment, not with an empty dashboard
-  if (!hasAnySprint) redirect('/dashboard/start');
+  if (!hasAnySprint) return <GoTo href="/dashboard/start" />;
 
   // One idea from the manifesto, the same one all day
   const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];

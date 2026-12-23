@@ -19,9 +19,13 @@ export function YearTurn({ turn }: { turn: NonNullable<YearData["turn"]> }) {
       href: turn.plan === "done" ? "/dashboard/planning/view" : "/dashboard/planning",
     },
     {
-      label: turn.hasOpenExperiment ? `Attach your experiment to a ${turn.planningYear} goal` : `Start an experiment for a ${turn.planningYear} goal`,
+      label: {
+        running: `Attach your experiment to a ${turn.planningYear} goal`,
+        over: "Decide about your last experiment",
+        none: `Start an experiment for a ${turn.planningYear} goal`,
+      }[turn.experiment],
       state: turn.attached ? "done" as const : "open" as const,
-      href: turn.hasOpenExperiment ? "/dashboard/sprint" : "/dashboard/start",
+      href: turn.experiment === "none" ? "/dashboard/start" : "/dashboard/sprint",
     },
   ];
   const next = steps.findIndex((s) => s.state !== "done");
