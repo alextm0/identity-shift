@@ -145,6 +145,8 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
   const words = [...new Set(day.feelings.flatMap((row) => row.feelings))];
   const habits = day.habits.map((habit) => habit.name).join(", ");
   const line = headline(day);
+  // A wide screen has room for one more of the person's own lines beside it
+  const beside = line ? [day.noticed, day.proof].find((words) => words && words !== line) : null;
   const small = [words.length === 0 && !line ? bodyLine(day) : null, !line && words.length === 0 ? habits : null].filter(Boolean).join(". ");
 
   return (
@@ -181,7 +183,8 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
             </>
           )}
         </span>
-        <span className="flex h-6 shrink-0 items-center gap-2">
+        {beside && !found && <span className="diri-body line-clamp-2 hidden w-2/5 shrink-0 wrap-anywhere text-ink-secondary lg:block">{beside}</span>}
+        <span className="flex h-6 shrink-0 items-center justify-end gap-2 lg:w-20">
           {day.promises.length > 0 && (
             <span role="img" aria-label={countKept(day)} className="flex gap-1">
               {day.promises.map((promise) => (

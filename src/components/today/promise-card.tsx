@@ -109,12 +109,14 @@ interface PromiseCardProps {
   onAdd?: (step: number) => void;
   onTimer?: () => void;
   timeLeft?: string;
+  /** The key that keeps it, shown where there is a keyboard. */
+  shortcut?: number;
   onLook: (look: PromiseLook) => void;
   onArchive?: () => Promise<void>;
 }
 
 /** One promise in its own colour. The whole card fills with it once it is kept. */
-export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, onLook, onArchive }: PromiseCardProps) {
+export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, shortcut, onLook, onArchive }: PromiseCardProps) {
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -169,11 +171,17 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
           {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
         </div>
+        {shortcut !== undefined && (
+          <span aria-hidden className="mt-3.5 hidden lg:pointer-fine:block">
+            <kbd className={cn('diri-kbd', kept && 'border-white/60 text-white')}>{shortcut}</kbd>
+          </span>
+        )}
         {!avoid && <button
           ref={button}
           type="button"
           aria-pressed={kept}
           aria-label={`Kept today: ${card.label}`}
+          aria-keyshortcuts={shortcut?.toString()}
           onClick={toggle}
           className={cn(
             'diri-focus relative flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.92]',
