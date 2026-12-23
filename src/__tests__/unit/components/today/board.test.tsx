@@ -212,6 +212,15 @@ describe('the day on Today', () => {
         expect(markPromiseAction).toHaveBeenCalledOnce();
     });
 
+    it('puts the cursor after the words that are there when W is pressed', () => {
+        show([card('Write', {})]);
+        const win = screen.getByLabelText('Win of the day') as HTMLInputElement;
+        fireEvent.change(win, { target: { value: 'Dinner with Ana' } });
+        win.setSelectionRange(0, 0);
+        fireEvent.keyDown(window, { key: 'w' });
+        expect(win.selectionStart).toBe('Dinner with Ana'.length);
+    });
+
     it('counts three quick taps, also when the page of the first arrives late', () => {
         vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
         const board = (amountToday: number) => (
