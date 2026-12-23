@@ -27,7 +27,13 @@ function fingerprint(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-/** The app writes 0 when it does not know, so a 0 is no answer. */
+/** Sleep and exercise, as the file has them. A 0 stays a 0: a day without exercise is a real answer. */
+function measured(cell: string | undefined): number | null {
+  const value = Number.parseFloat(cell ?? "");
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** For the rest, the app writes 0 when it does not know, so a 0 is no answer. */
 function amount(cell: string | undefined): number | null {
   const value = Number.parseFloat(cell ?? "");
   return Number.isFinite(value) && value > 0 ? value : null;
@@ -81,8 +87,8 @@ export function readHowWeFeel(text: string, dayStartsAt: number): { rows: Feelin
       places: list(cellOf(line, "Tags (Places)")),
       events: list(cellOf(line, "Tags (Events)")),
       note: note.slice(0, 5000) || null,
-      sleepHours: amount(cellOf(line, "Sleep")),
-      exerciseMin: amount(cellOf(line, "Exercise")),
+      sleepHours: measured(cellOf(line, "Sleep")),
+      exerciseMin: measured(cellOf(line, "Exercise")),
       meditationMin: amount(cellOf(line, "Meditation")),
       steps: amount(cellOf(line, "Steps")),
     });

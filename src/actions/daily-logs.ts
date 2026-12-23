@@ -17,7 +17,7 @@ import { revalidateDashboard } from "@/lib/revalidate";
 import { getDailyLogById, deleteDailyLog, finishDay, markPromise, saveDailyAudit } from "@/data-access/daily-logs";
 import { isAvoid } from "@/use-cases/commitments";
 import { getSprints } from "@/data-access/sprints";
-import { DailyAuditSchema, FinishDaySchema, QuickPromiseLogSchema } from "@/lib/validators";
+import { DailyAuditSchema, FinishDaySchema, MAX_WIN, QuickPromiseLogSchema } from "@/lib/validators";
 import { NotFoundError, BusinessRuleError } from "@/lib/errors";
 import { dayKey, toStoredDay } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
@@ -101,7 +101,7 @@ export const saveDailyAuditAction = createAction(
             date: validated.date,
             energy: validated.energy,
             blockerTag: validated.blockerTag,
-            win: line(validated.win, 500),
+            win: line(validated.win, MAX_WIN),
             proof: line(validated.proof, 280),
             noticed: line(validated.noticed, 280),
             note: validated.note,
@@ -128,7 +128,7 @@ export const finishDayAction = createAction(
         const clean = stillOpen(promises, []); // a day that was marked before keeps its mark
         await finishDay(userId, place, {
             date, energy, blockerTag, clean, others: otherAvoidParts(sprints),
-            win: win === undefined ? undefined : sanitizeText(win.trim(), 500),
+            win: win === undefined ? undefined : sanitizeText(win.trim(), MAX_WIN),
             noticed: noticed === undefined ? undefined : sanitizeText(noticed.trim(), 280),
         });
 

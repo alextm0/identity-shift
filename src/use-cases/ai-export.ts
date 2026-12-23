@@ -1,7 +1,7 @@
 import { addDays, format } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { daysKept } from "@/use-cases/bet";
-import { buildDays } from "@/use-cases/days";
+import { buildDays, latest } from "@/use-cases/days";
 import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { goalChoices } from "@/use-cases/year";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
@@ -107,9 +107,8 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
   const sortedDays = [...days].sort();
   const loggedCount = sortedDays.filter((d) => logs.has(d)).length;
 
-  /** Each check-in repeats the numbers of its day so far, so the last one that knows is right. */
   const lastOf = (day: string, field: "sleepHours" | "exerciseMin" | "meditationMin") =>
-    checkIns.get(day)?.map((row) => row[field]).filter((value) => value !== null).at(-1);
+    latest(checkIns.get(day)?.map((row) => row[field]) ?? []);
 
   // Days I chose not to count, as far as this file goes
   const daysOff = (experiments[0]?.daysOff ?? []).filter((range) => range.from <= today && range.to >= (sortedDays[0] ?? today));

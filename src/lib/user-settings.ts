@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PROMISE_VIEWS } from "./promise-look";
 
-export const LATEST_DAY_START = 7;
+export const LATEST_DAY_START = 8;
 
 const isDay = (key: string) => {
   const time = Date.parse(`${key}T10:00:00Z`);

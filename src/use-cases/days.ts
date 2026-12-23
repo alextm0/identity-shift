@@ -88,8 +88,12 @@ function byDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
 const STATES: DayPromiseState[] = ["kept", "missed", "open", "unknown"];
 
 const text = (value: string | null | undefined) => value?.trim() || null;
-/** Each check-in repeats the numbers of its day so far, so the last one that knows is right. */
-const latest = (values: (number | null)[]) => values.filter((value) => value !== null).at(-1) ?? null;
+/**
+ * Each check-in repeats the numbers of its day so far, so the last one that knows is right. A later 0 does not take
+ * the place of a number: nothing is counted back during a day.
+ */
+export const latest = (values: (number | null)[]) =>
+  values.filter((value) => value !== null && value > 0).at(-1) ?? values.filter((value) => value !== null).at(-1) ?? null;
 
 export const isEmptyDay = (day: DayRecord) =>
   !day.logged && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed");

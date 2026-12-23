@@ -81,8 +81,8 @@ export function buildFeelingStatistics(all: CheckIn[], from: string, to: string,
   if (rows.length === 0) return null;
   const known = sorted(rows);
   const before = sorted(all.filter((row) => row.day >= previousFrom && row.day < from));
-  // Each check-in repeats the sleep of its night, so a night counts once
-  const nights = [...new Map(rows.filter((row) => row.sleepHours !== null).map((row) => [row.day, row.sleepHours as number])).values()];
+  // Each check-in repeats the sleep of its night, so a night counts once. A night of 0 hours is one that nothing measured
+  const nights = [...new Map(rows.filter((row) => (row.sleepHours ?? 0) > 0).map((row) => [row.day, row.sleepHours as number])).values()];
 
   return {
     checkIns: rows.length,
