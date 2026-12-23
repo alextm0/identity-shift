@@ -38,6 +38,16 @@ describe("buildAiExport", () => {
         expect(text).toContain("Nothing logged yet.");
     });
 
+    it("says what the experiment asked, and how the bet went", () => {
+        const text = buildAiExport({
+            ...empty, experiments: [{ ...experiment, question: "Do I sleep better?", betDays: 3 } as SprintWithDetails],
+            dailyLogs: [log("2027-01-01", {})],
+            promiseLogs: [answer("read", "2027-01-01", true)],
+        });
+        expect(text).toContain("What I wanted to find out: Do I sleep better?");
+        expect(text).toContain("My bet: 3 days kept. So far: 1.");
+    });
+
     it("tells kept, missed, not due and unlogged apart", () => {
         const text = buildAiExport({
             ...empty, experiments: [experiment],

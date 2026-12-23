@@ -3,9 +3,8 @@ import { getWeeklyReviews } from "@/data-access/reviews";
 import { getSprints } from "@/data-access/sprints";
 import { getRequiredSession } from "@/lib/auth/server";
 import { dayKey } from "@/lib/date-utils";
-import { getUserNow } from "@/lib/user-time-zone";
 import { getDays } from "@/queries/days";
-import { getGoalChoices } from "@/queries/year";
+import { getAllGoals } from "@/queries/year";
 import { daysKept } from "@/use-cases/bet";
 import { experimentRecord, questionOf } from "@/use-cases/experiment-record";
 import { reviewWeek } from "@/use-cases/week-review";
@@ -20,7 +19,7 @@ export async function getExperiment(id: string) {
   const [{ today, days }, reviews, choices, amounts] = await Promise.all([
     getDays(),
     getWeeklyReviews(user.id),
-    getUserNow(user.id).then((now) => getGoalChoices(user.id, now)),
+    getAllGoals(user.id),
     getAmounts(user.id),
   ]);
   const totals: Record<string, string> = {};

@@ -17,6 +17,17 @@ export async function getGoalChoices(userId: string, now: Date) {
     return goalChoices(await Promise.all(years.map((year) => getPlanningByUserIdAndYear(userId, year))));
 }
 
+/** The goals of every plan, to name what an experiment served. A new one can only serve those of getGoalChoices. */
+export async function getAllGoals(userId: string) {
+    const years = (await getPlanYears(userId)).sort((a, b) => b - a);
+    return goalChoices(await Promise.all(years.map((year) => getPlanningByUserIdAndYear(userId, year))));
+}
+
+export async function getMyAllGoals() {
+    const { user } = await getRequiredSession();
+    return getAllGoals(user.id);
+}
+
 export async function getMyGoalChoices() {
     const { user } = await getRequiredSession();
     return getGoalChoices(user.id, await getUserNow(user.id));

@@ -8,12 +8,18 @@ export const dateRange = (start: Date | string, end: Date | string, lastFormat =
   `${format(new Date(start), "MMMM d")} to ${format(new Date(end), lastFormat)}`;
 
 /** The promises of an experiment, and the yearly goal each group serves. A title that only repeats another one is left out. */
-export function PromiseList({ sprint, choices = [] }: { sprint: SprintWithDetails; choices?: GoalChoice[] }) {
+export function PromiseList({ sprint, choices = [], goals = choices }: {
+  sprint: SprintWithDetails;
+  /** The goals a group can be attached to. */
+  choices?: GoalChoice[];
+  /** Every goal there has been, so that one of an earlier year is still known. */
+  goals?: GoalChoice[];
+}) {
   return (
     <div className="divide-y divide-border">
       {sprint.goals.map((goal) => (
         <div key={goal.id} className="px-5 py-4">
-          {goal.goalText !== sprint.name && !choices.some((c) => c.id === goal.goalId && c.text === goal.goalText) && <h3 className="diri-caption mb-2 text-ink-muted">{goal.goalText}</h3>}
+          {goal.goalText !== sprint.name && !goals.some((c) => c.id === goal.goalId && c.text === goal.goalText) && <h3 className="diri-caption mb-2 text-ink-muted">{goal.goalText}</h3>}
           <ul className="space-y-2">
             {goal.promises.map((promise) => (
               <li key={promise.id} className="diri-body flex items-baseline justify-between gap-4">
@@ -31,7 +37,7 @@ export function PromiseList({ sprint, choices = [] }: { sprint: SprintWithDetail
               <AttachGoal
                 sprintGoalId={goal.id}
                 goalId={goal.goalId}
-                choices={choices}
+                choices={[...choices, ...goals.filter((c) => c.id === goal.goalId && !choices.some((other) => other.id === c.id))]}
                 label={`Yearly goal for ${goal.promises.map((p) => p.text).join(", ") || goal.goalText}`}
               />
             </div>

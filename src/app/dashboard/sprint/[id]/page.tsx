@@ -41,7 +41,7 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
       <p className="diri-caption tabular-nums text-ink-secondary">
         {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}{total && ` ${total} in all.`}
       </p>
-      <div role="img" aria-label={counted} className="mt-3 flex gap-2">
+      <div role="img" aria-label={counted} className="mt-3 flex gap-2 overflow-x-auto pb-1">
         <div aria-hidden className="grid grid-rows-7 gap-1.5">
           {["M", "T", "W", "T", "F", "S", "S"].map((letter, i) => <span key={i} className="diri-micro flex h-5 items-center text-ink-muted">{letter}</span>)}
         </div>
