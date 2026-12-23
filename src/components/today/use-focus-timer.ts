@@ -29,6 +29,15 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** Why an experiment cannot be ended yet: afterwards the minutes of a timer have no day left to be saved on. */
+export function timerInTheWay(): string | null {
+  const timer = readTimer(stored());
+  if (!timer) return null;
+  const name = timer.label ?? 'a promise';
+  if (timer.done === undefined) return `The timer for “${name}” is still on. Stop or discard it on Today first.`;
+  return `${timer.done} ${timer.done === 1 ? 'minute' : 'minutes'} on “${name}” ${timer.done === 1 ? 'is' : 'are'} not saved yet. Save or discard them on Today first.`;
+}
+
 /** The start of the finished timer whose minutes are on their way. Kept here, so leaving Today does not forget it. */
 let sending: number | null = null;
 const setSending = (startedAt: number | null) => {
