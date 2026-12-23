@@ -14,7 +14,15 @@ export interface CommitmentPromise {
   type: string;
   weeklyTarget?: number | null;
   scheduleDays?: number[] | null;
+  /** Its first day, when it was added to an experiment that was already running, YYYY-MM-DD. */
+  startsOn?: string | null;
+  /** The first day on which it owes nothing any more. */
+  archivedOn?: string | null;
 }
+
+/** Whether a promise was there from `first` to `last`, at least for a day. Every rule about owing asks this. */
+export const isThere = ({ startsOn, archivedOn }: Pick<CommitmentPromise, "startsOn" | "archivedOn">, first: string, last = first) =>
+  (!startsOn || startsOn <= last) && (!archivedOn || archivedOn > first);
 
 export interface SprintWindow {
   startDate: Date | string;
@@ -41,7 +49,8 @@ export function commitmentInWindow(
   for (let i = 0; i < days; i++) {
     const day = addDays(start, i);
     if (chosen && !chosen.includes(day.getDay())) continue;
-    if (!sprint.daysOff?.length || !isDayOff(sprint.daysOff, format(day, "yyyy-MM-dd"))) count++;
+    const key = format(day, "yyyy-MM-dd");
+    if (isThere(promise, key) && !isDayOff(sprint.daysOff, key)) count++;
   }
   return promise.type === "weekly" ? Math.min(promise.weeklyTarget || 3, count) : count;
 }

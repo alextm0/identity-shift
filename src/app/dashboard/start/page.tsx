@@ -9,6 +9,7 @@ import { MANIFESTO_TITLE, RHYTHM } from "@/lib/content/manifesto";
 import { MAX_PROMISES } from "@/lib/validators";
 import { getMyGoalChoices } from "@/queries/year";
 import type { SprintWithDetails } from "@/lib/types";
+import { notArchived } from "@/use-cases/archive";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
 
 export const metadata: Metadata = { title: "Start an experiment" };
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Start an experiment" };
 function toDraft(sprint: SprintWithDetails): ExperimentDraft {
   const goal = sprint.goals[0];
   return {
-    promises: sprint.goals.flatMap((g) => g.promises.map((p) => ({ ...toPromiseDraft(p), id: undefined, goalId: g.goalId }))).slice(0, MAX_PROMISES),
+    promises: sprint.goals.flatMap((g) => notArchived(g.promises).map((p) => ({ ...toPromiseDraft(p), id: undefined, goalId: g.goalId }))).slice(0, MAX_PROMISES),
     why: goal && goal.goalText !== sprint.name ? goal.goalText : "",
   };
 }

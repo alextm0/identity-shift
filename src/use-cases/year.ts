@@ -1,7 +1,7 @@
 import { addDays, addWeeks, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { isDayOff } from "@/use-cases/days-off";
-import { commitmentOverRange } from "@/use-cases/commitments";
+import { commitmentOverRange, isThere } from "@/use-cases/commitments";
 import type { DailyLog, PlanningWithTypedFields, PromiseLog, SprintPromise, SprintWithDetails } from "@/lib/types";
 import type { AnnualGoal, DraftAnnualGoal, SimplifiedGoal } from "@/lib/validators";
 
@@ -79,7 +79,7 @@ interface YearInput {
 }
 
 const isDue = (promise: SprintPromise, date: Date) =>
-    promise.type !== "weekly" && (!promise.scheduleDays?.length || promise.scheduleDays.includes(date.getDay()));
+    promise.type !== "weekly" && isThere(promise, localKey(date)) && (!promise.scheduleDays?.length || promise.scheduleDays.includes(date.getDay()));
 
 /** Everything the record says about one calendar year. */
 export function buildYearRecord({ year, today, sprints, logs, promiseLogs }: YearInput) {

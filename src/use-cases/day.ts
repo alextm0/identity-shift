@@ -1,7 +1,7 @@
 import { dayKey } from "@/lib/date-utils";
 import type { SprintGoal, SprintPromise, SprintWithDetails } from "@/lib/types";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
-import { isAvoid } from "./commitments";
+import { isAvoid, isThere } from "./commitments";
 import { isDayOff } from "./days-off";
 
 type DaySprint = Pick<SprintWithDetails, "id" | "active" | "startDate" | "endDate" | "goals">;
@@ -21,6 +21,7 @@ export function promisesOnDay(sprint: Pick<SprintWithDetails, "goals" | "daysOff
   const noon = new Date(`${day}T10:00:00Z`);
   return (sprint?.goals ?? []).flatMap(({ promises, ...goal }) =>
     promises
+      .filter((p) => isThere(p, day))
       .filter((p) => p.type === "weekly" || isPromiseScheduledForDay(p.scheduleDays, noon))
       .map((p) => ({ ...p, goal }))
   );

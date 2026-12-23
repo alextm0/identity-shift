@@ -2,7 +2,7 @@ import { addDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import type { SprintWithDetails } from "@/lib/types";
-import { isAvoid } from "./commitments";
+import { isAvoid, isThere } from "./commitments";
 import type { DayPromiseState, DayRecord } from "./days";
 import { localDay, localKey } from "./promise-days";
 
@@ -21,6 +21,8 @@ export interface ExperimentPromise {
   /** Days that were owed and are decided: kept, missed or never recorded. */
   due: number;
   unknown: number;
+  /** YYYY-MM-DD, when it was put away. */
+  archivedOn: string | null;
 }
 
 /**
@@ -39,7 +41,7 @@ export function experimentRecord(sprint: SprintWithDetails, days: DayRecord[], t
     let color = "violet";
     const record = keys.map((key) => {
       // A weekly promise is owed on no day in particular
-      const owed = !weekly && isPromiseScheduledForDay(promise.scheduleDays, localDay(key));
+      const owed = !weekly && isThere(promise, key) && isPromiseScheduledForDay(promise.scheduleDays, localDay(key));
       if (key > today) return { key, owed, state: "ahead" as const };
       const found = byKey.get(key)?.promises.find((p) => p.id === promise.id);
       if (found) color = found.color;
@@ -49,6 +51,7 @@ export function experimentRecord(sprint: SprintWithDetails, days: DayRecord[], t
     return {
       id: promise.id, text: promise.text, avoid: isAvoid(promise), weekly, weeklyTarget: promise.weeklyTarget ?? 3, color,
       days: record, kept: count("kept"), due: count("kept") + count("missed") + count("unknown"), unknown: count("unknown"),
+      archivedOn: promise.archivedOn ?? null,
     };
   });
 

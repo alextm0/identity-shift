@@ -2,12 +2,13 @@ import { db } from "@/lib/db";
 import { promise, promiseLog, sprint } from "@/lib/db/schema";
 import { eq, and, asc, gte, lte, inArray } from "drizzle-orm";
 import { startOfWeek, endOfWeek } from "date-fns";
-import { normalizeDate } from "@/lib/data-access/base";
+import { normalizeDate, withDatabaseErrorHandling } from "@/lib/data-access/base";
 import { unstable_cache } from "next/cache";
 
 import { NotFoundError } from "@/lib/errors";
 import type { PromiseLook } from "@/lib/promise-look";
 import { stableDay } from "@/lib/date-utils";
+import type { Archivable, ArchiveChange } from "@/use-cases/archive";
 
 export const getPromisesForSprint = unstable_cache(
     async (sprintId: string) => {
@@ -105,4 +106,34 @@ export async function setPromiseLook(userId: string, promiseId: string, look: Pr
         .where(and(eq(promise.id, promiseId), inArray(promise.sprintId, own)))
         .returning({ id: promise.id });
     if (changed.length === 0) throw new NotFoundError("Promise not found");
+}
+
+/**
+ * Archives one of the person's own promises or brings it back, by the rule that is given. When it says no, nothing is
+ * saved. The experiment is locked meanwhile, so that two changes at once can't end in four promises or in none.
+ */
+export async function changeArchive(
+    userId: string, promiseId: string, today: string, rule: (promises: Archivable[], answeredToday: boolean) => ArchiveChange
+): Promise<ArchiveChange> {
+    return await withDatabaseErrorHandling(
+        async () => await db.transaction(async (tx) => {
+            const [own] = await tx.select({ sprintId: sprint.id })
+                .from(sprint)
+                .innerJoin(promise, eq(promise.sprintId, sprint.id))
+                .where(and(eq(promise.id, promiseId), eq(sprint.userId, userId), eq(sprint.active, true)))
+                .for("update", { of: sprint });
+            if (!own) throw new NotFoundError("That promise is not part of a running experiment");
+
+            const promises = await tx.select({ id: promise.id, archivedOn: promise.archivedOn }).from(promise).where(eq(promise.sprintId, own.sprintId));
+            const answers = await tx.select({ id: promiseLog.id }).from(promiseLog)
+                .where(and(eq(promiseLog.promiseId, promiseId), eq(promiseLog.date, normalizeDate(new Date(`${today}T10:00:00Z`)))));
+
+            const change = rule(promises, answers.length > 0);
+            if ('archivedOn' in change) {
+                await tx.update(promise).set({ archivedOn: change.archivedOn, updatedAt: new Date() }).where(eq(promise.id, promiseId));
+            }
+            return change;
+        }),
+        "Failed to archive the promise"
+    );
 }

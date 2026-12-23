@@ -8,6 +8,7 @@ vi.mock('@/lib/auth/server', async () => ({ ...(await vi.importActual('@/lib/aut
 vi.mock('@/data-access/sprints');
 vi.mock('@/data-access/sprint-goals');
 vi.mock('@/queries/year');
+vi.mock('@/lib/user-time-zone', () => ({ getUserNow: async () => new Date(2026, 11, 23, 9, 30) }));
 vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn(), unstable_cache: vi.fn((fn) => fn) }));
 
@@ -32,6 +33,15 @@ describe('the promise limit when an experiment is edited', () => {
         saved(3);
         expect((await updateSprintAction('s1', { goals: goals(4) })).success).toBe(false);
         expect(updateSprint).not.toHaveBeenCalled();
+    });
+
+    it('does not count archived promises', async () => {
+        const own = goals(3);
+        const old = { ...own[0].promises[0], id: '22222222-2222-4222-8222-222222222222', text: 'Old', archivedOn: '2026-12-20' };
+        vi.mocked(getSprintById).mockResolvedValue({ id: 's1', goals: [{ ...own[0], promises: [...own[0].promises, old] }, own[1]] } as never);
+        expect((await updateSprintAction('s1', { goals: goals(3) })).success).toBe(true);
+        expect(updateSprint).toHaveBeenCalledWith('s1', 'u1', expect.anything(), '2026-12-23');
+        expect((await updateSprintAction('s1', { goals: goals(4) })).success).toBe(false);
     });
 
     it('still saves an older experiment that has more', async () => {

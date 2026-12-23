@@ -1,6 +1,6 @@
 import { addDays, differenceInCalendarDays, endOfWeek, format, startOfWeek, subDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
-import { commitmentInWindow, isAvoid, type CommitmentPromise, type SprintWindow } from "./commitments";
+import { commitmentInWindow, isAvoid, isThere, type CommitmentPromise, type SprintWindow } from "./commitments";
 import { isDayOff } from "./days-off";
 import { brokenDays, isOwedOn, keptDays, localKey, localWindow, type PromiseMark } from "./promise-days";
 import type { PromisePart } from "./streaks";
@@ -68,7 +68,7 @@ export function isDueToday(promise: CommitmentPromise, sprint: SprintWindow, wee
   const { startDate, endDate } = localWindow(sprint);
   if (now < startDate || now >= addDays(endDate, 1)) return false;
   const sunday = endOfWeek(now, { weekStartsOn: 1 });
-  if (isDayOff(sprint.daysOff, localKey(now))) return false;
+  if (isDayOff(sprint.daysOff, localKey(now)) || !isThere(promise, localKey(now))) return false;
   const daysLeft = Array.from({ length: differenceInCalendarDays(sunday < endDate ? sunday : endDate, now) + 1 }, (_, i) => localKey(addDays(now, i)))
     .filter((key) => !isDayOff(sprint.daysOff, key)).length;
   return week.kept < week.target && week.target - week.kept >= daysLeft;

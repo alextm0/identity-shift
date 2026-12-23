@@ -94,7 +94,7 @@ export default async function SprintControlPage() {
             <Link href={`/dashboard/sprint/${sprint.id}`} className="diri-body flex min-h-11 items-center justify-between px-5 text-link">
               How it is going <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
             </Link>
-            <PromiseList sprint={sprint} choices={choices} goals={goals} />
+            <PromiseList sprint={sprint} today={today} choices={choices} goals={goals} />
             <div className="flex items-center gap-2 px-5 py-4">
               <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} />
               <CloseSprintButton sprintId={sprint.id} />

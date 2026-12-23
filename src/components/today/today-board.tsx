@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
+import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
 import { formatDay } from '@/lib/date-utils';
 import { playSound, prepareSound } from '@/lib/sound/player';
@@ -61,17 +62,27 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
 
-  const cards = promises.map((saved) => {
+  // Archived here, or archived and brought back. The page from the server may be older or newer than that.
+  const [moved, setMoved] = useState<Record<string, { card: PromiseCardData; archivedOn: string | null }>>({});
+  const returned = Object.values(moved).filter(({ card, archivedOn }) => !archivedOn && !promises.some((p) => p.key === card.key));
+  const known = [...promises, ...returned.map(({ card }) => card)];
+
+  const all = known.map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
     return stands(tap, promise, day) ? withMark(promise, day, tap.mark, tap.amount) : promise;
   });
-  const keptNow = cards.filter((c) => c.keptToday).length;
-  const wasKept = promises.filter((p) => p.keptToday).length;
+  const cards = all.filter((card) => !moved[card.key]?.archivedOn);
+  // Archived from today on, it is not owed today any more. With an answer today it is from tomorrow on
+  const owing = all.filter((card) => { const { archivedOn } = moved[card.key] ?? {}; return !archivedOn || archivedOn > day; });
+  // What was kept today still counts when the promise is archived afterwards
+  const wasKept = known.filter((p) => p.keptToday).length;
+  const keptElsewhere = Math.max(0, (strip.find((d) => d.isToday)?.kept ?? 0) - wasKept);
+  const keptNow = keptElsewhere + all.filter((c) => c.keptToday).length;
   const shown = settings.keptLast ? [...cards].sort((a, b) => Number(a.keptToday) - Number(b.keptToday)) : cards;
   const current = streak.before + (keptNow > 0 ? 1 : 0);
   const shownStrip = strip.map((d) => (d.isToday
-    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: d.kept + keptNow - wasKept, due: cards.filter(countsToday).length }
+    ? { ...d, hasLog: d.hasLog || keptNow > 0, kept: keptNow, due: keptElsewhere + owing.filter(countsToday).length }
     : d));
   const dayOff = isDayOff(settings.daysOff, day);
   const showExperiment = new Set(promises.map((p) => p.sprintName)).size > 1;
@@ -82,7 +93,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   // So whatever a mark changes on this screen is worked out here.
   const show = (key: string, mark: PromiseMarkValue, amount?: number) =>
     setTaps((all) => {
-      const saved = promises.find((p) => p.key === key)!;
+      const saved = known.find((p) => p.key === key)!;
       const tap = all[key];
       const seen = stands(tap, saved, day) ? [...tap.seen, stateOf(withMark(saved, day, tap.mark, tap.amount))] : [stateOf(saved)];
       return { ...all, [key]: { day, seen, mark, amount } };
@@ -155,6 +166,25 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
     }
     toast.error(problem);
     return false;
+  };
+
+  const move = async (card: PromiseCardData, archived: boolean) => {
+    if (archived && timer?.id === card.key) return void toast.error('Stop the timer first.');
+    if (archived && ended?.id === card.key) return void toast.error('Save or discard the finished timer first.');
+    let problem = NOT_SAVED;
+    try {
+      const result = await (archived ? archivePromiseAction : bringBackPromiseAction)({ promiseId: card.key });
+      if (result.success && result.data) {
+        const { archivedOn } = result.data;
+        setMoved((others) => ({ ...others, [card.key]: { card, archivedOn } }));
+        if (archived) toast('Archived', { action: { label: 'Undo', onClick: () => void move(card, false) } });
+        return;
+      }
+      if (!result.success) problem = result.error;
+    } catch {
+      // Offline: the same message
+    }
+    toast.error(problem);
   };
 
   // The timer: its screen can be hidden while it runs
@@ -236,6 +266,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
               onToggle={() => void toggle(card)}
+              onArchive={() => move(card, true)}
               onAmount={(amount) => void toggle(card, { amount })}
               onAdd={(add) => void toggle(card, { add })}
               onTimer={() => openTimer(card)}

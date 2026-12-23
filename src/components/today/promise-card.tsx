@@ -8,6 +8,7 @@ import type { PromiseColor, PromiseLook } from '@/lib/promise-look';
 import type { UserSettings } from '@/lib/user-settings';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { PromiseDay, PromiseWeekBar } from '@/use-cases/promise-days';
 import type { Streak } from '@/use-cases/streaks';
@@ -109,11 +110,13 @@ interface PromiseCardProps {
   onTimer?: () => void;
   timeLeft?: string;
   onLook: (look: PromiseLook) => void;
+  onArchive?: () => Promise<void>;
 }
 
 /** One promise in its own colour. The whole card fills with it once it is kept. */
-export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, onLook }: PromiseCardProps) {
+export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, onLook, onArchive }: PromiseCardProps) {
   const [editing, setEditing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const kept = card.keptToday;
   const quiet = kept ? 'text-white' : 'text-ink-secondary';
@@ -219,7 +222,21 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           onLook(look);
           setEditing(false);
         }}
+        onArchive={onArchive && (() => {
+          setEditing(false);
+          setArchiving(true);
+        })}
       />
+      {onArchive && (
+        <ConfirmDialog
+          open={archiving}
+          onOpenChange={setArchiving}
+          title={`Archive “${card.label}”?`}
+          description="It leaves Today and is no longer owed. Its record stays in Days and Statistics."
+          confirmText="Archive"
+          onConfirm={onArchive}
+        />
+      )}
     </motion.li>
   );
 }

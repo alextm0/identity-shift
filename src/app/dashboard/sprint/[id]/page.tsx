@@ -39,7 +39,7 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
     <li data-hue={promise.color} className="px-5 py-4">
       <p className="diri-body wrap-anywhere text-ink">{promise.text}</p>
       <p className="diri-caption tabular-nums text-ink-secondary">
-        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}{total && ` ${total} in all.`}
+        {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not recorded.`}{total && ` ${total} in all.`}{promise.archivedOn && ` Archived ${formatDay(promise.archivedOn, "MMMM d")}.`}
       </p>
       <div role="img" aria-label={counted} className="mt-3 flex gap-2 overflow-x-auto pb-1">
         <div aria-hidden className="grid grid-rows-7 gap-1.5">

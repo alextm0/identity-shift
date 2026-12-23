@@ -5,6 +5,7 @@ import { PromiseType, CreateSprintGoalData, PromiseData } from "@/lib/validators
 import { randomUUID } from "crypto";
 import { NotFoundError } from "@/lib/errors";
 import { unstable_cache } from "next/cache";
+import { dayKey } from "@/lib/date-utils";
 import type { SprintGoal, SprintPromise } from "@/lib/types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,12 +130,16 @@ export async function createSprintGoalWithPromises(
  * @param userId The ID of the user owning the sprint
  * @param goals The list of goals and promises to synchronize
  * @param tx Drizzle transaction object (required for atomicity)
+ * @param today The person's own day, YYYY-MM-DD. A promise that is added while the experiment runs starts then.
+ *
+ * Archived promises are not part of what the form sends. They stay as they are, and so does the goal that holds one.
  */
 export async function syncSprintGoalsWithPromises(
     sprintId: string,
     userId: string,
     goals: CreateSprintGoalData[],
-    tx: DbInstance // Required transaction object
+    tx: DbInstance, // Required transaction object
+    today?: string
 ) {
     const database = tx;
 
@@ -144,7 +149,7 @@ export async function syncSprintGoalsWithPromises(
             eq(sprint.id, sprintId),
             eq(sprint.userId, userId)
         ),
-        columns: { id: true }
+        columns: { id: true, startDate: true, endDate: true }
     });
 
     if (!sprintRecord) {
@@ -157,6 +162,10 @@ export async function syncSprintGoalsWithPromises(
         with: { promises: true }
     });
 
+    const startsOn = today && sprintRecord.startDate && sprintRecord.endDate
+        && today > dayKey(sprintRecord.startDate) && today <= dayKey(sprintRecord.endDate) ? today : null;
+    const archivedIds = new Set<string>(currentGoals.flatMap((cg: { promises?: SprintPromise[] }) => (cg.promises ?? []).filter((p) => p.archivedOn).map((p) => p.id)));
+
     const incomingGoalIds = goals.map(g => g.id).filter(Boolean) as string[];
 
     // Ids come from the browser: one that is not part of this experiment could be another person's row
@@ -166,9 +175,14 @@ export async function syncSprintGoalsWithPromises(
     }
 
     // 2. Delete goals not in incoming (batched for performance)
-    const goalsToDelete = currentGoals
-        .filter((cg: SprintGoal) => !incomingGoalIds.includes(cg.id))
-        .map((cg: SprintGoal) => cg.id);
+    const goneGoals: (SprintGoal & { promises?: SprintPromise[] })[] = currentGoals.filter((cg: SprintGoal) => !incomingGoalIds.includes(cg.id));
+    const holdsArchived = (cg: { promises?: SprintPromise[] }) => (cg.promises ?? []).some((p) => archivedIds.has(p.id));
+    const goalsToDelete = goneGoals.filter((cg) => !holdsArchived(cg)).map((cg) => cg.id);
+    const droppedWithGoal = goneGoals.filter(holdsArchived).flatMap((cg) => cg.promises ?? []).filter((p) => !archivedIds.has(p.id)).map((p) => p.id);
+
+    if (droppedWithGoal.length > 0) {
+        await database.delete(promise).where(inArray(promise.id, droppedWithGoal));
+    }
 
     if (goalsToDelete.length > 0) {
         await database.delete(sprintGoal)
@@ -210,7 +224,7 @@ export async function syncSprintGoalsWithPromises(
 
         // Delete promises not in incoming (batched for performance)
         const promisesToDelete = currentPromises
-            .filter((cp: SprintPromise) => !incomingPromiseIds.includes(cp.id))
+            .filter((cp: SprintPromise) => !incomingPromiseIds.includes(cp.id) && !archivedIds.has(cp.id))
             .map((cp: SprintPromise) => cp.id);
 
         if (promisesToDelete.length > 0) {
@@ -223,6 +237,7 @@ export async function syncSprintGoalsWithPromises(
 
         for (let j = 0; j < g.promises.length; j++) {
             const p = g.promises[j];
+            if (p.id && archivedIds.has(p.id)) continue; // archived in the meantime, in another tab
 
             // Validate promise type constraints
             if (p.type === 'daily' && (!p.scheduleDays || p.scheduleDays.length === 0)) {
@@ -261,6 +276,7 @@ export async function syncSprintGoalsWithPromises(
                     id: randomUUID(),
                     sprintId,
                     sprintGoalId: dbGoalId,
+                    startsOn,
                     ...pData
                 });
             }

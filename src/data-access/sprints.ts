@@ -299,7 +299,7 @@ export async function createSprint(data: NewSprintWithPriorities): Promise<Sprin
     );
 }
 
-export async function updateSprint(id: string, userId: string, data: Partial<NewSprintWithPriorities>): Promise<SprintWithDetails> {
+export async function updateSprint(id: string, userId: string, data: Partial<NewSprintWithPriorities>, today?: string): Promise<SprintWithDetails> {
     return await withDatabaseErrorHandling(
         async () => {
             const { ...sprintData } = data;
@@ -370,7 +370,7 @@ export async function updateSprint(id: string, userId: string, data: Partial<New
                 }
 
                 if (data.goals !== undefined) {
-                    await syncSprintGoalsWithPromises(id, userId, data.goals, tx);
+                    await syncSprintGoalsWithPromises(id, userId, data.goals, tx, today);
                 }
 
                 // Return complete object

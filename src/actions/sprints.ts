@@ -16,6 +16,7 @@ import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintByI
 import { setSprintGoalLink } from "@/data-access/sprint-goals";
 import { getGoalChoices } from "@/queries/year";
 import { getUserNow } from "@/lib/user-time-zone";
+import { notArchived } from "@/use-cases/archive";
 import { buildExperiment } from "@/use-cases/experiment";
 import { localKey } from "@/use-cases/promise-days";
 import { SprintFormSchema, BaseSprintFormSchema, ExperimentFormSchema, CloseExperimentSchema, AttachGoalSchema, QuestionSchema, LearnedSchema, MAX_CUE, MAX_PROMISES, MAX_UNIT, MAX_GROUP } from "@/lib/validators";
@@ -212,11 +213,13 @@ export const updateSprintAction = createActionWithParam(
         }
 
         if (validated.goals) {
-            // An experiment that already has more may keep them, but not grow
-            const count = (goals: { promises: unknown[] }[]) => goals.reduce((n, g) => n + g.promises.length, 0);
-            const limit = Math.max(MAX_PROMISES, count(sprint.goals));
-            if (count(validated.goals) > limit) {
-                throw new BusinessRuleError(`Keep it to ${limit} promises at most. You have ${count(validated.goals)}.`);
+            // An experiment that already has more may keep them, but not grow. Archived ones take no place.
+            const saved = sprint.goals.flatMap((g) => g.promises);
+            const archived = new Set(saved.filter((p) => p.archivedOn).map((p) => p.id));
+            const count = validated.goals.flatMap((g) => g.promises).filter((p) => !p.id || !archived.has(p.id)).length;
+            const limit = Math.max(MAX_PROMISES, notArchived(saved).length);
+            if (count > limit) {
+                throw new BusinessRuleError(`Keep it to ${limit} promises at most. You have ${count}.`);
             }
             updateData.goals = validated.goals.map(g => ({
                 ...g,
@@ -230,7 +233,7 @@ export const updateSprintAction = createActionWithParam(
             }));
         }
 
-        await updateSprint(sprintId, userId, updateData);
+        await updateSprint(sprintId, userId, updateData, localKey(await getUserNow(userId)));
 
         revalidateSprintPaths();
 

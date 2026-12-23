@@ -215,6 +215,8 @@ export const promise = pgTable('promise', {
     color: text('color'), // null: chosen by src/lib/promise-look.ts
     icon: text('icon'),
     view: text('view'), // null: follows the setting
+    startsOn: text('startsOn'), // YYYY-MM-DD, null: from the first day. Set when it was added later
+    archivedOn: text('archivedOn'), // YYYY-MM-DD, the first day on which it owes nothing any more
     sortOrder: integer('sortOrder').notNull(),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),

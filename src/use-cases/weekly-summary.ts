@@ -1,6 +1,7 @@
 import { DailyLog, SprintWithDetails, PromiseLog } from "@/lib/types";
 import { startOfWeek, endOfWeek, subDays } from "date-fns";
-import { commitmentInWindow } from "./commitments";
+import { commitmentInWindow, isThere } from "./commitments";
+import { localKey } from "./promise-days";
 import { averageEnergy } from "./energy";
 
 export interface PromiseSummary {
@@ -65,7 +66,8 @@ function calculatePromiseStatus(
 function calculatePrioritySummary(promiseLogs: PromiseLog[], sprint: SprintWithDetails, now: Date): Record<string, PromiseSummary> {
   const allPromises = (sprint.goals?.flatMap((goal) =>
     goal.promises?.map((p) => ({ ...p, goalText: goal.goalText, goalId: goal.id })) || []
-  ) || []).filter(p => p && p.id && p.text); // Filter out null/undefined promises
+  ) || []).filter(p => p && p.id && p.text) // Filter out null/undefined promises
+    .filter((p) => isThere(p, localKey(startOfWeek(now, { weekStartsOn: 1 })), localKey(endOfWeek(now, { weekStartsOn: 1 }))));
 
   // How much of the week is behind them (0-1), counting only the days the
   // experiment ran: nobody is behind on the day they start.

@@ -59,6 +59,7 @@ export function PromiseRecords({ promises }: { promises: PromiseStatistics[] }) 
                 {promise.notRecorded > 0 && (
                   <p className="diri-caption tabular-nums text-ink-secondary">{days(promise.notRecorded)} not recorded</p>
                 )}
+                {promise.archivedOn && <p className="diri-caption tabular-nums text-ink-secondary">Archived {format(asDate(promise.archivedOn), "MMMM d")}</p>}
                 {severalExperiments && <p className="diri-caption wrap-anywhere text-ink-secondary">{promise.experiment}</p>}
               </div>
               <div className="shrink-0 text-right tabular-nums">

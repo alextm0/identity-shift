@@ -166,7 +166,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
                 sprint
             })) || []
         ).map((p, index) => ({ ...p, look: promiseLook(p, index) }))
-    ).map((promise) => {
+    ).filter((promise) => !promise.archivedOn).map((promise) => { // After the looks, so that the others keep their colours
         const { kept, target, progress } = weekProgress(promise, recentPromiseLogs, promise.sprint, now);
         const keptKeys = keptOn.get(promise.id);
         const { from, count } = shownWindow(promise.sprint, now);
@@ -200,7 +200,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             brokenToday: isAvoid(promise) && (brokenOn.get(promise.id)?.has(localKey(now)) ?? false),
             owedToday: isOwedOn(promise, promise.sprint, now),
             dueToday: isDueToday(promise, promise.sprint, { kept, target }, now),
-            lastKept: daysSinceKept(promise.sprint, keptKeys, now),
+            lastKept: daysSinceKept(promise.sprint, keptKeys, now, promise.startsOn),
             sprintName: promise.sprint.name,
         };
     }).filter((p) => p.runsThisWeek); // Not once the experiment is over. In a week off it can still be kept
