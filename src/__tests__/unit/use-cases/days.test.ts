@@ -25,9 +25,17 @@ describe("buildDays", () => {
   });
 
   it("never calls a day missed when nobody wrote about it", () => {
-    expect(states({}, "2026-11-04")).toEqual(["unknown", "unknown", "unknown"]);
+    // "walk" is a weekly promise: no single day owes it, so there is nothing that is not known
+    expect(states({}, "2026-11-04")).toEqual(["unknown", "open", "unknown"]);
     expect(states({ logs: [log("2026-11-04")] }, "2026-11-04")).toEqual(["missed", "open", "unknown"]);
     expect(states({}, "2026-11-05")).toEqual(["open", "open", "open"]);
+  });
+
+  it("asks for the promises of both experiments on a day they share", () => {
+    const next = { ...sprint, id: "s2", startDate: new Date("2026-11-04T10:00:00Z"), goals: [{ ...sprint.goals[0], promises: [promise("read")] }] } as unknown as SprintWithDetails;
+    const first = { ...sprint, active: false, endDate: new Date("2026-11-04T10:00:00Z") } as SprintWithDetails;
+    const day = build({ sprints: [next, first], logs: [log("2026-11-04")] }).find(({ key }) => key === "2026-11-04")!;
+    expect(day.promises.map((p) => [p.id, p.state])).toEqual([["read", "missed"], ["write", "missed"], ["walk", "open"], ["scroll", "unknown"]]);
   });
 
   it("uses the answers that were given", () => {

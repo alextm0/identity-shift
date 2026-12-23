@@ -16,6 +16,7 @@ import { createSprint, getSprintById, updateSprint, deleteSprint, closeSprintByI
 import { setSprintGoalLink } from "@/data-access/sprint-goals";
 import { getGoalChoices } from "@/queries/year";
 import { getUserNow } from "@/lib/user-time-zone";
+import { dayKey } from "@/lib/date-utils";
 import { notArchived } from "@/use-cases/archive";
 import { buildExperiment } from "@/use-cases/experiment";
 import { localKey } from "@/use-cases/promise-days";
@@ -222,6 +223,9 @@ export const updateSprintAction = createActionWithParam(
             const elsewhere = notArchived(saved).filter((p) => !known.has(p.id)).length;
             const count = sent.length + elsewhere;
             const limit = Math.max(MAX_PROMISES, notArchived(saved).length);
+            if (count === 0) {
+                throw new BusinessRuleError("Keep at least one promise. To stop, end the experiment instead.");
+            }
             if (count > limit) {
                 throw new BusinessRuleError(elsewhere > 0
                     ? "This experiment was changed somewhere else. Close this and open it again."
@@ -298,7 +302,12 @@ export const closeSprintAction = createAction(
             throw new BusinessRuleError("This experiment has already ended");
         }
 
-        await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null, localKey(await getUserNow(userId)));
+        const today = localKey(await getUserNow(userId));
+        if (dayKey(sprint.startDate) > today) {
+            throw new BusinessRuleError("This experiment has not started yet. Delete it, or change its dates.");
+        }
+
+        await closeSprintById(sprintId, userId, decision, sanitizeText(note?.trim(), 280) || null, today);
 
         revalidateSprintPaths();
 

@@ -6,11 +6,17 @@ import { isOver, minutesDone, pauseTimer, readTimer, resumeTimer, startTimer, ty
 const KEY = 'identity-shift.timer';
 const CHANGED = 'identity-shift.timer-changed';
 
+/** Only where storage is blocked, so a timer still runs while the page is open. */
+let memory: string | null = null;
+let blocked = false;
+
+/** An empty storage means that there is no timer: another tab may have saved or discarded it. */
 const stored = () => {
+  if (blocked) return memory;
   try {
     return localStorage.getItem(KEY);
   } catch {
-    return null;
+    return memory;
   }
 };
 
@@ -22,9 +28,6 @@ function subscribe(onChange: () => void) {
     window.removeEventListener(CHANGED, onChange);
   };
 }
-
-/** Kept even where storage is blocked, so a timer still runs while the page is open. */
-let memory: string | null = null;
 
 /** The start of the finished timer whose minutes are on their way. Kept here, so leaving Today does not forget it. */
 let sending: number | null = null;
@@ -40,7 +43,7 @@ const setSending = (startedAt: number | null) => {
  * over from an earlier day.
  */
 export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: number) => void, save: (timer: FocusTimer, minutes: number) => Promise<boolean>) {
-  const raw = useSyncExternalStore(subscribe, () => stored() ?? memory, () => null);
+  const raw = useSyncExternalStore(subscribe, stored, () => null);
   const timer = useMemo(() => readTimer(raw), [raw]);
   const [now, setNow] = useState(0);
   const saving = useSyncExternalStore(subscribe, () => sending, () => null);
@@ -53,7 +56,7 @@ export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: 
       if (memory) localStorage.setItem(KEY, memory);
       else localStorage.removeItem(KEY);
     } catch {
-      // Storage is blocked
+      blocked = true;
     }
     setNow(Date.now());
     window.dispatchEvent(new Event(CHANGED));
@@ -61,7 +64,7 @@ export function useFocusTimer(today: string, ring: (timer: FocusTimer, minutes: 
 
   /** The saved timer, if it is still this one: another tab may have been first. */
   const current = useCallback((known: FocusTimer) => {
-    const found = readTimer(stored() ?? memory);
+    const found = readTimer(stored());
     return found?.startedAt === known.startedAt ? found : null;
   }, []);
 

@@ -39,6 +39,16 @@ describe('a day', () => {
     expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].promiseCompletions).not.toHaveProperty('write');
   });
 
+  it('does not call anything avoided on a day off, because nobody asked', async () => {
+    const user = userEvent.setup();
+    const promise = { id: 'phone', text: 'phone', kind: 'avoid', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };
+    const sprint = { id: 's1', name: 'x', daysOff: [{ from: '2026-12-22', to: '2026-12-22' }], goals: [{ id: '550e8400-e29b-41d4-a716-446655440000', goalText: 'x', promises: [promise] }] };
+    render(<DailyLogForm activeSprint={sprint as never} targetDate={new Date('2026-12-22T10:00:00Z')} timeZone="Europe/Bucharest" />);
+    await user.click(screen.getByRole('button', { name: 'Save my day' }));
+    await waitFor(() => expect(saveDailyAuditAction).toHaveBeenCalled());
+    expect(vi.mocked(saveDailyAuditAction).mock.calls[0][0].clean ?? []).toEqual([]);
+  });
+
   it('sends a change once, so a later save cannot undo what was done elsewhere meanwhile', async () => {
     const user = userEvent.setup();
     const promise = { id: 'read', text: 'read', kind: 'do', type: 'daily', scheduleDays: [0, 1, 2, 3, 4, 5, 6] };

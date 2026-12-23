@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildExperiment } from "@/use-cases/experiment";
+import { buildExperiment, lastDayWhenEnded } from "@/use-cases/experiment";
 import { averageEnergy } from "@/use-cases/energy";
 import { ExperimentFormSchema, PromiseType } from "@/lib/validators";
 import { dayKey } from "@/lib/date-utils";
@@ -8,6 +8,14 @@ const today = new Date(2027, 0, 1, 9, 30);
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const read = { text: "read 10 pages", type: PromiseType.DAILY, scheduleDays: EVERY_DAY };
 const GOAL = "550e8400-e29b-41d4-a716-446655440000";
+
+describe("ending an experiment", () => {
+    it("counts today only when something was answered, or when it began today", () => {
+        expect(lastDayWhenEnded("2027-01-01", "2027-01-10", true)).toBe("2027-01-10");
+        expect(lastDayWhenEnded("2027-01-01", "2027-01-10", false)).toBe("2027-01-09");
+        expect(lastDayWhenEnded("2027-01-10", "2027-01-10", false)).toBe("2027-01-10");
+    });
+});
 
 describe("buildExperiment", () => {
     it("counts the last day: four weeks from January 1 end on January 28", () => {

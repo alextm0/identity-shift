@@ -1,7 +1,6 @@
 import { addDays, addWeeks, startOfWeek } from "date-fns";
-import { commitmentInWindow } from "./commitments";
-import { localKey, localWindow } from "./promise-days";
-import type { PromisePart } from "./streaks";
+import { localKey } from "./promise-days";
+import { owedTogether, samePromises, type PromisePart } from "./streaks";
 
 export interface KeptTotal {
   kept: number;
@@ -14,13 +13,14 @@ export interface KeptTotal {
 export function keptTotal(parts: PromisePart[], kept: Map<string, Set<string>>, from: Date, to: Date): KeptTotal {
   let done = 0;
   let target = 0;
+  const promises = samePromises(parts);
   for (let monday = startOfWeek(from, { weekStartsOn: 1 }); monday <= to; monday = addWeeks(monday, 1)) {
     const start = monday < from ? from : monday;
     const sunday = addDays(monday, 6);
     const end = sunday > to ? to : sunday;
-    for (const { promise, sprint } of parts) {
-      const owed = commitmentInWindow(promise, start, end, localWindow(sprint));
-      const count = [...(kept.get(promise.id) ?? [])].filter((key) => key >= localKey(start) && key <= localKey(end)).length;
+    for (const same of promises) {
+      const owed = owedTogether(same, start, end);
+      const count = same.flatMap(({ promise }) => [...(kept.get(promise.id) ?? [])]).filter((key) => key >= localKey(start) && key <= localKey(end)).length;
       target += owed;
       done += Math.min(count, owed);
     }

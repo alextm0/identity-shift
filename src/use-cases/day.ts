@@ -3,6 +3,7 @@ import type { SprintGoal, SprintPromise, SprintWithDetails } from "@/lib/types";
 import { isPromiseScheduledForDay } from "@/lib/scoring";
 import { isAvoid, isThere } from "./commitments";
 import { isDayOff } from "./days-off";
+import { localDay } from "./promise-days";
 
 type DaySprint = Pick<SprintWithDetails, "id" | "active" | "startDate" | "endDate" | "goals">;
 
@@ -18,11 +19,10 @@ export const sprintOnDay = <S extends DaySprint>(sprints: S[], day: string): S |
 /** The promises that belong to a day: those owed on that weekday, and every weekly one. None on a day off. */
 export function promisesOnDay(sprint: Pick<SprintWithDetails, "goals" | "daysOff"> | undefined, day: string): (SprintPromise & { goal: SprintGoal })[] {
   if (isDayOff(sprint?.daysOff, day)) return [];
-  const noon = new Date(`${day}T10:00:00Z`);
   return (sprint?.goals ?? []).flatMap(({ promises, ...goal }) =>
     promises
       .filter((p) => isThere(p, day))
-      .filter((p) => p.type === "weekly" || isPromiseScheduledForDay(p.scheduleDays, noon))
+      .filter((p) => p.type === "weekly" || isPromiseScheduledForDay(p.scheduleDays, localDay(day)))
       .map((p) => ({ ...p, goal }))
   );
 }
