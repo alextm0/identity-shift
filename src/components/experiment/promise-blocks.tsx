@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { GoalSelect } from "@/components/year/goal-select";
 import { PROMISE_VIEWS, promiseLook, type PromiseView } from "@/lib/promise-look";
 import { cn } from "@/lib/utils";
-import { MAX_CUE, PromiseType, type CreatePromiseData } from "@/lib/validators";
+import { MAX_AMOUNT, MAX_CUE, MAX_UNIT, PromiseType, type CreatePromiseData } from "@/lib/validators";
 import { howOften, isAvoid } from "@/use-cases/commitments";
 import type { GoalChoice } from "@/use-cases/year";
 
@@ -45,7 +45,7 @@ export function PromisePreview({ promise, index, goal }: { promise: PromiseDraft
         <p className={cn("diri-title wrap-anywhere", promise.text.trim() ? "text-ink" : "text-ink-secondary")}>
           {promise.text.trim() || (avoid ? "What you want to avoid" : "What you will do")}
         </p>
-        <p className="diri-caption mt-0.5 text-ink-secondary">{avoid && "Avoid. "}{howOften(promise)}</p>
+        <p className="diri-caption mt-0.5 text-ink-secondary">{avoid && "Avoid. "}{howOften(promise)}{promise.target ? `, ${promise.target} ${promise.unit ?? ""}` : ""}</p>
         {promise.cue?.trim() && <p className="diri-caption wrap-anywhere text-ink">{promise.cue}</p>}
         {goal && <p className="diri-caption wrap-anywhere text-ink-secondary">For: {goal}</p>}
       </div>
@@ -95,7 +95,8 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         options={[{ value: "do", label: "Do it" }, { value: "avoid", label: "Avoid it" }]}
         onChange={(kind) => set({
           kind,
-          // What is avoided has days, not a number of times
+          // What is avoided has days, not a number of times, and nothing to count
+          ...(kind === "avoid" && { target: null, unit: "" }),
           ...(kind === "avoid" && value.type === PromiseType.WEEKLY && { type: PromiseType.DAILY, scheduleDays: EVERY_DAY, weeklyTarget: undefined }),
         })}
       />
@@ -161,6 +162,12 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
 
+        {!avoid && (
+          <Disclosure title="How much" detail={<Detail>{value.target ? `${value.target} ${value.unit ?? ""}` : "Kept or not"}</Detail>}>
+            <HowMuch target={value.target ?? null} unit={value.unit ?? ""} onChange={set} />
+          </Disclosure>
+        )}
+
         <Disclosure title="When and where" detail={<Detail>{value.cue?.trim() || "Not set"}</Detail>}>
           <div className="space-y-2">
             <Input
@@ -213,6 +220,42 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
       </div>
+    </div>
+  );
+}
+
+const UNITS = ["minutes", "pages", "glasses", "times"];
+
+/** A number to reach on a day, or none: then the promise is simply kept or not. */
+function HowMuch({ target, unit, onChange }: { target: number | null; unit: string; onChange: (change: Partial<PromiseDraft>) => void }) {
+  const id = useId();
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <label htmlFor={`${id}-target`} className="diri-body block text-ink">Each time</label>
+        <Input
+          id={`${id}-target`}
+          value={target ?? ""}
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="30"
+          onChange={(e) => {
+            const next = Math.min(MAX_AMOUNT, Number(e.target.value.replace(/\D/g, "")));
+            onChange({ target: next || null, unit: next ? unit || UNITS[0] : "" });
+          }}
+          className="w-28 tabular-nums"
+        />
+      </div>
+      {target && (
+        <>
+          <Segmented label="Unit" value={UNITS.includes(unit) ? unit : "other"} options={[...UNITS, "other"].map((u) => ({ value: u, label: u }))}
+            onChange={(next) => onChange({ unit: next === "other" ? "" : next })} />
+          {!UNITS.includes(unit) && (
+            <Input aria-label="Your own unit" value={unit} maxLength={MAX_UNIT} autoComplete="off" placeholder="kilometres" onChange={(e) => onChange({ unit: e.target.value })} />
+          )}
+        </>
+      )}
+      <p className="diri-caption text-ink-secondary">Leave it empty when it is simply kept or not. With a number, Today counts up to it.</p>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { dailyLog, promiseLog, users } from "@/lib/db/schema";
+import { dailyLog, promiseLog, promiseAmount, users } from "@/lib/db/schema";
 import { eq, and, asc, desc, gte, lt, lte } from "drizzle-orm";
 import { DailyLog, DailyLogWithRelations } from "@/lib/types";
 import type { PromiseMarkValue } from "@/lib/validators";
@@ -110,6 +110,8 @@ export async function deleteDailyLog(id: string, userId: string) {
                 // Without this the day would be gone but its promises would still count as kept
                 await tx.delete(promiseLog)
                     .where(and(eq(promiseLog.dailyLogId, id), eq(promiseLog.userId, userId)));
+                const day = await tx.query.dailyLog.findFirst({ where: createOwnershipAndIdCondition(dailyLog.id, id, dailyLog.userId, userId) });
+                if (day) await tx.delete(promiseAmount).where(and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, day.date)));
                 return await tx.delete(dailyLog)
                     .where(createOwnershipAndIdCondition(dailyLog.id, id, dailyLog.userId, userId))
                     .returning();
@@ -192,6 +194,13 @@ async function ensureDay(tx: Tx, userId: string, date: Date, place: DayPlace): P
     return made;
 }
 
+async function setAmount(tx: Tx, userId: string, promiseId: string, date: Date, amount: number) {
+    await tx.insert(promiseAmount).values({ id: randomUUID(), userId, promiseId, date, amount }).onConflictDoUpdate({
+        target: [promiseAmount.promiseId, promiseAmount.date],
+        set: { amount },
+    });
+}
+
 async function setMark(tx: Tx, userId: string, promiseId: string, day: Pick<DailyLog, "id" | "date">, completed: boolean) {
     await tx.insert(promiseLog).values({
         id: randomUUID(), userId, promiseId, date: day.date, dailyLogId: day.id, completed,
@@ -271,34 +280,42 @@ export async function finishDay(
 }
 
 /**
- * Marks one promise on a day, without the rest of the log: 'kept', 'broken' (what should be avoided happened),
- * or 'none' to take the mark back. A mark makes it a logged day, so every screen counts it.
- * Taking the last mark back removes the day again, unless something was written about it.
+ * One tap on a promise. "none" takes the mark back. With a target, `amount` is how much is done in all that
+ * day: reaching it keeps the promise, and less than it leaves the day without an answer.
  */
 export async function markPromise(
     userId: string,
-    data: { promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue }
+    data: { promiseId: string; place: NonNullable<DayPlace>; date: Date; mark: PromiseMarkValue; amount?: { done: number; target: number } }
 ) {
     return await withDatabaseErrorHandling(
         async () => {
             const date = normalizeDate(data.date);
+            const its = <T extends typeof promiseLog | typeof promiseAmount>(table: T) =>
+                and(eq(table.userId, userId), eq(table.promiseId, data.promiseId), eq(table.date, date));
+            const takingBack = data.amount ? data.amount.done === 0 : data.mark === "none";
             await db.transaction(async (tx) => {
-                if (data.mark !== "none") {
+                if (!takingBack) {
                     const day = await ensureDay(tx, userId, date, data.place);
-                    await setMark(tx, userId, data.promiseId, day, data.mark === "kept");
+                    if (!data.amount) {
+                        await setMark(tx, userId, data.promiseId, day, data.mark === "kept");
+                        return;
+                    }
+                    await setAmount(tx, userId, data.promiseId, date, data.amount.done);
+                    if (data.amount.done >= data.amount.target) await setMark(tx, userId, data.promiseId, day, true);
+                    else await tx.delete(promiseLog).where(its(promiseLog));
                     return;
                 }
 
                 // The same lock as ensureDay, so a day that is being finished is not deleted under it
                 await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
-                await tx.delete(promiseLog).where(and(
-                    eq(promiseLog.userId, userId), eq(promiseLog.promiseId, data.promiseId), eq(promiseLog.date, date)
-                ));
+                await tx.delete(promiseLog).where(its(promiseLog));
+                await tx.delete(promiseAmount).where(its(promiseAmount));
                 const log = await tx.query.dailyLog.findFirst({ where: and(eq(dailyLog.userId, userId), eq(dailyLog.date, date)) });
                 if (!log) return;
                 const written = log.proof || log.noticed || log.note || log.win || log.drain || log.blockerTag
                     || log.energy !== null || log.proofOfWork || log.priorities;
-                const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) });
+                const left = await tx.query.promiseLog.findFirst({ where: eq(promiseLog.dailyLogId, log.id) })
+                    ?? await tx.query.promiseAmount.findFirst({ where: and(eq(promiseAmount.userId, userId), eq(promiseAmount.date, date)) });
                 if (!written && !left) await tx.delete(dailyLog).where(eq(dailyLog.id, log.id));
             });
         },

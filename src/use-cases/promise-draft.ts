@@ -12,6 +12,8 @@ export function toPromiseDraft(promise: SprintPromise): CreatePromiseData {
     text: promise.text,
     kind: isAvoid(promise) ? "avoid" : "do",
     cue: promise.cue ?? "",
+    target: promise.target ?? null,
+    unit: promise.unit ?? "",
     color: (promise.color ?? null) as CreatePromiseData["color"],
     icon: (promise.icon ?? null) as CreatePromiseData["icon"],
     view: (promise.view ?? null) as CreatePromiseData["view"],

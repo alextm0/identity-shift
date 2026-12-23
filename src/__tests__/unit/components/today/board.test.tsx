@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
 import { DEFAULT_SETTINGS, type DayRange } from '@/lib/user-settings';
+import { markPromiseAction } from '@/actions/daily-logs';
 
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
 
@@ -37,5 +38,15 @@ describe('the day on Today', () => {
     it('does not hold days off against a promise afterwards', () => {
         show([card('Write', { lastKept: { days: 11, off: 10, ever: true } }), card('Read', { lastKept: { days: 11, off: 9, ever: true } })]);
         expect(screen.getAllByText('Last kept 11 days ago')).toHaveLength(1);
+    });
+
+    it('counts up to a target and keeps the promise when it is reached', async () => {
+        vi.mocked(markPromiseAction).mockResolvedValue({ success: true } as never);
+        show([card('Meditate', { target: 20, unit: 'minutes', amountToday: 15 })]);
+        expect(screen.getByText('15 of 20 minutes')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Add 5 minutes: Meditate' }));
+        await waitFor(() => expect(screen.getByText('20 of 20 minutes')).toBeTruthy());
+        expect(markPromiseAction).toHaveBeenCalledWith(expect.objectContaining({ promiseId: 'Meditate', mark: 'kept', amount: 20 }));
+        expect(screen.getByText('Everything kept')).toBeTruthy();
     });
 });

@@ -138,14 +138,20 @@ export const finishDayAction = createAction(
 /** One tap on a promise, for today or a day that was forgotten. */
 export const markPromiseAction = createAction(
     QuickPromiseLogSchema,
-    async (userId, { promiseId, date, mark }) => {
+    async (userId, { promiseId, date, mark, amount }) => {
         const { sprints } = await dayInRecord(userId, date);
         const holds = (goal: { promises: { id: string }[] }) => goal.promises.some((p) => p.id === promiseId);
         const sprint = sprints.find((s) => s.goals.some(holds));
         const goal = sprint?.goals.find(holds);
         if (!sprint || !goal) throw new NotFoundError("That promise is not part of an experiment on that day.");
 
-        await markPromise(userId, { promiseId, place: { sprintId: sprint.id, mainGoalId: goal.id }, date, mark });
+        // With a target, "kept" means all of it, and an amount decides the mark by itself
+        const target = goal.promises.find((p) => p.id === promiseId)?.target;
+        const done = amount ?? (mark === "kept" ? target : undefined);
+        await markPromise(userId, {
+            promiseId, place: { sprintId: sprint.id, mainGoalId: goal.id }, date, mark,
+            ...(target && done != null && { amount: { done, target } }),
+        });
 
         revalidateDay();
         return success({ mark });
