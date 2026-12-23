@@ -69,6 +69,8 @@ export async function createSprintGoalWithPromises(
         weeklyTarget?: number;
         kind?: string;
         cue?: string | null;
+        target?: number | null;
+        unit?: string | null;
         color?: string | null;
         icon?: string | null;
         view?: string | null;
@@ -99,6 +101,8 @@ export async function createSprintGoalWithPromises(
                 weeklyTarget: p.weeklyTarget || null,
                 kind: p.kind ?? 'do',
                 cue: p.cue || null,
+                target: p.target ?? null,
+                unit: p.unit || null,
                 color: p.color ?? null,
                 icon: p.icon ?? null,
                 view: p.view ?? null,
@@ -234,6 +238,8 @@ export async function syncSprintGoalsWithPromises(
                 // Left out: stays as it is saved
                 kind: p.kind,
                 cue: p.cue === undefined ? undefined : p.cue || null,
+                target: p.target,
+                unit: p.unit === undefined ? undefined : p.unit || null,
                 color: p.color,
                 icon: p.icon,
                 view: p.view,

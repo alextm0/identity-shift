@@ -11,7 +11,7 @@ import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { DayStrip } from './day-strip';
 import { FinishDay, type DayLine } from './finish-day';
-import { markOf, PromiseCard, withMark, type PromiseCardData } from './promise-card';
+import { markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
 import { TodayHero } from './today-hero';
 
 interface TodayBoardProps {
@@ -28,8 +28,10 @@ interface TodayBoardProps {
 /** A tap shows at once, and stands until the page from the server says the same. */
 interface Tap {
   day: string;
-  before: PromiseMarkValue;
+  /** Where the card stood when it was tapped. */
+  before: string;
   mark: PromiseMarkValue;
+  amount?: number;
 }
 
 // What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
@@ -45,7 +47,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
   const cards = promises.map((saved) => {
     const promise = { ...saved, look: looks[saved.key] ?? saved.look };
     const tap = taps[promise.key];
-    return tap?.day === day && tap.before === markOf(promise) ? withMark(promise, day, tap.mark) : promise;
+    return tap?.day === day && tap.before === stateOf(promise) ? withMark(promise, day, tap.mark, tap.amount) : promise;
   });
   const keptNow = cards.filter((c) => c.keptToday).length;
   const wasKept = promises.filter((p) => p.keptToday).length;
@@ -60,14 +62,18 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
 
   // Next.js 16.1 sometimes never shows the page that comes back with a mark, and a refresh does not help.
   // So whatever a mark changes on this screen is worked out here.
-  const show = (key: string, mark: PromiseMarkValue) =>
-    setTaps((all) => ({ ...all, [key]: { day, before: markOf(promises.find((p) => p.key === key)!), mark } }));
+  const show = (key: string, mark: PromiseMarkValue, amount?: number) =>
+    setTaps((all) => ({ ...all, [key]: { day, before: stateOf(promises.find((p) => p.key === key)!), mark, amount } }));
 
-  const toggle = async (card: PromiseCardData) => {
-    const mark: PromiseMarkValue = card.kind === 'avoid' ? (card.brokenToday ? 'none' : 'broken') : card.keptToday ? 'none' : 'kept';
-    const kept = mark === 'kept';
+  // A tap on the round button, or a new amount for a counted promise
+  const toggle = async (card: PromiseCardData, amount?: number) => {
+    const mark: PromiseMarkValue = card.kind === 'avoid' ? (card.brokenToday ? 'none' : 'broken')
+      : amount !== undefined ? (amount >= card.target! ? 'kept' : 'none')
+        : card.keptToday ? 'none' : 'kept';
+    const done = amount ?? (card.target ? (mark === 'kept' ? card.target : 0) : undefined);
+    const kept = mark === 'kept' && !card.keptToday;
     const finished = kept && isDone(cards.map((c) => (c.key === card.key ? { ...c, keptToday: true } : c)));
-    show(card.key, mark);
+    show(card.key, mark, done);
     if (kept && settings.celebrate) {
       // Its own colour for one promise, every colour when it was the last one
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
@@ -77,7 +83,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
 
     let problem = 'Could not save that. Check your connection and try again.';
     try {
-      const result = await markPromiseAction({ promiseId: card.key, date: new Date(`${day}T10:00:00Z`), mark });
+      const result = await markPromiseAction({ promiseId: card.key, date: new Date(`${day}T10:00:00Z`), mark, amount });
       if (result.success) return;
       problem = result.error;
     } catch {
@@ -108,6 +114,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line }: Tod
               burst={burst?.key === card.key ? burst.colors : null}
               onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
               onToggle={() => toggle(card)}
+              onAmount={(amount) => toggle(card, amount)}
             />
           ))}
         </ul>
