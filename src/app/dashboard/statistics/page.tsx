@@ -5,7 +5,6 @@ import { Page, PageHeader } from "@/components/layout/page";
 import { Feelings } from "@/components/statistics/feeling-panels";
 import { DayNotes, Gaps, KeptComparison, PromiseRecords, Streak } from "@/components/statistics/statistics-panels";
 import { Button } from "@/components/ui/button";
-import { LinkList } from "@/components/ui/link-list";
 import { getStatistics } from "@/queries/statistics";
 
 export const metadata: Metadata = {
@@ -44,18 +43,6 @@ export default async function StatisticsPage() {
       {feelings && <Feelings stats={feelings} />}
 
       <DayNotes notes={notes} />
-
-      <section aria-labelledby="more-title" className="space-y-3">
-        <h2 id="more-title" className="diri-title text-ink">Longer view</h2>
-        <LinkList
-          links={[
-            { href: "/dashboard/days", label: "Day by day" },
-            { href: "/dashboard/monthly", label: "Month by month" },
-            { href: "/dashboard/year", label: "The whole year" },
-            { href: "/dashboard/sprint/metrics", label: "Experiment numbers" },
-          ]}
-        />
-      </section>
     </Page>
   );
 }

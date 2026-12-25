@@ -146,4 +146,16 @@ describe('a day', () => {
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(finishDayAction).toHaveBeenLastCalledWith({ date: new Date('2026-12-22T10:00:00Z'), blockerTag: null }));
   });
+
+  it('takes the proof on Today, one tap away, without a second page', async () => {
+    const user = userEvent.setup();
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, win: '', noticed: '', more: false }} />);
+    expect(screen.queryByLabelText('What is the proof?')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Add proof' }));
+    expect(screen.getByLabelText('What is the proof?')).toHaveFocus();
+    await user.type(screen.getByLabelText('What is the proof?'), ' page 40 ');
+    await user.click(screen.getByRole('button', { name: 'Finish the day' }));
+    await screen.findByRole('heading', { name: 'Today is finished' });
+    expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), proof: 'page 40' });
+  });
 });

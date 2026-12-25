@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { Button } from '@/components/ui/button';
@@ -110,23 +111,35 @@ export function CatchUp({ days: fromServer, today }: { days: AwayDay[]; today: s
     window.dispatchEvent(new Event(SEEN));
   };
 
+  const empty = days.length === 1 ? `${format(new Date(`${days[0].key}T00:00:00`), 'EEEE')} has`
+    : days.length === 7 ? 'The last seven days have' : `${days.length} days have`;
+
+  // One row until they want to fill it in, so that today's promises stay near the top
   return (
-    <section aria-labelledby="away-title" className="diri-surface-2 rounded-2xl p-5">
-      <h2 id="away-title" className="diri-title text-ink">Welcome back</h2>
-      <p className="diri-body mt-0.5 text-ink-secondary">
-        {days.length === 7 ? 'The last seven days have' : days.length === 1 ? 'One day has' : `${days.length} days have`} nothing written. What you owed then counts as missed until you fill it in.
-      </p>
-      {filling && (
-        <ul className="mt-3 divide-y divide-border border-y border-border">
-          {[...days].reverse().map((day) => <DayFill key={day.key} day={day} />)}
-        </ul>
-      )}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        {!filling && <Button type="button" size="lg" variant="outline" onClick={() => setFilling(true)}>Fill in what I remember</Button>}
-        <Button type="button" size="lg" variant={filling ? 'default' : 'ghost'} onClick={goOn}>
-          {filling ? 'Done' : 'Go on from today'}
-        </Button>
+    <section aria-labelledby="away-title" className="diri-surface-2 rounded-2xl p-4">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 id="away-title" className="diri-body font-medium text-ink">Welcome back</h2>
+          <p className="diri-caption text-ink-secondary">{empty} nothing written.</p>
+        </div>
+        {!filling && (
+          <>
+            <Button type="button" variant="outline" onClick={() => setFilling(true)}>Fill in</Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="Go on from today" onClick={goOn}>
+              <X className="size-5" strokeWidth={1.75} aria-hidden />
+            </Button>
+          </>
+        )}
       </div>
+      {filling && (
+        <>
+          <p className="diri-caption mt-2 text-ink-secondary">What you owed then counts as missed until you fill it in.</p>
+          <ul className="mt-3 divide-y divide-border border-y border-border">
+            {[...days].reverse().map((day) => <DayFill key={day.key} day={day} />)}
+          </ul>
+          <Button type="button" size="lg" onClick={goOn} className="mt-4 w-full sm:w-auto">Done</Button>
+        </>
+      )}
     </section>
   );
 }

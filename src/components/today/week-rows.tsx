@@ -5,13 +5,16 @@ interface WeekRowsProps {
   /** The change chosen in the last weekly review. */
   change: string | null;
   isReviewDue: boolean;
+  /** What is still open at the turn of the year, such as "plan 2027". */
+  turning?: string;
 }
 
-/** What belongs to this week and not to a promise: the chosen change, and on Sunday the look back. */
-export function WeekRows({ change, isReviewDue }: WeekRowsProps) {
+/** What waits and is not a promise: the chosen change, on Sunday the look back, and at the turn of the year what is left of it. */
+export function WeekRows({ change, isReviewDue, turning }: WeekRowsProps) {
   const rows = [
     change && { href: "/dashboard/weekly", label: "Your change this week", text: change },
     isReviewDue && { href: "/dashboard/weekly/review", label: "A few short questions", text: "Look back at your week" },
+    turning && { href: "/dashboard/year", label: "The year is turning", text: `Still to do: ${turning}` },
   ].filter((row) => !!row);
   if (rows.length === 0) return null;
   return (
