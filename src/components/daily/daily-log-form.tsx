@@ -273,6 +273,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
       const result = await saveDailyAuditAction(sent);
       if (result.success) {
         remember(sent);
+        router.refresh();
         router.push(href);
         return;
       }
@@ -438,18 +439,6 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         </div>
 
         <div className="space-y-2">
-          <p id="blocker-label" className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
-          <Controller
-            control={form.control}
-            name="blockerTag"
-            render={({ field }) => (
-              // Null, not nothing at all: a second tap has to reach the saved day
-              <BlockerPicker labelledBy="blocker-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
-            )}
-          />
-        </div>
-
-        <div className="space-y-2">
           <label htmlFor="win" className={FIELD_TITLE}>Win of the day {OPTIONAL}</label>
           <Textarea id="win" {...form.register("win")} maxLength={MAX_WIN} rows={1} autoComplete="off" placeholder="One thing you want to remember" className={cn("field-sizing-content max-h-60 min-h-11 resize-none", CLEAR_OF_BARS)} />
         </div>
@@ -460,6 +449,18 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         <div className="space-y-2">
           <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice? {OPTIONAL}</label>
           <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
+        </div>
+
+        <div className="space-y-2">
+          <p id="blocker-label" className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
+          <Controller
+            control={form.control}
+            name="blockerTag"
+            render={({ field }) => (
+              // Null, not nothing at all: a second tap has to reach the saved day
+              <BlockerPicker labelledBy="blocker-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
+            )}
+          />
         </div>
 
         {/* Notes: replaced by proof and noticed, still editable on older days */}

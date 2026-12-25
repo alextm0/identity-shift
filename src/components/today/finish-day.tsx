@@ -100,13 +100,6 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
     setIsSaving(false);
   };
 
-  const blockerField = (
-    <div className="space-y-2">
-      <p id={`${id}-blocker`} className="diri-body text-ink">What got in the way?</p>
-      <BlockerPicker labelledBy={`${id}-blocker`} value={blocker} onChange={setBlocker} />
-    </div>
-  );
-
   return (
     <section
       aria-labelledby={`${id}-title`}
@@ -128,7 +121,6 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         <p id={`${id}-energy`} className="diri-body text-ink">Energy today</p>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
       </div>
-      {asksBlocker && blockerField}
       <div className="space-y-2">
         <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
         <Textarea
@@ -164,23 +156,27 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         />
       </div>
       {withProof && (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor={`${id}-proof`} className="block">What is the proof?</Label>
-            <Textarea
-              id={`${id}-proof`}
-              // It was just asked for, so the typing can start
-              autoFocus={!saved.proof}
-              value={proof}
-              maxLength={280}
-              rows={2}
-              placeholder="One line on what you did"
-              onChange={(e) => setProof(e.target.value)}
-              className="resize-none max-md:scroll-mb-44"
-            />
-          </div>
-          {!asksBlocker && blockerField}
-        </>
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-proof`} className="block">What is the proof?</Label>
+          <Textarea
+            id={`${id}-proof`}
+            // It was just asked for, so the typing can start
+            autoFocus={!saved.proof}
+            value={proof}
+            maxLength={280}
+            rows={2}
+            placeholder="One line on what you did"
+            onChange={(e) => setProof(e.target.value)}
+            className="resize-none max-md:scroll-mb-44"
+          />
+        </div>
+      )}
+      {/* In one place only, so that nothing moves when one is chosen */}
+      {(asksBlocker || withProof) && (
+        <div className="space-y-2">
+          <p id={`${id}-blocker`} className="diri-body text-ink">What got in the way?</p>
+          <BlockerPicker labelledBy={`${id}-blocker`} value={blocker} onChange={setBlocker} />
+        </div>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}>
