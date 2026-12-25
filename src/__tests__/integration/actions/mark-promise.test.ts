@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishDayAction, markPromiseAction } from '@/actions/daily-logs';
 import { BlockerTag } from '@/lib/blockers';
 import { finishDay, markPromise } from '@/data-access/daily-logs';
@@ -18,7 +18,11 @@ const at = (days: number) => new Date(Date.now() + days * 86_400_000);
 const tap = (promiseId: string, date: Date, mark: 'kept' | 'broken' | 'none' = 'kept') => markPromiseAction({ promiseId, date, mark });
 
 describe('marking a promise on Today', () => {
+    afterEach(() => vi.useRealTimers());
+
     beforeEach(() => {
+        // These tests use the clock as a stored day, and from 20:00 UTC on a time counts as the next day
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
         vi.clearAllMocks();
         vi.mocked(getRequiredSession).mockResolvedValue({ user: { id: 'u1' } } as never);
         vi.mocked(getSprints).mockResolvedValue([
