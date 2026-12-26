@@ -202,6 +202,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             dueToday,
             lastKept,
             sprintName: sprint.name,
+            sprintId: sprint.id,
         };
     });
 

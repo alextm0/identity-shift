@@ -25,7 +25,7 @@ import { notArchived } from "@/use-cases/archive";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
 import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type EarlierPromise } from "@/components/experiment/promise-blocks";
 import { stillFree } from "@/use-cases/series";
-import { dateRange } from "./promise-list";
+import { dateRange } from "./date-range";
 
 const DAY = "yyyy-MM-dd";
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check

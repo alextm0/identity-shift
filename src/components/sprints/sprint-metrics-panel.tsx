@@ -1,7 +1,7 @@
 import type { DailyLog, PromiseLog, SprintWithDetails } from "@/lib/types";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
-import { dateRange } from "./promise-list";
+import { dateRange } from "./date-range";
 
 interface SprintMetricsPanelProps {
   sprint: SprintWithDetails;

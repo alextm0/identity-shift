@@ -54,6 +54,7 @@ export interface PromiseCardData {
   /** `off` of these days were days off. */
   lastKept: { days: number; off?: number; ever: boolean };
   sprintName?: string;
+  sprintId?: string;
   /** The goal of the year it serves. */
   yearGoal?: string;
 }

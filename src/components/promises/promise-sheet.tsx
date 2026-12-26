@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Textarea } from '@/components/ui/textarea';
 import type { PromiseLook } from '@/lib/promise-look';
 import { MAX_NOTE } from '@/lib/validators';
+import { keptShare } from '@/use-cases/promise-days';
 import { PromiseCalendar } from './promise-calendar';
 
 interface PromiseSheetProps {
@@ -43,13 +44,6 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const TILE = 'diri-focus diri-surface-2 diri-caption flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-center text-ink transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.97]';
-
-/** How kept the decided days were: today and the days that owe nothing are not decided. */
-function rate(card: PromiseCardData) {
-  const kept = card.days.filter((d) => d.state === 'kept').length;
-  const decided = kept + card.days.filter((d) => d.state === 'missed' || d.state === 'unknown').length;
-  return decided === 0 ? 'New' : `${Math.round((kept / decided) * 100)}%`;
-}
 
 /** Everything about one promise: how it goes, each of its days with a comment, and what can be done with it. */
 export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive }: PromiseSheetProps) {
@@ -118,6 +112,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
 
   const avoid = card.kind === 'avoid';
   const weekly = card.streak.unit === 'week';
+  const share = keptShare(card.days);
   const happened = card.brokenToday || card.earlier === 'broken';
   const about = [card.howOften, card.cue].filter(Boolean).join(', ') + (card.sprintName ? `. ${card.sprintName}` : '');
   const dayName = selected === day ? 'today' : format(new Date(`${selected}T00:00:00`), 'EEE, MMM d');
@@ -151,7 +146,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             <Stat label="Best">{count(card.streak.best, card.streak.unit)}</Stat>
             {weekly
               ? <Stat label="This week">{card.unitsThisWeek}{card.weeklyTarget > 0 && ` of ${card.weeklyTarget}`}</Stat>
-              : <Stat label={avoid ? 'Clean' : 'Kept'}>{rate(card)}</Stat>}
+              : <Stat label={avoid ? 'Clean' : 'Kept'}>{share === null ? 'New' : `${share}%`}</Stat>}
           </dl>
 
           <PromiseCalendar days={card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
