@@ -7,7 +7,7 @@ import { SprintCard } from '@/components/sprints/sprint-card';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
 import type { SprintWithDetails } from '@/lib/types';
-import { purposeOf } from '@/use-cases/experiment-record';
+import { servedGoals } from '@/use-cases/experiment-record';
 import { keptShare } from '@/use-cases/promise-days';
 
 const refresh = vi.fn();
@@ -38,18 +38,14 @@ describe('the share of days that were kept', () => {
 describe('what an experiment is for', () => {
     const sprint = (goals: object[]) => ({ name: 'Calm evenings', goals }) as unknown as SprintWithDetails;
 
-    it('keeps the words written for it and names the goal of the year', () => {
-        const goals = [{ goalId: 'sleep', goalText: 'I wake up tired', promises: [{ text: 'Read 10 pages' }] }];
-        expect(purposeOf(sprint(goals), [{ id: 'sleep', text: 'Sleep well' }])).toEqual({ why: ['I wake up tired'], serves: ['Sleep well'] });
-    });
-
-    it('says nothing twice: not the name, not the goal of the year, not a promise', () => {
+    it('names each goal of the year it serves once, and no other words', () => {
         const goals = [
-            { goalText: 'Calm evenings', promises: [] },
+            { goalId: 'sleep', goalText: 'I wake up tired', promises: [] },
             { goalId: 'sleep', goalText: 'Sleep well', promises: [] },
-            { goalText: 'Read 10 pages', promises: [{ text: 'Read 10 pages' }] },
+            { goalId: 'gone', goalText: 'Not in the plan any more', promises: [] },
+            { goalText: 'Calm evenings', promises: [] },
         ];
-        expect(purposeOf(sprint(goals), [{ id: 'sleep', text: 'Sleep well' }])).toEqual({ why: [], serves: ['Sleep well'] });
+        expect(servedGoals(sprint(goals), [{ id: 'sleep', text: 'Sleep well' }])).toEqual(['Sleep well']);
     });
 });
 
