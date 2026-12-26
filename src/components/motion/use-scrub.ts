@@ -11,13 +11,15 @@ type Options = {
     onEnd: () => void;
     /** The browser took it back, for instance to scroll. */
     onCancel?: () => void;
+    /** For a control over which nothing scrolls (`touch-none`): it sets off whichever way the finger first goes. */
+    anyDirection?: boolean;
 };
 
 /**
  * Sliding a finger (or a held mouse) sideways across a control. Taps and the keyboard go on working as
  * before, and the page still scrolls up and down: put `touch-pan-y touch-pinch-zoom` on the element.
  */
-export function useScrub({ onScrub, onEnd, onCancel }: Options) {
+export function useScrub({ onScrub, onEnd, onCancel, anyDirection = false }: Options) {
     const start = useRef<{ x: number; y: number; id: number } | null>(null);
     const sliding = useRef(false);
     const swallow = useRef(false);
@@ -42,7 +44,7 @@ export function useScrub({ onScrub, onEnd, onCancel }: Options) {
                 const dy = Math.abs(event.clientY - from.y);
                 if (dx < SLOP && dy < SLOP) return;
                 // Only a clearly sideways start: a flick to scroll often begins at a slant
-                if (dx <= dy * 1.5) {
+                if (!anyDirection && dx <= dy * 1.5) {
                     start.current = null;
                     return;
                 }

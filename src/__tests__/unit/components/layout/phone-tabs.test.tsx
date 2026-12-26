@@ -62,7 +62,7 @@ describe('choosing a tab', () => {
     });
 
     const tab = (name: string) => within(tabs()).getByRole('link', { name });
-    const highlighted = () => tabs().querySelector('[data-tab-pill]')!.closest('[data-tab]')!.textContent;
+    const highlighted = () => tabs().querySelector('[data-lit]')!.textContent;
     /** jsdom cannot go to another page, so the tap is only counted. */
     const counted = (element: HTMLElement) => {
         const clicks = vi.fn((event: Event) => event.preventDefault());
@@ -98,5 +98,25 @@ describe('choosing a tab', () => {
         fireEvent.pointerUp(items[0], { clientX: 245, clientY: 32, pointerId: 1 });
         expect(year).toHaveBeenCalledTimes(1);
         expect(lookBack).not.toHaveBeenCalled();
+    });
+
+    it('follows a thumb that sets off at a slant', () => {
+        render(<AppNav />);
+        const items = [...tabs().querySelectorAll<HTMLElement>('[data-tab]')];
+        inARow(items, 70, 60);
+        const lookBack = counted(tab('Look back'));
+        drag(items[0], [[35, 40], [40, 28], [60, 14], [175, 10]]);
+        expect(lookBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays where it was when the finger leaves the bar upwards', async () => {
+        render(<AppNav />);
+        const items = [...tabs().querySelectorAll<HTMLElement>('[data-tab]')];
+        inARow(items, 70, 60);
+        const clicks = items.map(counted);
+        drag(items[0], [[35, 30], [245, 30], [245, -120]], { release: false });
+        expect(highlighted()).toBe('Today');
+        fireEvent.pointerUp(items[0], { clientX: 245, clientY: -120, pointerId: 1 });
+        for (const click of clicks) expect(click).not.toHaveBeenCalled();
     });
 });

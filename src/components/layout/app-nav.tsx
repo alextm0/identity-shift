@@ -14,6 +14,7 @@ import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
 import { coreItems, isActive, lookBackItems, phoneTabs, sideItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
+import { useTabLens } from "./use-tab-lens";
 import { useTabsRecede } from "./use-tabs-recede";
 
 const openPalette = () => useThemeStore.getState().openPalette("root");
@@ -118,49 +119,55 @@ function Sidebar({ pathname }: { pathname: string }) {
 /** The guided plan has its own buttons at the foot of the screen, and its own way out. */
 const HAS_OWN_BAR = ["/dashboard/planning"];
 
+/** A finger that has gone this far up from the bar has changed its mind. */
+const LETS_GO = 80;
+
 /**
- * The phone tabs float over the page as a pill of glass, one icon each. The round highlight moves as soon as
- * a finger comes down, and follows one that slides along the bar.
+ * The phone tabs float over the page as a bar of glass, one icon each. A lens of glass lies over the current one.
+ * It lifts as soon as a finger comes down, stays under it along the bar, and opens the tab it is let go on.
  */
 function PhoneTabs({ pathname }: { pathname: string }) {
-  const recede = useTabsRecede(pathname);
+  const { style: recede, comeForward } = useTabsRecede(pathname);
   const tabs = useRef<HTMLDivElement>(null);
-  const here = phoneTabs.find((item) => isActive(item, pathname))?.href ?? null;
+  const here = phoneTabs.findIndex((item) => isActive(item, pathname));
 
-  // Where the highlight goes while a page is on its way, or while a finger is choosing
-  const [going, setGoing] = useState<{ href: string; from: string } | null>(null);
-  const [under, setUnder] = useState<string | null>(null);
-  const finger = useRef<string | null>(null);
+  // Where the lens goes while a page is on its way, or while a finger is choosing
+  const [going, setGoing] = useState<{ to: number; from: string } | null>(null);
+  const [under, setUnder] = useState<number | null>(null);
+  const finger = useRef(here);
   // A tap is answered once the page has changed, so it is forgotten with the page it was made on
   if (going && going.from !== pathname) setGoing(null);
-  const shown = under ?? (going?.from === pathname ? going.href : here);
+  const shown = under ?? (going?.from === pathname ? going.to : here);
+  const lens = useTabLens(shown);
 
   const items = () => [...(tabs.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])];
-  const settle = () => {
-    finger.current = null;
-    setUnder(null);
-  };
   const slide = useScrub({
+    anyDirection: true,
     onScrub: (x, y) => {
-      const next = items()[indexAt(x, y, items().map((item) => item.getBoundingClientRect()))]?.dataset.tab ?? null;
+      const boxes = items().map((item) => item.getBoundingClientRect());
+      const first = boxes[0];
+      const isAway = y < first.top - LETS_GO;
+      const next = isAway ? here : indexAt(x, first.top + first.height / 2, boxes);
+      const place = (x - first.left) / first.width - 0.5;
+      lens.follow(isAway ? Math.max(here, 0) : Math.min(Math.max(place, 0), boxes.length - 1));
       if (next === finger.current) return;
-      if (finger.current) tick();
+      tick();
       finger.current = next;
       setUnder(next);
     },
     onEnd: () => {
       const chosen = finger.current;
-      settle();
-      if (chosen !== here) items().find((item) => item.dataset.tab === chosen)?.click();
+      lens.letGo(chosen);
+      if (chosen !== here) items()[chosen]?.click();
     },
-    onCancel: settle,
+    onCancel: () => lens.letGo(here),
   });
 
   if (HAS_OWN_BAR.includes(pathname)) return null;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[var(--tabs-bottom)] z-40 flex justify-center px-3 md:hidden print:hidden">
-      <motion.nav aria-label="Main" style={recede} className="diri-glass pointer-events-auto h-[var(--tabs-size)] w-full max-w-84 origin-bottom rounded-full">
+      <motion.nav aria-label="Main" style={recede} className="diri-glass pointer-events-auto h-[var(--tabs-size)] w-full max-w-88 origin-bottom rounded-full px-1">
         <div
           ref={tabs}
           {...slide}
@@ -173,10 +180,15 @@ function PhoneTabs({ pathname }: { pathname: string }) {
             slide.onPointerCancel();
             setUnder(null);
           }}
-          className="flex h-full touch-pan-y touch-pinch-zoom items-center px-1.5"
+          // A finger that rests on a tab is about to slide, and wants no menu for a link
+          onContextMenu={(event) => under !== null && event.preventDefault()}
+          className="relative flex h-full touch-none items-center"
         >
-          {phoneTabs.map((item) => {
-            const lit = shown === item.href;
+          <motion.span aria-hidden style={{ ...lens.style, width: `${100 / phoneTabs.length}%` }} className="pointer-events-none absolute inset-y-1 left-0">
+            <span data-held={under !== null || undefined} className={cn("diri-lens block size-full rounded-full", shown < 0 && "opacity-0")} />
+          </motion.span>
+          {phoneTabs.map((item, i) => {
+            const lit = shown === i;
             return (
               <Link
                 key={item.href}
@@ -184,21 +196,27 @@ function PhoneTabs({ pathname }: { pathname: string }) {
                 // Settings comes whole ahead of the tap, so it opens at once
                 prefetch={item.href === "/account/settings" ? true : undefined}
                 data-tab={item.href}
+                data-lit={lit || undefined}
                 draggable={false}
-                aria-current={item.href === here ? "page" : undefined}
-                onPointerDown={(event) => event.isPrimary && event.button === 0 && setUnder(item.href)}
-                onClick={() => setGoing({ href: item.href, from: pathname })}
-                className="diri-focus flex h-full min-w-0 flex-1 items-center justify-center rounded-full select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-2"
+                aria-current={i === here ? "page" : undefined}
+                onPointerDown={(event) => {
+                  if (!event.isPrimary || event.button !== 0) return;
+                  comeForward();
+                  finger.current = i;
+                  setUnder(i);
+                }}
+                onClick={() => setGoing({ to: i, from: pathname })}
+                className="diri-focus relative flex h-full min-w-0 flex-1 items-center justify-center rounded-full select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-2"
               >
-                <span
-                  data-tab-pill={lit || undefined}
+                <item.icon
                   className={cn(
-                    "flex size-11.5 items-center justify-center rounded-full transition-[background-color,color,scale] duration-140 ease-diri",
-                    lit ? "bg-primary text-primary-foreground" : "text-ink"
+                    "size-6 transition-[color,scale] duration-140 ease-diri",
+                    lit && under === null ? "text-primary-foreground" : "text-ink",
+                    lit && under !== null && "scale-120"
                   )}
-                >
-                  <item.icon className="size-6" strokeWidth={lit ? 2 : 1.75} aria-hidden />
-                </span>
+                  strokeWidth={lit ? 2 : 1.75}
+                  aria-hidden
+                />
                 <span className="sr-only">{item.label}</span>
               </Link>
             );

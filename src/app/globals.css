@@ -444,20 +444,38 @@ body {
 /* Only for the phone tabs, which float over a page that scrolls under them.
  * The filter darkens (or lightens) what lies behind, so the labels keep their contrast over anything. */
 @utility diri-glass {
-  --glass-tint: 68%;
-  background: color-mix(in srgb, var(--surface-3) var(--glass-tint), transparent);
-  border: 1px solid var(--border-strong);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--shadow-tier-2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7) brightness(0.65);
-  backdrop-filter: blur(18px) saturate(1.7) brightness(0.65);
+  --glass-tint: 46%;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.1), transparent 55%),
+    color-mix(in srgb, var(--surface-3) var(--glass-tint), transparent);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(255 255 255 / 0.06), var(--shadow-tier-2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.9) brightness(0.6);
+  backdrop-filter: blur(20px) saturate(1.9) brightness(0.6);
   :root[data-mode="light"] & {
-    --glass-tint: 74%;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), var(--shadow-tier-2);
-    -webkit-backdrop-filter: blur(18px) saturate(1.7);
-    backdrop-filter: blur(18px) saturate(1.7);
+    --glass-tint: 58%;
+    border-color: rgb(255 255 255 / 0.7);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 0 0 1px var(--border), var(--shadow-tier-2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.9);
+    backdrop-filter: blur(20px) saturate(1.9);
   }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     background: var(--surface-3);
+  }
+}
+/* The lens over the current phone tab: tinted glass at rest, a clear drop larger than the bar under a finger. */
+@utility diri-lens {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.26), transparent 60%),
+    color-mix(in srgb, var(--primary) 86%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 8px rgb(0 0 0 / 0.2);
+  transition: background-color 140ms, scale 280ms var(--ease-diri), box-shadow 140ms, opacity 140ms;
+  &[data-held] {
+    scale: 1.16 1.24;
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.04) 60%),
+      color-mix(in srgb, var(--primary) 22%, transparent);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.55), inset 0 -1px 1px rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 18px rgb(0 0 0 / 0.28);
   }
 }
 @utility diri-shadow-1 {
@@ -854,6 +872,9 @@ body {
   }
   .diri-grain {
     display: none;
+  }
+  .diri-lens:not([data-held]) {
+    background: var(--primary);
   }
   .diri-glass.diri-glass {
     background: var(--surface-3);
