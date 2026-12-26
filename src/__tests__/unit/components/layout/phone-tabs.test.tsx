@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppNav } from '@/components/layout/app-nav';
+import { drag, inARow } from '@/__tests__/utils/drag';
 
 const route = vi.hoisted(() => ({ pathname: '/dashboard/statistics' }));
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
@@ -57,5 +58,50 @@ describe('the phone tabs', () => {
         route.pathname = '/dashboard/year';
         rerender(<AppNav />);
         expect(folded()).toBe(false);
+    });
+});
+
+describe('choosing a tab', () => {
+    beforeEach(() => {
+        route.pathname = '/dashboard';
+    });
+
+    const tab = (name: string) => within(tabs()).getByRole('link', { name });
+    const highlighted = () => tabs().querySelector('[data-tab-pill]')!.closest('[data-tab]')!.textContent;
+    /** jsdom cannot go to another page, so the tap is only counted. */
+    const counted = (element: HTMLElement) => {
+        const clicks = vi.fn((event: Event) => event.preventDefault());
+        element.addEventListener('click', clicks);
+        return clicks;
+    };
+
+    it('moves the highlight the moment it is tapped, before the page has come', () => {
+        const { rerender } = render(<AppNav />);
+        counted(tab('Look back'));
+        expect(highlighted()).toBe('Today');
+        fireEvent.click(tab('Look back'));
+        expect(highlighted()).toBe('Look back');
+        expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Today');
+        route.pathname = '/dashboard/year';
+        rerender(<AppNav />);
+        expect(highlighted()).toBe('Year');
+        // Coming back the browser's way must not bring the old tap with it
+        route.pathname = '/dashboard';
+        rerender(<AppNav />);
+        expect(highlighted()).toBe('Today');
+    });
+
+    it('opens the tab a finger slides to', () => {
+        render(<AppNav />);
+        const items = [...tabs().querySelectorAll<HTMLElement>('[data-tab]')];
+        inARow(items, 70, 60);
+        const year = counted(tab('Year'));
+        const lookBack = counted(tab('Look back'));
+        drag(items[0], [[35, 30], [100, 30], [245, 32]], { release: false });
+        expect(highlighted()).toBe('Year');
+        expect(year).not.toHaveBeenCalled();
+        fireEvent.pointerUp(items[0], { clientX: 245, clientY: 32, pointerId: 1 });
+        expect(year).toHaveBeenCalledTimes(1);
+        expect(lookBack).not.toHaveBeenCalled();
     });
 });

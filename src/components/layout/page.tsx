@@ -18,7 +18,7 @@ interface PageProps {
 
 /** The column every screen sits in. The shell adds the outer padding. */
 export function Page({ width = 'narrow', className, children }: PageProps) {
-    return <div className={cn('mx-auto w-full space-y-8', WIDTHS[width], className)}>{children}</div>;
+    return <div className={cn('diri-settle mx-auto w-full space-y-8', WIDTHS[width], className)}>{children}</div>;
 }
 
 interface PageHeaderProps {

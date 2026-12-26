@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screenIs, swipe } from '@/__tests__/utils/touch';
 import { updateSprintAction } from '@/actions/sprints';
 import { SprintForm } from '@/components/sprints/sprint-form';
 import type { SprintWithDetails } from '@/lib/types';
@@ -118,5 +119,31 @@ describe('editing an experiment', () => {
         await user.click(screen.getByRole('button', { name: 'Add a promise' }));
         expect(await screen.findByText('3 of 3 promises')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Add a promise' })).not.toBeInTheDocument();
+    });
+});
+
+describe('pulling the form down on a phone', () => {
+    beforeEach(() => {
+        screenIs(true);
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+    const pullDown = () => swipe(screen.getByText('Edit experiment'), [[100, 100], [100, 120], [100, 500]]);
+
+    it('closes it while nothing has been changed', async () => {
+        await open();
+        pullDown();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('keeps it once something was typed, because closing would lose it', async () => {
+        const user = await open();
+        await user.type(screen.getByRole('textbox', { name: 'Name' }), ' at night');
+        pullDown();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Evening reading at night');
     });
 });

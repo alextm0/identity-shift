@@ -135,7 +135,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
     resolver: zodResolver(SprintFormSchema),
     defaultValues: toFormValues(sprintToEdit, now),
   });
-  const { errors } = form.formState;
+  const { errors, isDirty } = form.formState;
 
   // Start from what is saved each time the dialog opens
   useEffect(() => {
@@ -266,7 +266,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
         )}
       </DialogTrigger>
 
-      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0">
+      {/* Pulled down on a phone, it closes only while there is nothing to lose */}
+      <DialogContent keepOnSwipe={isDirty} className="flex flex-col gap-0 overflow-hidden p-0 [--sheet-pad:0px] sm:p-0 sm:[--sheet-pad:0px]">
         <div className="shrink-0 border-b border-border py-4 pr-14 pl-5 sm:pl-6">
           <DialogTitle>{isEditMode ? "Edit experiment" : "Start from my yearly plan"}</DialogTitle>
           <DialogDescription className="diri-caption tabular-nums" aria-live="polite">

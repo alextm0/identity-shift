@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Flame, Plus } from 'lucide-react';
+import { Check, Flame, Palette, Plus, Undo2 } from 'lucide-react';
 import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import type { PromiseColor, PromiseLook } from '@/lib/promise-look';
 import type { UserSettings } from '@/lib/user-settings';
@@ -18,6 +18,7 @@ import { Burst } from './burst';
 import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
 import { PromiseIcon } from './promise-icon';
 import { PromiseLookDialog } from './promise-look-dialog';
+import { SwipeCard } from './swipe-card';
 
 export interface PromiseCardData {
   key: string;
@@ -147,90 +148,100 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
       transition={SPRING_SHEET}
       data-hue={card.look.color}
       data-kept={kept || undefined}
-      className={cn(
-        'space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
-        kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
-      )}
     >
-      <div className="flex items-start gap-3">
-        <button
-          type="button"
-          aria-label={`Colour and icon: ${card.label}`}
-          onClick={() => setEditing(true)}
-          className={cn(
-            'diri-focus flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-180',
-            kept ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-hue/18 text-hue hover:bg-hue/28'
-          )}
-        >
-          <PromiseIcon name={card.look.icon} className="size-5.5" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <h3 className={cn('diri-title wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.label}</h3>
-          <p className={cn('diri-caption mt-0.5 tabular-nums', quiet)}>
-            {avoid && 'Avoid. '}{card.howOften}, {thisWeek(card)}
-          </p>
-          {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
-          {settings.showStreaks && card.streak.current > 1 && (
-            <p className={cn('diri-caption flex items-center gap-1 tabular-nums', kept ? 'text-white' : 'text-ink')}>
-              <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
-              {card.streak.current} {card.streak.unit}s in a row
-            </p>
-          )}
-          {card.earlier === 'kept' && !kept && !avoid && <p className="diri-caption text-ink">Already kept today</p>}
-          {note && <p className="diri-caption tabular-nums text-status-waiting-ink">{note}</p>}
-          {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
-          {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
-        </div>
-        {shortcut !== undefined && (
-          <span aria-hidden className="mt-3.5 hidden lg:pointer-fine:block">
-            <kbd className={cn('diri-kbd', kept && 'border-white/60 text-white')}>{shortcut}</kbd>
-          </span>
+      <SwipeCard
+        right={avoid ? undefined : {
+          label: kept ? 'Take back' : 'Keep',
+          icon: kept ? Undo2 : Check,
+          run: toggle,
+          className: kept ? 'bg-fill-active text-ink' : 'bg-hue-fill text-white',
+        }}
+        left={{ label: 'Options', icon: Palette, run: () => setEditing(true), className: 'bg-fill-active text-ink' }}
+        className={cn(
+          'space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
+          kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
         )}
-        {!avoid && <button
-          ref={button}
-          type="button"
-          aria-pressed={kept}
-          aria-label={`Kept today: ${card.label}`}
-          aria-keyshortcuts={shortcut?.toString()}
-          onClick={toggle}
-          className={cn(
-            'diri-focus relative flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.92]',
-            kept ? 'border-transparent bg-white text-hue-fill' : 'border-hue text-ink hover:bg-hue/18'
-          )}
-        >
-          {kept ? (
-            <motion.span key="kept" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={SPRING_MODAL_OPEN}>
-              <Check className="size-6" strokeWidth={3} aria-hidden />
-            </motion.span>
-          ) : (
-            <Plus className="size-6" strokeWidth={2} aria-hidden />
-          )}
-          {kept && burst && <Burst colors={burst} pieces={burst.length > 1 ? 26 : 9} reach={burst.length > 1 ? 110 : 34} />}
-        </button>}
-      </div>
-      {avoid && (
-        <div className="flex items-center justify-between gap-3">
-          <p aria-live="polite" className={cn('diri-body', happened ? 'text-status-waiting-ink' : kept ? 'text-white' : 'text-ink')}>
-            {happened ? 'It happened today' : isKept(card) ? 'Clean today' : 'Clean so far'}
-          </p>
-          {/* Said before it went on in this experiment, it is changed on the page of the day */}
-          {(card.brokenToday || !happened) && <Button
+      >
+        <div className="flex items-start gap-3">
+          <button
             type="button"
-            variant="outline"
-            aria-label={`${card.brokenToday ? 'Take it back' : 'It happened'}: ${card.label}`}
-            onClick={onToggle}
-            className={cn('h-11 shrink-0 rounded-full', kept && 'border-white/60 bg-transparent text-white hover:bg-white/15 hover:text-white')}
+            aria-label={`Colour and icon: ${card.label}`}
+            onClick={() => setEditing(true)}
+            className={cn(
+              'diri-focus flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-180',
+              kept ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-hue/18 text-hue hover:bg-hue/28'
+            )}
           >
-            {card.brokenToday ? 'Take it back' : 'It happened'}
-          </Button>}
+            <PromiseIcon name={card.look.icon} className="size-5.5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h3 className={cn('diri-title wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.label}</h3>
+            <p className={cn('diri-caption mt-0.5 tabular-nums', quiet)}>
+              {avoid && 'Avoid. '}{card.howOften}, {thisWeek(card)}
+            </p>
+            {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
+            {settings.showStreaks && card.streak.current > 1 && (
+              <p className={cn('diri-caption flex items-center gap-1 tabular-nums', kept ? 'text-white' : 'text-ink')}>
+                <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
+                {card.streak.current} {card.streak.unit}s in a row
+              </p>
+            )}
+            {card.earlier === 'kept' && !kept && !avoid && <p className="diri-caption text-ink">Already kept today</p>}
+            {note && <p className="diri-caption tabular-nums text-status-waiting-ink">{note}</p>}
+            {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
+            {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
+          </div>
+          {shortcut !== undefined && (
+            <span aria-hidden className="mt-3.5 hidden lg:pointer-fine:block">
+              <kbd className={cn('diri-kbd', kept ? 'border-white/60 text-white' : 'text-ink-secondary')}>{shortcut}</kbd>
+            </span>
+          )}
+          {!avoid && <button
+            ref={button}
+            type="button"
+            aria-pressed={kept}
+            aria-label={`Kept today: ${card.label}`}
+            aria-keyshortcuts={shortcut?.toString()}
+            onClick={toggle}
+            className={cn(
+              'diri-focus relative flex size-12 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.92]',
+              kept ? 'border-transparent bg-white text-hue-fill' : 'border-hue text-ink hover:bg-hue/18'
+            )}
+          >
+            {kept ? (
+              <motion.span key="kept" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={SPRING_MODAL_OPEN}>
+                <Check className="size-6" strokeWidth={3} aria-hidden />
+              </motion.span>
+            ) : (
+              <Plus className="size-6" strokeWidth={2} aria-hidden />
+            )}
+            {kept && burst && <Burst colors={burst} pieces={burst.length > 1 ? 26 : 9} reach={burst.length > 1 ? 110 : 34} />}
+          </button>}
         </div>
-      )}
-      {!avoid && card.target && onAmount && onAdd && (
-        <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onAdd={onAdd} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
-      )}
-      {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
-      {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
-      {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
+        {avoid && (
+          <div className="flex items-center justify-between gap-3">
+            <p aria-live="polite" className={cn('diri-body', happened ? 'text-status-waiting-ink' : kept ? 'text-white' : 'text-ink')}>
+              {happened ? 'It happened today' : isKept(card) ? 'Clean today' : 'Clean so far'}
+            </p>
+            {/* Said before it went on in this experiment, it is changed on the page of the day */}
+            {(card.brokenToday || !happened) && <Button
+              type="button"
+              variant="outline"
+              aria-label={`${card.brokenToday ? 'Take it back' : 'It happened'}: ${card.label}`}
+              onClick={onToggle}
+              className={cn('h-11 shrink-0 rounded-full', kept && 'border-white/60 bg-transparent text-white hover:bg-white/15 hover:text-white')}
+            >
+              {card.brokenToday ? 'Take it back' : 'It happened'}
+            </Button>}
+          </div>
+        )}
+        {!avoid && card.target && onAmount && onAdd && (
+          <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onAdd={onAdd} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
+        )}
+        {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
+        {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
+        {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
+      </SwipeCard>
       <PromiseLookDialog
         promiseId={card.key}
         label={card.label}
