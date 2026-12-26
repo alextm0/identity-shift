@@ -2,6 +2,7 @@
 
 import { memo, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/date-utils";
@@ -152,6 +153,44 @@ interface DayRowProps {
   found?: DayMatch["found"];
 }
 
+function DateColumn({ day, quiet }: { day: string; quiet?: boolean }) {
+  return (
+    <span className="w-9 shrink-0 text-center">
+      <span className={cn("diri-title block tabular-nums", quiet ? "text-ink-secondary" : "text-ink")}>{formatDay(day, "d")}</span>
+      <span className="diri-micro block text-ink-secondary">{formatDay(day, "EEE")}</span>
+    </span>
+  );
+}
+
+function Marks({ day, label }: { day: DayRecord; label: string }) {
+  return (
+    <span role="img" aria-label={label} className="flex gap-1">
+      {day.promises.map((promise) => (
+        <span key={promise.id} data-hue={promise.color} className={cn("size-3.5 rounded-[4px]", MARKS[promise.state])} />
+      ))}
+    </span>
+  );
+}
+
+/** A day about which nothing is known. There is nothing to open, so it leads to where it is written. */
+export const EmptyDayRow = memo(function EmptyDayRow({ day }: { day: DayRecord }) {
+  const owed = !day.off && day.promises.some((p) => p.state === "unknown" || p.state === "missed");
+  return (
+    <li className="[contain-intrinsic-size:auto_64px] [content-visibility:auto]">
+      <Link
+        href={`/dashboard/daily?date=${day.key}&from=days`}
+        prefetch={false}
+        className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover focus-visible:rounded-2xl focus-visible:-outline-offset-2"
+      >
+        <DateColumn day={day.key} quiet />
+        <span className="diri-body min-w-0 flex-1 text-ink-secondary">{day.off ? "Day off" : owed ? "Not logged" : "Nothing written"}</span>
+        {owed && <Marks day={day} label="Missed" />}
+        <Plus className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+      </Link>
+    </li>
+  );
+});
+
 /** A day on one row. It opens in place. */
 export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps) {
   const [open, setOpen] = useState(false);
@@ -172,10 +211,7 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
         onClick={() => setOpen(!open)}
         className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-140 hover:bg-fill-hover focus-visible:rounded-2xl focus-visible:-outline-offset-2"
       >
-        <span className="w-9 shrink-0 text-center">
-          <span className="diri-title block tabular-nums text-ink">{formatDay(day.key, "d")}</span>
-          <span className="diri-micro block text-ink-secondary">{formatDay(day.key, "EEE")}</span>
-        </span>
+        <DateColumn day={day.key} />
         <span className="min-w-0 flex-1 space-y-1">
           {found ? (
             <span className="diri-body block wrap-anywhere text-ink-secondary">
@@ -199,13 +235,7 @@ export const DayRow = memo(function DayRow({ day, isToday, found }: DayRowProps)
         </span>
         {beside && !found && <span className="diri-body line-clamp-2 hidden w-2/5 shrink-0 wrap-anywhere text-ink-secondary lg:block">{beside}</span>}
         <span className="flex h-6 shrink-0 items-center justify-end gap-2 lg:w-20">
-          {day.promises.length > 0 && (
-            <span role="img" aria-label={countKept(day)} className="flex gap-1">
-              {day.promises.map((promise) => (
-                <span key={promise.id} data-hue={promise.color} className={cn("size-3.5 rounded-[4px]", MARKS[promise.state])} />
-              ))}
-            </span>
-          )}
+          {day.promises.length > 0 && <Marks day={day} label={countKept(day)} />}
           <DisclosureChevron open={open} />
         </span>
       </button>

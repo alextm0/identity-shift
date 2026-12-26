@@ -34,6 +34,14 @@ How it fits together:
 - A page that has to lead on uses `<GoTo>`, not `redirect()`: after the loading screen has been sent, `redirect()` ends in React error 310.
 - `src/lib/theme/` derives every colour. `ThemeProvider` writes them to `<html>` as CSS variables. The inline script in `src/app/layout.tsx` does the same before first paint and needs the nonce from `src/proxy.ts`.
 - `src/app/globals.css` holds the Dusk theme as the fallback, plus the type, surface and density classes. Components use its Tailwind names (`bg-surface-2`, `text-ink-muted`, `border-border`), never hex values.
+- The phone tabs are icons only (each keeps its name for screen readers). They step back while the page scrolls down (`use-tabs-recede.ts`) and never disappear. A page with its own bar at the bottom sets `data-own-bar`.
+- Alex wants few words: no filler, no reminder cards, no text where an icon or a drawing says it. Icon buttons have an `aria-label`. How something looks is changed in Settings or on the promise itself.
+- Never pull a button to the edge with a negative margin. The way back is `BackLink`.
+- `WizardFrame` holds the yearly plan and review: every step can be opened, nothing is required but one goal, and typed text is saved on each move. `EntryList` is every list a person types: Enter adds, Shift+Enter starts a line. `src/lib/life-areas.ts` has the icon of each life area.
+- Each promise has its own card view (`look.view`), and each action its own sound (`toneFor` in `src/lib/sound/`).
+- Days are listed one by one, also those without a log. Days with nothing kept are marked on the charts in Statistics, not in a section of their own.
+- A new default for a setting reaches people who have saved settings only under a new key (see `goalOnCard`).
+- A constant that a server page needs must not be exported from a "use client" file: it arrives there as a reference (see `day-marks.ts`).
 - `src/lib/motion/springs.ts` has every duration. `src/components/motion/` has the gliding hover pill, the list keyboard logic and the overlay stack.
 
 The look is inspired by [Diri](https://github.com/cristicretu/diri), which is AGPL-3.0. Never copy or translate its source into this repo. Work from the design rules above.

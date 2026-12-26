@@ -1,14 +1,16 @@
+import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 /** The count only helps when there is little room left. */
 const COUNT_FROM = 0.8;
 
 interface WizardTextareaProps {
     id: string;
-    label: string;
-    helper?: string;
-    optional?: boolean;
+    label: ReactNode;
+    /** The title of the step already asks it. */
+    hideLabel?: boolean;
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
@@ -16,26 +18,10 @@ interface WizardTextareaProps {
     rows?: number;
 }
 
-export function WizardTextarea({
-    id,
-    label,
-    helper,
-    optional,
-    value,
-    onChange,
-    placeholder,
-    maxLength,
-    rows = 6,
-}: WizardTextareaProps) {
+export function WizardTextarea({ id, label, hideLabel, value, onChange, placeholder, maxLength, rows = 6 }: WizardTextareaProps) {
     return (
         <div className="space-y-2">
-            <div className="space-y-0.5">
-                <Label htmlFor={id} className="block">
-                    {label}
-                    {optional && <span className="font-normal text-ink-muted"> Optional</span>}
-                </Label>
-                {helper && <p id={`${id}-helper`} className="diri-caption text-ink-secondary">{helper}</p>}
-            </div>
+            <Label htmlFor={id} className={cn("diri-subtitle block text-pretty text-ink", hideLabel && "sr-only")}>{label}</Label>
             <Textarea
                 id={id}
                 value={value}
@@ -43,8 +29,7 @@ export function WizardTextarea({
                 placeholder={placeholder}
                 maxLength={maxLength}
                 rows={rows}
-                aria-describedby={helper ? `${id}-helper` : undefined}
-                className="block"
+                className="block rounded-2xl p-4"
             />
             {value.length >= maxLength * COUNT_FROM && (
                 <p className="diri-caption text-right tabular-nums text-ink-secondary">

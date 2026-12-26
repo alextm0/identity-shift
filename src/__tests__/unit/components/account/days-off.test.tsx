@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DaysOffSettings } from '@/components/account/days-off-settings';
 
-const mocks = vi.hoisted(() => ({ add: vi.fn(), end: vi.fn(), error: vi.fn() }));
+const mocks = vi.hoisted(() => ({ add: vi.fn(), end: vi.fn(), error: vi.fn(), toast: vi.fn() }));
 vi.mock('@/actions/settings', () => ({ addDaysOffAction: mocks.add, endDaysOffAction: mocks.end }));
-vi.mock('sonner', () => ({ toast: { error: mocks.error } }));
+vi.mock('sonner', () => ({ toast: Object.assign(mocks.toast, { error: mocks.error }) }));
 
 const TODAY = '2026-12-23';
 const running = { from: '2026-12-20', to: '2026-12-26' };
@@ -35,15 +35,36 @@ describe('days off in the settings', () => {
     it('ends the ones that run and removes the ones to come', async () => {
         mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [{ from: '2026-12-20', to: '2026-12-22' }, coming] } });
         show();
-        fireEvent.click(screen.getByRole('button', { name: /^Back today/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Remove: Sun, Dec 20 to Sat, Dec 26' }));
         // What was off until yesterday stays in the record, and there is nothing left to end
         await waitFor(() => expect(screen.getByRole('list', { name: 'Past vacations' })).toHaveTextContent('Sun, Dec 20 to Tue, Dec 22'));
-        expect(screen.queryByRole('button', { name: /^Back today/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Remove: Sun, Dec 20 to Sat, Dec 26' })).toBeNull();
         expect(mocks.end).toHaveBeenLastCalledWith({ from: running.from });
 
         mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [] } });
         fireEvent.click(screen.getByRole('button', { name: 'Remove: Mon, Jan 4' }));
         await waitFor(() => expect(screen.queryByText('Mon, Jan 4')).toBeNull());
+    });
+
+    it('takes one away at once, and can put it back', async () => {
+        mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [running] } });
+        mocks.add.mockResolvedValueOnce({ success: true, data: { daysOff: [running, coming] } });
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove: Mon, Jan 4' }));
+        // Before the server has answered
+        expect(screen.queryByText('Mon, Jan 4')).toBeNull();
+        await waitFor(() => expect(mocks.toast).toHaveBeenCalledOnce());
+        await act(async () => mocks.toast.mock.calls[0][1].action.onClick());
+        expect(mocks.add).toHaveBeenCalledExactlyOnceWith(coming);
+        expect(screen.getByText('Mon, Jan 4')).toBeInTheDocument();
+    });
+
+    it('brings it back when the server says no', async () => {
+        mocks.end.mockRejectedValueOnce(new Error('offline'));
+        show();
+        fireEvent.click(screen.getByRole('button', { name: 'Remove: Mon, Jan 4' }));
+        await waitFor(() => expect(mocks.error).toHaveBeenCalledOnce());
+        expect(screen.getByText('Mon, Jan 4')).toBeInTheDocument();
     });
 
     it('says what is wrong and keeps the list', async () => {
@@ -68,12 +89,12 @@ describe('days off in the settings', () => {
         expect(over).toHaveTextContent('Greece');
         expect(over).toHaveTextContent('Sat, Aug 1 to Fri, Aug 14');
         expect(within(over).queryByRole('button')).toBeNull();
-        pick('Name (optional)', 'Christmas');
+        pick('Name', 'Christmas');
         pick('First day', '2026-12-24');
         pick('Last day', '2026-12-26');
         fireEvent.click(screen.getByRole('button', { name: 'Add vacation' }));
         expect(await screen.findByText('Christmas')).toBeInTheDocument();
         expect(mocks.add).toHaveBeenCalledExactlyOnceWith({ from: '2026-12-24', to: '2026-12-26', name: 'Christmas' });
-        expect(screen.getByLabelText('Name (optional)')).toHaveValue('');
+        expect(screen.getByLabelText('Name')).toHaveValue('');
     });
 });

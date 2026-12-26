@@ -156,21 +156,15 @@ export type PlanningFormData = z.infer<typeof PlanningFormSchema>;
 
 /**
  * Complete Planning Schema (for final submission)
- * Requires annual goals, anti-vision, anti-goals, and signature
+ * A plan needs a goal. Everything else is up to the person.
  */
 export const CompletePlanningSchema = PlanningFormSchema.extend({
-    futureIdentity: z.string().min(1, "Future identity is required").max(1000),
     targetWheelOfLife: z.record(z.string(), z.number().min(1).max(10)).refine(
         (val) => Object.keys(val).length > 0,
         { message: "At least one wheel dimension required" }
     ),
     annualGoalIds: z.array(z.string().uuid()).min(1, "At least one annual goal required"),
-    antiVision: z.string().max(2000).optional(),
-    antiGoals: z.array(AntiGoalSchema).min(3, "At least 3 anti-goals required"),
-    signatureImage: z.string().min(1, "Signature is required"),
-    signedAt: z.date().or(z.string().transform(str => new Date(str))),
     status: z.literal(PlanningStatus.COMPLETED),
-    // Enforce strict annual goal validation - all selected goals must have definitionOfDone
-    annualGoals: z.array(AnnualGoalSchema).min(1, "At least one annual goal with details required"),
+    annualGoals: z.array(DraftAnnualGoalSchema).min(1, "At least one annual goal required"),
 });
 export type CompletePlanningData = z.infer<typeof CompletePlanningSchema>;

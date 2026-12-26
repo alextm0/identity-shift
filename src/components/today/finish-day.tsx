@@ -1,5 +1,6 @@
 'use client';
 
+import type { Tone } from '@/lib/sound/sounds';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,7 +25,8 @@ interface FinishDayProps {
   /** Whether a promise that is due today is not kept. Then the day also asks what got in the way. */
   unkept?: boolean;
   /** Whether finishing the day makes a sound. Changing a finished day never does. */
-  sounds?: boolean;
+  /** What is heard when the day is finished. */
+  tone?: Tone;
   onFinished?: () => void;
   /** "Wednesday, December 23" */
   dateName?: string;
@@ -35,7 +37,7 @@ interface FinishDayProps {
 export type { DayLine };
 
 /** The whole end of the day: energy, the win, one line and the proof. */
-export function FinishDay({ day, saved: initial, open = 0, unkept = false, sounds = false, onFinished, dateName, children }: FinishDayProps) {
+export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone = 'none', onFinished, dateName, children }: FinishDayProps) {
   const id = useId();
   const mod = useModKey();
   const [saved, setSaved] = useState(initial);
@@ -60,7 +62,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
   const finished = isWritten(saved) && open === 0;
 
   const finish = async () => {
-    const heard = sounds && !finished;
+    const heard = tone !== 'none' && !finished;
     // In the tap itself: an iPhone allows no sound that was first asked for after the save
     if (heard) prepareSound();
     setIsSaving(true);
@@ -78,7 +80,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         setSaved({ energy, win: win.trim(), noticed: noticed.trim(), proof: proof.trim(), blocker, more: true });
         onFinished?.();
         // Not on another page, when they left before a slow save was done
-        if (heard && onScreen.current) playSound('dayDone');
+        if (heard && onScreen.current) playSound(tone);
         toast.success('Day saved');
         setIsSaving(false);
         return;
@@ -157,7 +159,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
               size="icon"
               aria-label="Remove proof"
               onClick={() => { setProof(''); setWithProof(false); }}
-              className="-my-3 -mr-2 text-ink-muted"
+              className="text-ink-muted"
             >
               <X className="size-4" strokeWidth={1.75} aria-hidden />
             </Button>
@@ -176,7 +178,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         </div>
       )}
       {!withProof && (
-        <Button type="button" variant="ghost" onClick={() => setWithProof(true)} className="-ml-3">
+        <Button type="button" variant="outline" onClick={() => setWithProof(true)}>
           <Plus className="size-4" strokeWidth={1.75} aria-hidden />
           Add proof
         </Button>
@@ -189,7 +191,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         </div>
       )}
       {/* The button stays in reach, above the phone tabs and beside them once they fold */}
-      <div className="sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 transition-[translate,padding] duration-280 ease-diri max-md:tabs-folded:translate-y-18 max-md:tabs-folded:pl-19 md:static">
+      <div className="sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 md:static">
         <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}
           className="w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 sm:w-auto">
           {isSaving && <DotLoader label="Saving" />}

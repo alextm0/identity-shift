@@ -7,6 +7,7 @@ import { markPromiseAction } from '@/actions/daily-logs';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
 import { PROMISE_COLORS, type PromiseColor, type PromiseLook } from '@/lib/promise-look';
 import { playSound, prepareSound } from '@/lib/sound/player';
+import { toneFor } from '@/lib/sound/sounds';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
 import { firstDayBack, isDayOff } from '@/use-cases/days-off';
@@ -123,7 +124,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
       setBurst({ key: card.key, colors: finished ? PROMISE_COLORS.slice(0, 8) : [card.look.color] });
       navigator.vibrate?.(finished ? [12, 60, 24] : 12);
     }
-    if (kept && settings.sounds) playSound('kept');
+    if (kept) playSound(toneFor(settings, 'kept'));
+    else if (mark === 'none' && (card.keptToday || card.brokenToday)) playSound(toneFor(settings, 'takenBack'));
 
     let problem = NOT_SAVED;
     try {
@@ -190,7 +192,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     (due, minutes) => {
       const card = cards.find((c) => c.key === due.id);
       if (!card) return;
-      if (settings.sounds) playSound('timerDone');
+      playSound(toneFor(settings, 'timerDone'));
       navigator.vibrate?.([30, 80, 30]);
       setWatched({ subject: { label: card.label, color: card.look.color }, finished: minutes });
       setShowTimer(true);

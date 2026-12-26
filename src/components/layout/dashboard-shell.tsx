@@ -14,7 +14,7 @@ export function DashboardShell({ children }: ShellProps) {
   return (
     <div className="flex min-h-svh flex-col max-md:bg-surface-1">
       <AppNav />
-      <div className="flex flex-1 flex-col pb-[calc(var(--tabs-h)+0.75rem)] transition-[padding] duration-280 ease-diri md:pb-0 md:pl-[var(--sidebar-w)] print:p-0">
+      <div className="flex flex-1 flex-col pb-[calc(var(--tabs-h)+0.75rem)] md:pb-0 md:pl-[var(--sidebar-w)] md:transition-[padding] md:duration-280 md:ease-diri print:p-0">
         {/* On a phone it fills the screen also when the page is short, or the glow would end in a hard edge */}
         <main className={cn(sheet, "px-4 py-6 max-md:flex-1 sm:px-6 md:ml-0 md:px-10 md:py-10")}>
           <LookBackNav />

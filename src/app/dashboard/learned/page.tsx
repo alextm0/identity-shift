@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Learned } from "@/components/experiment/learned";
 import { Page, PageHeader } from "@/components/layout/page";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/date-utils";
 import { getLearned } from "@/queries/experiment";
@@ -15,7 +16,10 @@ export default async function LearnedPage() {
 
   return (
     <Page>
-      <PageHeader title="What I know about me" description="One sentence from each experiment you finished." />
+      <div>
+        <BackLink href="/dashboard/sprint" label="Experiment" className="mb-4" />
+        <PageHeader title="What I know about me" />
+      </div>
 
       {bets && (
         <p className="diri-body diri-surface-2 rounded-2xl p-5 tabular-nums text-ink">

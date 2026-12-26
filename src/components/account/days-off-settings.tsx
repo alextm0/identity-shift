@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { TreePalm } from 'lucide-react';
+import { TreePalm, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { addDaysOffAction, endDaysOffAction } from '@/actions/settings';
 import { DotLoader } from '@/components/motion/dot-loader';
@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { formatDay } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import { MAX_VACATION_NAME, type DayRange } from '@/lib/user-settings';
-import { LONGEST_DAYS_OFF, openRanges, shiftDay } from '@/use-cases/days-off';
+import { endRange, LONGEST_DAYS_OFF, openRanges, shiftDay } from '@/use-cases/days-off';
 
 /** `thisYear` is left unsaid. */
 const datesOf = ({ from, to }: DayRange, thisYear?: string) => {
@@ -40,7 +40,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
     const past = daysOff.filter(({ to }) => to < today).sort((a, b) => b.from.localeCompare(a.from));
 
     // The list comes from the answer itself, because Next.js 16.1 sometimes never shows the page that comes back with it
-    const save = async (what: string, send: () => ReturnType<typeof addDaysOffAction>, then?: () => void) => {
+    const save = async (what: string, send: () => ReturnType<typeof addDaysOffAction>, then?: () => void, undo?: () => void) => {
         if (saving) return;
         setSaving(what);
         let problem = 'Could not save that. Check your connection and try again.';
@@ -57,7 +57,20 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
         } finally {
             setSaving(null);
         }
+        undo?.();
         toast.error(problem);
+    };
+
+    /** It is gone from the list at once, and comes back if the server says no. */
+    const remove = (range: DayRange) => {
+        const before = daysOff;
+        const change = endRange(before, range.from, today);
+        if ('problem' in change) return void toast.error(change.problem);
+        setDaysOff(change.daysOff);
+        void save(range.from, () => endDaysOffAction({ from: range.from }), () => {
+            const rest = { ...range, from: range.from < today ? today : range.from };
+            toast('Vacation removed', { action: { label: 'Undo', onClick: () => void save('add', () => addDaysOffAction(rest)) } });
+        }, () => setDaysOff(before));
     };
 
     const add = (event: FormEvent) => {
@@ -70,7 +83,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
         <section id="days-off" aria-labelledby={`${id}-title`} className="space-y-6">
             <div className="space-y-3">
                 <h2 id={`${id}-title`} className="sr-only">Vacations</h2>
-                <p className="diri-body text-ink-secondary">Nothing is owed on these days, and no streak ends. A vacation starts today or later.</p>
+                <p className="diri-body text-ink-secondary">Nothing is owed on these days, and no streak ends.</p>
                 {openRanges(daysOff, today).length > 0 && (
                     <ul aria-label="Coming vacations" className="diri-surface-2 divide-y divide-border rounded-2xl">
                         {openRanges(daysOff, today).map((open) => {
@@ -86,14 +99,14 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                                     </div>
                                     <Button
                                         type="button"
-                                        variant="outline"
-                                        aria-label={`${running ? 'Back today' : 'Remove'}: ${datesOf(open)}`}
-                                        aria-busy={saving === open.from}
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Remove: ${datesOf(open)}`}
                                         disabled={saving !== null}
-                                        onClick={() => save(open.from, () => endDaysOffAction({ from: open.from }))}
-                                        className="shrink-0"
+                                        onClick={() => remove(open)}
+                                        className="size-11 shrink-0 rounded-full"
                                     >
-                                        {running ? 'Back today' : 'Remove'}
+                                        <X className="size-5" strokeWidth={1.75} aria-hidden />
                                     </Button>
                                 </li>
                             );
@@ -104,7 +117,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
 
             <form onSubmit={add} aria-label="New vacation" className="diri-surface-2 space-y-4 rounded-2xl p-4">
                 <div className="space-y-2">
-                    <Label htmlFor={`${id}-name`} className="block">Name (optional)</Label>
+                    <Label htmlFor={`${id}-name`} className="block">Name</Label>
                     <Input id={`${id}-name`} value={name} maxLength={MAX_VACATION_NAME} autoComplete="off" placeholder="Summer in Greece" onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">

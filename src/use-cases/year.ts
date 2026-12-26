@@ -26,17 +26,22 @@ export interface GoalChoice {
     id: string;
     text: string;
     year: number;
+    /** The part of life it belongs to. */
+    category?: string;
     /** What was written about it when the plan was made. */
     why?: string;
 }
 
 /** Goals an experiment can serve, newest plan first. */
 export function goalChoices(plans: (PlanningWithTypedFields | null | undefined)[]): GoalChoice[] {
+    const seen = new Set<string>();
     return plans.flatMap((plan) =>
-        yearGoals(plan).map((goal) => ({
+        // A goal that was taken over into the next plan keeps its id, and is one choice
+        yearGoals(plan).filter((goal) => !seen.has(goal.id) && seen.add(goal.id)).map((goal) => ({
             id: goal.id,
             text: goal.text,
             year: plan!.year,
+            category: goal.category || undefined,
             why: (goal as Partial<AnnualGoal>).whyMatters?.trim() || undefined,
         }))
     );

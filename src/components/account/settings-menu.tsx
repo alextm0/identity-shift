@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-    BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, TreePalm, UserRound, type LucideIcon,
+    BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, TreePalm, UserRound, Volume2, type LucideIcon,
 } from 'lucide-react';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
@@ -27,8 +27,9 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
         title: 'The app',
         named: false,
         items: [
-            { label: 'Today', icon: House, tone: 'bg-(--chart-1)', href: '/account/settings/today', keywords: 'day starts finish evening sounds celebrate streaks card record goal words' },
+            { label: 'Today', icon: House, tone: 'bg-(--chart-1)', href: '/account/settings/today', keywords: 'day starts finish evening celebrate streaks card goal words' },
             { label: 'Appearance', icon: Palette, tone: 'bg-(--chart-4)', href: '/account/settings/appearance', keywords: 'theme color colour dark light density compact' },
+            { label: 'Sounds', icon: Volume2, tone: 'bg-(--chart-2)', href: '/account/settings/sounds', keywords: 'audio tone silent mute bell chime' },
             { label: 'Vacations', icon: TreePalm, tone: 'bg-(--chart-3)', href: '/account/settings/vacations', keywords: 'days off holiday rest break' },
         ],
     },
@@ -90,7 +91,7 @@ export function SettingsMenu() {
 
             {groups.map(({ title, named, items }) => (
                 <div key={title} className="space-y-2">
-                    {named && <h2 aria-hidden className="diri-caption px-4 text-ink-muted">{title}</h2>}
+                    {named && <h2 aria-hidden className="diri-caption text-ink-muted">{title}</h2>}
                     <ul aria-label={title} className="diri-surface-2 divide-y divide-border rounded-2xl">
                         {items.map((item) => (
                             <li key={item.label}>
@@ -104,7 +105,7 @@ export function SettingsMenu() {
                     </ul>
                 </div>
             ))}
-            {groups.length === 0 && <p className="diri-body px-4 text-ink-secondary">Nothing matches “{query.trim()}”.</p>}
+            {groups.length === 0 && <p className="diri-body text-ink-secondary">Nothing matches “{query.trim()}”.</p>}
         </div>
     );
 }

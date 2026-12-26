@@ -27,19 +27,16 @@ interface PageHeaderProps {
     description?: ReactNode;
     /** Buttons for the whole page */
     children?: ReactNode;
-    /** One small button that stays in the corner, also on a phone. */
-    corner?: ReactNode;
 }
 
-export function PageHeader({ title, description, children, corner }: PageHeaderProps) {
+export function PageHeader({ title, description, children }: PageHeaderProps) {
     return (
-        <header className={cn('flex items-start justify-between', corner ? 'gap-x-1' : 'flex-wrap gap-x-6 gap-y-4')}>
+        <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="min-w-0">
                 <h1 className="diri-display text-pretty text-ink">{title}</h1>
                 {description && <p className="diri-body mt-1 text-ink-secondary">{description}</p>}
             </div>
             {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-            {corner && <div className="-mt-1.5 -mr-3 shrink-0">{corner}</div>}
         </header>
     );
 }

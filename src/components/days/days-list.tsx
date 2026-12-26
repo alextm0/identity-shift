@@ -1,60 +1,17 @@
 "use client";
 
-import { useDeferredValue, useId, useMemo, useState } from "react";
-import Link from "next/link";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
 import { formatDay } from "@/lib/date-utils";
-import { monthsOf, searchDays, type DayRecord, type DayRow as Row } from "@/use-cases/days";
-import { DayRow } from "./day-row";
+import { isEmptyDay, monthsOf, searchDays, type DayRecord } from "@/use-cases/days";
+import { DayRow, EmptyDayRow } from "./day-row";
 import { Wins } from "./wins";
 
 const MONTHS_AT_ONCE = 2;
 const FOUND_AT_ONCE = 30;
-
-/** The days of a row, newest first. */
-const daysBetween = (from: string, count: number) =>
-  Array.from({ length: count }, (_, i) => new Date(Date.parse(`${from}T10:00:00Z`) + (count - 1 - i) * 86_400_000).toISOString().slice(0, 10));
-
-function EmptyDays({ from, to, count, off, owed }: Extract<Row, { type: "empty" }>) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const range = count === 1 ? formatDay(from, "MMMM d") : `${formatDay(from, "MMMM d")} to ${formatDay(to, "d")}`;
-  const what = off ? (count === 1 ? "Day off" : `${count} days off`)
-    : owed ? (count === 1 ? "Missed, not logged" : `${count} days missed, not logged`)
-      : count === 1 ? "Nothing recorded" : `${count} days not recorded`;
-  const words = <><span>{range}</span><span className="ml-auto text-right">{what}</span></>;
-  if (!owed) return <li className="diri-caption flex items-center justify-between gap-4 px-4 py-2.5 text-ink-muted tabular-nums">{words}</li>;
-  // What was owed can still be written: the row opens onto its days
-  return (
-    <li>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
-        className="diri-caption flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left text-ink-secondary tabular-nums transition-colors duration-140 hover:bg-fill-hover focus-visible:rounded-2xl focus-visible:-outline-offset-2"
-      >
-        {words}
-        <DisclosureChevron open={open} />
-      </button>
-      <Collapse id={id} open={open}>
-        <ul className="px-4 pb-2">
-          {daysBetween(from, count).map((key) => (
-            <li key={key}>
-              <Link href={`/dashboard/daily?date=${key}&from=days`} prefetch={false} className="diri-focus diri-body flex min-h-11 items-center rounded-lg text-ink underline-offset-4 hover:underline">
-                Log {formatDay(key, "EEEE, MMMM d")}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Collapse>
-    </li>
-  );
-}
 
 export type DaysView = "all" | "wins";
 const VIEWS: { value: DaysView; label: string }[] = [{ value: "all", label: "Everything" }, { value: "wins", label: "Wins" }];
@@ -71,7 +28,7 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
   const [shown, setShown] = useState(MONTHS_AT_ONCE);
   const [foundShown, setFoundShown] = useState(FOUND_AT_ONCE);
   const wanted = useDeferredValue(query.trim());
-  const months = useMemo(() => monthsOf(days, today), [days, today]);
+  const months = useMemo(() => monthsOf(days), [days]);
   const found = useMemo(() => (wanted ? searchDays(days, wanted) : []), [days, wanted]);
 
   return (
@@ -134,9 +91,9 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
             <section key={month.key} aria-labelledby={`month-${month.key}`} className="space-y-3">
               <h2 id={`month-${month.key}`} className="diri-title text-ink">{formatDay(`${month.key}-01`, "MMMM yyyy")}</h2>
               <ul className="diri-surface-2 divide-y divide-border overflow-hidden rounded-2xl">
-                {month.rows.map((row) => row.type === "day"
-                  ? <DayRow key={row.day.key} day={row.day} isToday={row.day.key === today} />
-                  : <EmptyDays key={row.from} {...row} />)}
+                {month.days.map((day) => day.key !== today && isEmptyDay(day)
+                  ? <EmptyDayRow key={day.key} day={day} />
+                  : <DayRow key={day.key} day={day} isToday={day.key === today} />)}
               </ul>
             </section>
           ))}

@@ -26,7 +26,7 @@ describe('a section of a finished yearly review', () => {
     vi.mocked(updateOtherDetailsAction).mockResolvedValue({ success: true } as never);
     const user = userEvent.setup();
     const { rerender } = render(<EditableDetailsSection reviewId="r1" initialDetails="Old" />);
-    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(screen.getByRole('button', { name: /^Edit/ }));
     await user.type(screen.getByRole('textbox'), ' and new ');
     await user.click(screen.getByRole('button', { name: /Save/ }));
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());

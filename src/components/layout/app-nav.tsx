@@ -1,22 +1,20 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { House, PanelLeft, Search } from "lucide-react";
+import { PanelLeft, Search } from "lucide-react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { useScrub } from "@/components/motion/use-scrub";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useModKey } from "@/hooks/use-mod-key";
 import { indexAt, tick } from "@/lib/motion/gestures";
-import { SPRING_FAST } from "@/lib/motion/springs";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
 import { coreItems, isActive, lookBackItems, phoneTabs, sideItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
-import { useFoldedTabs } from "./use-folded-tabs";
+import { useTabsRecede } from "./use-tabs-recede";
 
 const openPalette = () => useThemeStore.getState().openPalette("root");
 
@@ -117,24 +115,17 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-const tab = "diri-micro diri-focus relative isolate flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-ink select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-2";
-
-/** The one highlight of the phone tabs. It glides to whichever tab holds it. */
-function TabPill({ id }: { id: string }) {
-  return <motion.span layoutId={id} transition={SPRING_FAST} data-tab-pill aria-hidden className="absolute inset-0 -z-10 rounded-full bg-fill-active" />;
-}
+/** The guided plan has its own buttons at the foot of the screen, and its own way out. */
+const HAS_OWN_BAR = ["/dashboard/planning"];
 
 /**
- * The phone tabs float over the page as a pill of glass. Reading down folds them into one round button.
- * The highlight moves as soon as a tab is tapped, and follows a finger that slides along the bar.
+ * The phone tabs float over the page as a pill of glass, one icon each. The round highlight moves as soon as
+ * a finger comes down, and follows one that slides along the bar.
  */
 function PhoneTabs({ pathname }: { pathname: string }) {
-  const [folded, unfold] = useFoldedTabs(pathname);
+  const recede = useTabsRecede(pathname);
   const tabs = useRef<HTMLDivElement>(null);
-  const pillId = useId();
-  const current = phoneTabs.find((item) => isActive(item, pathname));
-  const Current = current?.icon ?? House;
-  const here = current?.href ?? null;
+  const here = phoneTabs.find((item) => isActive(item, pathname))?.href ?? null;
 
   // Where the highlight goes while a page is on its way, or while a finger is choosing
   const [going, setGoing] = useState<{ href: string; from: string } | null>(null);
@@ -143,7 +134,6 @@ function PhoneTabs({ pathname }: { pathname: string }) {
   // A tap is answered once the page has changed, so it is forgotten with the page it was made on
   if (going && going.from !== pathname) setGoing(null);
   const shown = under ?? (going?.from === pathname ? going.href : here);
-  const pill = (href: string) => (shown === href ? <TabPill id={pillId} /> : null);
 
   const items = () => [...(tabs.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])];
   const settle = () => {
@@ -166,61 +156,56 @@ function PhoneTabs({ pathname }: { pathname: string }) {
     onCancel: settle,
   });
 
-  const open = () => {
-    flushSync(unfold);
-    // The button is gone now, so its focus goes to the tab it stood for
-    (tabs.current?.querySelector<HTMLElement>("[aria-current=page]") ?? tabs.current?.querySelector("a"))?.focus({ preventScroll: true });
-  };
+  if (HAS_OWN_BAR.includes(pathname)) return null;
 
   return (
-    <nav
-      aria-label="Main"
-      className={cn(
-        "diri-glass fixed bottom-[var(--tabs-bottom)] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 h-16 overflow-hidden rounded-full transition-[width] duration-280 ease-diri md:hidden print:hidden",
-        folded ? "w-16" : "w-[var(--tabs-w)]"
-      )}
-    >
-      <motion.div
-        layoutRoot
-        ref={tabs}
-        inert={folded}
-        {...slide}
-        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] touch-pan-y touch-pinch-zoom items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
-      >
-        {phoneTabs.map((item) => {
-          const active = isActive(item, pathname);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              // Settings comes whole ahead of the tap, so it opens at once
-              prefetch={item.href === "/account/settings" ? true : undefined}
-              data-tab={item.href}
-              draggable={false}
-              aria-current={active ? "page" : undefined}
-              onClick={() => setGoing({ href: item.href, from: pathname })}
-              className={tab}
-            >
-              {pill(item.href)}
-              <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
-              {item.label}
-            </Link>
-          );
-        })}
-      </motion.div>
-      <button
-        type="button"
-        inert={!folded}
-        onClick={open}
-        aria-label="Show navigation"
-        className={cn(
-          "diri-focus absolute inset-0 flex items-center justify-center rounded-full text-ink transition-opacity duration-140 focus-visible:-outline-offset-2",
-          !folded && "pointer-events-none opacity-0"
-        )}
-      >
-        <Current className="size-6" strokeWidth={1.75} aria-hidden />
-      </button>
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--tabs-bottom)] z-40 flex justify-center px-3 md:hidden print:hidden">
+      <motion.nav aria-label="Main" style={recede} className="diri-glass pointer-events-auto h-[var(--tabs-size)] w-full max-w-84 origin-bottom rounded-full">
+        <div
+          ref={tabs}
+          {...slide}
+          onPointerUp={(event) => {
+            slide.onPointerUp(event);
+            // After the click, if there is one: lifted beside the tab it came down on, nothing was chosen
+            setTimeout(() => setUnder(null), 0);
+          }}
+          onPointerCancel={() => {
+            slide.onPointerCancel();
+            setUnder(null);
+          }}
+          className="flex h-full touch-pan-y touch-pinch-zoom items-center px-1.5"
+        >
+          {phoneTabs.map((item) => {
+            const lit = shown === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                // Settings comes whole ahead of the tap, so it opens at once
+                prefetch={item.href === "/account/settings" ? true : undefined}
+                data-tab={item.href}
+                draggable={false}
+                aria-current={item.href === here ? "page" : undefined}
+                onPointerDown={(event) => event.isPrimary && event.button === 0 && setUnder(item.href)}
+                onClick={() => setGoing({ href: item.href, from: pathname })}
+                className="diri-focus flex h-full min-w-0 flex-1 items-center justify-center rounded-full select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-2"
+              >
+                <span
+                  data-tab-pill={lit || undefined}
+                  className={cn(
+                    "flex size-11.5 items-center justify-center rounded-full transition-[background-color,color,scale] duration-140 ease-diri",
+                    lit ? "bg-primary text-primary-foreground" : "text-ink"
+                  )}
+                >
+                  <item.icon className="size-6" strokeWidth={lit ? 2 : 1.75} aria-hidden />
+                </span>
+                <span className="sr-only">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </motion.nav>
+    </div>
   );
 }
 

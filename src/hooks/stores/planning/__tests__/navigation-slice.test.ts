@@ -39,27 +39,6 @@ describe('Planning Navigation Slice', () => {
         expect(usePlanningStore.getState().isDirty).toBe(true);
     });
 
-    describe('Computed Properties', () => {
-        it('should return true for canGoBack when step > 1', () => {
-            usePlanningStore.getState().setStep(2);
-            expect(usePlanningStore.getState().canGoBack()).toBe(true);
-        });
-
-        it('should return false for canGoBack at step 1', () => {
-            usePlanningStore.getState().setStep(1);
-            expect(usePlanningStore.getState().canGoBack()).toBe(false);
-        });
-
-        it('should return correct value for canGoNext based on validation logic', () => {
-            // Step 4 requires goals
-            usePlanningStore.getState().setStep(4);
-            expect(usePlanningStore.getState().canGoNext()).toBe(false);
-
-            usePlanningStore.getState().addGoal('Test Goal');
-            expect(usePlanningStore.getState().canGoNext()).toBe(true);
-        });
-    });
-
     describe('Edge Cases', () => {
         it('should handle rapid transitions correctly', () => {
             usePlanningStore.getState().nextStep(); // 2

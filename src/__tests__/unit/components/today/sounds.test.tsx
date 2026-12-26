@@ -114,6 +114,9 @@ const sprint = {
   ],
 } as unknown as SprintWithDetails;
 
+/** What came out of the speaker. */
+const heard = () => mocks.playSound.mock.calls.map(([tone]) => tone).filter((tone) => tone !== 'none');
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -135,16 +138,16 @@ describe('TodayBoard sounds', () => {
 
     fireEvent.click(readBtn);
     expect(mocks.playSound).toHaveBeenCalledTimes(1);
-    expect(mocks.playSound).toHaveBeenLastCalledWith('kept');
+    expect(mocks.playSound).toHaveBeenLastCalledWith('soft');
     first.resolve({ success: true });
 
     fireEvent.click(walkBtn);
     expect(mocks.playSound).toHaveBeenCalledTimes(2);
-    expect(mocks.playSound).toHaveBeenLastCalledWith('kept');
+    expect(mocks.playSound).toHaveBeenLastCalledWith('soft');
     second.resolve({ success: true });
 
     fireEvent.click(readBtn);
-    expect(mocks.playSound).toHaveBeenCalledTimes(2);
+    expect(heard()).toEqual(['soft', 'soft']);
     undo.resolve({ success: true });
     await Promise.resolve();
   });
@@ -154,7 +157,7 @@ describe('TodayBoard sounds', () => {
     renderBoard({ sounds: true, celebrate: false });
 
     fireEvent.click(screen.getByRole('button', { name: 'Kept today: Read' }));
-    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('kept');
+    expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('soft');
   });
 
   it('stays silent when sounds is off', () => {
@@ -163,7 +166,7 @@ describe('TodayBoard sounds', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Kept today: Read' }));
     fireEvent.click(screen.getByRole('button', { name: 'Kept today: Walk' }));
-    expect(mocks.playSound).not.toHaveBeenCalled();
+    expect(heard()).toEqual([]);
   });
 });
 
@@ -173,7 +176,7 @@ describe('something to avoid', () => {
     renderBoard({ sounds: true }, [makeCard('p1', 'Phone in bed', 'green', 'avoid')]);
     fireEvent.click(screen.getByRole('button', { name: 'It happened: Phone in bed' }));
     expect(mocks.markPromiseAction).toHaveBeenCalledOnce();
-    expect(mocks.playSound).not.toHaveBeenCalled();
+    expect(heard()).toEqual([]);
   });
 });
 
@@ -184,17 +187,17 @@ describe('FinishDay sounds', () => {
   it('opens sound in the tap and plays dayDone only after the save', async () => {
     const save = deferred<{ success: true; data: { clean: string[] } }>();
     mocks.finishDayAction.mockReturnValueOnce(save.promise);
-    render(<FinishDay day={DAY} saved={line} open={1} sounds />);
+    render(<FinishDay day={DAY} saved={line} open={1} tone="rise" />);
     finish();
     expect(mocks.prepareSound).toHaveBeenCalledOnce();
     expect(mocks.playSound).not.toHaveBeenCalled();
     save.resolve({ success: true, data: { clean: [] } });
-    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('dayDone'));
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('rise'));
   });
 
   it.each([
-    ['the save fails', { success: false, error: 'No' }, { sounds: true }],
-    ['sounds are off', { success: true, data: { clean: [] } }, { sounds: false }],
+    ['the save fails', { success: false, error: 'No' }, { tone: 'rise' as const }],
+    ['sounds are off', { success: true, data: { clean: [] } }, { tone: 'none' as const }],
   ])('is silent when %s', async (_, result, props) => {
     mocks.finishDayAction.mockResolvedValueOnce(result);
     render(<FinishDay day={DAY} saved={line} open={1} {...props} />);
@@ -207,7 +210,7 @@ describe('FinishDay sounds', () => {
   it('is silent when they left the page before the save was done', async () => {
     const save = deferred<{ success: true; data: { clean: string[] } }>();
     mocks.finishDayAction.mockReturnValueOnce(save.promise);
-    const { unmount } = render(<FinishDay day={DAY} saved={line} open={1} sounds />);
+    const { unmount } = render(<FinishDay day={DAY} saved={line} open={1} tone="rise" />);
     finish();
     unmount();
     await act(async () => save.resolve({ success: true, data: { clean: [] } }));
@@ -216,7 +219,7 @@ describe('FinishDay sounds', () => {
 
   it('is silent when a finished day is changed', async () => {
     mocks.finishDayAction.mockResolvedValueOnce({ success: true, data: { clean: [] } });
-    render(<FinishDay day={DAY} saved={{ ...line, energy: 3 }} sounds />);
+    render(<FinishDay day={DAY} saved={{ ...line, energy: 3 }} tone="rise" />);
     fireEvent.click(screen.getByRole('button', { name: 'Energy 4 of 5' }));
     finish('Save changes');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled());
@@ -235,7 +238,7 @@ describe('DailyLogForm sounds', () => {
         activeSprint={sprint}
         targetDate={new Date(`${DAY}T10:00:00Z`)}
         timeZone="UTC"
-        sounds
+        tone="rise"
       />,
     );
 
@@ -246,7 +249,7 @@ describe('DailyLogForm sounds', () => {
     expect(mocks.playSound).not.toHaveBeenCalled();
 
     save.resolve({ success: true, data: { id: 'log-1' } });
-    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('dayDone'));
+    await waitFor(() => expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('rise'));
   });
 
   it('does not play dayDone when saving fails', async () => {
@@ -257,7 +260,7 @@ describe('DailyLogForm sounds', () => {
         activeSprint={sprint}
         targetDate={new Date(`${DAY}T10:00:00Z`)}
         timeZone="UTC"
-        sounds
+        tone="rise"
       />,
     );
 
@@ -272,14 +275,14 @@ describe('DailyLogForm sounds', () => {
   it('is silent when a day that has words already is changed', async () => {
     mocks.saveDailyAuditAction.mockResolvedValueOnce({ success: true, data: { id: 'log-1' } });
     const written = { id: 'log-1', energy: null, noticed: 'Slept late', promiseLogs: [] } as unknown as DailyLog;
-    render(<DailyLogForm activeSprint={sprint} targetDate={new Date(`${DAY}T10:00:00Z`)} timeZone="UTC" initialData={written} sounds />);
+    render(<DailyLogForm activeSprint={sprint} targetDate={new Date(`${DAY}T10:00:00Z`)} timeZone="UTC" initialData={written} tone="rise" />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save my day' })); });
     await waitFor(() => expect(mocks.saveDailyAuditAction).toHaveBeenCalledOnce());
     expect(mocks.prepareSound).not.toHaveBeenCalled();
     expect(mocks.playSound).not.toHaveBeenCalled();
   });
 
-  it('calls neither prepareSound nor playSound when sounds is false', async () => {
+  it('calls neither prepareSound nor playSound when the sound is none', async () => {
     mocks.saveDailyAuditAction.mockResolvedValueOnce({ success: true, data: { id: 'log-1' } });
 
     render(
@@ -287,7 +290,7 @@ describe('DailyLogForm sounds', () => {
         activeSprint={sprint}
         targetDate={new Date(`${DAY}T10:00:00Z`)}
         timeZone="UTC"
-        sounds={false}
+        tone="none"
       />,
     );
 

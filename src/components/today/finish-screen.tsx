@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Check, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
+import type { Tone } from '@/lib/sound/sounds';
 import type { PromiseMarkValue } from '@/lib/validators';
 import { cn } from '@/lib/utils';
 import type { DayLine } from '@/use-cases/day-line';
@@ -21,11 +22,12 @@ interface FinishScreenProps {
   /** "Wednesday, December 23" */
   dateName: string;
   line: DayLine;
-  sounds?: boolean;
+  /** What is heard when the day is finished. */
+  tone?: Tone;
 }
 
 /** The end of the day on its own screen: what today asked, then how it was. */
-export function FinishScreen({ promises, day, dateName, line, sounds = false }: FinishScreenProps) {
+export function FinishScreen({ promises, day, dateName, line, tone = 'none' }: FinishScreenProps) {
   const router = useRouter();
   // Something to avoid that nobody has answered is owed and not yet counted, and this is where it gets answered
   const [cards, setCards] = useState(() => promises.filter((c) => countsToday(c) || (c.kind === 'avoid' && c.owedToday)));
@@ -53,7 +55,7 @@ export function FinishScreen({ promises, day, dateName, line, sounds = false }: 
       saved={line}
       open={open}
       unkept={cards.some((c) => c.kind === 'do' && c.dueToday && !c.keptToday)}
-      sounds={sounds}
+      tone={tone}
       dateName={dateName}
       onFinished={() => {
         router.push('/dashboard');

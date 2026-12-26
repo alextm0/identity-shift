@@ -46,7 +46,7 @@ export function EditableLine({ initial, empty, label, what, placeholder, maxLeng
         {saved
           ? <p className="diri-title min-w-0 text-pretty wrap-anywhere text-ink">{saved}</p>
           : <p className="diri-body min-w-0 text-ink-secondary">{empty}</p>}
-        <Button type="button" variant="ghost" size="icon" aria-label={saved ? `Change ${what}` : `Write ${what}`} onClick={() => setDraft(saved)} className="-mt-1 -mr-2 shrink-0">
+        <Button type="button" variant="ghost" size="icon" aria-label={saved ? `Change ${what}` : `Write ${what}`} onClick={() => setDraft(saved)} className="shrink-0">
           <Pencil className="size-4" aria-hidden />
         </Button>
       </div>

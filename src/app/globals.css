@@ -71,8 +71,6 @@
 
 /* Styles for the folded sidebar. */
 @custom-variant rail (:root[data-sidebar="rail"] &);
-/* While reading down a page on a phone. */
-@custom-variant tabs-folded (:root[data-tabs-folded] &);
 
 /* Typed, so a theme change can fade from one colour to the next. */
 @property --surface-0 { syntax: '<color>'; inherits: true; initial-value: #0F0B1E; }
@@ -165,8 +163,8 @@
 
   /* The floating tabs of a phone. The home bar of an iPhone may sit just under their edge. */
   --tabs-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
-  --tabs-h: calc(64px + var(--tabs-bottom));
-  --tabs-w: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  --tabs-size: 58px;
+  --tabs-h: calc(var(--tabs-size) + var(--tabs-bottom));
 
   --control-h: 36px;
   --control-h-sm: 30px;
@@ -248,6 +246,11 @@
     --row-h: 44px;
     --icon-sz: 16px;
   }
+}
+
+/* A guided flow has its own buttons where the tabs would float. */
+:root:has([data-own-bar]) {
+  --tabs-h: 0px;
 }
 
 /* Neon Auth's screens read these. Its .dark block would win without the doubled selector. */

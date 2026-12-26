@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { ModeToggle } from '@/components/theme/mode-toggle';
+import { BackLink } from '@/components/ui/back-link';
 
 /** Only decides which links to show. The pages behind them check the session. */
 export async function hasSession() {
@@ -22,17 +21,10 @@ interface PublicHeaderProps {
 export function PublicHeader({ back, children }: PublicHeaderProps) {
     return (
         <header className="flex min-h-11 items-center justify-between gap-4">
-            <Link
-                href={back?.href ?? '/'}
-                className="diri-focus -mx-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium text-ink"
-            >
-                {back && <ArrowLeft className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden />}
-                {back?.label ?? 'Identity Shifter'}
-            </Link>
-            <div className="-mr-2 flex items-center gap-1">
-                {children}
-                <ModeToggle />
-            </div>
+            {back ? <BackLink href={back.href} label={back.label} /> : (
+                <Link href="/" className="diri-focus inline-flex min-h-11 items-center rounded-lg font-medium text-ink">Identity Shifter</Link>
+            )}
+            {children && <div className="flex items-center gap-1">{children}</div>}
         </header>
     );
 }

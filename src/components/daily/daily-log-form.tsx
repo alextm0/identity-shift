@@ -2,6 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Tone } from "@/lib/sound/sounds";
 import type { BlockerTag } from "@/lib/blockers";
 import { DailyAuditSchema, MAX_WIN, type DailyAuditData } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
@@ -14,6 +15,7 @@ import { isDayOff } from "@/use-cases/days-off";
 import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
@@ -26,7 +28,7 @@ import Link from "next/link";
 import { playSound, prepareSound } from "@/lib/sound/player";
 import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const FIELD_TITLE = "diri-title block text-ink";
@@ -56,14 +58,15 @@ interface DailyLogFormProps {
   /** The goals of the year this experiment serves. */
   yearGoals?: GoalChoice[];
   /** Whether saving the day makes a sound. */
-  sounds?: boolean;
+  /** What is heard when the day is finished. */
+  tone?: Tone;
   /** Where the person came from, and goes back to. */
   back?: DayLink;
   before?: DayLink;
   after?: DayLink;
 }
 
-export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDate, timeZone, yearGoals = [], sounds = false, back = TODAY, before, after }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDate, timeZone, yearGoals = [], tone = "none", back = TODAY, before, after }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -85,7 +88,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
 
   const [answers] = useState(() => initialData?.promiseLogs ?? []); // as the page opened, so no row changes hands while it is open
   const scheduledPromises = useMemo(() => askedOnDay([...(activeSprint ? [activeSprint] : []), ...(endedSprints ?? [])], dayKey(today), answers)
-    .map((p) => ({ ...p, yearGoal: yearGoals.find((g) => g.id === p.goalId)?.text })), [activeSprint, endedSprints, answers, today, yearGoals]);
+    , [activeSprint, endedSprints, answers, today]);
   const words = wordsForToday(yearGoals, today);
   const dayOff = isDayOff(activeSprint?.daysOff, dayKey(today));
 
@@ -109,7 +112,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
   });
 
   // Finishing a day makes a sound, changing a day that has words or an energy does not
-  const heard = sounds && !(initialData && (initialData.energy !== null || initialData.win || initialData.proof || initialData.noticed || initialData.note || initialData.blockerTag));
+  const heard = tone !== "none" && !(initialData && (initialData.energy !== null || initialData.win || initialData.proof || initialData.noticed || initialData.note || initialData.blockerTag));
 
   const saveLockRef = useRef<boolean>(false);
   // Initialize previousDataRef with the CURRENT default values to prevent on-mount auto-save
@@ -234,7 +237,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
       const result = await saveDailyAuditAction({ ...sent, clean });
       if (result.success) {
         remember(sent);
-        if (heard && isMountedRef.current) playSound("dayDone");
+        if (heard && isMountedRef.current) playSound(tone);
         if (result.data?.id) {
           setSavedLogId(result.data.id);
         }
@@ -315,15 +318,10 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
   return (
     <>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 md:space-y-8">
-        <div className="space-y-1">
+        <div className="space-y-4">
           <nav aria-label="Other days" className="flex items-center justify-between gap-2">
-            <Button asChild variant="ghost" className="-ml-3 px-3">
-              <Link href={back.href} onClick={(e) => leave(e, back.href)}>
-                <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
-                {back.label}
-              </Link>
-            </Button>
-            <span className="-mr-2 flex items-center tabular-nums">
+            <BackLink href={back.href} label={back.label} onClick={(e) => leave(e, back.href)} />
+            <span className="flex items-center tabular-nums">
               {before && (
                 <Button asChild variant="ghost" className="px-2">
                   <Link href={before.href} aria-label={`The day before, ${before.label}`} onClick={(e) => leave(e, before.href)} prefetch={false}>
@@ -361,7 +359,6 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
                 variant="ghost"
                 size="icon"
                 aria-label="Delete this day"
-                className="-mt-1 -mr-2.5"
                 onClick={() => setShowDeleteConfirm(true)}
                 disabled={isPending || isSaving || isDeleting}
               >
@@ -408,7 +405,6 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
                       <span className="min-w-0 flex-1 wrap-anywhere text-ink">
                         {promise.text}
                         {isAvoid(promise) && <span className="diri-caption block text-ink-secondary">Avoid</span>}
-                        {promise.yearGoal && <span className="diri-caption block text-ink-secondary">For: {promise.yearGoal}</span>}
                       </span>
                       <span
                         aria-hidden
@@ -495,7 +491,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         )}
 
         {/* Save stays in reach: it floats above the phone tabs, and beside them once they fold */}
-        <div className="pointer-events-none sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 transition-[translate,padding] duration-280 ease-diri max-md:-mx-1 max-md:-mb-6 max-md:tabs-folded:translate-y-18 max-md:tabs-folded:pl-19 md:static">
+        <div className="pointer-events-none sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 max-md:-mx-1 max-md:-mb-6 md:static">
           <Button type="submit" size="lg" onClick={() => heard && prepareSound()} disabled={isPending} aria-busy={isPending} className="pointer-events-auto w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 md:w-auto">
             {isPending && <DotLoader label="Saving" />}
             Save my day

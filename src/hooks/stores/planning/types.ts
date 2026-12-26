@@ -17,8 +17,6 @@ export interface PlanningNavigationActions {
     setStep: (step: number) => void;
     nextStep: () => void;
     prevStep: () => void;
-    canGoNext: () => boolean;
-    canGoBack: () => boolean;
 }
 export type PlanningNavigationSlice = PlanningNavigationState & PlanningNavigationActions;
 
@@ -79,7 +77,7 @@ export interface PlanningGoalsState {
 }
 export interface PlanningGoalsActions {
     // Step 4
-    addGoal: (text: string) => void;
+    addGoal: (text: string, category?: WheelOfLifeCategory) => void;
     removeGoal: (id: string) => void;
     updateGoal: (id: string, updates: Partial<SimplifiedGoal>) => void;
     updateGoalCategory: (id: string, category: WheelOfLifeCategory | undefined) => void;

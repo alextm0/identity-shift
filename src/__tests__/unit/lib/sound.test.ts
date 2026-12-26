@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SoundName } from '@/lib/sound/sounds';
+import type { Tone } from '@/lib/sound/sounds';
 
 type FakeState = AudioContextState | 'interrupted';
 
@@ -178,9 +178,9 @@ describe('sound player', () => {
   it('reuses a single AudioContext across prepareSound and playSound calls', async () => {
     const { prepareSound, playSound } = await import('@/lib/sound/player');
     prepareSound();
-    playSound('kept');
-    playSound('dayDone');
-    playSound('timerDone');
+    playSound('soft');
+    playSound('rise');
+    playSound('chime');
     expect(createdContexts).toHaveLength(1);
   });
 
@@ -203,11 +203,11 @@ describe('sound player', () => {
 
     it('starts over in the next tap, and only once', async () => {
       const { playSound } = await import('@/lib/sound/player');
-      playSound('kept');
+      playSound('soft');
       goAway();
       tapIs(true);
-      playSound('kept');
-      playSound('kept');
+      playSound('soft');
+      playSound('soft');
       expect(createdContexts.map((ctx) => ctx.state)).toEqual(['closed', 'running']);
       expect(createdContexts[1].oscillators.length).toBeGreaterThan(0);
     });
@@ -217,7 +217,7 @@ describe('sound player', () => {
       prepareSound();
       goAway();
       tapIs(false);
-      playSound('timerDone');
+      playSound('chime');
       expect(createdContexts).toHaveLength(1);
       expect(createdContexts[0].oscillators.length).toBeGreaterThan(0);
     });
@@ -225,7 +225,7 @@ describe('sound player', () => {
 
   it('leaves nothing connected once a sound has ended', async () => {
     const { playSound } = await import('@/lib/sound/player');
-    playSound('dayDone');
+    playSound('rise');
     const [{ oscillators, gains }] = createdContexts;
     for (const osc of oscillators) osc.onended?.();
     expect(oscillators.every((osc) => osc.connections.length === 0)).toBe(true);
@@ -247,8 +247,8 @@ describe('sound player', () => {
   });
 
   it('schedules soft-attacked, stopped oscillators through one low-pass filter and quiet master gain', async () => {
-    const { SOUNDS } = await import('@/lib/sound/sounds');
-    const names: SoundName[] = ['kept', 'dayDone', 'timerDone'];
+    const { TONES } = await import('@/lib/sound/sounds');
+    const names: Tone[] = ['soft', 'rise', 'chime'];
 
     for (const name of names) {
       vi.resetModules();
@@ -270,7 +270,7 @@ describe('sound player', () => {
       expect(master.connections).toContain(ctx.destination);
 
       // Every note has oscillators, all started and stopped after start
-      const noteCount = SOUNDS[name].length;
+      const noteCount = TONES[name].notes.length;
       expect(ctx.oscillators.length).toBeGreaterThanOrEqual(noteCount * 2);
       for (const osc of ctx.oscillators) {
         expect(osc.startedAt).not.toBeNull();
@@ -331,7 +331,7 @@ describe('sound player', () => {
       });
 
       const { playSound } = await import('@/lib/sound/player');
-      playSound('kept');
+      playSound('soft');
 
       const ctx = createdContexts[0];
       expect(ctx.resumeCalls).toBe(1);
@@ -360,7 +360,7 @@ describe('sound player', () => {
     });
 
     const { playSound } = await import('@/lib/sound/player');
-    playSound('kept');
+    playSound('soft');
 
     const ctx = createdContexts[0];
     expect(ctx.oscillators).toHaveLength(0);
@@ -383,7 +383,7 @@ describe('sound player', () => {
     Object.defineProperty(window, 'webkitAudioContext', { configurable: true, writable: true, value: undefined });
     let player = await import('@/lib/sound/player');
     expect(() => player.prepareSound()).not.toThrow();
-    expect(() => player.playSound('kept')).not.toThrow();
+    expect(() => player.playSound('soft')).not.toThrow();
 
     // 2. Throwing constructor
     vi.resetModules();
@@ -398,7 +398,7 @@ describe('sound player', () => {
     });
     player = await import('@/lib/sound/player');
     expect(() => player.prepareSound()).not.toThrow();
-    expect(() => player.playSound('dayDone')).not.toThrow();
+    expect(() => player.playSound('rise')).not.toThrow();
 
     // 3. Rejected resume()
     vi.resetModules();
@@ -408,7 +408,7 @@ describe('sound player', () => {
     });
     player = await import('@/lib/sound/player');
     expect(() => player.prepareSound()).not.toThrow();
-    expect(() => player.playSound('timerDone')).not.toThrow();
+    expect(() => player.playSound('chime')).not.toThrow();
     await Promise.resolve();
     await Promise.resolve();
 
@@ -418,12 +418,12 @@ describe('sound player', () => {
 });
 
 describe('sound data limits', () => {
-  it('defines valid notes for kept, dayDone, and timerDone within duration and pitch limits', async () => {
-    const { SOUNDS } = await import('@/lib/sound/sounds');
-    const names: SoundName[] = ['kept', 'dayDone', 'timerDone'];
+  it('keeps the first sound of each action within duration and pitch limits', async () => {
+    const { TONES } = await import('@/lib/sound/sounds');
+    const names: Tone[] = ['soft', 'rise', 'chime'];
 
     for (const name of names) {
-      const notes = SOUNDS[name];
+      const notes = TONES[name].notes;
       expect(notes.length).toBeGreaterThan(0);
       for (const note of notes) {
         expect(note.frequency).toBeGreaterThan(0);
@@ -434,31 +434,58 @@ describe('sound data limits', () => {
       }
     }
 
-    const total = (name: SoundName) => Math.max(...SOUNDS[name].map((n) => n.at + n.length));
+    const total = (name: Tone) => Math.max(...TONES[name].notes.map((n) => n.at + n.length));
 
     // kept: at most 0.6 s, 1-2 notes, 300-700 Hz
-    expect(SOUNDS.kept.length).toBeGreaterThanOrEqual(1);
-    expect(SOUNDS.kept.length).toBeLessThanOrEqual(2);
-    expect(total('kept')).toBeLessThanOrEqual(0.6);
-    for (const note of SOUNDS.kept) {
+    expect(TONES.soft.notes.length).toBeGreaterThanOrEqual(1);
+    expect(TONES.soft.notes.length).toBeLessThanOrEqual(2);
+    expect(total('soft')).toBeLessThanOrEqual(0.6);
+    for (const note of TONES.soft.notes) {
       expect(note.frequency).toBeGreaterThanOrEqual(300);
       expect(note.frequency).toBeLessThanOrEqual(700);
     }
 
     // dayDone: at most 1.8 s, 3-4 rising notes
-    expect(SOUNDS.dayDone.length).toBeGreaterThanOrEqual(3);
-    expect(SOUNDS.dayDone.length).toBeLessThanOrEqual(4);
-    expect(total('dayDone')).toBeLessThanOrEqual(1.8);
-    for (let i = 1; i < SOUNDS.dayDone.length; i += 1) {
-      expect(SOUNDS.dayDone[i].frequency).toBeGreaterThan(SOUNDS.dayDone[i - 1].frequency);
-      expect(SOUNDS.dayDone[i].at).toBeGreaterThan(SOUNDS.dayDone[i - 1].at);
+    expect(TONES.rise.notes.length).toBeGreaterThanOrEqual(3);
+    expect(TONES.rise.notes.length).toBeLessThanOrEqual(4);
+    expect(total('rise')).toBeLessThanOrEqual(1.8);
+    for (let i = 1; i < TONES.rise.notes.length; i += 1) {
+      expect(TONES.rise.notes[i].frequency).toBeGreaterThan(TONES.rise.notes[i - 1].frequency);
+      expect(TONES.rise.notes[i].at).toBeGreaterThan(TONES.rise.notes[i - 1].at);
     }
 
     // timerDone: at most 2.6 s, 2 spaced bell-like strokes distinct from kept/dayDone
-    expect(SOUNDS.timerDone).toHaveLength(2);
-    expect(total('timerDone')).toBeLessThanOrEqual(2.6);
-    expect(SOUNDS.timerDone[1].at - SOUNDS.timerDone[0].at).toBeGreaterThanOrEqual(0.5);
-    expect(SOUNDS.timerDone).not.toEqual(SOUNDS.kept);
-    expect(SOUNDS.timerDone).not.toEqual(SOUNDS.dayDone);
+    expect(TONES.chime.notes).toHaveLength(2);
+    expect(total('chime')).toBeLessThanOrEqual(2.6);
+    expect(TONES.chime.notes[1].at - TONES.chime.notes[0].at).toBeGreaterThanOrEqual(0.5);
+    expect(TONES.chime.notes).not.toEqual(TONES.soft.notes);
+    expect(TONES.chime.notes).not.toEqual(TONES.rise.notes);
+  });
+});
+
+describe('the sounds to choose from', () => {
+  it('has only playable notes, within three seconds', async () => {
+    const { TONES } = await import('@/lib/sound/sounds');
+    for (const [name, { notes }] of Object.entries(TONES)) {
+      if (name === 'none') continue;
+      expect(notes.length, name).toBeGreaterThan(0);
+      for (const note of notes) {
+        expect(note.level, name).toBeLessThanOrEqual(1);
+        expect(note.frequency, name).toBeGreaterThan(0);
+        expect(note.at + note.length, name).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('is what was chosen, and silence when sounds are off or none was chosen', async () => {
+    const { DEFAULT_TONES, toneFor } = await import('@/lib/sound/sounds');
+    const tones = { ...DEFAULT_TONES, kept: 'bell' as const };
+    expect(toneFor({ sounds: true, tones }, 'kept')).toBe('bell');
+    expect(toneFor({ sounds: true, tones }, 'takenBack')).toBe('none');
+    expect(toneFor({ sounds: false, tones }, 'kept')).toBe('none');
+    const { playSound } = await import('@/lib/sound/player');
+    const before = createdContexts.length;
+    playSound('none');
+    expect(createdContexts).toHaveLength(before);
   });
 });

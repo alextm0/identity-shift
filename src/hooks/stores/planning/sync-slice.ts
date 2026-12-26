@@ -17,7 +17,7 @@ const contentsOf = (state: PlanningStore): Partial<PlanningFormData> => ({
     futureYouLetter: state.futureYouLetter,
     goals: state.goals.filter(hasText),
     annualGoalIds: state.annualGoalIds,
-    annualGoals: state.annualGoals,
+    annualGoals: state.annualGoals.filter(hasText),
     antiVision: state.antiVision,
     antiGoals: state.antiGoals.filter(hasText),
     commitmentStatement: state.commitmentStatement,

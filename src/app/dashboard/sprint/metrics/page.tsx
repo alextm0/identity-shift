@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { getSprintMetricsData } from "@/queries/sprint-metrics";
 import { Page, PageHeader } from "@/components/layout/page";
 import { SprintMetricsPanel } from "@/components/sprints/sprint-metrics-panel";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { LinkList } from "@/components/ui/link-list";
 import { getUserNow } from "@/lib/user-time-zone";
@@ -26,12 +26,7 @@ export default async function SprintMetricsPage({
   return (
     <Page>
       <div>
-        <Button asChild variant="ghost" className="-mt-2 mb-1 -ml-3">
-          <Link href="/dashboard/sprint">
-            <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
-            Experiment
-          </Link>
-        </Button>
+        <BackLink href="/dashboard/sprint" label="Experiment" className="mb-4" />
         <PageHeader title="Numbers" description={sprint?.name} />
       </div>
 

@@ -34,11 +34,11 @@ beforeEach(() => {
 
 describe('an experiment for a goal of the coming year', () => {
   it.each([
-    ['is running', '2027-01-20', true, null],
-    ['is over and waits for its decision', '2026-12-28', false, { href: '/dashboard/sprint', label: 'Decide about your last experiment' }],
-  ])('that %s', async (_, end, attached, next) => {
+    ['is running', '2027-01-20', null, null],
+    ['is over and waits for its decision', '2026-12-28', 'over', { href: '/dashboard/sprint', label: 'Decide about your last experiment' }],
+  ])('that %s', async (_, end, attach, next) => {
     mocks.sprints.mockResolvedValue([experiment(end)]);
-    expect((await getYearData()).turn?.attached).toBe(attached);
+    expect((await getYearData()).turn?.attach).toBe(attach);
     const page = (await PlanningViewPage({ searchParams: Promise.resolve({}) })) as ReactElement<{ next: unknown }>;
     expect(page.props.next).toEqual(next);
   });

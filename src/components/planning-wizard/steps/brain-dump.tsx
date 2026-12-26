@@ -9,11 +9,11 @@ export function BrainDumpStep() {
 
     return (
         <>
-            <PageHeader title="Empty your head" description="Write down whatever is taking up space. No structure, no judgment." />
+            <PageHeader title="What’s on your mind?" />
             <WizardTextarea
                 id="brainDump"
                 label="What’s on your mind?"
-                helper="Five to ten lines is enough."
+                hideLabel
                 value={brainDump}
                 onChange={setBrainDump}
                 placeholder="Worries, tasks, ideas, regrets"

@@ -1,4 +1,4 @@
-import { SOUNDS, type SoundName } from './sounds';
+import { TONES, type Note, type Tone } from './sounds';
 
 type ContextState = AudioContextState | 'interrupted';
 type AudioWindow = Window & {
@@ -76,10 +76,10 @@ function getAudio(): { ctx: AudioContext; input: BiquadFilterNode } | null {
   return audio;
 }
 
-function scheduleSound(ctx: AudioContext, dest: AudioNode, name: SoundName): void {
+function scheduleSound(ctx: AudioContext, dest: AudioNode, name: Tone): void {
   try {
     const base = ctx.currentTime + START_LEAD;
-    for (const note of SOUNDS[name]) {
+    for (const note of TONES[name].notes as Note[]) {
       const start = base + note.at;
       const peakAt = start + ATTACK_SECONDS;
       const end = Math.max(peakAt + 0.01, start + note.length);
@@ -94,13 +94,18 @@ function scheduleSound(ctx: AudioContext, dest: AudioNode, name: SoundName): voi
       env.connect(dest);
 
       const fundamental = ctx.createOscillator();
-      fundamental.type = 'sine';
-      fundamental.frequency.value = note.frequency;
+      fundamental.type = note.wave ?? 'sine';
+      fundamental.frequency.setValueAtTime(note.frequency, start);
       fundamental.connect(env);
 
       const overtone = ctx.createOscillator();
       overtone.type = 'sine';
-      overtone.frequency.value = note.frequency * OVERTONE_RATIO;
+      const ratio = note.overtone ?? OVERTONE_RATIO;
+      overtone.frequency.setValueAtTime(note.frequency * ratio, start);
+      if (note.to) {
+        fundamental.frequency.exponentialRampToValueAtTime(note.to, end);
+        overtone.frequency.exponentialRampToValueAtTime(note.to * ratio, end);
+      }
       const overtoneGain = ctx.createGain();
       overtoneGain.gain.value = OVERTONE_GAIN;
       overtone.connect(overtoneGain);
@@ -142,7 +147,8 @@ export function prepareSound(): void {
 }
 
 /** Plays a soft sound by name. Drops the sound if a suspended context does not resume quickly. */
-export function playSound(name: SoundName): void {
+export function playSound(name: Tone): void {
+  if (name === 'none') return;
   try {
     const current = getAudio();
     if (!current) return;

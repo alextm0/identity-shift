@@ -9,13 +9,13 @@ export function FutureIdentityStep() {
 
     return (
         <>
-            <PageHeader title="Future identity" description="Describe what you do, not what you achieve." />
+            <PageHeader title="Who do you want to be?" />
             <WizardTextarea
                 id="futureIdentity"
-                label={`In December ${year}, I’m the kind of person who`}
+                label={`In December ${year}, I’m the kind of person who…`}
                 value={futureIdentity}
                 onChange={setFutureIdentity}
-                placeholder="keeps small promises daily"
+                placeholder="keeps small promises"
                 maxLength={1000}
                 rows={5}
             />

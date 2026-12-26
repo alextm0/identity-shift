@@ -75,7 +75,7 @@ export function PromiseCalendar({ days, commented, selected, onSelect }: Promise
         ))}
       </div>
       {!all && past.length > RECENT && (
-        <Button type="button" variant="ghost" onClick={() => setAll(true)} className="mt-1 -ml-3">
+        <Button type="button" variant="outline" onClick={() => setAll(true)} className="mt-2">
           Show all {past.length} days
         </Button>
       )}

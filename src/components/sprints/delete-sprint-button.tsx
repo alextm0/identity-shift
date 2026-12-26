@@ -25,8 +25,10 @@ export function DeleteSprintButton({ sprintId, sprintName, ended = false }: Dele
     try {
       await deleteSprintAction(sprintId);
       toast.success("Experiment deleted");
-      router.refresh();
       setShowConfirm(false);
+      // Its page is gone with it
+      router.push("/dashboard/sprint");
+      router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not delete it");
     } finally {
@@ -37,13 +39,12 @@ export function DeleteSprintButton({ sprintId, sprintName, ended = false }: Dele
   return (
     <>
       <Button
-        variant="ghost"
-        size="icon"
+        variant="outline"
         aria-label={`Delete “${sprintName}”`}
         onClick={() => setShowConfirm(true)}
         disabled={isDeleting}
       >
-        <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+        <Trash2 className="size-4 text-status-danger-ink" strokeWidth={1.75} aria-hidden /> Delete
       </Button>
 
       <ConfirmDialog

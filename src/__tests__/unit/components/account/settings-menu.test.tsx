@@ -18,6 +18,7 @@ describe('the settings menu', () => {
         expect(links()).toEqual([
             ['Today', '/account/settings/today'],
             ['Appearance', '/account/settings/appearance'],
+            ['Sounds', '/account/settings/sounds'],
             ['Vacations', '/account/settings/vacations'],
             ['Import', '/dashboard/import'],
             ['Export for AI', '/dashboard/export'],
@@ -34,7 +35,7 @@ describe('the settings menu', () => {
         search('Holiday');
         expect(links()).toEqual([['Vacations', '/account/settings/vacations']]);
         search('sounds');
-        expect(links()).toEqual([['Today', '/account/settings/today']]);
+        expect(links()).toEqual([['Sounds', '/account/settings/sounds']]);
         search('zzz');
         expect(links()).toEqual([]);
         expect(screen.getByText('Nothing matches “zzz”.')).toBeInTheDocument();

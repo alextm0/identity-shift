@@ -102,7 +102,7 @@ function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAd
         </ul>
       )}
       {canAdd && (
-        <Button type="button" variant="ghost" onClick={() => { append(newPromise()); setOpen(fields.length); }} className="-ml-3">
+        <Button type="button" variant="outline" onClick={() => { append(newPromise()); setOpen(fields.length); }}>
           <Plus className="size-4" aria-hidden /> Add a promise
         </Button>
       )}
@@ -258,7 +258,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {iconOnly ? (
-          <Button variant="ghost" size="icon" aria-label={`Edit “${sprintToEdit?.name}”`}>
+          <Button variant="secondary" size="icon" aria-label={`Edit “${sprintToEdit?.name}”`}>
             <Pencil className="size-4" strokeWidth={1.75} aria-hidden />
           </Button>
         ) : (
@@ -416,7 +416,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
 
           <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-4 sm:px-6">
             {step > 1 && (
-              <Button type="button" variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={isPending} className="mr-auto -ml-3">
+              <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)} disabled={isPending} className="mr-auto">
                 Back
               </Button>
             )}

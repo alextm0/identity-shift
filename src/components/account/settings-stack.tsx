@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react';
 import { AppearanceSettings } from '@/components/theme/appearance-settings';
 import { GoTo } from '@/components/layout/go-to';
 import { PageHeader, PageLoading } from '@/components/layout/page';
+import { BACK_LOOK } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { SPRING_SHEET } from '@/lib/motion/springs';
 import type { UserSettings } from '@/lib/user-settings';
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { AccountDetails } from './account-details';
 import { DaysOffSettings } from './days-off-settings';
 import { SettingsMenu } from './settings-menu';
+import { SoundSettings } from './sound-settings';
 import { TodaySettings } from './today-settings';
 
 export interface SettingsData {
@@ -29,6 +31,7 @@ const ROOT = '/account/settings';
 const PAGES: Record<string, { title: string; body: (data: SettingsData) => ReactNode }> = {
     [`${ROOT}/today`]: { title: 'Today', body: (data) => <TodaySettings initial={data.settings} /> },
     [`${ROOT}/appearance`]: { title: 'Appearance', body: () => <AppearanceSettings /> },
+    [`${ROOT}/sounds`]: { title: 'Sounds', body: (data) => <SoundSettings initial={data.settings} /> },
     [`${ROOT}/vacations`]: { title: 'Vacations', body: (data) => <DaysOffSettings initial={data.settings.daysOff} today={data.today} /> },
     [`${ROOT}/account`]: { title: 'Account', body: (data) => <AccountDetails name={data.name} email={data.email} sessionId={data.sessionId} /> },
 };
@@ -114,7 +117,7 @@ function SubPage({ href, active, instant, enters, lift, data, onBack, onPull }: 
         >
             <div className={COLUMN}>
                 <div>
-                    <Button asChild variant="ghost" className="-ml-3 active:duration-0">
+                    <Button asChild variant="secondary" className={cn(BACK_LOOK, 'mb-4 active:duration-0')}>
                         <a href={ROOT} onClick={(event) => { event.preventDefault(); onBack(); }}>
                             <ChevronLeft className="size-5" strokeWidth={2} aria-hidden /> Settings
                         </a>

@@ -1,7 +1,7 @@
 
 import type { StateCreator } from "zustand";
 import type { PlanningStore, PlanningNavigationSlice } from "./types";
-import { canGoNextStep, canGoBackStep } from "@/lib/validators/planning-steps";
+import { PLANNING_STEPS } from "@/lib/constants/planning";
 
 export const createPlanningNavigationSlice: StateCreator<
     PlanningStore,
@@ -15,7 +15,7 @@ export const createPlanningNavigationSlice: StateCreator<
 
     nextStep: () => {
         const currentStep = get().currentStep;
-        if (currentStep < 9) { // Hardcoded 9, should ideally be dynamic but following original pattern
+        if (currentStep < PLANNING_STEPS.length) {
             set({ currentStep: currentStep + 1, isDirty: true });
         }
     },
@@ -25,21 +25,5 @@ export const createPlanningNavigationSlice: StateCreator<
         if (currentStep > 1) {
             set({ currentStep: currentStep - 1, isDirty: true });
         }
-    },
-
-    canGoNext: () => {
-        const state = get();
-        return canGoNextStep({
-            currentStep: state.currentStep,
-            goals: state.goals,
-            annualGoalIds: state.annualGoalIds,
-            annualGoals: state.annualGoals,
-            antiGoals: state.antiGoals,
-            signatureImage: state.signatureImage,
-        });
-    },
-
-    canGoBack: () => {
-        return canGoBackStep(get().currentStep);
     },
 });

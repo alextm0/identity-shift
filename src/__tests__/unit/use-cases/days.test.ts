@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyLog, Feeling, HabitDay, SprintWithDetails } from "@/lib/types";
-import { buildDays, monthsOf, searchDays, type DaysInput } from "@/use-cases/days";
+import { buildDays, isEmptyDay, monthsOf, searchDays, type DaysInput } from "@/use-cases/days";
 
 const at = (key: string) => new Date(`${key}T10:00:00Z`);
 const promise = (id: string, over: object = {}) => ({ id, text: id, type: "daily", kind: "do", scheduleDays: [0, 1, 2, 3, 4, 5, 6], ...over });
@@ -62,24 +62,16 @@ describe("buildDays", () => {
 });
 
 describe("monthsOf", () => {
-  it("joins empty days, and keeps today on its own row", () => {
-    const [month] = monthsOf(build({ logs: [log("2026-11-02")] }), "2026-11-05");
-    expect(month.rows.map((row) => (row.type === "day" ? row.day.key : `${row.from} ${row.to} ${row.count}`)))
-      .toEqual(["2026-11-05", "2026-11-03 2026-11-04 2", "2026-11-02"]);
+  it("gives every day its own row, newest first, also the ones without a record", () => {
+    const months = monthsOf(build({ logs: [log("2026-10-31")] }));
+    expect(months.map((month) => month.key)).toEqual(["2026-11", "2026-10"]);
+    expect(months[0].days.map((day) => day.key)).toEqual(["2026-11-05", "2026-11-04", "2026-11-03", "2026-11-02", "2026-11-01"]);
   });
 
-  it("marks a run of unwritten days on which something was owed, so that they can be logged", () => {
-    const [owed] = monthsOf(build({ logs: [log("2026-11-02")] }), "2026-11-05");
-    expect(owed.rows[1]).toMatchObject({ type: "empty", count: 2, owed: true });
-    // Nothing is due on a Wednesday or a Thursday here
-    const mondays = { ...sprint, goals: [{ ...sprint.goals[0], promises: [promise("write", { scheduleDays: [1] })] }] } as unknown as SprintWithDetails;
-    const [free] = monthsOf(build({ sprints: [mondays], logs: [log("2026-11-02")] }), "2026-11-05");
-    expect(free.rows[1]).toMatchObject({ type: "empty", count: 2, owed: false });
-  });
-
-  it("keeps a day that only another app knows about", () => {
+  it("tells a day that only another app knows about from an empty one", () => {
     const habitDays = [{ day: "2026-11-03", habit: "Read", kind: "do", state: "kept" } as HabitDay];
-    expect(monthsOf(build({ habitDays }), "2026-11-05")[0].rows.filter((row) => row.type === "day")).toHaveLength(2);
+    const [month] = monthsOf(build({ habitDays }));
+    expect(month.days.filter((day) => !isEmptyDay(day)).map((day) => day.key)).toEqual(["2026-11-03"]);
   });
 });
 
@@ -126,7 +118,7 @@ describe("comments on promises", () => {
   it("counts a day with only a comment as one with something on it, and finds it by its words", () => {
     const days = build({ today: "2026-11-05", sprints: [sprint], notes: [note("write", "2026-10-20", "Before it began")] });
     const before = days.find((day) => day.key === "2026-10-20")!;
-    expect(monthsOf(days, "2026-11-05").flatMap((month) => month.rows).some((row) => row.type === "day" && row.day === before)).toBe(true);
+    expect(isEmptyDay(before)).toBe(false);
     expect(searchDays(days, "before it").map((match) => match.day.key)).toEqual(["2026-10-20"]);
   });
 });

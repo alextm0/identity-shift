@@ -211,10 +211,10 @@ describe('what the sheet shows', () => {
 
     it('offers to edit the experiment only where the page says how', () => {
         const { unmount } = render(sheet());
-        expect(screen.queryByRole('link', { name: 'Edit experiment' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
         unmount();
         render(sheet({ editHref: '/dashboard/sprint?edit=s1' }));
-        expect(screen.getByRole('link', { name: 'Edit experiment' })).toHaveAttribute('href', '/dashboard/sprint?edit=s1');
+        expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/dashboard/sprint?edit=s1');
     });
 
     it('draws every day it was ever kept, and counts the share of the experiment it is in now', () => {

@@ -99,7 +99,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
               <Button type="button" variant="outline" aria-label={`Change promise ${i + 1}`} onClick={() => setOpen(i)}>Change</Button>
             )}
             {promises.length > 1 && open === i && (
-              <Button type="button" variant="ghost" aria-label={`Remove promise ${i + 1}`} onClick={() => remove(i)} className="-ml-3">
+              <Button type="button" variant="outline" aria-label={`Remove promise ${i + 1}`} onClick={() => remove(i)}>
                 Remove this promise
               </Button>
             )}

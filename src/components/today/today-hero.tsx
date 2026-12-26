@@ -56,25 +56,19 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
 
 const inARow = (count: number) => (count === 1 ? '1 day' : `${count} days in a row`);
 
-function message(parts: RingPart[], streak: Streak, showStreak: boolean, open: number) {
+function message(parts: RingPart[], streak: Streak, showStreak: boolean, open: number): { title: string; text?: string } {
   const kept = parts.filter((p) => p.kept).length;
   const left = parts.length - kept;
   // What should be avoided can only be counted once the day is over
   if (left === 0 && open > 0) {
     return { title: parts.length > 0 ? 'All done, clean so far' : 'Clean so far', text: 'Finish the day tonight to count it.' };
   }
-  if (parts.length === 0) return { title: 'Nothing is owed today', text: 'What you keep anyway still counts.' };
+  if (parts.length === 0) return { title: 'Nothing is owed today' };
   if (left === 0) {
     const longest = showStreak && streak.current > 1 && streak.current === streak.best;
-    return { title: 'Everything kept', text: longest ? 'Your longest run so far.' : 'The day is done.' };
+    return { title: 'Everything kept', text: longest ? 'Your longest run so far.' : undefined };
   }
-  if (kept > 0) return { title: `${left} to go`, text: `${kept} kept already.` };
-  const title = `${left} to keep today`;
-  if (!showStreak) return { title, text: 'One tap each.' };
-  return {
-    title,
-    text: streak.before > 0 ? `Keep one to make it ${inARow(streak.before + 1)}.` : 'The first one starts a new run.',
-  };
+  return { title: kept > 0 ? `${left} to go` : `${left} to keep today` };
 }
 
 interface TodayHeroProps {
@@ -90,7 +84,7 @@ interface TodayHeroProps {
 /** How far today is, and how long the run is. */
 export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: TodayHeroProps) {
   const { title, text } = backOn
-    ? { title: 'Day off', text: `Nothing is owed until ${formatDay(backOn, 'EEEE, MMMM d')}.` }
+    ? { title: 'Day off', text: `Until ${formatDay(backOn, 'EEEE, MMMM d')}` }
     : message(parts, streak, showStreak, open);
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
@@ -98,7 +92,7 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: Today
       <div className="min-w-0 space-y-1.5">
         <div aria-live="polite">
           <p className="diri-display text-ink">{title}</p>
-          <p className="diri-body text-ink-secondary">{text}</p>
+          {text && <p className="diri-body text-ink-secondary">{text}</p>}
         </div>
         {showStreak && streak.best > 0 && (
           <p className="diri-body flex flex-wrap items-center gap-x-1.5 tabular-nums text-ink-secondary">
@@ -107,8 +101,8 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: Today
               strokeWidth={2}
               aria-hidden
             />
-            <span className="font-medium text-ink">{streak.current > 0 ? inARow(streak.current) : 'No run yet'}</span>
-            <span>best {streak.best}</span>
+            {streak.current > 0 && <span className="font-medium text-ink">{inARow(streak.current)}</span>}
+            {streak.best > streak.current && <span>{streak.current > 0 ? 'best' : 'Best run'} {streak.best}</span>}
           </p>
         )}
       </div>

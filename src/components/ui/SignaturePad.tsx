@@ -75,7 +75,7 @@ export function SignaturePad({ value, onChange }: SignaturePadProps) {
       <div className="flex min-h-[var(--control-h)] items-center justify-between gap-4">
         <p className="diri-body font-medium text-ink">Your signature</p>
         {value && (
-          <Button type="button" variant="ghost" onClick={clear} className="-mr-[var(--control-pad-x)]">
+          <Button type="button" variant="outline" onClick={clear}>
             Clear
           </Button>
         )}

@@ -26,14 +26,14 @@ export function EditableDetailsSection({
     } = useEditableSection({
         initialValue: initialDetails || "",
         onSave: async (val) => updateOtherDetailsAction(reviewId, val),
-        successMessage: "Details updated",
-        errorMessage: "Failed to update details"
+        successMessage: "Saved",
+        errorMessage: "Could not save. Try again."
     });
 
     return (
         <EditableSection
-            title="Other details"
-            editLabel="Edit details"
+            title="Never forget"
+            editLabel="Edit what you never want to forget"
             isEditing={isEditing}
             isSaving={isSaving}
             onEdit={() => setIsEditing(true)}
@@ -42,12 +42,12 @@ export function EditableDetailsSection({
         >
             {isEditing ? (
                 <Textarea
-                    aria-label="Other details"
+                    aria-label="What you never want to forget"
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
-                    placeholder="Add more details about your year..."
+                    placeholder="The evening when…"
                     maxLength={MAX_DETAILS_LENGTH}
-                    className="min-h-40"
+                    className="min-h-40 rounded-2xl p-4"
                     autoFocus
                 />
             ) : (
@@ -55,7 +55,7 @@ export function EditableDetailsSection({
                     {value ? (
                         <p className="diri-body whitespace-pre-wrap text-pretty text-ink">{value}</p>
                     ) : (
-                        <p className="diri-body text-ink-secondary">No details recorded</p>
+                        <p className="diri-body text-ink-secondary">Nothing written</p>
                     )}
                 </div>
             )}

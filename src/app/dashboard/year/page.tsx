@@ -4,13 +4,12 @@ import { Page, PageHeader } from "@/components/layout/page";
 import { Figures } from "@/components/reviews/figures";
 import { Button } from "@/components/ui/button";
 import { LinkList } from "@/components/ui/link-list";
-import { QuietAreas } from "@/components/year/area-list";
+import { IdentityCard } from "@/components/year/identity-card";
 import { YearDays } from "@/components/year/year-days";
 import { YearGoals } from "@/components/year/year-goals";
 import { YearTurn } from "@/components/year/year-turn";
 import { YearWheel } from "@/components/year/year-wheel";
 import { getYearData } from "@/queries/year";
-import { lifeAreas } from "@/use-cases/areas";
 import { yearGoals } from "@/use-cases/year";
 import { cn } from "@/lib/utils";
 
@@ -25,17 +24,8 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
   const begun = year <= calendarYear;
   const reviewed = review?.status === "completed";
   const { total } = record;
-  const areas = lifeAreas(goals, record.byGoal, reviewed ? review.ratings : plan?.wheelOfLife, plan?.targetWheelOfLife);
-  const isOver = year < calendarYear;
-
-  const links = [
-    ...(plan?.status === "completed" || goals.length > 0
-      ? [{ href: `/dashboard/planning/view?year=${year}`, label: `The whole ${year} plan` }]
-      : []),
-    ...(reviewed ? [{ href: `/review/${year}`, label: `${year} review` }] : []),
-    { href: "/dashboard/monthly", label: "Monthly review" },
-    { href: "/dashboard/sprint", label: "Experiments" },
-  ];
+  const hasPlan = plan?.status === "completed" || goals.length > 0;
+  const planHref = `/dashboard/planning/view?year=${year}`;
 
   return (
     <Page width="default">
@@ -60,29 +50,15 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
         </nav>
       </PageHeader>
 
-      {plan?.futureIdentity && (
-        <section aria-labelledby="identity-title" className="max-w-2xl">
-          <h2 id="identity-title" className="diri-body text-ink-secondary">In December {year}, I’m the kind of person who…</h2>
-          <p className="diri-title mt-1 wrap-anywhere text-pretty text-ink">{plan.futureIdentity}</p>
-        </section>
-      )}
+      {plan?.futureIdentity && <IdentityCard year={year} text={plan.futureIdentity} href={hasPlan ? planHref : undefined} />}
 
-      {turn && <YearTurn turn={turn} />}
+      {turn && <YearTurn steps={turn} />}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="goals-title" className="space-y-3">
-          <h2 id="goals-title" className="diri-title text-ink">Areas of life</h2>
+          <h2 id="goals-title" className="diri-title text-ink">Goals</h2>
           {plan && goals.length > 0 ? (
-            <>
-              <YearGoals
-                planId={plan.id}
-                areas={areas.filter((a) => a.goals.length > 0)}
-                records={record.byGoal}
-                closing={closing}
-                open={!isOver}
-              />
-              <QuietAreas areas={areas.filter((a) => a.goals.length === 0)} title={isOver ? `No goal in ${year}` : "Nothing going on"} />
-            </>
+            <YearGoals planId={plan.id} goals={goals} records={record.byGoal} closing={closing} />
           ) : (
             <div className="diri-surface-2 rounded-2xl p-5">
               <p className="diri-body text-ink-secondary">
@@ -129,7 +105,15 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
         </>
       )}
 
-      <LinkList links={links} />
+      {/* The plan opens from its first card, and without one from here */}
+      {((hasPlan && !plan?.futureIdentity) || reviewed) && (
+        <LinkList
+          links={[
+            ...(hasPlan && !plan?.futureIdentity ? [{ href: planHref, label: `The whole ${year} plan` }] : []),
+            ...(reviewed ? [{ href: `/review/${year}`, label: `${year} review` }] : []),
+          ]}
+        />
+      )}
     </Page>
   );
 }

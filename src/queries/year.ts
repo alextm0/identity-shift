@@ -9,6 +9,7 @@ import { dayKey, toStoredDay, getCurrentReviewAndPlanningYears } from "@/lib/dat
 import { getUserNow } from "@/lib/user-time-zone";
 import { parseWheelRatings } from "@/lib/type-helpers";
 import { buildYearRecord, goalChoices, yearGoals } from "@/use-cases/year";
+import { planShare, reviewShare, type YearSteps } from "@/use-cases/year-steps";
 
 /** Plans whose goals an experiment can serve now: the coming year's in December, and this year's. */
 export async function getGoalChoices(userId: string, now: Date) {
@@ -96,12 +97,13 @@ export async function getYearData(requested?: number) {
             ? {
                 reviewYear,
                 planningYear,
-                review: turnReview?.status === "completed" ? "done" as const : turnReview ? "started" as const : "open" as const,
-                plan: nextPlan?.status === "completed" ? "done" as const : nextPlan ? "started" as const : "open" as const,
-                attached: sprints.some((s) => s.active && !isOver(s) && s.goals.some((g) => yearGoals(nextPlan).some((a) => a.id === g.goalId))),
-                /** "over" still waits for its decision, and only then can the next one start. */
-                experiment: !open ? "none" as const : isOver(open) ? "over" as const : "running" as const,
-            }
+                review: reviewShare(turnReview),
+                plan: planShare(nextPlan),
+                attach: sprints.some((s) => s.active && !isOver(s) && s.goals.some((g) => yearGoals(nextPlan).some((a) => a.id === g.goalId)))
+                    ? null
+                    // "over" still waits for its decision, and only then can the next one start
+                    : !open ? "none" as const : isOver(open) ? "over" as const : "running" as const,
+            } satisfies YearSteps
             : null,
     };
 }

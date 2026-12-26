@@ -19,7 +19,7 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
             <div className="diri-surface-2 divide-y divide-border overflow-clip rounded-2xl">
                 {backlogGoals.length > 0 && (
                     <Disclosure
-                        title="Goal backlog"
+                        title="Other goals"
                         detail={<span className="diri-caption tabular-nums">{backlogGoals.length}</span>}
                     >
                         <ul className="diri-body list-disc space-y-1.5 pl-5 text-ink-secondary marker:text-ink-muted">
@@ -28,7 +28,7 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
                     </Disclosure>
                 )}
                 {hasAntiGoals && (
-                    <Disclosure title="Anti-goals">
+                    <Disclosure title="Who I refuse to become">
                         <div className="diri-body space-y-4 text-ink-secondary">
                             {antiGoals.length > 0 && (
                                 <ul className="list-disc space-y-1.5 pl-5 marker:text-ink-muted">
@@ -37,7 +37,7 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
                             )}
                             {antiVision && (
                                 <div>
-                                    <h3 className="diri-caption text-ink-muted">If it goes wrong</h3>
+                                    <h3 className="diri-caption text-ink-muted">If I failed</h3>
                                     <p className="mt-0.5 whitespace-pre-wrap">{antiVision}</p>
                                 </div>
                             )}
@@ -45,12 +45,12 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
                     </Disclosure>
                 )}
                 {futureYouLetter && (
-                    <Disclosure title="Letter to future you">
+                    <Disclosure title="Letter to myself">
                         <p className="diri-body max-w-prose whitespace-pre-wrap text-ink-secondary">{futureYouLetter}</p>
                     </Disclosure>
                 )}
                 {brainDump && (
-                    <Disclosure title="Brain dump">
+                    <Disclosure title="What was on my mind">
                         <p className="diri-body max-w-prose whitespace-pre-wrap text-ink-secondary">{brainDump}</p>
                     </Disclosure>
                 )}

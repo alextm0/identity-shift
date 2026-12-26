@@ -1,61 +1,58 @@
 import Link from "next/link";
-import { Check, ChevronRight } from "lucide-react";
-import type { YearData } from "@/queries/year";
+import { Check, ChevronRight, Flag, FlaskConical, History, type LucideIcon } from "lucide-react";
+import type { YearSteps } from "@/use-cases/year-steps";
 import { cn } from "@/lib/utils";
 
-const STATE = { done: "Done", started: "Started", open: "Not started" };
+const SIZE = 48;
+const STROKE = 4;
+const RADIUS = (SIZE - STROKE) / 2;
+const LENGTH = 2 * Math.PI * RADIUS;
 
-/** The three steps that carry someone from one year into the next. */
-export function YearTurn({ turn }: { turn: NonNullable<YearData["turn"]> }) {
-  const steps = [
-    {
-      label: `Review ${turn.reviewYear}`,
-      state: turn.review,
-      href: turn.review === "done" ? `/review/${turn.reviewYear}` : "/review",
-    },
-    {
-      label: `Plan ${turn.planningYear}`,
-      state: turn.plan,
-      href: turn.plan === "done" ? "/dashboard/planning/view" : "/dashboard/planning",
-    },
-    {
-      label: {
-        running: `Attach your experiment to a ${turn.planningYear} goal`,
-        over: "Decide about your last experiment",
-        none: `Start an experiment for a ${turn.planningYear} goal`,
-      }[turn.experiment],
-      state: turn.attached ? "done" as const : "open" as const,
-      href: turn.experiment === "none" ? "/dashboard/start" : "/dashboard/sprint",
-    },
+/** How far along it is, around what it is. */
+function StepRing({ icon: Icon, share }: { icon: LucideIcon; share: number }) {
+  const done = share >= 1;
+  return (
+    <span aria-hidden className="relative flex size-9 shrink-0 items-center justify-center">
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} fill="none" strokeWidth={STROKE} className="absolute inset-0 size-full -rotate-90">
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="stroke-fill-active" />
+        {share > 0 && (
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} strokeLinecap="round" strokeDasharray={`${share * LENGTH} ${LENGTH}`} className={done ? "stroke-status-active" : "stroke-primary"} />
+        )}
+      </svg>
+      {done ? <Check className="size-5 text-status-active-ink" strokeWidth={2.5} /> : <Icon className="size-5 text-ink" strokeWidth={1.75} />}
+    </span>
+  );
+}
+
+const TILE = "diri-focus diri-surface-2 flex min-h-18 items-center gap-2 rounded-2xl px-2.5 py-3 transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.98]";
+const spoken = (share: number) => (share >= 1 ? "done" : share > 0 ? `${Math.round(share * 100)} percent done` : "not started");
+
+/** The turn of the year: review the old one, plan the next, then start on it. Rings show how far each is. */
+export function YearTurn({ steps, className }: { steps: YearSteps; className?: string }) {
+  const { reviewYear, planningYear, review, plan, attach } = steps;
+  if (review >= 1 && plan >= 1 && !attach) return null;
+  const tiles = [
+    { label: `Review ${reviewYear}`, icon: History, share: review, href: review >= 1 ? `/review/${reviewYear}` : "/review" },
+    { label: `Plan ${planningYear}`, icon: Flag, share: plan, href: plan >= 1 ? "/dashboard/planning/view" : "/dashboard/planning" },
   ];
-  const next = steps.findIndex((s) => s.state !== "done");
-  if (steps.every((s) => s.state === "done")) return null;
 
   return (
-    <section aria-labelledby="turn-title" className="space-y-3">
-      <h2 id="turn-title" className="diri-title text-ink">From {turn.reviewYear} to {turn.planningYear}</h2>
-      <ol className="diri-surface-2 divide-y divide-border overflow-clip rounded-2xl">
-        {steps.map((step, i) => (
-          <li key={step.href}>
-            <Link href={step.href} className="diri-focus flex min-h-13 items-center gap-3 rounded-2xl px-4 py-2.5 transition-colors duration-140 hover:bg-fill-hover">
-              <span
-                aria-hidden
-                className={cn(
-                  "diri-caption flex size-6 shrink-0 items-center justify-center rounded-full tabular-nums",
-                  step.state === "done" ? "bg-status-active text-status-active-fg" : i === next ? "bg-primary text-primary-foreground" : "bg-fill-active text-ink"
-                )}
-              >
-                {step.state === "done" ? <Check className="size-3.5" strokeWidth={2.5} /> : i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="diri-body block text-ink">{step.label}</span>
-                <span className="diri-caption block text-ink-secondary">{STATE[step.state]}</span>
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <nav aria-label={`From ${reviewYear} to ${planningYear}`} className={cn("grid grid-cols-2 gap-3", className)}>
+      {tiles.map(({ label, icon, share, href }) => (
+        <Link key={href} href={href} className={TILE}>
+          <StepRing icon={icon} share={share} />
+          <span className="diri-body min-w-0 font-medium whitespace-nowrap text-ink">{label}<span className="sr-only">, {spoken(share)}</span></span>
+        </Link>
+      ))}
+      {plan >= 1 && attach && (
+        <Link href={attach === "none" ? "/dashboard/start" : "/dashboard/sprint"} className={cn(TILE, "col-span-2")}>
+          <StepRing icon={FlaskConical} share={0} />
+          <span className="diri-body min-w-0 flex-1 font-medium text-ink">
+            {{ running: `Link your experiment to a ${planningYear} goal`, over: "Decide about your last experiment", none: `Start on a ${planningYear} goal` }[attach]}
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+        </Link>
+      )}
+    </nav>
   );
 }

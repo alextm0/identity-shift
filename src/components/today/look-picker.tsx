@@ -1,12 +1,12 @@
 'use client';
 
-import { useId } from 'react';
-import { PROMISE_COLORS, PROMISE_ICONS, type PromiseColor, type PromiseIconName, type PromiseView } from '@/lib/promise-look';
+import { useId, type ReactNode } from 'react';
+import { PROMISE_COLORS, PROMISE_ICONS, PROMISE_VIEWS, type PromiseColor, type PromiseIconName, type PromiseView } from '@/lib/promise-look';
 import { cn } from '@/lib/utils';
 import { iconLabel, PromiseIcon } from './promise-icon';
 
 /** What a card can show of its record. */
-export const PROMISE_VIEW_LABELS: Record<PromiseView, string> = { days: 'Days', week: 'This week', weeks: 'Weeks', none: 'Nothing' };
+const VIEW_LABELS: Record<PromiseView, string> = { days: 'Every day', week: 'This week', weeks: 'By week', none: 'Nothing' };
 
 const choice = 'flex size-11 cursor-pointer items-center justify-center rounded-xl has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus';
 
@@ -63,5 +63,47 @@ export function LookPicker({ color: chosenColor, icon: chosenIcon, onChange }: L
         </div>
       </fieldset>
     </>
+  );
+}
+
+const small = ['bg-hue', 'bg-hue', 'bg-hue/25', 'bg-hue', 'bg-hue', 'bg-hue', 'bg-hue/25'];
+
+const PREVIEWS: Record<PromiseView, ReactNode> = {
+  days: (
+    <span className="grid grid-cols-7 gap-1">
+      {[...small, ...small.toReversed()].map((shade, i) => <span key={i} className={cn('size-2.5 rounded-[3px]', shade)} />)}
+    </span>
+  ),
+  week: <span className="flex gap-1">{small.map((shade, i) => <span key={i} className={cn('size-2.5 rounded-full', shade)} />)}</span>,
+  weeks: (
+    <span className="flex h-6 items-end gap-1">
+      {[40, 70, 55, 100, 85].map((height) => <span key={height} style={{ height: `${height}%` }} className="w-3 rounded-[3px] bg-hue" />)}
+    </span>
+  ),
+  none: <span className="h-0.5 w-6 rounded-full bg-ink-muted" />,
+};
+
+/** What the card of one promise shows of its days, picked by how it looks. */
+export function ViewPicker({ value, color, onChange }: { value: PromiseView; color: PromiseColor; onChange: (view: PromiseView) => void }) {
+  const id = useId();
+  return (
+    <fieldset data-hue={color}>
+      <legend className="diri-body mb-2 text-ink">On the card</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {PROMISE_VIEWS.map((view) => (
+          <label
+            key={view}
+            className={cn(
+              'flex min-h-22 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border transition-[background-color,border-color] duration-140 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus',
+              value === view ? 'border-hue bg-hue/14' : 'border-border hover:bg-fill-hover'
+            )}
+          >
+            <input type="radio" name={`${id}-view`} value={view} checked={value === view} onChange={() => onChange(view)} className="sr-only" />
+            <span aria-hidden className="flex h-6 items-center">{PREVIEWS[view]}</span>
+            <span className="diri-caption text-ink">{VIEW_LABELS[view]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

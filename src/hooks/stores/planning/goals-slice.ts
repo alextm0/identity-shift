@@ -15,13 +15,14 @@ export const createPlanningGoalsSlice: StateCreator<
     annualGoals: [],
 
     // Step 4 Actions
-    addGoal: (text) => {
+    addGoal: (text, category) => {
         const trimmedText = text.trim();
         if (!trimmedText) return;
 
         const goal: SimplifiedGoal = {
             id: crypto.randomUUID(),
             text: trimmedText,
+            category,
             createdAt: new Date(),
         };
         set((state) => ({

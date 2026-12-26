@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LogoutAllButton } from '@/components/account/logout-all-button';
 import { SessionsList } from '@/components/account/sessions-list';
 import { TodaySettings } from '@/components/account/today-settings';
+import { SoundSettings } from '@/components/account/sound-settings';
 import { DEFAULT_SETTINGS } from '@/lib/user-settings';
 
 const mocks = vi.hoisted(() => ({
@@ -76,25 +77,39 @@ describe('SessionsList', () => {
 });
 
 describe('TodaySettings', () => {
-    it('plays kept when Sounds is turned on and stays silent when turned off', async () => {
-        const { unmount } = render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, sounds: false }} />);
-        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
-        expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('kept');
-        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: true }));
-        unmount();
-
-        vi.clearAllMocks();
-        mocks.changeSettings.mockResolvedValue({ success: true });
-        render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, sounds: true }} />);
-        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
-        expect(mocks.playSound).not.toHaveBeenCalled();
-        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: false }));
-    });
-
     it('does not play sound when another switch is turned on', async () => {
         render(<TodaySettings initial={{ ...DEFAULT_SETTINGS, celebrate: false }} />);
         fireEvent.click(screen.getByRole('switch', { name: 'Celebrate' }));
         expect(mocks.playSound).not.toHaveBeenCalled();
         await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ celebrate: true }));
+    });
+});
+
+describe('SoundSettings', () => {
+    it('plays when it is turned on, and stays silent when it is turned off', async () => {
+        const { unmount } = render(<SoundSettings initial={{ ...DEFAULT_SETTINGS, sounds: false }} />);
+        expect(screen.queryByRole('radio')).toBeNull();
+        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
+        expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('soft');
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: true }));
+        unmount();
+
+        vi.clearAllMocks();
+        mocks.changeSettings.mockResolvedValue({ success: true });
+        render(<SoundSettings initial={DEFAULT_SETTINGS} />);
+        fireEvent.click(screen.getByRole('switch', { name: 'Sounds' }));
+        expect(mocks.playSound).not.toHaveBeenCalled();
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ sounds: false }));
+    });
+
+    it('plays a sound when it is picked, and changes only its own action', async () => {
+        mocks.changeSettings.mockResolvedValue({ success: true });
+        render(<SoundSettings initial={DEFAULT_SETTINGS} />);
+        const done = screen.getByRole('group', { name: 'Day finished' });
+        expect(within(done).getByRole('radio', { name: 'Rise' })).toBeChecked();
+        fireEvent.click(within(done).getByRole('radio', { name: 'Harp' }));
+        expect(mocks.playSound).toHaveBeenCalledExactlyOnceWith('harp');
+        await waitFor(() => expect(mocks.changeSettings).toHaveBeenCalledWith({ tones: { ...DEFAULT_SETTINGS.tones, dayDone: 'harp' } }));
+        expect(within(done).getByRole('radio', { name: 'Harp' })).toBeChecked();
     });
 });

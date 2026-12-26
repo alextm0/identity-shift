@@ -1,5 +1,6 @@
 
 import type { Metadata } from "next";
+import { toneFor } from '@/lib/sound/sounds';
 import { getRequiredSession } from "@/lib/auth/server";
 import { getDailyData } from "@/queries/daily";
 import { DailyLogForm } from "@/components/daily/daily-log-form";
@@ -59,7 +60,7 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
         targetDate={targetDate}
         timeZone={timeZone}
         yearGoals={servedGoals}
-        sounds={settings.sounds}
+        tone={toneFor(settings, 'dayDone')}
         back={from ? FROM[from] : undefined}
         before={dayLink(-1)}
         after={dayKey(targetDate) < dayKey(today) ? dayLink(1) : undefined}

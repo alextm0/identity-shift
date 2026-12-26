@@ -1,41 +1,63 @@
 "use client";
 
+import { useState } from "react";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { PageHeader } from "@/components/layout/page";
-import { LIFE_DIMENSIONS, DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
-import { ItemListInput } from "../ui/item-list-input";
+import { AreaSelect, AreaTile } from "@/components/ui/area-tile";
+import { EntryList } from "@/components/ui/entry-list";
+import { areaLook } from "@/lib/life-areas";
+import { cn } from "@/lib/utils";
+import { LIFE_DIMENSIONS, type LifeDimension } from "@/lib/validators/yearly-review";
 
 export function GoalBacklogStep() {
     const { goals, addGoal, removeGoal, updateGoal, updateGoalCategory, year } = usePlanningStore();
+    const [area, setArea] = useState<LifeDimension | undefined>();
 
     return (
         <>
-            <PageHeader
-                title="Goal backlog"
-                description={`List everything you might want from ${year}. Rough wording is fine, you choose in the next step.`}
-            />
-            <ItemListInput
-                label="Add a goal"
+            <PageHeader title={`What do you want from ${year}?`} />
+
+            {/* Pick a part of life, then say what you want in it */}
+            <div role="group" aria-label="Part of life" className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+                {LIFE_DIMENSIONS.map((dim) => {
+                    const { icon: Icon, short, label } = areaLook(dim);
+                    const count = goals.filter((goal) => goal.category === dim).length;
+                    const isOn = dim === area;
+                    return (
+                        <button
+                            key={dim}
+                            type="button"
+                            aria-pressed={isOn}
+                            aria-label={`${label}, ${count} ${count === 1 ? "goal" : "goals"}`}
+                            onClick={() => setArea(isOn ? undefined : dim)}
+                            className={cn(
+                                "diri-focus relative flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl border transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-95",
+                                isOn ? "border-primary bg-primary/16 text-ink" : "border-border bg-surface-2 text-ink-secondary hover:bg-fill-hover"
+                            )}
+                        >
+                            <Icon className={cn("size-5", (isOn || count > 0) && "text-link")} strokeWidth={1.75} aria-hidden />
+                            <span className="diri-micro">{short}</span>
+                            {count > 0 && (
+                                <span className="diri-micro absolute top-1.5 right-1.5 flex size-4.5 items-center justify-center rounded-full bg-primary font-medium tabular-nums text-primary-foreground">
+                                    {count}
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <EntryList
+                noun="Goal"
                 items={goals}
-                onAdd={addGoal}
-                onRemove={removeGoal}
+                placeholder={areaLook(area).example}
+                maxLength={500}
+                onAdd={(text) => addGoal(text, area)}
                 onUpdate={(id, text) => updateGoal(id, { text })}
-                placeholder="Become a runner"
-                renderRightAction={(goal) => (
-                    <select
-                        aria-label={`Area of life for: ${goal.text}`}
-                        value={goal.category ?? ""}
-                        onChange={(e) => updateGoalCategory(goal.id, e.target.value === "" ? undefined : e.target.value as LifeDimension)}
-                        className="diri-field h-[var(--control-h)] w-full rounded-lg border-transparent bg-transparent px-2 text-ink-secondary"
-                    >
-                        <option value="" className="bg-surface-3 text-ink">No category</option>
-                        {LIFE_DIMENSIONS.map((dim) => (
-                            <option key={dim} value={dim} className="bg-surface-3 text-ink">
-                                {DIMENSION_LABELS[dim]}
-                            </option>
-                        ))}
-                    </select>
-                )}
+                onRemove={removeGoal}
+                mark={(goal) => goal
+                    ? <AreaSelect area={goal.category} label={`Part of life for: ${goal.text}`} onChange={(next) => updateGoalCategory(goal.id, next)} />
+                    : <AreaTile area={area} className="size-11" />}
             />
         </>
     );

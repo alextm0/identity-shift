@@ -15,7 +15,6 @@ import { ArchivedPromise } from "@/components/sprints/archived-promise";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Page, PageHeader } from "@/components/layout/page";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
-import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
 import { SprintForm } from "@/components/sprints/sprint-form";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/date-utils";
@@ -25,12 +24,12 @@ import { howOften, isAvoid } from "@/use-cases/commitments";
 import type { DayRecord } from "@/use-cases/days";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import type { SprintWithDetails } from "@/lib/types";
-import { experimentRecord, purposeOf } from "@/use-cases/experiment-record";
+import { experimentRecord, servedGoals } from "@/use-cases/experiment-record";
 import { earlierPromises } from "@/use-cases/series";
 import { getUserNow } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
 
-const TILE = "diri-focus diri-surface-2 diri-body flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-center text-ink transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.98]";
+const TILE = "diri-focus diri-surface-2 diri-body flex min-h-14 items-center gap-3 rounded-2xl px-4 py-3 text-ink transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.98]";
 
 export const metadata: Metadata = {
   title: 'Experiment',
@@ -93,7 +92,7 @@ export default async function SprintControlPage({ searchParams }: { searchParams
         activeSprints.map((sprint) => {
           const { record: stands, kept } = shares[sprint.id] ?? shareOf(sprint as SprintWithDetails, record.days, record.today);
           const cards = prioritiesWithProgress.filter((card) => card.sprintId === sprint.id);
-          const { why, serves } = purposeOf(sprint as SprintWithDetails, goals);
+          const serves = servedGoals(sprint as SprintWithDetails, goals);
           const all = sprint.goals.flatMap((goal) => goal.promises);
           const away = all.filter((promise) => promise.archivedOn);
           const href = `/dashboard/sprint/${sprint.id}`;
@@ -102,7 +101,6 @@ export default async function SprintControlPage({ searchParams }: { searchParams
               <ExperimentHero
                 name={sprint.name}
                 href={href}
-                why={why}
                 serves={serves}
                 day={stands.day}
                 length={stands.length}
@@ -110,16 +108,11 @@ export default async function SprintControlPage({ searchParams }: { searchParams
                 to={formatDay(stands.last, 'MMM d')}
                 kept={kept}
                 over={stands.last < today}
-                corner={<div className="-mt-2 -mr-2"><DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} /></div>}
+                // Keyed, so that coming here for the form opens it also when the page was already there
+                corner={<SprintForm key={edit === sprint.id ? 'asked' : 'closed'} iconOnly defaultOpen={edit === sprint.id} sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />}
               >
-                <div className="grid grid-cols-3 gap-2 [&_button]:w-full">
-                  {/* Keyed, so that coming here for the form opens it also when the page was already there */}
-                  <SprintForm key={edit === sprint.id ? 'asked' : 'closed'} defaultOpen={edit === sprint.id} sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />
-                  <Button asChild variant="outline">
-                    <Link href={href}>Details</Link>
-                  </Button>
-                  <CloseSprintButton sprintId={sprint.id} label="End" />
-                </div>
+                {/* Ended early, it is ended from its own page */}
+                {stands.last < today && <CloseSprintButton sprintId={sprint.id} label="Decide what comes next" variant="default" className="w-full" />}
               </ExperimentHero>
 
               {cards.length > 0 ? <ExperimentPromises cards={cards} day={today} showStreaks={settings.showStreaks} /> : (
@@ -164,18 +157,18 @@ export default async function SprintControlPage({ searchParams }: { searchParams
         </section>
       )}
 
-      <SprintHistory sprints={allSprints} choices={choices} goals={goals} canStart={activeSprints.length === 0}
+      <SprintHistory sprints={allSprints} choices={choices} canStart={activeSprints.length === 0}
         kept={Object.fromEntries(allSprints.map((sprint) => [sprint.id, shares[sprint.id].kept]))} />
 
       {allSprints.length > 0 && (
         <nav aria-label="More about experiments" className="grid grid-cols-2 gap-3">
           <Link href="/dashboard/sprint/metrics" className={TILE}>
-            <ChartNoAxesColumn className="size-5" strokeWidth={1.75} aria-hidden />
+            <ChartNoAxesColumn className="size-5 shrink-0 text-link" strokeWidth={1.75} aria-hidden />
             Numbers
           </Link>
           {allSprints.some((s) => !s.active) && (
             <Link href="/dashboard/learned" className={TILE}>
-              <Lightbulb className="size-5" strokeWidth={1.75} aria-hidden />
+              <Lightbulb className="size-5 shrink-0 text-link" strokeWidth={1.75} aria-hidden />
               What I know about me
             </Link>
           )}
