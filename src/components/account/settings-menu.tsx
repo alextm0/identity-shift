@@ -52,7 +52,7 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
     },
 ];
 
-const ROW = 'diri-focus flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-140 hover:bg-fill-hover active:bg-fill-pressed focus-visible:rounded-2xl focus-visible:-outline-offset-2';
+const ROW = 'diri-focus flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-140 hover:bg-fill-hover active:bg-fill-pressed active:duration-0 [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:-outline-offset-2';
 
 /** Every setting and side page in groups, with a field that finds them. */
 export function SettingsMenu() {
@@ -95,7 +95,7 @@ export function SettingsMenu() {
                         {items.map((item) => (
                             <li key={item.label}>
                                 {item.href
-                                    ? <Link href={item.href} className={ROW}>{inside(item)}</Link>
+                                    ? <Link href={item.href} prefetch={item.href.startsWith('/account/') ? false : undefined} className={ROW}>{inside(item)}</Link>
                                     : item.searches
                                         ? <button type="button" onClick={() => useThemeStore.getState().openPalette('root')} className={ROW}>{inside(item)}</button>
                                         : <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={ROW}>{inside(item)}</button>}
