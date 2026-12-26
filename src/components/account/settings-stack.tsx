@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, use, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { motion, useDragControls } from 'framer-motion';
+import { animate, motion, useDragControls, useMotionValue } from 'framer-motion';
 import { ChevronLeft } from 'lucide-react';
 import { AppearanceSettings } from '@/components/theme/appearance-settings';
 import { GoTo } from '@/components/layout/go-to';
@@ -43,6 +43,8 @@ const COLUMN = 'mx-auto w-full max-w-2xl space-y-8';
 const FRONT = { x: 0, opacity: 1, display: 'block' };
 const BEHIND = { x: '-28%', opacity: 0, transitionEnd: { display: 'none' } };
 const ASIDE = { x: '100%', opacity: 1, transitionEnd: { display: 'none' } };
+/** The menu, showing under a page that a finger is pulling off it. */
+const UNDER = { x: '-28%', opacity: 1, display: 'block' };
 
 function Body({ href, data }: { href: string; data: Promise<SettingsData | null> }) {
     const loaded = use(data);
@@ -55,14 +57,19 @@ interface PageProps {
     instant: boolean;
     /** Slides in when it first appears, unless the screen was opened on it. */
     enters: boolean;
+    /** How far it was scrolled when it was sent away, so that it leaves from where it is on the screen. */
+    lift: number;
     data: Promise<SettingsData | null>;
     onBack: () => void;
+    onPull: (pulled: boolean) => void;
 }
 
 /** One page inside Settings. Once opened it stays, so it opens at once again and keeps what was changed. */
-function SubPage({ href, active, instant, enters, data, onBack }: PageProps) {
+function SubPage({ href, active, instant, enters, lift, data, onBack, onPull }: PageProps) {
     const { title } = PAGES[href];
     const drag = useDragControls();
+    // Where the page starts: off to the right when it is about to slide in
+    const x = useMotionValue<number | string>(enters && !instant ? '100%' : 0);
     const panel = useRef<HTMLElement>(null);
 
     useEffect(() => {
@@ -83,21 +90,26 @@ function SubPage({ href, active, instant, enters, data, onBack }: PageProps) {
             tabIndex={-1}
             aria-label={title}
             inert={!active}
-            initial={enters && !instant ? { x: '100%' } : false}
             animate={active ? FRONT : ASIDE}
             transition={instant ? { duration: 0 } : SPRING_SHEET}
             drag="x"
             dragListener={false}
             dragControls={drag}
             dragDirectionLock
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={{ left: 0, right: 1 }}
+            // No bound to the right: on release the page stays under the finger, not springing back before it leaves
+            dragConstraints={{ left: 0 }}
+            dragElastic={0}
             dragMomentum={false}
             onPointerDown={swipe}
-            onDragEnd={(_, { offset, velocity }) => {
-                if (offset.x > 100 || (offset.x > 30 && velocity.x > 500)) onBack();
+            onDragStart={() => onPull(true)}
+            onDragEnd={({ type }, { offset, velocity }) => {
+                onPull(false);
+                const far = offset.x > 100 || (offset.x > 30 && velocity.x > 500);
+                // On pointercancel the browser took the finger for its own gesture back, and goes there itself
+                if (far && type !== 'pointercancel') onBack();
+                else animate(x, 0, SPRING_SHEET);
             }}
-            style={{ touchAction: 'pan-y pinch-zoom' }}
+            style={{ x, top: active ? 0 : -lift, touchAction: 'pan-y pinch-zoom' }}
             className={cn(PANEL, 'z-10', active ? 'relative' : 'pointer-events-none absolute inset-x-0 top-0')}
         >
             <div className={COLUMN}>
@@ -124,27 +136,32 @@ function SubPage({ href, active, instant, enters, data, onBack }: PageProps) {
 export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) {
     const pathname = usePathname();
     const router = useRouter();
-    const current = pathname in PAGES ? pathname : null;
+    const at = pathname in PAGES ? pathname : null;
+    // A page the person has just sent away, while the address still names it
+    const [left, setLeft] = useState<string | null>(null);
+    if (left && left !== at) setLeft(null);
+    const current = left === at ? null : at;
+    // Where a tap is taking the screen. The browser makes every other move, and has shown it already,
+    // so showing it again here would look like going twice.
+    const [heading, setHeading] = useState(current);
+    const instant = heading !== current;
+    // How far the open page is scrolled past the menu, while a finger pulls it away
+    const [pull, setPull] = useState<number | null>(null);
+    const under = pull !== null && current !== null;
+    const [lifted, setLifted] = useState<{ href: string; by: number } | null>(null);
 
-    const [visited, setVisited] = useState<string[]>(current ? [current] : []);
-    const [first] = useState(current);
+    const [visited, setVisited] = useState<string[]>(at ? [at] : []);
+    const [first] = useState(at);
     const [moved, setMoved] = useState(false);
-    // The browser's own gesture back has already shown the page moving
-    const [instant, setInstant] = useState(false);
-    if (current && !visited.includes(current)) setVisited([...visited, current]);
+    if (at && !visited.includes(at)) setVisited([...visited, at]);
     if (current !== first && !moved) setMoved(true);
 
     const pushed = useRef(0);
-    const byButton = useRef(false);
     const menuScroll = useRef(0);
     const last = useRef(current);
 
     useEffect(() => {
-        const popped = () => {
-            pushed.current = Math.max(0, pushed.current - 1);
-            setInstant(!byButton.current);
-            byButton.current = false;
-        };
+        const popped = () => { pushed.current = Math.max(0, pushed.current - 1); };
         // Back from a night in the pocket, the day may be another one
         const woke = () => { if (document.visibilityState === 'visible') router.refresh(); };
         window.addEventListener('popstate', popped);
@@ -154,6 +171,11 @@ export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) 
             document.removeEventListener('visibilitychange', woke);
         };
     }, [router]);
+
+    // In the same frame as the page is lifted back by as much, so that it does not jump
+    useLayoutEffect(() => {
+        if (left) window.scrollTo(0, menuScroll.current);
+    }, [left]);
 
     useEffect(() => {
         document.title = `${current ? PAGES[current].title : 'Settings'} | Identity Shifter`;
@@ -178,29 +200,33 @@ export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) 
         const href = link.getAttribute('href')!;
         menuScroll.current = window.scrollY;
         pushed.current += 1;
-        setInstant(false);
+        setLeft(null);
+        setHeading(href);
         window.history.pushState(null, '', href);
         window.scrollTo(0, 0);
     };
 
+    // The page goes at once, from where the finger left it, and the address follows
     const back = () => {
-        setInstant(false);
-        if (pushed.current > 0) {
-            byButton.current = true;
-            window.history.back();
-        } else {
-            window.history.replaceState(null, '', ROOT);
-        }
+        if (at) setLifted({ href: at, by: window.scrollY - menuScroll.current });
+        setLeft(at);
+        setHeading(null);
+        if (pushed.current > 0) window.history.back();
+        else window.history.replaceState(null, '', ROOT);
     };
 
     return (
-        <div className="relative">
+        // flow-root: the pages' negative margins stay inside, so a page does not hop as another takes its place in the flow
+        <div className="relative flow-root">
             <motion.div
                 inert={current !== null}
                 initial={false}
-                animate={current ? BEHIND : FRONT}
-                transition={instant ? { duration: 0 } : SPRING_SHEET}
+                animate={under ? UNDER : current ? BEHIND : FRONT}
+                transition={instant || under ? { duration: 0 } : SPRING_SHEET}
+                style={{ top: under ? pull : 0 }}
                 onClickCapture={open}
+                // Where the browser has moved to is where the screen now stands
+                onAnimationComplete={() => setHeading(current)}
                 className={cn(PANEL, current ? 'pointer-events-none absolute inset-x-0 top-0' : 'relative')}
             >
                 <div className={COLUMN}>
@@ -215,8 +241,10 @@ export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) 
                     active={current === href}
                     instant={instant}
                     enters={moved || href !== first}
+                    lift={lifted?.href === href ? lifted.by : 0}
                     data={data}
                     onBack={back}
+                    onPull={(pulled) => setPull(pulled ? window.scrollY - menuScroll.current : null)}
                 />
             ))}
         </div>
