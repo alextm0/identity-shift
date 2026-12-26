@@ -23,7 +23,6 @@ interface PromiseLookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (look: PromiseLook) => void;
-  onArchive?: () => void;
 }
 
 function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; label: string; look: PromiseLook; onSaved: (look: PromiseLook) => void }) {
@@ -82,7 +81,7 @@ function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; labe
 }
 
 /** Colour, icon and view of one promise. */
-export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, onSaved, onArchive }: PromiseLookDialogProps) {
+export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, onSaved }: PromiseLookDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* The sheet takes the focus, not its first colour, which would be ringed after a swipe */}
@@ -91,11 +90,6 @@ export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, 
         (event.currentTarget as HTMLElement).focus();
       }}>
         <LookForm promiseId={promiseId} label={label} look={look} onSaved={onSaved} />
-        {onArchive && (
-          <div className="border-t border-border pt-3">
-            <Button type="button" variant="ghost" onClick={onArchive} className="-ml-3">Archive this promise</Button>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

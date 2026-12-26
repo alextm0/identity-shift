@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LooseTimer } from '@/components/today/loose-timer';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
@@ -10,6 +10,7 @@ import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises
 import { toast } from 'sonner';
 
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
+vi.mock('@/actions/notes', () => ({ getPromiseNotesAction: vi.fn().mockResolvedValue({ success: true, data: { notes: {} } }), setPromiseNoteAction: vi.fn() }));
 vi.mock('@/actions/promises', () => ({ archivePromiseAction: vi.fn(), bringBackPromiseAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 const push = vi.fn();
@@ -61,10 +62,24 @@ describe('the day on Today', () => {
     });
 
     const archive = async (name: string) => {
-        fireEvent.click(screen.getByRole('button', { name: `Colour and icon: ${name}` }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Archive this promise' }));
+        fireEvent.click(screen.getByRole('button', { name: `Details: ${name}` }));
         fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Archive it' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     };
+
+    it('opens what there is to know about a promise when it is pressed', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
+        show([card('Write', {})]);
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(screen.getByRole('heading', { name: 'Write' }));
+        const sheet = await screen.findByRole('dialog', { name: 'Write' });
+        // It was kept just now, on the card, and the sheet says the same
+        expect(within(sheet).getByRole('button', { name: 'Take back' })).toBeInTheDocument();
+        fireEvent.click(within(sheet).getByRole('button', { name: 'Take back' }));
+        expect(within(sheet).getByRole('button', { name: 'Keep today' })).toBeInTheDocument();
+    });
 
     it('takes an archived promise away at once, keeps today\'s streak, and brings it back', async () => {
         vi.mocked(archivePromiseAction).mockResolvedValue({ success: true, data: { archivedOn: '2026-12-24' } } as never);

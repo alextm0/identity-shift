@@ -13,6 +13,7 @@ import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
 import { isWritten, type DayLine } from '@/use-cases/day-line';
+import { PromiseSheet } from '@/components/promises/promise-sheet';
 import { clock, elapsedMs } from '@/use-cases/timer';
 import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
@@ -176,6 +177,11 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     toast.error(problem);
   };
 
+  // The promise that was pressed. It stays known while its sheet goes away
+  const [sheet, setSheet] = useState<{ key: string; open: boolean } | null>(null);
+  // From all of them, so that the sheet of one that was just archived can still slide away
+  const viewed = sheet && all.find((c) => c.key === sheet.key);
+
   // The timer: its screen can be hidden while it runs
   const [watched, setWatched] = useState<{ subject: TimerSubject; finished: number | null } | null>(null);
   const [showTimer, setShowTimer] = useState(false);
@@ -263,9 +269,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
               settings={dayOff ? { ...settings, showLapses: false } : settings}
               showExperiment={showExperiment}
               burst={burst?.key === card.key ? burst.colors : null}
-              onLook={(look) => setLooks((all) => ({ ...all, [card.key]: look }))}
+              onOpen={() => setSheet({ key: card.key, open: true })}
               onToggle={() => void toggle(card)}
-              onArchive={() => move(card, true)}
               onAmount={(amount) => void toggle(card, { amount })}
               onAdd={(add) => void toggle(card, { add })}
               onTimer={() => openTimer(card)}
@@ -276,6 +281,25 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
           </div>
         ))}
       </section>
+      {viewed && (
+        <PromiseSheet
+          key={viewed.key}
+          card={viewed}
+          day={day}
+          open={sheet.open}
+          onOpenChange={(open) => setSheet({ key: viewed.key, open })}
+          onLook={(look) => setLooks((all) => ({ ...all, [viewed.key]: look }))}
+          onToggle={() => void toggle(viewed)}
+          onTimer={() => {
+            setSheet({ key: viewed.key, open: false });
+            openTimer(viewed);
+          }}
+          onArchive={() => {
+            setSheet({ key: viewed.key, open: false });
+            return move(viewed, true);
+          }}
+        />
+      )}
       {subject && (
         <TimerScreen
           open={showTimer}
