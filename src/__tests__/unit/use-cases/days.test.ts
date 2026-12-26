@@ -113,3 +113,20 @@ describe("searchDays", () => {
     expect(searchDays(days, "cafe")[0].found).toEqual(["Walked to the ", "café", " with Ana"]);
   });
 });
+
+describe("comments on promises", () => {
+  const note = (promiseId: string, key: string, text: string) => ({ promiseId, date: at(key), text });
+
+  it("puts each comment on its day, with the name of its promise", () => {
+    const days = build({ notes: [note("write", "2026-11-04", "Wrote on the train")] });
+    expect(days.find((day) => day.key === "2026-11-04")!.comments).toMatchObject([{ promise: "write", text: "Wrote on the train" }]);
+    expect(days.find((day) => day.key === "2026-11-03")!.comments).toEqual([]);
+  });
+
+  it("counts a day with only a comment as one with something on it, and finds it by its words", () => {
+    const days = build({ today: "2026-11-05", sprints: [sprint], notes: [note("write", "2026-10-20", "Before it began")] });
+    const before = days.find((day) => day.key === "2026-10-20")!;
+    expect(monthsOf(days, "2026-11-05").flatMap((month) => month.rows).some((row) => row.type === "day" && row.day === before)).toBe(true);
+    expect(searchDays(days, "before it").map((match) => match.day.key)).toEqual(["2026-10-20"]);
+  });
+});

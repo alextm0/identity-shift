@@ -5,8 +5,9 @@ export const hasLogin = Boolean(process.env.E2E_TEST_EMAIL && process.env.E2E_TE
 
 export const PUBLIC_ROUTES = ['/', '/docs', '/auth/sign-in', '/auth/sign-up', '/auth/forgot-password'];
 export const PRIVATE_ROUTES = [
-    '/dashboard', '/dashboard/daily', '/dashboard/sprint', '/dashboard/sprint/metrics', '/dashboard/weekly',
-    '/dashboard/monthly', '/dashboard/statistics', '/dashboard/year', '/dashboard/planning', '/dashboard/export', '/review', '/account/settings',
+    '/dashboard', '/dashboard/finish', '/dashboard/daily', '/dashboard/sprint', '/dashboard/sprint/metrics', '/dashboard/weekly',
+    '/dashboard/monthly', '/dashboard/statistics', '/dashboard/year', '/dashboard/planning', '/dashboard/export', '/review', '/account/settings', '/account/settings/today', '/account/settings/appearance',
+    '/account/settings/vacations',
 ];
 
 const STORAGE_KEY = 'identity-shift.theme.v1';

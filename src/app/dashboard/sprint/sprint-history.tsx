@@ -13,16 +13,18 @@ interface SprintHistoryProps {
   goals: GoalChoice[];
   /** Nothing is running, so the next one can start from a goal. */
   canStart: boolean;
+  /** Percent of the decided days that were kept, by experiment. */
+  kept?: Record<string, number | null>;
 }
 
-const Cards = ({ sprints }: { sprints: SprintWithDetails[] }) => (
+const Cards = ({ sprints, kept }: { sprints: SprintWithDetails[]; kept: Record<string, number | null> }) => (
   <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
-    {sprints.map((sprint) => <SprintCard key={sprint.id} sprint={sprint} />)}
+    {sprints.map((sprint) => <SprintCard key={sprint.id} sprint={sprint} kept={kept[sprint.id]} />)}
   </ul>
 );
 
 /** The goals of the year with the experiments that were run for them, then those of earlier years, then the rest. */
-export function SprintHistory({ sprints, choices, goals, canStart }: SprintHistoryProps) {
+export function SprintHistory({ sprints, choices, goals, canStart, kept = {} }: SprintHistoryProps) {
   const ended = sprints.filter((sprint) => !sprint.active);
   const serves = (sprint: SprintWithDetails, goalId: string) => sprint.goals.some((goal) => goal.goalId === goalId);
   const earlier = goals.filter((goal) => !choices.some((choice) => choice.id === goal.id) && ended.some((sprint) => serves(sprint, goal.id)));
@@ -48,7 +50,7 @@ export function SprintHistory({ sprints, choices, goals, canStart }: SprintHisto
             </Button>
           )}
         </div>
-        {tried.length > 0 && <Cards sprints={tried} />}
+        {tried.length > 0 && <Cards sprints={tried} kept={kept} />}
       </div>
     );
   };
@@ -70,7 +72,7 @@ export function SprintHistory({ sprints, choices, goals, canStart }: SprintHisto
       {rest.length > 0 && (
         <section aria-labelledby="history-title" className="space-y-3">
           <h2 id="history-title" className="diri-title text-ink">{choices.length + earlier.length > 0 ? "Other experiments" : "Earlier experiments"}</h2>
-          <Cards sprints={rest} />
+          <Cards sprints={rest} kept={kept} />
         </section>
       )}
     </>

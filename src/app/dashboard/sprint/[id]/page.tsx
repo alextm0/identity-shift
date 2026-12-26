@@ -9,7 +9,7 @@ import { Question } from "@/components/experiment/question";
 import { Page, PageHeader } from "@/components/layout/page";
 import { changeText } from "@/components/reviews/change-text";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
-import { dateRange } from "@/components/sprints/promise-list";
+import { dateRange } from "@/components/sprints/date-range";
 import { Button } from "@/components/ui/button";
 import { AttachGoal } from "@/components/year/goal-select";
 import { formatDay } from "@/lib/date-utils";

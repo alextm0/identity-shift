@@ -22,13 +22,20 @@ describe('the phone tabs', () => {
     });
     afterEach(() => Reflect.deleteProperty(document.documentElement, 'scrollHeight'));
 
-    it('lists four places and the menu, and marks the current one', () => {
+    it('lists five places, and marks the current one', () => {
         render(<AppNav />);
-        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Experiment', 'Look back', 'Year']);
+        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Experiment', 'Look back', 'Year', 'Settings']);
         // Statistics is one of the pages that look back
         expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Look back');
-        expect(within(tabs()).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
+        expect(within(tabs()).queryByRole('button', { name: 'Menu' })).toBeNull();
     });
+
+    it.each(['/account/settings/vacations', '/account/security', '/dashboard/import', '/dashboard/export', '/docs'])(
+        'counts %s as part of Settings', (pathname) => {
+            route.pathname = pathname;
+            render(<AppNav />);
+            expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Settings');
+        });
 
     it('folds while reading down and comes back on the way up', () => {
         render(<AppNav />);

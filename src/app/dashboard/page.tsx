@@ -10,8 +10,7 @@ import { DayStrip } from '@/components/today/day-strip';
 import { LooseTimer } from '@/components/today/loose-timer';
 import { CatchUp } from '@/components/today/catch-up';
 import { NewDay } from '@/components/today/new-day';
-import { FinishDay } from '@/components/today/finish-day';
-import { BLOCKERS } from '@/lib/blockers';
+import { FinishEntry } from '@/components/today/finish-entry';
 import { WeekRows } from '@/components/today/week-rows';
 import { changeText } from '@/components/reviews/change-text';
 import { TodayBoard } from '@/components/today/today-board';
@@ -22,6 +21,7 @@ import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
 import { cn } from '@/lib/utils';
 import { wordsForToday } from '@/use-cases/year';
 import { PRINCIPLES } from '@/lib/content/manifesto';
+import { dayLineOf, isWritten } from '@/use-cases/day-line';
 
 export const metadata: Metadata = {
   title: 'Today',
@@ -67,16 +67,7 @@ async function DashboardContent() {
     planning?.status !== 'completed' && `plan ${planningYear}`,
   ].filter(Boolean).join(', ') : '';
   const today = format(now, 'yyyy-MM-dd');
-  const line = {
-    energy: todayLog?.energy ?? null,
-    win: todayLog?.win ?? '',
-    noticed: todayLog?.noticed ?? '',
-    proof: todayLog?.proof ?? '',
-    blocker: BLOCKERS.find(({ value }) => value === todayLog?.blockerTag)?.value ?? null,
-    // Something to avoid only reads as clean today once the day was finished, so that counts as written
-    more: Boolean(todayLog?.note
-      || (todayLog && prioritiesWithProgress.some((p) => p.kind === 'avoid' && p.keptToday))),
-  };
+  const line = dayLineOf(todayLog, prioritiesWithProgress);
 
   const experiment = activeSprintsWithMetrics.length > 1
     ? `${activeSprintsWithMetrics.length} experiments running`
@@ -100,7 +91,7 @@ async function DashboardContent() {
         </section>
       )}
 
-      {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} sounds={settings.sounds} />}
+      {prioritiesWithProgress.length === 0 && <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line)} />}
 
       <div className="border-t border-border pt-6">
         {words ? (
@@ -132,7 +123,7 @@ async function DashboardContent() {
         }
         corner={
           <Button asChild variant="ghost" size="icon">
-            <Link href="/account/settings#today" aria-label="Settings for Today">
+            <Link href="/account/settings/today" aria-label="Settings for Today">
               <SlidersHorizontal className="size-5" strokeWidth={1.75} aria-hidden />
             </Link>
           </Button>

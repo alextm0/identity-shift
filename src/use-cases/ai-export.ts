@@ -30,6 +30,8 @@ export interface AiExportData {
   habitDays: HabitDay[];
   /** How much was counted on a day, for promises with a target. */
   amounts?: { promiseId: string; date: Date; amount: number }[];
+  /** Comments on a promise for one day. */
+  notes?: { promiseId: string; date: Date; text: string }[];
 }
 
 /** Until this day the form preselected energy 3, so a 3 may never have been chosen. */
@@ -204,6 +206,14 @@ export function buildAiExport(data: AiExportData, { from = "", withJournal = fal
       ["date", "promise", "amount", "target", "unit"],
       ...counted.map((a) => [a.day, a.code, a.amount, a.promise?.target, a.promise?.unit]),
     ]));
+  }
+
+  const comments = (data.notes ?? [])
+    .map((note) => ({ day: dayKey(note.date), code: codeOf.get(note.promiseId), text: note.text }))
+    .filter((note) => note.code && note.day >= from)
+    .sort((a, b) => a.day.localeCompare(b.day) || a.code!.localeCompare(b.code!));
+  if (comments.length > 0) {
+    out.push("## Comments on single promises", csv([["date", "promise", "comment"], ...comments.map((note) => [note.day, note.code, note.text])]));
   }
 
   if (feelings.length > 0) {

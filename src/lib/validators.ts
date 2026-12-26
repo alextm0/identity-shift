@@ -157,6 +157,17 @@ export const QuickPromiseLogSchema = z.object({
 }).refine((data) => data.amount === undefined || data.add === undefined, "Send an amount or what to add, not both.");
 export type QuickPromiseLogData = z.infer<typeof QuickPromiseLogSchema>;
 
+export const MAX_NOTE = 500;
+
+export const PromiseNotesSchema = z.object({ promiseId: z.string().uuid() });
+
+/** One comment on a promise for one day. Empty takes it away. */
+export const PromiseNoteSchema = z.object({
+    promiseId: z.string().uuid(),
+    date: z.date(),
+    text: z.string().max(MAX_NOTE),
+});
+
 /** The end of the day on Today. Only what was changed there is sent, so a page that is out of date erases nothing. */
 export const FinishDaySchema = z.object({
     date: z.date(),

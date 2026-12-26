@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FINISH_HOURS } from "@/use-cases/evening";
 import { PROMISE_VIEWS } from "./promise-look";
 
 export const LATEST_DAY_START = 8;
@@ -9,8 +10,10 @@ const isDay = (key: string) => {
 };
 const DaySchema = z.string().refine(isDay, { message: "Choose a day" });
 
-/** From the first to the last day, both included, YYYY-MM-DD. */
-export const DayRangeSchema = z.object({ from: DaySchema, to: DaySchema })
+export const MAX_VACATION_NAME = 60;
+
+/** From the first to the last day, both included, YYYY-MM-DD, and what the person calls it. */
+export const DayRangeSchema = z.object({ from: DaySchema, to: DaySchema, name: z.string().trim().max(MAX_VACATION_NAME).optional() })
   .refine(({ from, to }) => from <= to, { message: "The last day has to come after the first." });
 export type DayRange = z.infer<typeof DayRangeSchema>;
 
@@ -18,6 +21,8 @@ export type DayRange = z.infer<typeof DayRangeSchema>;
 export const UserSettingsSchema = z.object({
   /** Before this hour, it is still yesterday. */
   dayStartsAt: z.number().int().min(0).max(LATEST_DAY_START),
+  /** From this hour, Today offers to finish the day. */
+  finishFrom: z.number().int().min(FINISH_HOURS[0]).max(23),
   /** How a card shows its record, unless the promise has its own choice. */
   view: z.enum(PROMISE_VIEWS),
   showStreaks: z.boolean(),
@@ -34,6 +39,7 @@ export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
 export const DEFAULT_SETTINGS: UserSettings = {
   dayStartsAt: 0,
+  finishFrom: 19,
   view: "days",
   showStreaks: true,
   showLapses: true,

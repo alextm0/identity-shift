@@ -6,6 +6,7 @@ import { getRequiredSession } from "@/lib/auth/server";
 import { getSprints } from "@/data-access/sprints";
 import { getFeelings, getHabitDays } from "@/data-access/imports";
 import { getAmounts } from "@/data-access/amounts";
+import { getAllPromiseNotes } from "@/data-access/notes";
 import { getDailyLogs } from "@/data-access/daily-logs";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getYearlyReviews } from "@/data-access/yearly-reviews";
@@ -17,7 +18,7 @@ import type { AiExportData } from "@/use-cases/ai-export";
 /** Everything the signed-in person has recorded. */
 export async function getFullRecord(): Promise<AiExportData> {
     const { user } = await getRequiredSession();
-    const [now, experiments, dailyLogs, promiseLogs, weeklyReviews, monthlyReviews, plans, yearlyReviews, feelings, habitDays, amounts] = await Promise.all([
+    const [now, experiments, dailyLogs, promiseLogs, weeklyReviews, monthlyReviews, plans, yearlyReviews, feelings, habitDays, amounts, notes] = await Promise.all([
         getUserNow(user.id),
         getSprints(user.id),
         getDailyLogs(user.id, 10000),
@@ -29,6 +30,7 @@ export async function getFullRecord(): Promise<AiExportData> {
         getFeelings(user.id),
         getHabitDays(user.id),
         getAmounts(user.id),
+        getAllPromiseNotes(user.id),
     ]);
 
     return {
@@ -46,5 +48,6 @@ export async function getFullRecord(): Promise<AiExportData> {
         feelings,
         habitDays,
         amounts,
+        notes: notes.map((n) => ({ ...n, date: stableDay(n.date) })),
     };
 }

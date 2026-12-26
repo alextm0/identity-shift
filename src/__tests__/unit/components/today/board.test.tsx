@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { LooseTimer } from '@/components/today/loose-timer';
 import { TodayBoard } from '@/components/today/today-board';
 import type { PromiseCardData } from '@/components/today/promise-card';
@@ -10,8 +10,11 @@ import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises
 import { toast } from 'sonner';
 
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
+vi.mock('@/actions/notes', () => ({ getPromiseNotesAction: vi.fn().mockResolvedValue({ success: true, data: { notes: {} } }), setPromiseNoteAction: vi.fn() }));
 vi.mock('@/actions/promises', () => ({ archivePromiseAction: vi.fn(), bringBackPromiseAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => ({
     key, label: key, kind: 'do', look: promiseLook({ text: key }, 0), howOften: 'Every day', unitsThisWeek: 0, weeklyTarget: 7,
@@ -43,18 +46,6 @@ describe('the day on Today', () => {
         expect(screen.getByText('Every day, 3 of 7 this week')).toBeInTheDocument();
     });
 
-    it('asks what got in the way while a promise that is due is open', () => {
-        show([card('Write', {}), card('Read', { keptToday: true })]);
-        expect(screen.getByRole('group', { name: 'What got in the way?' })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
-        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
-    });
-
-    it('does not ask what got in the way of a promise that is not due', () => {
-        show([card('Run', { owedToday: false, dueToday: false }), card('Scroll', { kind: 'avoid', dueToday: false })]);
-        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
-    });
-
     it('asks for nothing on a day off, and says until when', () => {
         const resting = { owedToday: false, dueToday: false, weeklyTarget: 0, lastKept: { days: 9, off: 0, ever: true } };
         show([card('Write', resting)], [{ from: '2026-12-20', to: '2026-12-31' }]);
@@ -71,10 +62,24 @@ describe('the day on Today', () => {
     });
 
     const archive = async (name: string) => {
-        fireEvent.click(screen.getByRole('button', { name: `Colour and icon: ${name}` }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Archive this promise' }));
+        fireEvent.click(screen.getByRole('button', { name: `Details: ${name}` }));
         fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Archive it' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     };
+
+    it('opens what there is to know about a promise when it is pressed', async () => {
+        vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
+        show([card('Write', {})]);
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(screen.getByRole('heading', { name: 'Write' }));
+        const sheet = await screen.findByRole('dialog', { name: 'Write' });
+        // It was kept just now, on the card, and the sheet says the same
+        expect(within(sheet).getByRole('button', { name: 'Take back' })).toBeInTheDocument();
+        fireEvent.click(within(sheet).getByRole('button', { name: 'Take back' }));
+        expect(within(sheet).getByRole('button', { name: 'Keep today' })).toBeInTheDocument();
+    });
 
     it('takes an archived promise away at once, keeps today\'s streak, and brings it back', async () => {
         vi.mocked(archivePromiseAction).mockResolvedValue({ success: true, data: { archivedOn: '2026-12-24' } } as never);
@@ -241,28 +246,19 @@ describe('the day on Today', () => {
         expect(markPromiseAction).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps a promise by its number, but not while something is being written', () => {
+    it('keeps a promise by its number, and goes to the end of the day with W', () => {
         vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
+        push.mockClear();
         show([card('Scroll', { kind: 'avoid' }), card('Write', {})]);
-        fireEvent.keyDown(screen.getByLabelText('Win of the day'), { key: '1' });
         fireEvent.keyDown(window, { key: '1', ctrlKey: true });
         expect(markPromiseAction).not.toHaveBeenCalled();
         fireEvent.keyDown(window, { key: 'w' });
-        expect(document.activeElement).toBe(screen.getByLabelText('Win of the day'));
+        expect(push).toHaveBeenCalledWith('/dashboard/finish');
         // Something to avoid has no number: a key never says that it happened
         fireEvent.keyDown(window, { key: '1' });
         expect(markPromiseAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ promiseId: 'Write', mark: 'kept' }));
         fireEvent.keyDown(window, { key: '2' });
         expect(markPromiseAction).toHaveBeenCalledOnce();
-    });
-
-    it('puts the cursor after the words that are there when W is pressed', () => {
-        show([card('Write', {})]);
-        const win = screen.getByLabelText('Win of the day') as HTMLInputElement;
-        fireEvent.change(win, { target: { value: 'Dinner with Ana' } });
-        win.setSelectionRange(0, 0);
-        fireEvent.keyDown(window, { key: 'w' });
-        expect(win.selectionStart).toBe('Dinner with Ana'.length);
     });
 
     it('counts three quick taps, also when the page of the first arrives late', () => {

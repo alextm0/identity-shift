@@ -1,4 +1,4 @@
-import { addDays, addWeeks, startOfWeek } from "date-fns";
+import { addDays, addWeeks, differenceInCalendarDays, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
 import { commitmentInWindow, isAvoid, type SprintWindow } from "./commitments";
 import { isDayOff } from "./days-off";
@@ -153,6 +153,20 @@ export function daysTogether(
   const all = parts.map(({ promise, sprint }) =>
     promiseDays(promise, sprint, kept.get(promise.id), from, count, today, { logged: known.logged, broken: known.broken.get(promise.id) }));
   return all[0].map(({ key }, i) => ({ key, state: STATES.find((state) => all.some((days) => days[i].state === state))! }));
+}
+
+/** Marks are read this far back. */
+const HISTORY_DAYS = 365;
+
+/** Every day of one promise, back through the experiments it went on in, to the last day its experiment plans. */
+export function promiseHistory(
+  parts: PromisePart[], sprint: SprintWindow, kept: Kept, today: Date, known: { logged: Known["logged"]; broken: Kept }
+): PromiseDay[] {
+  const oldest = addDays(dayOnly(today), 1 - HISTORY_DAYS);
+  const first = startOfParts(parts, today);
+  const from = first > oldest ? first : oldest;
+  const count = differenceInCalendarDays(localWindow(sprint).endDate, from) + 1;
+  return daysTogether(parts, kept, from, Math.max(1, count), today, known);
 }
 
 /** Weeks in a row in which a "3 times a week" promise was kept that often. */

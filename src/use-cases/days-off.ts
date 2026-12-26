@@ -30,13 +30,13 @@ export const openRanges = (daysOff: DayRange[], today: string) =>
 export type DaysOffChange = { daysOff: DayRange[] } | { problem: string };
 
 /** Only from today on: a day that was missed stays missed. */
-export function addRange(daysOff: DayRange[], { from, to }: DayRange, today: string): DaysOffChange {
+export function addRange(daysOff: DayRange[], { from, to, name }: DayRange, today: string): DaysOffChange {
   if (from < today) return { problem: "Days off can only start today or later." };
   if (to < from) return { problem: "The last day has to come after the first." };
   if (to > shiftDay(from, LONGEST_DAYS_OFF - 1)) return { problem: `You can take ${LONGEST_DAYS_OFF} days off at a time at most.` };
   if (daysOff.some((other) => from <= other.to && other.from <= to)) return { problem: "Some of these days are already off." };
   if (daysOff.length >= MOST_DAYS_OFF) return { problem: "There is no room for more days off." };
-  return { daysOff: [...daysOff, { from, to }].sort((a, b) => a.from.localeCompare(b.from)) };
+  return { daysOff: [...daysOff, { from, to, ...(name ? { name } : {}) }].sort((a, b) => a.from.localeCompare(b.from)) };
 }
 
 /** Takes back days off that are still to come. One that is running ends with yesterday. */
@@ -45,5 +45,5 @@ export function endRange(daysOff: DayRange[], from: string, today: string): Days
   if (!range) return { problem: "These days off are not there any more." };
   if (range.to < today) return { problem: "These days are over, so they stay in your record." };
   const others = daysOff.filter((other) => other !== range);
-  return { daysOff: from < today ? [...others, { from, to: shiftDay(today, -1) }].sort((a, b) => a.from.localeCompare(b.from)) : others };
+  return { daysOff: from < today ? [...others, { ...range, to: shiftDay(today, -1) }].sort((a, b) => a.from.localeCompare(b.from)) : others };
 }

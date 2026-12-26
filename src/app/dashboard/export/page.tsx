@@ -44,7 +44,7 @@ export default async function ExportPage() {
 
       <p className="diri-caption border-t border-border pt-6 text-ink-secondary">
         Your name, email, signature, brain dump and letter are left out. Everything you typed in your daily lines,
-        reviews and goals is included, so check it if you mention other people.
+        comments, reviews and goals is included, so check it if you mention other people.
       </p>
     </Page>
   );

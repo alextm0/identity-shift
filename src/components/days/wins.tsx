@@ -17,7 +17,7 @@ export function Wins({ days }: { days: DayRecord[] }) {
     return (
       <p className="diri-body text-ink-secondary">
         No wins yet. Write one when you{" "}
-        <Link href="/dashboard" className="text-link underline-offset-2 hover:underline">finish the day</Link>.
+        <Link href="/dashboard/finish" className="text-link underline-offset-2 hover:underline">finish the day</Link>.
       </p>
     );
   }

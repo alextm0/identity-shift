@@ -1,14 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Flame, Palette, Plus, Undo2 } from 'lucide-react';
+import { Check, Ellipsis, Flame, Plus, Undo2 } from 'lucide-react';
 import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import type { PromiseColor, PromiseLook } from '@/lib/promise-look';
 import type { UserSettings } from '@/lib/user-settings';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { PromiseDay } from '@/use-cases/promise-days';
 import type { Streak } from '@/use-cases/streaks';
@@ -17,7 +16,6 @@ import { Amount } from './amount';
 import { Burst } from './burst';
 import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
 import { PromiseIcon } from './promise-icon';
-import { PromiseLookDialog } from './promise-look-dialog';
 import { SwipeCard } from './swipe-card';
 
 export interface PromiseCardData {
@@ -56,6 +54,11 @@ export interface PromiseCardData {
   /** `off` of these days were days off. */
   lastKept: { days: number; off?: number; ever: boolean };
   sprintName?: string;
+  sprintId?: string;
+  /** Every day of it, back through the experiments it went on in, for its sheet. */
+  history?: PromiseDay[];
+  /** The first day of the experiment it is in now, YYYY-MM-DD. */
+  since?: string;
   /** The goal of the year it serves. */
   yearGoal?: string;
 }
@@ -80,6 +83,9 @@ export const markOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday'>)
 export const isKept = ({ keptToday, brokenToday, earlier }: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'earlier'>) =>
   !brokenToday && earlier !== 'broken' && (keptToday || earlier === 'kept');
 
+/** Whether this one is part of today. What happened although it should not have is too, or the rest would read as "Everything kept". */
+export const countsToday = (card: PromiseCardData) => card.dueToday || isKept(card) || card.brokenToday || card.earlier === 'broken';
+
 /** What the card shows between the tap and the answer of the server. */
 export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue, amount?: number): PromiseCardData {
   if (amount !== undefined) card = { ...card, amountToday: amount };
@@ -101,6 +107,7 @@ export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkVa
     isComplete,
     streak: { ...card.streak, current, best: Math.max(card.streak.best, current) },
     days: withDay(card.days),
+    ...(card.history && { history: withDay(card.history) }),
     week: withDay(card.week),
     weeks: card.weeks.map((w) => (w.isCurrent ? { ...w, kept: w.kept + change } : w)),
   };
@@ -120,14 +127,12 @@ interface PromiseCardProps {
   timeLeft?: string;
   /** The key that keeps it, shown where there is a keyboard. */
   shortcut?: number;
-  onLook: (look: PromiseLook) => void;
-  onArchive?: () => Promise<void>;
+  /** Everything about this promise. */
+  onOpen: () => void;
 }
 
 /** One promise in its own colour. The whole card fills with it once it is kept. */
-export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, shortcut, onLook, onArchive }: PromiseCardProps) {
-  const [editing, setEditing] = useState(false);
-  const [archiving, setArchiving] = useState(false);
+export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, shortcut, onOpen }: PromiseCardProps) {
   const button = useRef<HTMLButtonElement>(null);
   const kept = card.keptToday;
   const quiet = kept ? 'text-white' : 'text-ink-secondary';
@@ -142,10 +147,16 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
     if (settings.keptLast) requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   };
 
+  /** A press anywhere on the card that is not a control of its own opens it. */
+  const press = (event: MouseEvent) => {
+    if (!(event.target as Element).closest('button, a, input, textarea, label, [data-no-swipe]')) onOpen();
+  };
+
   return (
     <motion.li
       layout="position"
       transition={SPRING_SHEET}
+      onClick={press}
       data-hue={card.look.color}
       data-kept={kept || undefined}
     >
@@ -156,17 +167,17 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           run: toggle,
           className: kept ? 'bg-fill-active text-ink' : 'bg-hue-fill text-white',
         }}
-        left={{ label: 'Options', icon: Palette, run: () => setEditing(true), className: 'bg-fill-active text-ink' }}
+        left={{ label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
         className={cn(
-          'space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
+          'cursor-pointer space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
           kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
         )}
       >
         <div className="flex items-start gap-3">
           <button
             type="button"
-            aria-label={`Colour and icon: ${card.label}`}
-            onClick={() => setEditing(true)}
+            aria-label={`Details: ${card.label}`}
+            onClick={onOpen}
             className={cn(
               'diri-focus flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-180',
               kept ? 'bg-white/20 text-white hover:bg-white/30' : 'bg-hue/18 text-hue hover:bg-hue/28'
@@ -242,31 +253,6 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
         {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
       </SwipeCard>
-      <PromiseLookDialog
-        promiseId={card.key}
-        label={card.label}
-        look={card.look}
-        open={editing}
-        onOpenChange={setEditing}
-        onSaved={(look) => {
-          onLook(look);
-          setEditing(false);
-        }}
-        onArchive={onArchive && (() => {
-          setEditing(false);
-          setArchiving(true);
-        })}
-      />
-      {onArchive && (
-        <ConfirmDialog
-          open={archiving}
-          onOpenChange={setArchiving}
-          title={`Archive “${card.label}”?`}
-          description="It leaves Today and is no longer owed. Its record stays in Days and Statistics."
-          confirmText="Archive"
-          onConfirm={onArchive}
-        />
-      )}
     </motion.li>
   );
 }

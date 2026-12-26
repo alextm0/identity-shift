@@ -112,3 +112,15 @@ export function daysSinceKept(sprint: SprintWindow, kept: Set<string> | undefine
   const off = Array.from({ length: days }, (_, i) => localKey(addDays(since, i + 1))).filter((key) => isDayOff(sprint.daysOff, key)).length;
   return { days, off, ever: Boolean(last) };
 }
+
+/** Percent of the decided days that were kept, or null while none is decided. Today and days that owe nothing are not. */
+export function keptShare(days: { state: string }[]): number | null {
+  const kept = days.filter((d) => d.state === "kept").length;
+  const decided = kept + days.filter((d) => d.state === "missed" || d.state === "unknown").length;
+  return decided === 0 ? null : Math.round((kept / decided) * 100);
+}
+
+/** The share of the experiment a promise is in now, not of the ones it went on from. */
+export function shareNow({ days, history, since }: { days: { key: string; state: string }[]; history?: { key: string; state: string }[]; since?: string }) {
+  return keptShare((history ?? days).filter((d) => !since || d.key >= since));
+}

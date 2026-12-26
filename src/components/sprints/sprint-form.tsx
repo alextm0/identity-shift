@@ -25,7 +25,7 @@ import { notArchived } from "@/use-cases/archive";
 import { toPromiseDraft } from "@/use-cases/promise-draft";
 import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type EarlierPromise } from "@/components/experiment/promise-blocks";
 import { stillFree } from "@/use-cases/series";
-import { dateRange } from "./promise-list";
+import { dateRange } from "./date-range";
 
 const DAY = "yyyy-MM-dd";
 const STEPS = 3; // 1: name, dates and goals, 2: promises, 3: check
@@ -117,13 +117,15 @@ interface SprintFormProps {
   iconOnly?: boolean;
   /** Promises from before that a new one may continue. */
   earlier?: EarlierPromise[];
+  /** Open from the start, for a page that was asked for the form. */
+  defaultOpen?: boolean;
 }
 
-export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, earlier = [] }: SprintFormProps) {
+export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, earlier = [], defaultOpen = false }: SprintFormProps) {
   const router = useRouter();
   const now = usePersonNow();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [isPending, setIsPending] = useState(false);
   const [step, setStep] = useState(1);
   const [toConfirm, setToConfirm] = useState<SprintFormData | null>(null);
@@ -429,7 +431,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
           open={isConfirming}
           onOpenChange={setIsConfirming}
           title={dropped.length === 1 ? "Delete this promise and its record?" : `Delete ${dropped.length} promises and their record?`}
-          description={`${dropped.map((p) => `“${p.text}”`).join(", ")}: every day you marked for ${dropped.length === 1 ? "it" : "them"} is deleted too. This cannot be undone.${sprintToEdit?.active ? " To keep the record, archive it instead: tap its icon on Today." : ""}`}
+          description={`${dropped.map((p) => `“${p.text}”`).join(", ")}: every day you marked for ${dropped.length === 1 ? "it" : "them"} is deleted too, with your comments. This cannot be undone.${sprintToEdit?.active ? " To keep the record, archive it instead: tap its icon on Today." : ""}`}
           confirmText="Delete and save"
           variant="destructive"
           onConfirm={() => { if (toConfirm) void save(toConfirm); }}

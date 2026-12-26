@@ -16,8 +16,9 @@ const card = (over: Partial<PromiseCardData> = {}): PromiseCardData => ({
 
 const show = (over: Partial<PromiseCardData> = {}) => {
     const onToggle = vi.fn();
-    render(<ul><PromiseCard card={card(over)} settings={DEFAULT_SETTINGS} showExperiment={false} burst={null} onToggle={onToggle} onLook={vi.fn()} /></ul>);
-    return { onToggle, words: screen.getByText('Write') };
+    const onOpen = vi.fn();
+    render(<ul><PromiseCard card={card(over)} settings={DEFAULT_SETTINGS} showExperiment={false} burst={null} onToggle={onToggle} onOpen={onOpen} /></ul>);
+    return { onToggle, onOpen, words: screen.getByText('Write') };
 };
 
 describe('swiping a promise', () => {
@@ -37,14 +38,21 @@ describe('swiping a promise', () => {
         const { onToggle, words } = show();
         drag(words, [[200, 100], [230, 102], [250, 102]]);
         expect(onToggle).not.toHaveBeenCalled();
-        expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('opens its options when it is swiped to the left', () => {
-        const { onToggle, words } = show();
+    it('opens its details when it is swiped to the left', () => {
+        const { onToggle, onOpen, words } = show();
         drag(words, [[300, 100], [260, 100], [180, 100]]);
-        expect(screen.getByRole('dialog', { name: 'Write' })).toBeInTheDocument();
+        expect(onOpen).toHaveBeenCalledTimes(1);
         expect(onToggle).not.toHaveBeenCalled();
+    });
+
+    it('opens its details when it is pressed, but not when its button is', () => {
+        const { onOpen, words } = show();
+        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
+        expect(onOpen).not.toHaveBeenCalled();
+        fireEvent.click(words);
+        expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
     it('cannot say that something to avoid happened', () => {

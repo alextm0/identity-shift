@@ -87,6 +87,19 @@ function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean }) {
           }))}
         />
       )}
+      {day.comments.length > 0 && (
+        <div className="space-y-1.5">
+          <h4 className="diri-caption text-ink-secondary">Comments</h4>
+          <ul className="space-y-2">
+            {day.comments.map((comment) => (
+              <li key={comment.promise} data-hue={comment.color} className="border-l-2 border-hue pl-3">
+                <p className="diri-caption wrap-anywhere text-ink-secondary">{comment.promise}</p>
+                <p className="diri-body wrap-anywhere whitespace-pre-line text-ink">{comment.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {(lines.length > 0 || day.energy !== null) && (
         <dl className="space-y-3">
           {lines.map(({ label, text }) => <Line key={label} label={label}>{text}</Line>)}
@@ -130,7 +143,7 @@ function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean }) {
 }
 
 /** One line for the closed row: the person's own words when there are any. */
-const headline = (day: DayRecord) => day.win ?? day.proof ?? day.noticed ?? day.note;
+const headline = (day: DayRecord) => day.win ?? day.proof ?? day.noticed ?? day.note ?? day.comments[0]?.text ?? null;
 
 interface DayRowProps {
   day: DayRecord;
