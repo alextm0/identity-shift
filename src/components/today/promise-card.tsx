@@ -193,7 +193,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           </div>
           {shortcut !== undefined && (
             <span aria-hidden className="mt-3.5 hidden lg:pointer-fine:block">
-              <kbd className={cn('diri-kbd', kept && 'border-white/60 text-white')}>{shortcut}</kbd>
+              <kbd className={cn('diri-kbd', kept ? 'border-white/60 text-white' : 'text-ink-secondary')}>{shortcut}</kbd>
             </span>
           )}
           {!avoid && <button
