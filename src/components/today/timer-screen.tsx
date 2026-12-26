@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Check, ChevronDown, Pause, Play } from 'lucide-react';
+import { useSwipeDown } from '@/components/motion/use-swipe-down';
 import { Button } from '@/components/ui/button';
 import { SPRING_MODAL_OPEN } from '@/lib/motion/springs';
 import type { PromiseColor } from '@/lib/promise-look';
@@ -63,6 +64,9 @@ export function TimerScreen({ open, onOpenChange, subject, timer, now, finished,
   const paused = timer?.pausedAt != null;
   const done = finished !== null;
   useAwake(open && !done && !paused);
+  // Pulled down it is only hidden, like with the button: the time goes on
+  const [screen, setScreen] = useState<HTMLDivElement | null>(null);
+  useSwipeDown(screen, { onDismiss: () => onOpenChange(false) });
 
   const total = (timer?.minutes ?? 1) * 60_000;
   const elapsed = done ? total : timer ? elapsedMs(timer, Math.max(now, timer.startedAt)) : 0;
@@ -73,13 +77,20 @@ export function TimerScreen({ open, onOpenChange, subject, timer, now, finished,
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Content
+          ref={setScreen}
           data-hue={subject.color}
           aria-describedby={undefined}
           className={cn(
-            'diri-dialog fixed inset-0 z-50 flex flex-col items-center justify-between overflow-y-auto overscroll-contain px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none transition-colors duration-280',
+            'max-md:diri-sheet md:diri-dialog fixed inset-0 z-50 flex flex-col items-center justify-between overflow-y-auto overscroll-contain px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none transition-colors duration-280',
             done ? 'bg-hue-fill text-white' : 'bg-surface-1 text-ink'
           )}
         >
+          {/* What it is pulled by. Out of the column, which spreads its parts apart. */}
+          <span
+            data-sheet-handle
+            aria-hidden
+            className={cn('absolute top-[max(0.5rem,env(safe-area-inset-top))] left-1/2 h-1.5 w-9 -translate-x-1/2 touch-none rounded-full md:hidden', done ? 'bg-white/50' : 'bg-ink/25')}
+          />
           <div className="flex w-full max-w-sm items-center gap-2">
             {!done && (
               <Button type="button" variant="ghost" className="-ml-3 h-11" onClick={() => onOpenChange(false)}>

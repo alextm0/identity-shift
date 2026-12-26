@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { saveWeekReviewAction } from "@/actions/reviews";
 import { FeelingMark } from "@/components/days/feeling-mark";
 import { DotLoader } from "@/components/motion/dot-loader";
+import { useSwipeSideways } from "@/components/motion/use-swipe-sideways";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,6 +109,8 @@ const ANSWERS: { value: LastChangeAnswer; label: string }[] = [
 export function WeekReviewSteps({ week, kept, target, record, saved, before, isOver, isAhead }: WeekReview) {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  // Which way the next step comes in from
+  const [forwards, setForwards] = useState(true);
   const [lastChange, setLastChange] = useState<LastChangeAnswer | null>((saved?.lastChange as LastChangeAnswer | null) ?? null);
   const [oneChange, setOneChange] = useState(saved?.oneChange ?? "");
   const [ownWords, setOwnWords] = useState(saved?.changeText ?? "");
@@ -179,8 +182,16 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
 
   function go(to: number) {
     moved.current = true;
+    setForwards(to > step);
     setStep(to);
   }
+
+  // The buttons below do the same. An unanswered question cannot be swiped past.
+  const swipe = useSwipeSideways({
+    left: !isLast && ready ? () => go(step + 1) : undefined,
+    right: step > 0 ? () => go(step - 1) : undefined,
+    farEnough: 72,
+  });
 
   function save() {
     startSaving(async () => {
@@ -229,23 +240,25 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
         </div>
       </header>
 
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.section
-          key={title}
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.08 } }}
-          transition={SPRING_SHEET}
-          aria-labelledby="review-step"
-          className="min-h-64 space-y-5"
-        >
-          <div>
-            <h1 id="review-step" ref={heading} tabIndex={-1} className="diri-display text-pretty text-ink outline-none">{title}</h1>
-            {hint && <p className="diri-body mt-1 text-ink-secondary">{hint}</p>}
-          </div>
-          {body}
-        </motion.section>
-      </AnimatePresence>
+      <motion.div style={{ x: swipe.x }} {...swipe.handlers} className="touch-pan-y">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.section
+            key={title}
+            initial={{ opacity: 0, x: forwards ? 24 : -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            transition={SPRING_SHEET}
+            aria-labelledby="review-step"
+            className="min-h-64 space-y-5"
+          >
+            <div>
+              <h1 id="review-step" ref={heading} tabIndex={-1} className="diri-display text-pretty text-ink outline-none">{title}</h1>
+              {hint && <p className="diri-body mt-1 text-ink-secondary">{hint}</p>}
+            </div>
+            {body}
+          </motion.section>
+        </AnimatePresence>
+      </motion.div>
 
       <div className="flex items-center gap-2">
         {step > 0 && (

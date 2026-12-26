@@ -1,6 +1,11 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
+import { useScrub } from "@/components/motion/use-scrub";
 import type { PromiseDay } from "@/use-cases/promise-days";
 import type { PromiseWeekBar } from "@/use-cases/today";
+import { indexAt, tick } from "@/lib/motion/gestures";
 import { cn } from "@/lib/utils";
 
 type States = Record<PromiseDay["state"], string>;
@@ -37,14 +42,57 @@ const summary = (label: string, days: PromiseDay[]) => {
   return `${label}: ${kept} ${kept === 1 ? "day" : "days"} kept, ${missed + unknown} missed${unknown ? `, ${unknown} of them not logged` : ""}`;
 };
 
-/** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. */
+const WORDS: States = { kept: "kept", missed: "missed", unknown: "not logged", today: "today", off: "day off", future: "to come" };
+
+/** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. A finger reads them. */
 export function PromiseDays({ label, days, filled }: PromiseDaysProps) {
   const looks = filled ? ON_FILL : ON_SURFACE;
+  const [read, setRead] = useState<number | null>(null);
+  const under = useRef<number | null>(null);
+  const fade = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(fade.current), []);
+
+  const nameAt = (x: number, y: number, grid: Element) => {
+    const next = indexAt(x, y, [...grid.children].map((square) => square.getBoundingClientRect()));
+    if (next !== under.current && under.current !== null) tick();
+    under.current = next;
+    setRead(next);
+    clearTimeout(fade.current);
+  };
+  const letGo = () => {
+    under.current = null;
+    clearTimeout(fade.current);
+    fade.current = setTimeout(() => setRead(null), 2500);
+  };
+  const slide = useScrub({ onScrub: nameAt, onEnd: letGo, onCancel: letGo });
+  const day = read === null ? undefined : days[read];
+
   return (
-    <div role="img" aria-label={summary(label, days)} className="grid grid-cols-14 gap-1 sm:grid-cols-28">
-      {days.map((day) => (
-        <span key={day.key} title={day.key} className={cn("aspect-square rounded-[4px] transition-colors duration-180", looks[day.state])} />
-      ))}
+    <div className="relative">
+      <div
+        role="img"
+        aria-label={summary(label, days)}
+        data-no-swipe
+        {...slide}
+        onClick={(event) => {
+          nameAt(event.clientX, event.clientY, event.currentTarget);
+          letGo();
+        }}
+        className="grid touch-pan-y select-none grid-cols-14 gap-1 sm:grid-cols-28"
+      >
+        {days.map((day, i) => (
+          <span
+            key={day.key}
+            title={day.key}
+            className={cn("aspect-square rounded-[4px] transition-[background-color,scale] duration-140", looks[day.state], i === read && "scale-135")}
+          />
+        ))}
+      </div>
+      {day && (
+        <p aria-hidden className="diri-caption diri-surface-3 diri-shadow-2 pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 rounded-full px-3 py-1 whitespace-nowrap text-ink tabular-nums">
+          {format(new Date(`${day.key}T00:00:00`), "EEE d MMM")}, {WORDS[day.state]}
+        </p>
+      )}
     </div>
   );
 }

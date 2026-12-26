@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screenIs, swipe } from '@/__tests__/utils/touch';
 import { nudgeDot, moveDot, addDot, startSeed } from '@/components/theme/seed-edits';
 import { ThemeEditor } from '@/components/theme/theme-editor';
 import { applyHarmony, autoThemeName } from '@/lib/theme/harmony';
@@ -141,5 +142,19 @@ describe('seed edits', () => {
         expect(startSeed({ ...PREFS, preset: 'nord', mode: 'auto' })).toMatchObject({ mode: 'auto', count: 2 });
         const saved = makeCustomTheme('custom-1', '', two, true);
         expect(startSeed({ ...PREFS, customThemes: [saved], selectedCustomId: saved.id })).toEqual(saved.seed);
+    });
+});
+
+describe('ThemeEditor on a phone', () => {
+    beforeEach(() => screenIs(true));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is cancelled by pulling its handle down, and by nothing else in it', () => {
+        open();
+        const handle = screen.getByRole('dialog', { name: 'Theme editor' }).querySelector('[data-sheet-handle]')!;
+        swipe(nameField(), [[100, 100], [100, 120], [100, 400]]);
+        expect(store().isEditorOpen).toBe(true);
+        swipe(handle, [[100, 100], [100, 120], [100, 400]]);
+        expect(store().isEditorOpen).toBe(false);
     });
 });

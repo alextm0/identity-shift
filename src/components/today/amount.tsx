@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Timer } from 'lucide-react';
+import { useScrub } from '@/components/motion/use-scrub';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { amountStep, tick } from '@/lib/motion/gestures';
 import { SPRING_SHEET } from '@/lib/motion/springs';
 import { MAX_AMOUNT } from '@/lib/validators';
 import { cn } from '@/lib/utils';
@@ -31,6 +33,51 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
   // Kept is all of it, also when another screen kept it without a number, so adding more never takes it back
   const done = kept ? Math.max(card.amountToday ?? 0, target) : card.amountToday ?? 0;
   const unit = card.unit ?? '';
+
+  // What a finger on the bar is at, until it lifts and that is saved
+  const [dragged, setDragged] = useState<number | null>(null);
+  const under = useRef<number | null>(null);
+  const shown = dragged ?? done;
+  const step = amountStep(target);
+
+  const amountAt = (x: number, bar: HTMLElement) => {
+    const { left, width } = bar.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (x - left) / width));
+    return share === 1 ? target : Math.min(target, Math.round((share * target) / step) * step);
+  };
+  const letGo = () => {
+    under.current = null;
+    setDragged(null);
+  };
+  const slide = useScrub({
+    onScrub: (x, _y, bar) => {
+      const next = amountAt(x, bar);
+      if (next === under.current) return;
+      if (under.current !== null) tick();
+      under.current = next;
+      setDragged(next);
+    },
+    onEnd: () => {
+      const next = under.current;
+      letGo();
+      if (next !== null && next !== done) onAmount(next);
+    },
+    onCancel: letGo,
+  });
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    const next = {
+      ArrowRight: Math.min(Math.max(target, done), done + step),
+      ArrowUp: Math.min(Math.max(target, done), done + step),
+      ArrowLeft: Math.max(0, done - step),
+      ArrowDown: Math.max(0, done - step),
+      Home: 0,
+      End: target,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    if (next !== done) onAmount(next);
+  };
+
   const outline = cn('h-11 rounded-full tabular-nums', kept && 'border-white/60 bg-transparent text-white hover:bg-white/15 hover:text-white');
 
   const save = (event: React.FormEvent) => {
@@ -41,21 +88,39 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
 
   return (
     <div className="space-y-2.5">
-      <div
-        role="progressbar"
-        aria-label={`Done today: ${card.label}`}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={Math.min(done, target)}
-        aria-valuetext={`${done} of ${target} ${unit}`}
-        className={cn('h-2 overflow-hidden rounded-full', kept ? 'bg-white/25' : 'bg-hue/18')}
-      >
-        <motion.div
-          initial={false}
-          animate={{ width: `${Math.min(100, (done / target) * 100)}%` }}
-          transition={SPRING_SHEET}
-          className={cn('h-full rounded-full', kept ? 'bg-white' : 'bg-hue')}
-        />
+      {/* Takes the room of the bar, and is taller than it, so that a finger can find it */}
+      <div className="relative h-2">
+        <div
+          role="slider"
+          tabIndex={0}
+          data-no-swipe
+          aria-label={`Done today: ${card.label}`}
+          aria-valuemin={0}
+          aria-valuemax={target}
+          aria-valuenow={Math.min(shown, target)}
+          aria-valuetext={`${shown} of ${target} ${unit}`}
+          {...slide}
+          onKeyDown={onKeyDown}
+          className="diri-focus absolute inset-x-0 -top-4.5 flex h-11 cursor-ew-resize touch-pan-y items-center rounded-lg select-none"
+        >
+          <div className={cn('relative w-full rounded-full transition-[height] duration-140 ease-diri', dragged === null ? 'h-2' : 'h-3.5', kept ? 'bg-white/25' : 'bg-hue/18')}>
+            <motion.div
+              initial={false}
+              animate={{ width: `${Math.min(100, (shown / target) * 100)}%` }}
+              transition={dragged === null ? SPRING_SHEET : { duration: 0 }}
+              className={cn('relative h-full rounded-full', kept ? 'bg-white' : 'bg-hue')}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute top-1/2 right-0 size-4 translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-[scale] duration-140 ease-diri',
+                  dragged !== null && 'scale-150',
+                  kept ? 'border-hue-fill bg-white' : 'border-surface-2 bg-hue'
+                )}
+              />
+            </motion.div>
+          </div>
+        </div>
       </div>
       {onTimer && (timeLeft || !kept) && (
         <Button type="button" variant="outline" onClick={onTimer} className={cn(outline, 'w-full gap-2 border-hue/60')}>
@@ -71,7 +136,7 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
             onClick={() => setDraft(done ? String(done) : '')}
             className={cn('-ml-3 h-11 rounded-full tabular-nums', kept && 'text-white hover:bg-white/15 hover:text-white')}
           >
-            {done} of {target} {unit}
+            {shown} of {target} {unit}
           </Button>
           <div className="flex gap-2">
             {amountSteps(target).map((step) => (

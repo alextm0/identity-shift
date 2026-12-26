@@ -4,9 +4,25 @@ import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown } from "lucide-react"
 
+import { useSwipeDown } from "@/components/motion/use-swipe-down"
+import { SheetHandle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+/** So that pulling the list down can close it: Radix has no button for that. */
+const CloseList = React.createContext<() => void>(() => {})
+
+function Select({ open, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+    const [own, setOwn] = React.useState(defaultOpen ?? false)
+    const change = (next: boolean) => {
+        setOwn(next)
+        onOpenChange?.(next)
+    }
+    return (
+        <CloseList.Provider value={() => change(false)}>
+            <SelectPrimitive.Root {...props} open={open ?? own} onOpenChange={change} />
+        </CloseList.Provider>
+    )
+}
 
 const SelectGroup = SelectPrimitive.Group
 
@@ -32,33 +48,43 @@ const SelectTrigger = React.forwardRef<
 ))
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
 
+/** A small list by its field on a wide screen, a sheet at the foot of a phone. */
 const SelectContent = React.forwardRef<
     React.ElementRef<typeof SelectPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", sideOffset = 6, ...props }, ref) => (
-    <SelectPrimitive.Portal>
-        <SelectPrimitive.Content
-            ref={ref}
-            className={cn(
-                "diri-popover diri-surface-3 diri-shadow-2 relative z-50 min-w-32 overflow-hidden rounded-2xl text-ink",
-                className
-            )}
-            position={position}
-            sideOffset={sideOffset}
-            {...props}
-        >
-            <SelectPrimitive.Viewport
+>(({ className, children, position = "popper", sideOffset = 6, ...props }, ref) => {
+    const close = React.useContext(CloseList)
+    const [sheet, setSheet] = React.useState<HTMLDivElement | null>(null)
+    React.useImperativeHandle(ref, () => sheet!, [sheet])
+    // Radix takes the list away at once when it closes, so it goes down first
+    useSwipeDown(sheet, { onDismiss: close, slideOff: 180 })
+
+    return (
+        <SelectPrimitive.Portal>
+            <SelectPrimitive.Content
+                ref={setSheet}
                 className={cn(
-                    "p-1.5",
-                    position === "popper" &&
-                    "w-full min-w-[calc(var(--radix-select-trigger-width)-2px)]"
+                    "diri-select diri-surface-3 diri-shadow-2 relative z-50 min-w-32 overflow-hidden rounded-2xl text-ink md:diri-popover",
+                    className
                 )}
+                position={position}
+                sideOffset={sideOffset}
+                {...props}
             >
-                {children}
-            </SelectPrimitive.Viewport>
-        </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-))
+                <SheetHandle />
+                <SelectPrimitive.Viewport
+                    className={cn(
+                        "p-1.5",
+                        position === "popper" &&
+                        "w-full min-w-[calc(var(--radix-select-trigger-width)-2px)]"
+                    )}
+                >
+                    {children}
+                </SelectPrimitive.Viewport>
+            </SelectPrimitive.Content>
+        </SelectPrimitive.Portal>
+    )
+})
 SelectContent.displayName = SelectPrimitive.Content.displayName
 
 const SelectLabel = React.forwardRef<

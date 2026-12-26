@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { PromiseCard, type PromiseCardData } from '@/components/today/promise-card';
+import { promiseLook } from '@/lib/promise-look';
+import { DEFAULT_SETTINGS } from '@/lib/user-settings';
+import { drag } from '@/__tests__/utils/drag';
+
+vi.mock('@/actions/settings', () => ({ setPromiseLookAction: vi.fn() }));
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+
+const card = (over: Partial<PromiseCardData> = {}): PromiseCardData => ({
+    key: 'a', label: 'Write', kind: 'do', look: promiseLook({ text: 'Write' }, 0), howOften: 'Every day', unitsThisWeek: 0, weeklyTarget: 7,
+    isComplete: false, days: [], week: [], weeks: [], streak: { current: 0, best: 0, unit: 'day' },
+    keptToday: false, brokenToday: false, owedToday: true, dueToday: true, lastKept: { days: 0, ever: false }, ...over,
+});
+
+const show = (over: Partial<PromiseCardData> = {}) => {
+    const onToggle = vi.fn();
+    render(<ul><PromiseCard card={card(over)} settings={DEFAULT_SETTINGS} showExperiment={false} burst={null} onToggle={onToggle} onLook={vi.fn()} /></ul>);
+    return { onToggle, words: screen.getByText('Write') };
+};
+
+describe('swiping a promise', () => {
+    it('keeps it when it is swiped to the right', () => {
+        const { onToggle, words } = show();
+        drag(words, [[200, 100], [230, 102], [320, 104]]);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes a kept one back the same way', () => {
+        const { onToggle, words } = show({ keptToday: true });
+        drag(words, [[200, 100], [230, 102], [320, 104]]);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('does nothing when it is not swiped far', () => {
+        const { onToggle, words } = show();
+        drag(words, [[200, 100], [230, 102], [250, 102]]);
+        expect(onToggle).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('opens its options when it is swiped to the left', () => {
+        const { onToggle, words } = show();
+        drag(words, [[300, 100], [260, 100], [180, 100]]);
+        expect(screen.getByRole('dialog', { name: 'Write' })).toBeInTheDocument();
+        expect(onToggle).not.toHaveBeenCalled();
+    });
+
+    it('cannot say that something to avoid happened', () => {
+        const { onToggle, words } = show({ kind: 'avoid' });
+        drag(words, [[200, 100], [230, 100], [360, 100]]);
+        expect(onToggle).not.toHaveBeenCalled();
+    });
+
+    it('leaves alone a finger that scrolls, one that starts at the edge of the screen, and a mouse', () => {
+        const { onToggle, words } = show();
+        drag(words, [[200, 100], [205, 140], [330, 260]]);
+        drag(words, [[10, 100], [60, 100], [160, 100]]);
+        const at = (clientX: number) => ({ clientX, clientY: 100, pointerId: 2, pointerType: 'mouse', button: 0 });
+        fireEvent.pointerDown(words, at(200));
+        fireEvent.pointerMove(words, at(330));
+        fireEvent.pointerUp(words, at(330));
+        expect(onToggle).not.toHaveBeenCalled();
+    });
+});

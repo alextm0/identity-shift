@@ -596,6 +596,58 @@ body {
     animation: diri-slide-up 180ms cubic-bezier(0.7, 0, 0.84, 0) reverse forwards;
   }
 }
+/* A new page settles into place. Only `top` and opacity move: a transform would carry fixed bars along. */
+@keyframes diri-settle {
+  from {
+    opacity: 0;
+    top: 10px;
+  }
+}
+@utility diri-settle {
+  position: relative;
+  animation: diri-settle 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* On a phone a list to pick from is a sheet too. Radix places it by its field, so the wrapper is moved. */
+@media (width < 48rem) {
+  [data-radix-popper-content-wrapper]:has(> .diri-select) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    min-width: 0 !important;
+    transform: none !important;
+  }
+  .diri-select.diri-select {
+    width: 100%;
+    max-width: none;
+    max-height: 70svh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 0 0 100vmax var(--backdrop);
+  }
+  .diri-select.diri-select[data-state="open"] {
+    animation: diri-slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* The bar a phone sheet is pulled by. It stays put while the sheet scrolls under it. */
+@utility diri-sheet-handle {
+  position: sticky;
+  top: calc(-1 * var(--sheet-pad, 0px));
+  z-index: 10;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  margin: calc(-1 * var(--sheet-pad, 0px)) calc(-1 * var(--sheet-pad, 0px)) var(--sheet-handle-gap, -12px);
+  background: inherit;
+  touch-action: none;
+  & > span {
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+}
 @utility diri-popover {
   transform-origin: var(--radix-popper-transform-origin);
   &[data-state="open"] {

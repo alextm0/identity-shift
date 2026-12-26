@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PROMISE_VIEWS, type PromiseLook, type PromiseView } from '@/lib/promise-look';
 import { LookPicker, PROMISE_VIEW_LABELS } from './look-picker';
+import { PromiseIcon } from './promise-icon';
 
 const VIEWS: readonly { value: PromiseView | 'all'; label: string }[] = [
   { value: 'all', label: 'As in settings' },
@@ -25,7 +26,7 @@ interface PromiseLookDialogProps {
   onArchive?: () => void;
 }
 
-function LookForm({ promiseId, look, onSaved }: { promiseId: string; look: PromiseLook; onSaved: (look: PromiseLook) => void }) {
+function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; label: string; look: PromiseLook; onSaved: (look: PromiseLook) => void }) {
   const id = useId();
   const [draft, setDraft] = useState(look);
   const [saving, setSaving] = useState(false);
@@ -47,6 +48,17 @@ function LookForm({ promiseId, look, onSaved }: { promiseId: string; look: Promi
 
   return (
     <>
+      <DialogHeader className="flex-row items-center gap-3">
+        {/* Changes as the choice does, so it is seen before it is saved */}
+        <span data-testid="look-preview" data-hue={draft.color} aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-hue-fill text-white transition-colors duration-180">
+          <PromiseIcon name={draft.icon} className="size-6" />
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <DialogTitle className="wrap-anywhere">{label}</DialogTitle>
+          <DialogDescription>How this promise looks, here and in Statistics.</DialogDescription>
+        </div>
+      </DialogHeader>
+
       <LookPicker color={draft.color} icon={draft.icon} onChange={(change) => setDraft({ ...draft, ...change })} />
 
       <div>
@@ -73,12 +85,12 @@ function LookForm({ promiseId, look, onSaved }: { promiseId: string; look: Promi
 export function PromiseLookDialog({ promiseId, label, look, open, onOpenChange, onSaved, onArchive }: PromiseLookDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="wrap-anywhere">{label}</DialogTitle>
-          <DialogDescription>How this promise looks, here and in Statistics.</DialogDescription>
-        </DialogHeader>
-        <LookForm promiseId={promiseId} look={look} onSaved={onSaved} />
+      {/* The sheet takes the focus, not its first colour, which would be ringed after a swipe */}
+      <DialogContent onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        (event.currentTarget as HTMLElement).focus();
+      }}>
+        <LookForm promiseId={promiseId} label={label} look={look} onSaved={onSaved} />
         {onArchive && (
           <div className="border-t border-border pt-3">
             <Button type="button" variant="ghost" onClick={onArchive} className="-ml-3">Archive this promise</Button>

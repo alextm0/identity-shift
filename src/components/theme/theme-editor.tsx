@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { paletteOpener } from '@/components/command-palette/palette-opener';
 import { useOverlay } from '@/components/motion/use-overlay-stack';
+import { useSwipeDown } from '@/components/motion/use-swipe-down';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { SheetHandle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { SPRING_MODAL_CLOSE, SPRING_MODAL_OPEN } from '@/lib/motion/springs';
@@ -37,6 +39,13 @@ function close() {
 
 function EditorPanel() {
     const panelRef = useRef<HTMLFormElement>(null);
+    // The handle cancels, like the button. Only the handle: the colours under it are dragged themselves.
+    const [panel, setPanel] = useState<HTMLFormElement | null>(null);
+    const holdPanel = useCallback((node: HTMLFormElement | null) => {
+        panelRef.current = node;
+        setPanel(node);
+    }, []);
+    useSwipeDown(panel, { onDismiss: close, handleOnly: true });
     const [saved] = useState(() => {
         const { prefs, editingThemeIndex } = useThemeStore.getState();
         return prefs.customThemes[editingThemeIndex];
@@ -89,16 +98,17 @@ function EditorPanel() {
 
     return (
         <motion.form
-            ref={panelRef}
+            ref={holdPanel}
             role="dialog"
             aria-label="Theme editor"
             onSubmit={save}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0, transition: SPRING_MODAL_OPEN }}
             exit={{ opacity: 0, y: 24, transition: SPRING_MODAL_CLOSE }}
-            className="diri-shadow-3 fixed inset-x-0 bottom-0 z-50 flex max-h-[70svh] flex-col overflow-hidden rounded-t-2xl border-t border-border-strong bg-surface-5 text-ink md:inset-x-auto md:right-4 md:bottom-4 md:max-h-[calc(100svh-2rem)] md:w-[340px] md:rounded-2xl md:border"
+            className="diri-shadow-3 fixed inset-x-0 bottom-0 z-50 flex max-h-[70svh] flex-col overflow-hidden rounded-t-2xl border-t border-border-strong bg-surface-5 text-ink [--sheet-handle-gap:0px] md:inset-x-auto md:right-4 md:bottom-4 md:max-h-[calc(100svh-2rem)] md:w-[340px] md:rounded-2xl md:border"
         >
-            <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-4 pb-2">
+            <SheetHandle />
+            <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-4 pb-2 max-md:pt-0">
                 <Input
                     aria-label="Theme name"
                     value={name ?? automaticName}

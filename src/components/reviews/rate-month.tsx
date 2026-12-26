@@ -2,7 +2,9 @@
 
 import { useId } from "react";
 import { DotLoader } from "@/components/motion/dot-loader";
+import { useScrub } from "@/components/motion/use-scrub";
 import { Button } from "@/components/ui/button";
+import { indexAt, tick } from "@/lib/motion/gestures";
 import { cn } from "@/lib/utils";
 
 const RATINGS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -21,6 +23,17 @@ interface RateMonthProps {
 /** The first step of a month: how it felt, before the record can change the answer. Nothing is chosen beforehand. */
 export function RateMonth({ month, running, value, onChange, onDone, isSaving }: RateMonthProps) {
   const id = useId();
+  // A finger can slide along the numbers until it feels right
+  const slide = useScrub({
+    onScrub: (x, y, group) => {
+      const boxes = [...group.querySelectorAll("label")].map((label) => label.getBoundingClientRect());
+      const rating = indexAt(x, y, boxes) + 1;
+      if (rating === value || isSaving) return;
+      tick();
+      onChange(rating);
+    },
+    onEnd: () => {},
+  });
   return (
     <section aria-labelledby={`${id}-title`} className="diri-surface-2 max-w-md space-y-5 rounded-2xl p-5">
       <div>
@@ -28,14 +41,18 @@ export function RateMonth({ month, running, value, onChange, onDone, isSaving }:
         <p className="diri-body mt-0.5 text-ink-secondary">Rate it from memory. Your numbers come after.</p>
       </div>
       <div className="space-y-2">
-        <div role="radiogroup" aria-labelledby={`${id}-title`} className="grid grid-cols-5 gap-2">
+        <div role="radiogroup" aria-labelledby={`${id}-title`} {...slide} className="grid touch-pan-y select-none grid-cols-5 gap-2">
           {RATINGS.map((rating) => (
             <label
               key={rating}
               className={cn(
-                "diri-body relative flex h-11 cursor-pointer items-center justify-center rounded-lg border tabular-nums transition-colors duration-140",
+                "diri-body relative flex h-11 cursor-pointer items-center justify-center rounded-lg border tabular-nums transition-[background-color,border-color,color,scale] duration-140 ease-diri",
                 "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
-                rating === value ? "border-transparent bg-primary text-primary-foreground" : "border-border text-ink hover:bg-fill-hover"
+                rating === value
+                  ? "scale-105 border-transparent bg-primary text-primary-foreground"
+                  : value !== null && rating < value
+                    ? "border-transparent bg-primary/20 text-ink"
+                    : "border-border text-ink hover:bg-fill-hover"
               )}
             >
               <input

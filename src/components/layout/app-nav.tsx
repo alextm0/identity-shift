@@ -1,14 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { motion } from "framer-motion";
 import { Menu, PanelLeft, Search, X } from "lucide-react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
+import { useScrub } from "@/components/motion/use-scrub";
+import { useSwipeDown } from "@/components/motion/use-swipe-down";
+import { SheetHandle } from "@/components/ui/dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useModKey } from "@/hooks/use-mod-key";
+import { indexAt, tick } from "@/lib/motion/gestures";
+import { SPRING_FAST } from "@/lib/motion/springs";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
 import { mainItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
@@ -111,13 +117,20 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-const tab = "diri-micro diri-focus flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-ink transition-colors focus-visible:-outline-offset-2";
+const tab = "diri-micro diri-focus relative isolate flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-ink select-none [-webkit-touch-callout:none] focus-visible:-outline-offset-2";
+
+/** The one highlight of the phone tabs. It glides to whichever tab holds it. */
+function TabPill({ id }: { id: string }) {
+  return <motion.span layoutId={id} transition={SPRING_FAST} data-tab-pill aria-hidden className="absolute inset-0 -z-10 rounded-full bg-fill-active" />;
+}
 
 const menuRow = "diri-subtitle diri-focus flex h-12 w-full items-center gap-4 rounded-lg px-3 active:bg-fill-pressed";
 
-function PhoneMenu({ pathname }: { pathname: string }) {
+function PhoneMenu({ pathname, pill }: { pathname: string; pill: React.ReactNode }) {
   const [open, setOpen] = useState(false);
-  const menuActive = phoneMenuItems.some((item) => isActive(item, pathname));
+  const backdrop = useRef<HTMLDivElement>(null);
+  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
+  useSwipeDown(sheet, { onDismiss: () => setOpen(false), backdrop });
 
   const search = () => {
     setOpen(false);
@@ -126,14 +139,16 @@ function PhoneMenu({ pathname }: { pathname: string }) {
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger className={cn(tab, menuActive && "bg-fill-active")}>
+      <DialogPrimitive.Trigger data-tab="menu" className={tab}>
+        {pill}
         <Menu className="size-5" strokeWidth={1.75} aria-hidden />
         Menu
       </DialogPrimitive.Trigger>
 
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="diri-overlay fixed inset-0 z-50 bg-backdrop" />
-        <DialogPrimitive.Content className="diri-sheet diri-shadow-3 fixed inset-x-0 bottom-0 z-50 max-h-[85svh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border-strong bg-surface-5 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink outline-none">
+        <DialogPrimitive.Overlay ref={backdrop} className="diri-overlay fixed inset-0 z-50 bg-backdrop" />
+        <DialogPrimitive.Content ref={setSheet} className="diri-sheet diri-shadow-3 fixed inset-x-0 bottom-0 z-50 max-h-[85svh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border-strong bg-surface-5 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink outline-none [--sheet-handle-gap:-4px]">
+          <SheetHandle />
           <div className="mb-1 flex items-center justify-between pl-3">
             <DialogPrimitive.Title className="diri-title">Menu</DialogPrimitive.Title>
             <DialogPrimitive.Close
@@ -174,11 +189,47 @@ function PhoneMenu({ pathname }: { pathname: string }) {
   );
 }
 
-/** The phone tabs float over the page as a pill of glass. Reading down folds them into one round button. */
+/**
+ * The phone tabs float over the page as a pill of glass. Reading down folds them into one round button.
+ * The highlight moves as soon as a tab is tapped, and follows a finger that slides along the bar.
+ */
 function PhoneTabs({ pathname }: { pathname: string }) {
   const [folded, unfold] = useFoldedTabs(pathname);
   const tabs = useRef<HTMLDivElement>(null);
+  const pillId = useId();
   const Current = phoneTabs.find((item) => isActive(item, pathname))?.icon ?? Menu;
+  const here = phoneTabs.find((item) => isActive(item, pathname))?.href
+    ?? (phoneMenuItems.some((item) => isActive(item, pathname)) ? "menu" : null);
+
+  // Where the highlight goes while a page is on its way, or while a finger is choosing
+  const [going, setGoing] = useState<{ href: string; from: string } | null>(null);
+  const [under, setUnder] = useState<string | null>(null);
+  const finger = useRef<string | null>(null);
+  // A tap is answered once the page has changed, so it is forgotten with the page it was made on
+  if (going && going.from !== pathname) setGoing(null);
+  const shown = under ?? (going?.from === pathname ? going.href : here);
+  const pill = (href: string) => (shown === href ? <TabPill id={pillId} /> : null);
+
+  const items = () => [...(tabs.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])];
+  const settle = () => {
+    finger.current = null;
+    setUnder(null);
+  };
+  const slide = useScrub({
+    onScrub: (x, y) => {
+      const next = items()[indexAt(x, y, items().map((item) => item.getBoundingClientRect()))]?.dataset.tab ?? null;
+      if (next === finger.current) return;
+      if (finger.current) tick();
+      finger.current = next;
+      setUnder(next);
+    },
+    onEnd: () => {
+      const chosen = finger.current;
+      settle();
+      if (chosen !== here) items().find((item) => item.dataset.tab === chosen)?.click();
+    },
+    onCancel: settle,
+  });
 
   const open = () => {
     flushSync(unfold);
@@ -194,22 +245,33 @@ function PhoneTabs({ pathname }: { pathname: string }) {
         folded ? "w-16" : "w-[var(--tabs-w)]"
       )}
     >
-      <div
+      <motion.div
+        layoutRoot
         ref={tabs}
         inert={folded}
-        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
+        {...slide}
+        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] touch-pan-y items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
       >
         {phoneTabs.map((item) => {
           const active = isActive(item, pathname);
           return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn(tab, active && "bg-fill-active")}>
+            <Link
+              key={item.href}
+              href={item.href}
+              data-tab={item.href}
+              draggable={false}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setGoing({ href: item.href, from: pathname })}
+              className={tab}
+            >
+              {pill(item.href)}
               <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
               {item.label}
             </Link>
           );
         })}
-        <PhoneMenu pathname={pathname} />
-      </div>
+        <PhoneMenu pathname={pathname} pill={pill("menu")} />
+      </motion.div>
       <button
         type="button"
         inert={!folded}
