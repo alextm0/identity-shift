@@ -114,7 +114,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   const weekly = card.streak.unit === 'week';
   const share = keptShare(card.days);
   const happened = card.brokenToday || card.earlier === 'broken';
-  const about = [card.howOften, card.cue].filter(Boolean).join(', ') + (card.sprintName ? `. ${card.sprintName}` : '');
+  const about = [card.howOften, card.sprintName].filter(Boolean).join('. ');
   const dayName = selected === day ? 'today' : format(new Date(`${selected}T00:00:00`), 'EEE, MMM d');
 
   return (
@@ -134,7 +134,10 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             </span>
             <div className="min-w-0 space-y-0.5">
               <DialogTitle className="wrap-anywhere">{card.label}</DialogTitle>
-              <DialogDescription className="wrap-anywhere">{about}</DialogDescription>
+              <DialogDescription className="wrap-anywhere">
+                <span className="block">{about}</span>
+                {card.cue && <span className="block">{card.cue}</span>}
+              </DialogDescription>
             </div>
           </DialogHeader>
 

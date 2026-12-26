@@ -37,7 +37,10 @@ describe('the sheet of one promise', () => {
 
     it('tells how it is going', async () => {
         show();
-        expect(screen.getByRole('dialog', { name: 'Read 10 pages' })).toHaveTextContent('Every day, After dinner. Calm evenings');
+        expect(screen.getByRole('dialog', { name: 'Read 10 pages' })).toBeInTheDocument();
+        // The cue is the person's own words, so it stands on its own line
+        expect(screen.getByText('Every day. Calm evenings')).toBeInTheDocument();
+        expect(screen.getByText('After dinner')).toBeInTheDocument();
         expect(screen.getByText('In a row').closest('div')).toHaveTextContent('1 day');
         expect(screen.getByText('Best').closest('div')).toHaveTextContent('4 days');
         // Two of the three days that are decided
