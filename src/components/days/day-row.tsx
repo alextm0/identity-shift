@@ -123,7 +123,7 @@ function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean }) {
       )}
       {bodyLine(day) && <p className="diri-body text-ink-secondary">{bodyLine(day)}</p>}
       <Button asChild variant="outline">
-        <Link href={`/dashboard/daily?date=${day.key}`} prefetch={false}>{day.logged ? "Edit this day" : "Write about this day"}</Link>
+        <Link href={`/dashboard/daily?date=${day.key}&from=days`} prefetch={false}>{day.logged ? "Edit this day" : "Write about this day"}</Link>
       </Button>
     </div>
   );

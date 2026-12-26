@@ -118,7 +118,7 @@ export function DayNotes({ notes }: { notes: DayNote[] }) {
         {notes.map((note) => (
           <li key={note.date}>
             <Link
-              href={`/dashboard/daily?date=${note.date}`}
+              href={`/dashboard/daily?date=${note.date}&from=statistics`}
               prefetch={false}
               className="block space-y-0.5 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover focus-visible:-outline-offset-2"
             >

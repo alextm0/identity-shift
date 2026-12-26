@@ -17,14 +17,9 @@ import { indexAt, tick } from "@/lib/motion/gestures";
 import { SPRING_FAST } from "@/lib/motion/springs";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
-import { mainItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
+import { coreItems, isActive, lookBackItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
 import { useFoldedTabs } from "./use-folded-tabs";
-
-const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
-  href === "/dashboard"
-    ? pathname === href
-    : [href, ...covers].some((place) => pathname === place || pathname.startsWith(`${place}/`));
 
 const openPalette = () => useThemeStore.getState().openPalette("root");
 
@@ -100,7 +95,15 @@ function Sidebar({ pathname }: { pathname: string }) {
         </RailTip>
         <nav aria-label="Main">
           <ul className="space-y-0.5">
-            {mainItems.map((item) => (
+            {coreItems.map((item) => (
+              <SideLink key={item.href} item={item} pathname={pathname} />
+            ))}
+          </ul>
+          {/* Folded, a line stands where the heading was */}
+          <p id="look-back-heading" className="diri-caption mt-4 mb-1 px-3 text-ink-muted rail:sr-only">Look back</p>
+          <div aria-hidden className="mx-3 my-2 hidden border-t border-border rail:block" />
+          <ul aria-labelledby="look-back-heading" className="space-y-0.5">
+            {lookBackItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}
           </ul>

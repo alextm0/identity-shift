@@ -228,8 +228,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
   });
 
   return (
-    <div className="space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
-      <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
+      <div className="space-y-5 md:space-y-8">
       <TodayHero
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: isKept(c) }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
@@ -304,7 +304,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         />
       )}
       </div>
-      <div className="space-y-8">
+      <div className="space-y-5 md:space-y-8">
       <FinishDay
         key={day}
         day={day}

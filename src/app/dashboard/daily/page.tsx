@@ -6,13 +6,20 @@ import { DailyLogForm } from "@/components/daily/daily-log-form";
 import { Page } from "@/components/layout/page";
 import { getDashboardData } from "@/queries/dashboard";
 import { getSprints } from "@/data-access/sprints";
-import { dayKey, toStoredDay } from "@/lib/date-utils";
+import { dayKey, formatDay, toStoredDay } from "@/lib/date-utils";
 import { sprintsOnDay } from "@/use-cases/day";
 import { getUserNow, getUserTimeZone } from "@/lib/user-time-zone";
 
 export const metadata: Metadata = { title: "Day" };
 
-export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+/** The pages a day is opened from, other than Today. */
+const FROM = {
+  days: { href: "/dashboard/days", label: "Days" },
+  week: { href: "/dashboard/weekly", label: "Week" },
+  statistics: { href: "/dashboard/statistics", label: "Statistics" },
+};
+
+export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string; from?: string }> }) {
   const params = await searchParams;
   const dateParam = params?.date;
 
@@ -36,6 +43,12 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
 
   const [sprint, ...ended] = sprintsOnDay(sprints, dayKey(targetDate));
 
+  const from = params.from && Object.hasOwn(FROM, params.from) ? params.from as keyof typeof FROM : null;
+  const dayLink = (days: number) => {
+    const key = dayKey(new Date(targetDate.getTime() + days * 86_400_000));
+    return { href: `/dashboard/daily?date=${key}${from ? `&from=${from}` : ""}`, label: formatDay(key, "EEE d") };
+  };
+
   return (
     <Page>
       <DailyLogForm
@@ -47,6 +60,9 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
         timeZone={timeZone}
         yearGoals={servedGoals}
         sounds={settings.sounds}
+        back={from ? FROM[from] : undefined}
+        before={dayLink(-1)}
+        after={dayKey(targetDate) < dayKey(today) ? dayLink(1) : undefined}
       />
     </Page>
   );

@@ -2,10 +2,11 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BLOCKERS, type BlockerTag } from "@/lib/blockers";
+import type { BlockerTag } from "@/lib/blockers";
 import { DailyAuditSchema, MAX_WIN, type DailyAuditData } from "@/lib/validators";
 import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs";
 import { PageHeader } from "@/components/layout/page";
+import { BlockerPicker } from "./blocker-picker";
 import { EnergyPicker } from "./energy-picker";
 import { isAvoid } from "@/use-cases/commitments";
 import { askedOnDay } from "@/use-cases/day";
@@ -21,10 +22,11 @@ import { wordsForToday, type GoalChoice } from "@/use-cases/year";
 import { SprintWithDetails, SprintGoal, DailyLogWithRelations } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Link from "next/link";
 import { playSound, prepareSound } from "@/lib/sound/player";
 import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
-import { Check, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const FIELD_TITLE = "diri-title block text-ink";
@@ -35,6 +37,13 @@ const CLEAR_OF_BARS = "max-md:scroll-mb-44";
 
 /** What the person writes or picks, apart from the ticks. */
 const WRITTEN = ["energy", "blockerTag", "win", "proof", "noticed", "note"] as const;
+
+export interface DayLink {
+  href: string;
+  label: string;
+}
+
+const TODAY: DayLink = { href: "/dashboard", label: "Today" };
 
 interface DailyLogFormProps {
   /** The experiment that ran on this day. A day can also be written without one. */
@@ -48,9 +57,13 @@ interface DailyLogFormProps {
   yearGoals?: GoalChoice[];
   /** Whether saving the day makes a sound. */
   sounds?: boolean;
+  /** Where the person came from, and goes back to. */
+  back?: DayLink;
+  before?: DayLink;
+  after?: DayLink;
 }
 
-export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDate, timeZone, yearGoals = [], sounds = false }: DailyLogFormProps) {
+export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDate, timeZone, yearGoals = [], sounds = false, back = TODAY, before, after }: DailyLogFormProps) {
   const [isPending, setIsPending] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -231,7 +244,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         previousDataRef.current = JSON.stringify(data);
         toast.success("Day saved");
         router.refresh();
-        router.push("/dashboard");
+        router.push(back.href);
       } else {
         toast.error(result.error || "Could not save your day");
       }
@@ -244,6 +257,35 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
     }
   }
 
+  /** Another day, or back: what was changed here is saved on the way. */
+  async function leave(event: React.MouseEvent, href: string) {
+    // A new tab leaves this page as it is
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const sent = changedOnly(form.getValues());
+    if (!WRITTEN.some((key) => key in sent) && Object.keys(sent.promiseCompletions).length === 0) return;
+    event.preventDefault();
+    if (isPending) return;
+    clearTimeout(saveTimeoutRef.current);
+    saveLockRef.current = true;
+    setIsPending(true);
+    let problem = "Could not save this day. Check your connection and try again.";
+    try {
+      const result = await saveDailyAuditAction(sent);
+      if (result.success) {
+        remember(sent);
+        router.refresh();
+        router.push(href);
+        return;
+      }
+      problem = result.error || problem;
+    } catch {
+      // Offline: the same message
+    }
+    toast.error(problem);
+    setIsPending(false);
+    saveLockRef.current = false;
+  }
+
   async function handleDelete() {
     if (!currentLogId) return;
 
@@ -253,7 +295,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
       if (result.success) {
         setSavedLogId(undefined); // Clear ID
         toast.success("Day deleted");
-        router.push("/dashboard");
+        router.push(back.href);
         router.refresh();
       } else {
         toast.error(result.error || "Could not delete this day");
@@ -273,31 +315,60 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
   return (
     <>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 md:space-y-8">
-        <div className="flex items-start justify-between gap-2">
-          <PageHeader
-            title={title}
-            description={
-              <span aria-live="polite" className="tabular-nums">
-                {isSaving ? "Saving..." : saveFailed ? (
-                  <span className="text-status-danger-ink">Your last changes aren’t saved. Save again before you leave.</span>
-                ) : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
-              </span>
-            }
-          />
-          {/* Only when there is a saved day to delete */}
-          {currentLogId && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Delete this day"
-              className="-mt-1 -mr-2.5"
-              onClick={() => setShowDeleteConfirm(true)}
-              disabled={isPending || isSaving || isDeleting}
-            >
-              <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+        <div className="space-y-1">
+          <nav aria-label="Other days" className="flex items-center justify-between gap-2">
+            <Button asChild variant="ghost" className="-ml-3 px-3">
+              <Link href={back.href} onClick={(e) => leave(e, back.href)}>
+                <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
+                {back.label}
+              </Link>
             </Button>
-          )}
+            <span className="-mr-2 flex items-center tabular-nums">
+              {before && (
+                <Button asChild variant="ghost" className="px-2">
+                  <Link href={before.href} aria-label={`The day before, ${before.label}`} onClick={(e) => leave(e, before.href)} prefetch={false}>
+                    <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden />
+                    {before.label}
+                  </Link>
+                </Button>
+              )}
+              {after && (
+                <Button asChild variant="ghost" className="px-2">
+                  <Link href={after.href} aria-label={`The day after, ${after.label}`} onClick={(e) => leave(e, after.href)} prefetch={false}>
+                    {after.label}
+                    <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
+                  </Link>
+                </Button>
+              )}
+            </span>
+          </nav>
+
+          <div className="flex items-start justify-between gap-2">
+            <PageHeader
+              title={title}
+              description={
+                <span aria-live="polite" className="tabular-nums">
+                  {isSaving ? "Saving..." : saveFailed ? (
+                    <span className="text-status-danger-ink">Your last changes aren’t saved. Save again before you leave.</span>
+                  ) : lastSaved ? `Saved ${lastSaved.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })}` : "Not saved yet"}
+                </span>
+              }
+            />
+            {/* Only when there is a saved day to delete */}
+            {currentLogId && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Delete this day"
+                className="-mt-1 -mr-2.5"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={isPending || isSaving || isDeleting}
+              >
+                <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+              </Button>
+            )}
+          </div>
         </div>
 
         {activeSprint && <section className="space-y-3">
@@ -357,6 +428,17 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         </section>}
 
         <div className="space-y-2">
+          <p id="energy-label" className={FIELD_TITLE}>Energy today {OPTIONAL}</p>
+          <Controller
+            control={form.control}
+            name="energy"
+            render={({ field }) => (
+              <EnergyPicker labelledBy="energy-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
+            )}
+          />
+        </div>
+
+        <div className="space-y-2">
           <label htmlFor="win" className={FIELD_TITLE}>Win of the day {OPTIONAL}</label>
           <Textarea id="win" {...form.register("win")} maxLength={MAX_WIN} rows={1} autoComplete="off" placeholder="One thing you want to remember" className={cn("field-sizing-content max-h-60 min-h-11 resize-none", CLEAR_OF_BARS)} />
         </div>
@@ -368,6 +450,26 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice? {OPTIONAL}</label>
           <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
         </div>
+
+        <div className="space-y-2">
+          <p id="blocker-label" className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
+          <Controller
+            control={form.control}
+            name="blockerTag"
+            render={({ field }) => (
+              // Null, not nothing at all: a second tap has to reach the saved day
+              <BlockerPicker labelledBy="blocker-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
+            )}
+          />
+        </div>
+
+        {/* Notes: replaced by proof and noticed, still editable on older days */}
+        {initialData?.note && (
+          <div className="space-y-2">
+            <label htmlFor="note" className={FIELD_TITLE}>Notes {OPTIONAL}</label>
+            <Textarea id="note" {...form.register("note")} maxLength={140} rows={2} className={cn("resize-none", CLEAR_OF_BARS)} />
+          </div>
+        )}
 
         {/* Only a question when there is more than one goal */}
         {goals.length > 1 && (
@@ -389,47 +491,6 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
                 </Select>
               )}
             />
-          </div>
-        )}
-
-        <div className="space-y-2">
-          <p id="energy-label" className={FIELD_TITLE}>Energy today {OPTIONAL}</p>
-          <Controller
-            control={form.control}
-            name="energy"
-            render={({ field }) => (
-              <EnergyPicker labelledBy="energy-label" value={field.value ?? null} onChange={field.onChange} className={CLEAR_OF_BARS} />
-            )}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <p className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
-          <Controller
-            control={form.control}
-            name="blockerTag"
-            render={({ field }) => (
-              <Select
-                onValueChange={(val) => field.onChange(val !== "NONE" ? val as BlockerTag : undefined)}
-                value={field.value || "NONE"}
-              >
-                <SelectTrigger aria-label="What got in the way" className={cn("w-full", CLEAR_OF_BARS)}>
-                  <SelectValue placeholder="Nothing" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NONE">Nothing</SelectItem>
-                  {BLOCKERS.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
-
-        {/* Notes: replaced by proof and noticed, still editable on older days */}
-        {initialData?.note && (
-          <div className="space-y-2">
-            <label htmlFor="note" className={FIELD_TITLE}>Notes {OPTIONAL}</label>
-            <Textarea id="note" {...form.register("note")} maxLength={140} rows={2} className={cn("resize-none", CLEAR_OF_BARS)} />
           </div>
         )}
 

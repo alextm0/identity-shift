@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ChartNoAxesColumn,
   FileUp,
+  History,
   House,
   Rows3,
   Settings,
@@ -26,7 +27,7 @@ const days: NavItem = { icon: Rows3, label: "Days", href: "/dashboard/days", cov
 const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
 const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
 const statistics: NavItem = { icon: ChartNoAxesColumn, label: "Statistics", href: "/dashboard/statistics" };
-const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint", covers: ["/dashboard/learned"] };
+const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint", covers: ["/dashboard/learned", "/dashboard/start"] };
 const year: NavItem = {
   icon: Sparkles,
   label: "Year",
@@ -34,11 +35,27 @@ const year: NavItem = {
   covers: ["/dashboard/planning", "/review"],
 };
 const exportAi: NavItem = { icon: Bot, label: "Export for AI", href: "/dashboard/export" };
-const bringIn: NavItem = { icon: FileUp, label: "Bring in", href: "/dashboard/import" };
+const bringIn: NavItem = { icon: FileUp, label: "Import", href: "/dashboard/import" };
 const manifesto: NavItem = { icon: BookOpen, label: "Manifesto", href: "/docs" };
 const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings" };
 
-export const mainItems = [today, days, week, month, statistics, experiment, year];
+export const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
+  href === "/dashboard"
+    ? pathname === href
+    : [href, ...covers].some((place) => pathname === place || pathname.startsWith(`${place}/`));
+
+/** What you do: the day, the experiment and the year. */
+export const coreItems = [today, experiment, year];
+/** What you look back on. A phone has one tab for all four, and they switch at the top of the page. */
+export const lookBackItems = [days, week, month, statistics];
+const lookBack: NavItem = {
+  icon: History,
+  label: "Look back",
+  href: days.href,
+  covers: lookBackItems.flatMap(({ href, covers = [] }) => [href, ...covers]),
+};
+
+export const mainItems = [...coreItems, ...lookBackItems];
 export const quietItems = [bringIn, exportAi, manifesto, settings];
-export const phoneTabs = [today, days, statistics, year];
-export const phoneMenuItems = [week, month, experiment, bringIn, exportAi, manifesto, settings];
+export const phoneTabs = [today, experiment, lookBack, year];
+export const phoneMenuItems = quietItems;

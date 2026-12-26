@@ -123,13 +123,14 @@ export const saveDailyAuditAction = createAction(
 /** The end of the day on Today. What should be avoided and was not marked counts as avoided from here on. */
 export const finishDayAction = createAction(
     FinishDaySchema,
-    async (userId, { date, energy, win, noticed, blockerTag }) => {
+    async (userId, { date, energy, win, noticed, proof, blockerTag }) => {
         const { place, promises, sprints } = await dayInRecord(userId, date);
         const clean = stillOpen(promises, []); // a day that was marked before keeps its mark
         await finishDay(userId, place, {
             date, energy, blockerTag, clean, others: otherAvoidParts(sprints),
             win: win === undefined ? undefined : sanitizeText(win.trim(), MAX_WIN),
             noticed: noticed === undefined ? undefined : sanitizeText(noticed.trim(), 280),
+            proof: proof === undefined ? undefined : sanitizeText(proof.trim(), 280),
         });
 
         revalidateDay();

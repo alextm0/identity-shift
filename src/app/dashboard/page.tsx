@@ -18,8 +18,8 @@ import { TodayBoard } from '@/components/today/today-board';
 import { getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
-import { LinkList } from '@/components/ui/link-list';
 import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
+import { cn } from '@/lib/utils';
 import { wordsForToday } from '@/use-cases/year';
 import { PRINCIPLES } from '@/lib/content/manifesto';
 
@@ -71,9 +71,10 @@ async function DashboardContent() {
     energy: todayLog?.energy ?? null,
     win: todayLog?.win ?? '',
     noticed: todayLog?.noticed ?? '',
+    proof: todayLog?.proof ?? '',
     blocker: BLOCKERS.find(({ value }) => value === todayLog?.blockerTag)?.value ?? null,
     // Something to avoid only reads as clean today once the day was finished, so that counts as written
-    more: Boolean(todayLog?.proof || todayLog?.note
+    more: Boolean(todayLog?.note
       || (todayLog && prioritiesWithProgress.some((p) => p.kind === 'avoid' && p.keptToday))),
   };
 
@@ -81,13 +82,6 @@ async function DashboardContent() {
     ? `${activeSprintsWithMetrics.length} experiments running`
     : activeSprint?.name;
   const day = activeSprintsWithMetrics.length === 1 ? activeSprintsWithMetrics[0] : null;
-
-  const lookBack = [
-    { href: '/dashboard/weekly', label: 'Weekly review' },
-    { href: '/dashboard/monthly', label: 'Monthly review' },
-    { href: '/dashboard/statistics', label: 'Statistics' },
-    { href: '/dashboard/year', label: turning ? `Your year: ${turning}` : 'Your year' },
-  ];
 
   // What follows the promises, or stands beside them on a wide screen
   const rest = (
@@ -108,11 +102,6 @@ async function DashboardContent() {
 
       {prioritiesWithProgress.length === 0 && <FinishDay key={`finish-${today}`} day={today} saved={line} sounds={settings.sounds} />}
 
-      <section aria-labelledby="lookback-title" className="space-y-3">
-        <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
-        <LinkList links={lookBack} />
-      </section>
-
       <div className="border-t border-border pt-6">
         {words ? (
           <Link href="/dashboard/year" className="block rounded-lg">
@@ -129,8 +118,9 @@ async function DashboardContent() {
     </>
   );
 
+  // Closer together on a phone, so that the first promise is in sight at once
   return (
-    <Page className={prioritiesWithProgress.length > 0 ? 'xl:max-w-5xl' : undefined}>
+    <Page className={cn('space-y-5 md:space-y-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
       <PageHeader
         title={format(now, 'EEEE, MMMM d')}
         description={
@@ -161,7 +151,7 @@ async function DashboardContent() {
 
       <CatchUp key={today} days={away} today={today} />
 
-      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} />
+      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} turning={turning} />
 
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard

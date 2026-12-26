@@ -4,8 +4,8 @@ import { formatDay } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import type { Streak } from '@/use-cases/streaks';
 
-const SIZE = 104;
-const STROKE = 11;
+const SIZE = 88;
+const STROKE = 10;
 const RADIUS = (SIZE - STROKE) / 2;
 const LENGTH = 2 * Math.PI * RADIUS;
 /** Room between two parts of the ring, round ends included. */
@@ -24,7 +24,7 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
   const length = parts.length > 1 ? Math.max(1, slot - GAP) : LENGTH;
 
   return (
-    <div className="relative size-26 shrink-0" role="img" aria-label={off && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
+    <div className="relative size-22 shrink-0" role="img" aria-label={off && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" fill="none" strokeWidth={STROKE} strokeLinecap="round" aria-hidden>
         {parts.length === 0 && <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="stroke-fill-active" />}
         {parts.map((part, i) => {
@@ -95,7 +95,7 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: Today
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
       <Ring parts={parts} off={Boolean(backOn)} />
-      <div className="min-w-0 space-y-2.5">
+      <div className="min-w-0 space-y-1.5">
         <div aria-live="polite">
           <p className="diri-display text-ink">{title}</p>
           <p className="diri-body text-ink-secondary">{text}</p>

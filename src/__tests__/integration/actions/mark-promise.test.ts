@@ -19,9 +19,10 @@ const tap = (promiseId: string, date: Date, mark: 'kept' | 'broken' | 'none' = '
 
 describe('marking a promise on Today', () => {
     afterEach(() => vi.useRealTimers());
+
     beforeEach(() => {
-        // Days are counted from a fixed midday: near midnight the real clock made some of these fail
-        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00Z') });
+        // These tests use the clock as a stored day, and from 20:00 UTC on a time counts as the next day
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
         vi.clearAllMocks();
         vi.mocked(getRequiredSession).mockResolvedValue({ user: { id: 'u1' } } as never);
         vi.mocked(getSprints).mockResolvedValue([
