@@ -42,7 +42,11 @@ export function useTabsRecede(pathname: string) {
   }, [away, pathname, still]);
 
   return {
-    scale: useTransform(smooth, [0, 1], [1, 0.84]),
-    y: useTransform(smooth, [0, 1], [0, 6]),
+    style: {
+      scale: useTransform(smooth, [0, 1], [1, 0.84]),
+      y: useTransform(smooth, [0, 1], [0, 6]),
+    },
+    /** To its full size at once, for a finger that comes down on it. */
+    comeForward: () => away.set(0),
   };
 }

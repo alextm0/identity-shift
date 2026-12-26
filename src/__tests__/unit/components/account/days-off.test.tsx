@@ -13,7 +13,7 @@ const show = (initial = [running, coming]) => render(<DaysOffSettings initial={i
 const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('days off in the settings', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => vi.resetAllMocks());
 
     it('adds them and shows them right away', async () => {
         mocks.add.mockResolvedValue({ success: true, data: { daysOff: [{ from: '2026-12-24', to: '2027-01-02' }] } });
@@ -57,6 +57,22 @@ describe('days off in the settings', () => {
         await act(async () => mocks.toast.mock.calls[0][1].action.onClick());
         expect(mocks.add).toHaveBeenCalledExactlyOnceWith(coming);
         expect(screen.getByText('Mon, Jan 4')).toBeInTheDocument();
+    });
+
+    it('takes a second one away while the first is still being saved', async () => {
+        const next = { from: '2027-02-01', to: '2027-02-01' };
+        let answer = (_: unknown) => {};
+        mocks.end.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+        mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [running] } });
+        show([running, coming, next]);
+        fireEvent.click(screen.getByRole('button', { name: 'Remove: Mon, Jan 4' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Remove: Mon, Feb 1' }));
+        expect(screen.queryByText('Mon, Feb 1')).toBeNull();
+        // The first answer still knows the second one, which must not flash back
+        await act(async () => answer({ success: true, data: { daysOff: [running, next] } }));
+        await waitFor(() => expect(mocks.end).toHaveBeenLastCalledWith({ from: next.from }));
+        expect(screen.queryByText('Mon, Feb 1')).toBeNull();
+        expect(screen.getByText('Sun, Dec 20 to Sat, Dec 26')).toBeInTheDocument();
     });
 
     it('brings it back when the server says no', async () => {
