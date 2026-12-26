@@ -132,10 +132,10 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             aria-label={`Set the amount: ${card.label}`}
             onClick={() => setDraft(done ? String(done) : '')}
-            className={cn('-ml-3 h-11 rounded-full tabular-nums', kept && 'text-white hover:bg-white/15 hover:text-white')}
+            className={cn(outline, 'tabular-nums')}
           >
             {shown} of {target} {unit}
           </Button>

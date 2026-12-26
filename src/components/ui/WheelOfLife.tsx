@@ -162,6 +162,12 @@ export function WheelOfLife({
 
   return (
     <div className="@container mx-auto w-full max-w-lg select-none">
+      {targetValues && (
+        <p aria-hidden className="diri-caption mb-4 flex justify-center gap-6 font-medium">
+          <span className="flex items-center gap-2 text-status-waiting-ink"><span className="size-3 rounded-full bg-status-waiting" />Now</span>
+          <span className="flex items-center gap-2 text-link"><span className="size-3 rounded-full bg-primary" />Target</span>
+        </p>
+      )}
       <div className="relative" style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
         <svg
           ref={svgRef}
@@ -210,9 +216,9 @@ export function WheelOfLife({
           <polygon
             points={outline(spokes, spokes.map((s) => s.value))}
             vectorEffect="non-scaling-stroke"
-            strokeWidth={targetValues ? 1 : 2}
+            strokeWidth={2}
             strokeLinejoin="round"
-            className={cn("pointer-events-none fill-ink/8", targetValues ? "stroke-ink-muted" : "stroke-primary")}
+            className={cn("pointer-events-none", targetValues ? "fill-status-waiting/24 stroke-status-waiting" : "fill-primary/16 stroke-primary")}
           />
           {targetValues && (
             <polygon
@@ -220,7 +226,7 @@ export function WheelOfLife({
               vectorEffect="non-scaling-stroke"
               strokeWidth={2}
               strokeLinejoin="round"
-              className="pointer-events-none fill-none stroke-primary"
+              className="pointer-events-none fill-primary/12 stroke-primary"
             />
           )}
 
@@ -228,7 +234,7 @@ export function WheelOfLife({
             const { dimension, label, angle, value } = spoke;
             const score = scoreOf(spoke);
             const { x, y } = onSpoke(angle, (score / WHEEL_MAX_VALUE) * RADIUS);
-            const dot = <circle cx={x} cy={y} r={isMarked(dimension) ? 6 : 4} className={dotColor(value)} />;
+            const dot = <circle cx={x} cy={y} r={isMarked(dimension) ? 7 : canEdit ? 5 : 4} className={dotColor(value)} />;
             if (!canEdit) return <g key={dimension}>{dot}</g>;
             return (
               <g
@@ -276,11 +282,13 @@ export function WheelOfLife({
                 )}
               >
                 {label}{" "}
-                <span className={cn("whitespace-nowrap tabular-nums text-ink", side !== "middle" && "block")}>
-                  {target === null || target === value ? value : (
+                <span className={cn("whitespace-nowrap font-semibold tabular-nums", side !== "middle" && "block")}>
+                  {target === null ? <span className="text-ink">{value}</span> : (
                     <>
-                      <span aria-hidden>{value} → {target}</span>
-                      <span className="sr-only">{value}, target {target}</span>
+                      <span className="sr-only">now </span>
+                      <span className="text-status-waiting-ink">{value}</span>{" "}
+                      <span className="sr-only">, target </span>
+                      <span className="ml-1 text-link">{target}</span>
                     </>
                   )}
                 </span>
@@ -290,9 +298,6 @@ export function WheelOfLife({
         </ul>
       </div>
 
-      {canEdit && (
-        <p className="diri-caption mt-4 text-center text-ink-secondary">Drag a point, or press a line where you want it.</p>
-      )}
     </div>
   );
 }

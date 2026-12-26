@@ -23,11 +23,12 @@ const CHOICES: { value: ExperimentDecision; label: string; text: string }[] = [
 interface CloseSprintButtonProps {
   sprintId: string;
   label?: string;
+  variant?: "default" | "outline";
   className?: string;
 }
 
 /** Ends an experiment. It always asks for one decision, never a score. */
-export function CloseSprintButton({ sprintId, label = "End experiment", className }: CloseSprintButtonProps) {
+export function CloseSprintButton({ sprintId, label = "End experiment", variant = "outline", className }: CloseSprintButtonProps) {
   const router = useRouter();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -64,7 +65,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", classNam
 
   return (
     <>
-      <Button onClick={() => withoutTimer(() => setOpen(true))} variant="outline" className={className}>
+      <Button onClick={() => withoutTimer(() => setOpen(true))} variant={variant} className={className}>
         {label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

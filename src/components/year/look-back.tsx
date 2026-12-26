@@ -2,7 +2,7 @@ import { Figures } from "@/components/reviews/figures";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { yearGoals, type YearRecord } from "@/use-cases/year";
 import { YearDays } from "./year-days";
-import { lifeAreas } from "@/use-cases/areas";
+import { IdentityCard } from "./identity-card";
 import { YearGoals } from "./year-goals";
 
 /** What the year was meant to be next to what it was, before anything gets rated. */
@@ -14,23 +14,18 @@ export function LookBack({ year, plan, record }: { year: number; plan: PlanningW
   if (goals.length === 0 && !hasRecord) {
     return (
       <p className="diri-body text-ink-secondary">
-        There is no plan or record for {year} in the app. Think back for a minute, then go on to the wheel.
+        {year} isn’t in the app yet. Think back for a minute, then go on.
       </p>
     );
   }
 
   return (
     <div className="space-y-8">
-      {plan?.futureIdentity && (
-        <section aria-labelledby="then-title">
-          <h2 id="then-title" className="diri-body text-ink-secondary">In December {year}, I’m the kind of person who…</h2>
-          <p className="diri-title mt-1 wrap-anywhere text-pretty text-ink">{plan.futureIdentity}</p>
-        </section>
-      )}
+      {plan?.futureIdentity && <IdentityCard year={year} text={plan.futureIdentity} />}
       {plan && goals.length > 0 && (
         <section aria-labelledby="then-goals" className="space-y-3">
           <h2 id="then-goals" className="diri-title text-ink">How did each goal end?</h2>
-          <YearGoals planId={plan.id} areas={lifeAreas(goals, record.byGoal, null, null).filter((a) => a.goals.length > 0)} records={record.byGoal} closing open={false} />
+          <YearGoals planId={plan.id} goals={goals} records={record.byGoal} closing />
         </section>
       )}
       {hasRecord && (

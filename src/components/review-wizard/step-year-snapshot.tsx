@@ -41,17 +41,16 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
             )}
 
             <div className="space-y-3">
-                <Label htmlFor="other-details" className="diri-title block">
-                    Anything else you want to remember from {year}?{" "}
-                    <span className="diri-body font-normal text-ink-muted">Optional</span>
+                <Label htmlFor="other-details" className="diri-title block text-pretty">
+                    What do you never want to forget about {year}?
                 </Label>
                 <Textarea
                     id="other-details"
                     value={otherDetails}
                     onChange={(e) => setOtherDetails(e.target.value)}
-                    placeholder="Reflections, context, or notes for your future self..."
+                    placeholder="The evening when…"
                     maxLength={MAX_DETAILS_LENGTH}
-                    className="min-h-32"
+                    className="min-h-32 rounded-2xl p-4"
                 />
             </div>
         </div>

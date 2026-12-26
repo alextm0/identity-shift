@@ -2,14 +2,14 @@
 
 import { useId, useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { LookPicker, PROMISE_VIEW_LABELS } from "@/components/today/look-picker";
+import { LookPicker, ViewPicker } from "@/components/today/look-picker";
 import { PromiseIcon } from "@/components/today/promise-icon";
 import { Button } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { GoalSelect } from "@/components/year/goal-select";
-import { PROMISE_VIEWS, promiseLook, type PromiseView } from "@/lib/promise-look";
+import { promiseLook } from "@/lib/promise-look";
 import { cn } from "@/lib/utils";
 import { MAX_AMOUNT, MAX_CUE, MAX_GROUP, MAX_UNIT, PromiseType, type CreatePromiseData } from "@/lib/validators";
 import { howOften, isAvoid } from "@/use-cases/commitments";
@@ -142,9 +142,9 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         </p>
         {continued && (
           // In sight, not only behind the block: rewritten words would otherwise inherit a record unnoticed
-          <div className="flex flex-wrap items-center gap-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="diri-caption min-w-0 wrap-anywhere text-ink">Carries on the record of “{continued.text}”.</p>
-            <Button type="button" variant="ghost" onClick={() => set({ seriesId: null })} className="-ml-3">Start a new record</Button>
+            <Button type="button" variant="outline" onClick={() => set({ seriesId: null })}>Start a new record</Button>
           </div>
         )}
       </div>
@@ -234,7 +234,6 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
               onChange={(e) => set({ cue: e.target.value })}
               placeholder={avoid ? "In the evening, in my bedroom" : "After lunch, at my desk"}
             />
-            <p className="diri-caption text-ink-secondary">Tie it to something that already happens each day. It stands on the card.</p>
           </div>
         </Disclosure>
 
@@ -249,36 +248,19 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         )}
 
         <Disclosure
-          title="Colour and icon"
+          title="Look"
           detail={
             <span data-hue={look.color} className="flex size-7 items-center justify-center rounded-lg bg-hue-fill text-white">
               <PromiseIcon name={look.icon} className="size-4" />
             </span>
           }
         >
-          <div className="space-y-5"><LookPicker color={look.color} icon={look.icon} onChange={set} /></div>
-        </Disclosure>
-
-        <Disclosure title="On the card" detail={<Detail>{value.view ? PROMISE_VIEW_LABELS[value.view] : "As in settings"}</Detail>}>
-          <div role="radiogroup" aria-label="On the card" className="space-y-0.5">
-            {([null, ...PROMISE_VIEWS] as (PromiseView | null)[]).map((view) => {
-              const chosen = (value.view ?? null) === view;
-              return (
-                <button
-                  key={view ?? "default"}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen}
-                  onClick={() => set({ view })}
-                  className="diri-body diri-focus flex min-h-11 w-full items-center justify-between rounded-lg px-2.5 text-left text-ink hover:bg-fill-hover"
-                >
-                  {view ? PROMISE_VIEW_LABELS[view] : "As in settings"}
-                  {chosen && <Check className="size-4" strokeWidth={2} aria-hidden />}
-                </button>
-              );
-            })}
+          <div className="space-y-5">
+            <LookPicker color={look.color} icon={look.icon} onChange={set} />
+            <ViewPicker value={value.view ?? "days"} color={look.color} onChange={(view) => set({ view })} />
           </div>
         </Disclosure>
+
       </div>
     </div>
   );

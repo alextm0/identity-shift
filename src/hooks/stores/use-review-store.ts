@@ -31,7 +31,7 @@ interface ReviewStore {
     setWheelRating: (dimension: string, value: number) => void;
     setWheelWin: (dimension: string, text: string) => void;
     setWheelGap: (dimension: string, text: string) => void;
-    addWin: () => void;
+    addWin: (text: string) => void;
     removeWin: (index: number) => void;
     updateWin: (index: number, text: string) => void;
     setWins: (wins: string[]) => void;
@@ -76,7 +76,7 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
     wheelRatings: { ...initialWheelRatings },
     wheelWins: { ...initialWheelAudit },
     wheelGaps: { ...initialWheelAudit },
-    wins: [""], // Start with one empty win
+    wins: [],
     otherDetails: "",
 
     setStep: (step) => set({ currentStep: step, isDirty: true }),
@@ -103,19 +103,11 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
         set({ wheelGaps: gaps, isDirty: true });
     },
 
-    addWin: () => {
-        const wins = [...get().wins];
-        wins.push("");
-        set({ wins, isDirty: true });
-    },
+    addWin: (text) => set({ wins: [...get().wins, text], isDirty: true }),
 
     removeWin: (index) => {
         const wins = [...get().wins];
         wins.splice(index, 1);
-        // Ensure at least one empty win remains if all were removed
-        if (wins.length === 0) {
-            wins.push("");
-        }
         set({ wins, isDirty: true });
     },
 
@@ -138,7 +130,7 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
         // Use new fields
         const wins = data.wins && Array.isArray(data.wins) && data.wins.length > 0
             ? data.wins.filter(w => w && w.trim())
-            : [""];
+            : [];
         const otherDetails = data.otherDetails || "";
 
         set({
@@ -149,7 +141,7 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
             wheelRatings: { ...initialWheelRatings, ...(data.wheelRatings || {}) },
             wheelWins: data.wheelWins || { ...initialWheelAudit },
             wheelGaps: data.wheelGaps || { ...initialWheelAudit },
-            wins: wins.length > 0 ? wins : [""],
+            wins,
             otherDetails,
             isDirty: false,
             isSaving: false,
@@ -157,8 +149,6 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
         set({ saved: contentsOf(get()) });
         if (Object.keys(unsaved).length > 0) {
             set({ ...(unsaved as Partial<ReviewStore>), isDirty: true });
-            // The step always shows one field
-            if (get().wins.length === 0) set({ wins: [""] });
         }
     },
 
@@ -172,7 +162,7 @@ export const useReviewStore = create<ReviewStore>((set, get) => ({
             wheelRatings: { ...initialWheelRatings },
             wheelWins: { ...initialWheelAudit },
             wheelGaps: { ...initialWheelAudit },
-            wins: [""],
+            wins: [],
             otherDetails: "",
         });
     },

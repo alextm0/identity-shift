@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AiExportPanel } from "@/components/export/ai-export-panel";
 import { Page, PageHeader } from "@/components/layout/page";
+import { BackLink } from "@/components/ui/back-link";
 import { getFullRecord } from "@/queries/export";
 
 export const metadata: Metadata = { title: "Export for AI" };
@@ -22,6 +23,7 @@ export default async function ExportPage() {
   return (
     <Page>
       <div className="space-y-2">
+        <BackLink href="/account/settings" label="Settings" className="mb-2" />
         <PageHeader
           title="Export for AI"
           description="Your record as one text, with instructions for the AI at the top. Paste it into Claude, ChatGPT or any other AI."

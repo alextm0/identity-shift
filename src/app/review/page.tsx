@@ -69,7 +69,6 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
         <ReviewWizardContainer
             initialReview={serializableReview}
             year={reviewYear}
-            isEditMode={editMode}
             lookBack={<LookBack year={reviewYear} plan={plan} record={record} />}
         />
     );

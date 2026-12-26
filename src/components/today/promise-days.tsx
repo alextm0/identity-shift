@@ -7,6 +7,7 @@ import type { PromiseDay } from "@/use-cases/promise-days";
 import type { PromiseWeekBar } from "@/use-cases/today";
 import { indexAt, tick } from "@/lib/motion/gestures";
 import { cn } from "@/lib/utils";
+import { MARKED } from "./day-marks";
 
 type States = Record<PromiseDay["state"], string>;
 
@@ -33,7 +34,10 @@ interface PromiseDaysProps {
   label: string;
   days: PromiseDay[];
   filled?: boolean;
+  /** Days that stand out among the missed ones. */
+  marked?: Set<string>;
 }
+
 
 const summary = (label: string, days: PromiseDay[]) => {
   const kept = days.filter((d) => d.state === "kept").length;
@@ -45,7 +49,7 @@ const summary = (label: string, days: PromiseDay[]) => {
 const WORDS: States = { kept: "kept", missed: "missed", unknown: "not logged", today: "today", off: "day off", future: "to come" };
 
 /** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. A finger reads them. */
-export function PromiseDays({ label, days, filled }: PromiseDaysProps) {
+export function PromiseDays({ label, days, filled, marked }: PromiseDaysProps) {
   const looks = filled ? ON_FILL : ON_SURFACE;
   const [read, setRead] = useState<number | null>(null);
   const under = useRef<number | null>(null);
@@ -84,7 +88,7 @@ export function PromiseDays({ label, days, filled }: PromiseDaysProps) {
           <span
             key={day.key}
             title={day.key}
-            className={cn("aspect-square rounded-[4px] transition-[background-color,scale] duration-140", looks[day.state], i === read && "scale-135")}
+            className={cn("aspect-square rounded-[4px] transition-[background-color,scale] duration-140", looks[day.state], (day.state === "missed" || day.state === "unknown") && marked?.has(day.key) && MARKED, i === read && "scale-135")}
           />
         ))}
       </div>

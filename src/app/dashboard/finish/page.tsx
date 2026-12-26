@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
+import { toneFor } from '@/lib/sound/sounds';
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { format } from 'date-fns';
-import { ArrowLeft } from 'lucide-react';
 import { Page, PageLoading } from '@/components/layout/page';
 import { FinishScreen } from '@/components/today/finish-screen';
 import { NewDay } from '@/components/today/new-day';
-import { Button } from '@/components/ui/button';
+import { BackLink } from '@/components/ui/back-link';
 import { getDashboardData } from '@/queries/dashboard';
 import { dayLineOf } from '@/use-cases/day-line';
 
@@ -19,9 +18,7 @@ async function Finish() {
   return (
     <Page>
       <div>
-        <Button asChild variant="ghost" className="-ml-3">
-          <Link href="/dashboard"><ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden /> Today</Link>
-        </Button>
+        <BackLink href="/dashboard" label="Today" className="mb-4" />
         {/* Left open overnight, it would write into yesterday */}
         <NewDay day={today} />
         <FinishScreen
@@ -30,7 +27,7 @@ async function Finish() {
           day={today}
           dateName={format(now, 'EEEE, MMMM d')}
           line={dayLineOf(todayLog, prioritiesWithProgress)}
-          sounds={settings.sounds}
+          tone={toneFor(settings, 'dayDone')}
         />
       </div>
     </Page>

@@ -79,16 +79,16 @@ describe('SettingsStack', () => {
     it('keeps what was changed when the page is left and opened again', async () => {
         await open('/account/settings');
         await tap(screen.getByRole('link', { name: 'Today' }));
-        const sounds = screen.getByRole('switch', { name: 'Sounds' });
-        const before = sounds.getAttribute('aria-checked');
-        await tap(sounds);
+        const celebrate = screen.getByRole('switch', { name: 'Celebrate' });
+        const before = celebrate.getAttribute('aria-checked');
+        await tap(celebrate);
 
         await act(async () => { window.history.back(); });
         await waitFor(() => expect(window.location.pathname).toBe('/account/settings'));
         await act(async () => moved());
         await tap(screen.getByRole('link', { name: 'Today' }));
 
-        expect(screen.getByRole('switch', { name: 'Sounds' }).getAttribute('aria-checked')).not.toBe(before);
+        expect(screen.getByRole('switch', { name: 'Celebrate' }).getAttribute('aria-checked')).not.toBe(before);
     });
 
     it('goes back to the menu from a page that was opened by its address', async () => {

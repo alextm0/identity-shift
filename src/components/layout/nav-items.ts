@@ -1,16 +1,16 @@
 import {
   BookOpen,
   Bot,
+  CalendarCheck2,
   CalendarDays,
   CalendarRange,
   ChartNoAxesColumn,
   FileUp,
-  History,
+  Flag,
+  FlaskConical,
   House,
   Rows3,
   Settings,
-  Sparkles,
-  Target,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,9 +27,9 @@ const days: NavItem = { icon: Rows3, label: "Days", href: "/dashboard/days", cov
 const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
 const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
 const statistics: NavItem = { icon: ChartNoAxesColumn, label: "Statistics", href: "/dashboard/statistics" };
-const experiment: NavItem = { icon: Target, label: "Experiment", href: "/dashboard/sprint", covers: ["/dashboard/learned", "/dashboard/start"] };
+const experiment: NavItem = { icon: FlaskConical, label: "Experiment", href: "/dashboard/sprint", covers: ["/dashboard/learned", "/dashboard/start"] };
 const year: NavItem = {
-  icon: Sparkles,
+  icon: Flag,
   label: "Year",
   href: "/dashboard/year",
   covers: ["/dashboard/planning", "/review"],
@@ -49,7 +49,7 @@ export const coreItems = [today, experiment, year];
 /** What you look back on. A phone has one tab for all four, and they switch at the top of the page. */
 export const lookBackItems = [days, week, month, statistics];
 const lookBack: NavItem = {
-  icon: History,
+  icon: CalendarCheck2,
   label: "Look back",
   href: days.href,
   covers: lookBackItems.flatMap(({ href, covers = [] }) => [href, ...covers]),

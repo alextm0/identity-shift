@@ -1,26 +1,24 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { format, getISOWeek } from 'date-fns';
-import { SlidersHorizontal } from 'lucide-react';
+import { format } from 'date-fns';
 import { getDashboardData } from '@/queries/dashboard';
 import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { LooseTimer } from '@/components/today/loose-timer';
-import { CatchUp } from '@/components/today/catch-up';
+import { IdeaCard } from '@/components/today/idea-card';
 import { NewDay } from '@/components/today/new-day';
 import { FinishEntry } from '@/components/today/finish-entry';
 import { WeekRows } from '@/components/today/week-rows';
 import { changeText } from '@/components/reviews/change-text';
 import { TodayBoard } from '@/components/today/today-board';
-import { getCurrentReviewAndPlanningYears } from '@/lib/date-utils';
+import { YearTurn } from '@/components/year/year-turn';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
 import { CloseSprintButton } from '@/components/sprints/close-sprint-button';
 import { cn } from '@/lib/utils';
 import { wordsForToday } from '@/use-cases/year';
-import { PRINCIPLES } from '@/lib/content/manifesto';
 import { dayLineOf, isWritten } from '@/use-cases/day-line';
 
 export const metadata: Metadata = {
@@ -38,12 +36,10 @@ async function DashboardContent() {
     activeSprintsWithMetrics,
     upcomingSprints,
     todayLog,
-    completedYearlyReview,
-    planning,
+    yearSteps,
     consistencyData,
     prioritiesWithProgress,
     servedGoals,
-    away,
     weekChange,
     isReviewDue,
     streak,
@@ -56,23 +52,9 @@ async function DashboardContent() {
   // A new person starts with one experiment, not with an empty dashboard
   if (!hasAnySprint) return <GoTo href="/dashboard/start" />;
 
-  // One idea from the manifesto, the same one all day
-  const principle = PRINCIPLES[now.getDay() % PRINCIPLES.length];
-  // Their own reason comes first, the manifesto only when there is none
   const words = settings.showWords ? wordsForToday(servedGoals, now) : null;
-  const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
-  // What is still open at the turn of the year
-  const turning = now.getMonth() === 11 || now.getMonth() === 0 ? [
-    !completedYearlyReview && `review ${reviewYear}`,
-    planning?.status !== 'completed' && `plan ${planningYear}`,
-  ].filter(Boolean).join(', ') : '';
   const today = format(now, 'yyyy-MM-dd');
   const line = dayLineOf(todayLog, prioritiesWithProgress);
-
-  const experiment = activeSprintsWithMetrics.length > 1
-    ? `${activeSprintsWithMetrics.length} experiments running`
-    : activeSprint?.name;
-  const day = activeSprintsWithMetrics.length === 1 ? activeSprintsWithMetrics[0] : null;
 
   // What follows the promises, or stands beside them on a wide screen
   const rest = (
@@ -93,42 +75,15 @@ async function DashboardContent() {
 
       {prioritiesWithProgress.length === 0 && <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line)} />}
 
-      <div className="border-t border-border pt-6">
-        {words ? (
-          <Link href="/dashboard/year" className="block rounded-lg">
-            <p className="diri-title wrap-anywhere text-pretty text-ink">“{words.why}”</p>
-            <p className="diri-body mt-0.5 wrap-anywhere text-ink-secondary">What you said about: {words.text}</p>
-          </Link>
-        ) : (
-          <Link href="/docs" className="block rounded-lg">
-            <p className="diri-title text-ink">{principle.title}</p>
-            <p className="diri-body mt-0.5 text-ink-secondary">{principle.text}</p>
-          </Link>
-        )}
-      </div>
+      {/* A new one each day, the same all day */}
+      <IdeaCard first={now.getDay()} words={words && { why: words.why!, goal: words.text }} />
     </>
   );
 
   // Closer together on a phone, so that the first promise is in sight at once
   return (
     <Page className={cn('space-y-5 md:space-y-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
-      <PageHeader
-        title={format(now, 'EEEE, MMMM d')}
-        description={
-          <>
-            Week {getISOWeek(now)}
-            {experiment ? `. ${experiment}` : ''}
-            {day && day.currentDay > 0 ? `, day ${day.currentDay} of ${day.sprintDuration}` : ''}
-          </>
-        }
-        corner={
-          <Button asChild variant="ghost" size="icon">
-            <Link href="/account/settings/today" aria-label="Settings for Today">
-              <SlidersHorizontal className="size-5" strokeWidth={1.75} aria-hidden />
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={format(now, 'EEEE, MMMM d')} />
 
       <NewDay day={today} />
 
@@ -140,9 +95,9 @@ async function DashboardContent() {
         </section>
       )}
 
-      <CatchUp key={today} days={away} today={today} />
+      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} />
 
-      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} turning={turning} />
+      {yearSteps && <YearTurn steps={yearSteps} />}
 
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard

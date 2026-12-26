@@ -45,12 +45,12 @@ export async function LandingPage() {
                             <Button asChild variant="ghost" className="max-sm:hidden">
                                 <Link href="/account/settings">Settings</Link>
                             </Button>
-                            <Button asChild variant="ghost">
+                            <Button asChild variant="secondary">
                                 <Link href="/dashboard">Today</Link>
                             </Button>
                         </>
                     ) : (
-                        <Button asChild variant="ghost">
+                        <Button asChild variant="secondary">
                             <Link href="/auth/sign-in">Sign in</Link>
                         </Button>
                     )}

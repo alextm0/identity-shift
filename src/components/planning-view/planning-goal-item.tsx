@@ -8,13 +8,13 @@ import { updateGoalDetailsAction } from "@/actions/planning";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Collapse, DisclosureChevron } from "@/components/ui/disclosure";
+import { AreaTile } from "@/components/ui/area-tile";
+import { areaLook } from "@/lib/life-areas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { SimplifiedGoal, AnnualGoal } from "@/lib/validators";
-import { DIMENSION_LABELS } from "@/lib/validators/yearly-review";
-import type { LifeDimension } from "@/lib/validators/yearly-review";
 
 interface PlanningGoalItemProps {
     goal: AnnualGoal | SimplifiedGoal;
@@ -97,21 +97,19 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label className="block" htmlFor={`${id}-done`}>Success criteria</Label>
+                    <Label className="block" htmlFor={`${id}-done`}>I’ll know I made it when</Label>
                     <Textarea
                         id={`${id}-done`}
                         value={editedDoD}
                         onChange={(e) => setEditedDoD(e.target.value)}
-                        placeholder="What does done look like?"
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label className="block" htmlFor={`${id}-why`}>Why this matters</Label>
+                    <Label className="block" htmlFor={`${id}-why`}>I want it because</Label>
                     <Textarea
                         id={`${id}-why`}
                         value={editedWhy}
                         onChange={(e) => setEditedWhy(e.target.value)}
-                        placeholder="Why is this important to you?"
                     />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -128,20 +126,17 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
     return (
         <li>
             {/* The toggle covers the whole row; the edit button lies on top of it. */}
-            <div className="relative flex items-center gap-2 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover">
+            <div className="relative flex items-center gap-2 p-3 pr-4 transition-colors duration-140 hover:bg-fill-hover">
                 <button
                     type="button"
                     onClick={() => setIsExpanded(!isExpanded)}
                     aria-expanded={isExpanded}
                     aria-controls={isExpanded ? id : undefined}
-                    className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                 >
-                    <span className="diri-body block text-pretty text-ink">{goal.text}</span>
-                    {goal.category && (
-                        <span className="diri-caption block text-ink-secondary">
-                            {DIMENSION_LABELS[goal.category as LifeDimension]}
-                        </span>
-                    )}
+                    <AreaTile area={goal.category} className="size-11" />
+                    <span className="diri-body min-w-0 font-medium wrap-anywhere text-pretty text-ink">{goal.text}</span>
+                    {goal.category && <span className="sr-only">, {areaLook(goal.category).label}</span>}
                 </button>
                 <Button
                     ref={editButton}
@@ -158,12 +153,12 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
             <Collapse id={id} open={isExpanded}>
                 <dl className="diri-body space-y-3 px-4 pb-4 pt-1">
                     <div>
-                        <dt className="diri-caption text-ink-muted">Success criteria</dt>
-                        <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{definitionOfDone || "No definition provided."}</dd>
+                        <dt className="diri-caption text-ink-muted">I’ll know I made it when</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{definitionOfDone || "Not written yet"}</dd>
                     </div>
                     {whyMatters && (
                         <div>
-                            <dt className="diri-caption text-ink-muted">Why this matters</dt>
+                            <dt className="diri-caption text-ink-muted">I want it because</dt>
                             <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{whyMatters}</dd>
                         </div>
                     )}

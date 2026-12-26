@@ -55,10 +55,9 @@ describe('what an experiment is for', () => {
 
 describe('the head of an experiment', () => {
     it('says where it stands in numbers and a bar', () => {
-        render(<ExperimentHero name="Calm evenings" href="/dashboard/sprint/s1" why={['I wake up tired']} serves={['Sleep well']} day={16} length={28} from="Dec 11" to="Jan 7" kept={64} />);
-        expect(screen.getByText('I wake up tired')).toBeInTheDocument();
+        render(<ExperimentHero name="Calm evenings" href="/dashboard/sprint/s1" serves={['Sleep well']} day={16} length={28} from="Dec 11" to="Jan 7" kept={64} />);
         expect(screen.getByRole('link', { name: 'Calm evenings' })).toHaveAttribute('href', '/dashboard/sprint/s1');
-        expect(screen.getByText('For your goal: Sleep well')).toBeInTheDocument();
+        expect(screen.getByText('Sleep well')).toBeInTheDocument();
         expect(screen.getByText('64%')).toBeInTheDocument();
         expect(screen.getByRole('progressbar', { name: 'Calm evenings' })).toHaveAttribute('aria-valuetext', 'Day 16 of 28');
     });
@@ -67,7 +66,7 @@ describe('the head of an experiment', () => {
         const { rerender } = render(<ExperimentHero name="Next" href="/x" day={0} length={28} from="Jan 4" to="Jan 31" kept={null} />);
         expect(screen.getByText('Starts Jan 4')).toBeInTheDocument();
         rerender(<ExperimentHero name="Past" href="/x" day={28} length={28} from="Jan 4" to="Jan 31" kept={50} over />);
-        expect(screen.getByText('Over. Decide what comes next.')).toBeInTheDocument();
+        expect(screen.getByText('It is over')).toBeInTheDocument();
     });
 });
 
@@ -120,14 +119,14 @@ describe('an experiment that is over', () => {
         goals: [{ id: 'g', goalId: 'x', goalText: 'Wake', promises: [{ id: 'p1', text: 'Wake at seven' }] }],
     } as unknown as SprintWithDetails;
 
-    it('is a badge with how much was kept, its promises as icons and what was learned', () => {
+    it('is one row with how much was kept, when it ran and what was decided', () => {
         render(<ul><SprintCard sprint={sprint} kept={72} /></ul>);
         expect(screen.getByText('72%')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Autumn mornings' })).toHaveAttribute('href', '/dashboard/sprint/s1');
-        expect(screen.getByText('Oct 1 to Oct 14, 2026. Persist.')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Wake at seven' })).toBeInTheDocument();
-        expect(screen.queryByText('Wake at seven')).toBeNull();
-        expect(screen.getByText('Mornings work')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /Autumn mornings/ })).toHaveAttribute('href', '/dashboard/sprint/s1');
+        expect(screen.getByText(/Oct 1 to Oct 14, 2026/)).toBeInTheDocument();
+        expect(screen.getByText('Persist')).toBeInTheDocument();
+        // Editing and deleting are on its own page
+        expect(screen.queryByRole('button')).toBeNull();
     });
 
     it('says nothing about a share when nothing was decided', () => {

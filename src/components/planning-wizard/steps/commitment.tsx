@@ -5,11 +5,11 @@ import { PageHeader } from "@/components/layout/page";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 
 export function CommitmentStep() {
-    const { signatureImage, setSignatureImage, year } = usePlanningStore();
+    const { signatureImage, setSignatureImage } = usePlanningStore();
 
     return (
         <>
-            <PageHeader title="Commitment" description={`Sign your plan for ${year}.`} />
+            <PageHeader title="Do you mean it?" />
             <SignaturePad value={signatureImage} onChange={setSignatureImage} />
         </>
     );

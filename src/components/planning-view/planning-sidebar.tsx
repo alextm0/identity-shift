@@ -27,7 +27,7 @@ export function PlanningSidebar({
     return (
         <div className="space-y-8">
             <section aria-labelledby="plan-wheel-title" className="space-y-3">
-                <div className="flex h-6 items-center justify-between gap-4">
+                <div className="flex min-h-6 items-center justify-between gap-4">
                     <h2 id="plan-wheel-title" className="diri-title text-ink">Wheel of life</h2>
                     {/* Below lg the wheel already has the full width. */}
                     <Dialog>
@@ -35,7 +35,7 @@ export function PlanningSidebar({
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="-mr-2 max-lg:hidden"
+                                className="max-lg:hidden"
                                 aria-label="View wheel of life in fullscreen"
                             >
                                 <Maximize2 className="size-4" strokeWidth={1.75} aria-hidden />

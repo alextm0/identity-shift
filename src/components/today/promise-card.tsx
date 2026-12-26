@@ -199,7 +199,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
             )}
             {card.earlier === 'kept' && !kept && !avoid && <p className="diri-caption text-ink">Already kept today</p>}
             {note && <p className="diri-caption tabular-nums text-status-waiting-ink">{note}</p>}
-            {settings.showGoals && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
+            {settings.goalOnCard && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
             {showExperiment && <p className={cn('diri-caption wrap-anywhere', quiet)}>{card.sprintName}</p>}
           </div>
           {shortcut !== undefined && (

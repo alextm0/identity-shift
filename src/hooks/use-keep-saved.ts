@@ -31,7 +31,7 @@ export function useKeepSaved<T>({ getDraft, send, isDirty, isSaving, paused = fa
   const [failed, setFailed] = useState(false);
   const notBefore = useRef(0);
 
-  const save = useCallback(async (): Promise<boolean> => {
+  const sendDraft = useCallback(async (): Promise<boolean> => {
     const draft = getDraft();
     if (!draft?.isDirty) return true;
 
@@ -59,6 +59,17 @@ export function useKeepSaved<T>({ getDraft, send, isDirty, isSaving, paused = fa
       return false;
     }
   }, [getDraft, send]);
+
+  // One at a time, or an older text could arrive last
+  const running = useRef<Promise<boolean> | null>(null);
+  const save = useCallback((): Promise<boolean> => {
+    const next = running.current ? running.current.then(sendDraft) : sendDraft();
+    running.current = next;
+    void next.then(() => {
+      if (running.current === next) running.current = null;
+    });
+    return next;
+  }, [sendDraft]);
 
   useEffect(() => {
     if (!isDirty || isSaving || paused) return;

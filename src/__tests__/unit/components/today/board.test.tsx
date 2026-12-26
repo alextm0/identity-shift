@@ -50,7 +50,7 @@ describe('the day on Today', () => {
         const resting = { owedToday: false, dueToday: false, weeklyTarget: 0, lastKept: { days: 9, off: 0, ever: true } };
         show([card('Write', resting)], [{ from: '2026-12-20', to: '2026-12-31' }]);
         expect(screen.getByText('Day off')).toBeInTheDocument();
-        expect(screen.getByText('Nothing is owed until Friday, January 1.')).toBeInTheDocument();
+        expect(screen.getByText('Until Friday, January 1')).toBeInTheDocument();
         expect(screen.getByText('Every day, off this week')).toBeInTheDocument();
         expect(screen.queryByText(/Last kept/)).toBeNull();
         expect(screen.getByRole('button', { name: 'Kept today: Write' })).toBeEnabled();

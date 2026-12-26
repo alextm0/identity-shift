@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
-import { ArrowLeft } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Learned } from "@/components/experiment/learned";
 import { Question } from "@/components/experiment/question";
 import { Page, PageHeader } from "@/components/layout/page";
 import { changeText } from "@/components/reviews/change-text";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
+import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
+import { SprintForm } from "@/components/sprints/sprint-form";
 import { dateRange } from "@/components/sprints/date-range";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { AttachGoal } from "@/components/year/goal-select";
 import { formatDay } from "@/lib/date-utils";
@@ -87,9 +90,14 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
   return (
     <Page>
       <div>
-        <Button asChild variant="ghost" className="-ml-3">
-          <Link href="/dashboard/sprint"><ArrowLeft className="size-4" aria-hidden /> Experiments</Link>
-        </Button>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <BackLink href="/dashboard/sprint" label="Experiment" />
+          {sprint.active ? (
+            <Button asChild variant="secondary" size="icon">
+              <Link href={`/dashboard/sprint?edit=${sprint.id}`} aria-label={`Edit “${sprint.name}”`}><Pencil className="size-4" strokeWidth={1.75} aria-hidden /></Link>
+            </Button>
+          ) : <SprintForm sprintToEdit={sprint} iconOnly />}
+        </div>
         <PageHeader
           title={<span className="wrap-anywhere">{sprint.name}</span>}
           description={<span className="tabular-nums">{dateRange(sprint.startDate, sprint.endDate, "MMMM d, yyyy")}. {stands}</span>}
@@ -174,7 +182,10 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
         )}
       </section>
 
-      {sprint.active && <CloseSprintButton sprintId={sprint.id} />}
+      <div className="flex flex-wrap gap-2 border-t border-border pt-6">
+        {sprint.active && <CloseSprintButton sprintId={sprint.id} />}
+        <DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} ended={!sprint.active} />
+      </div>
     </Page>
   );
 }

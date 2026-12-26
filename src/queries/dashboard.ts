@@ -3,7 +3,7 @@ import { getActiveSprintsCached, getSprints } from "@/data-access/sprints";
 import { getDailyLogs, getTodayLogForUser } from "@/data-access/daily-logs";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
 import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
-import { getCompletedYearlyReview } from "@/data-access/yearly-reviews";
+import { getYearlyReviews } from "@/data-access/yearly-reviews";
 import { differenceInDays, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
 import { promiseAmount, promiseLog } from "@/lib/db/schema";
@@ -17,10 +17,9 @@ import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { howOften, isAvoid } from "@/use-cases/commitments";
-import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
 import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
-import { daysAway } from "@/use-cases/away";
 import { daysTogether, dayStreak, keptOf, promiseHistory, promiseStreak } from "@/use-cases/streaks";
+import { planShare, reviewShare, type YearSteps } from "@/use-cases/year-steps";
 import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
 import { brokenDays, shownWindow, localKey, localWindow } from "@/use-cases/promise-days";
 
@@ -70,7 +69,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const activeSprintsPromise = getActiveSprintsCached(userId);
 
     // Review year logic based on date utility
-    const { reviewYear: CURRENT_YEAR, planningYear } = getCurrentReviewAndPlanningYears(now);
+    const { reviewYear, planningYear } = getCurrentReviewAndPlanningYears(now);
 
     // Fetch all dashboard data in parallel for better performance with graceful degradation
     const marksStart = normalizeDate(subDays(now, MARK_DAYS));
@@ -83,7 +82,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         getDailyLogs(userId, 90), // As far back as the squares on a card go
         getWeeklyReviews(userId),
         getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
-        getCompletedYearlyReview(userId, CURRENT_YEAR),
+        getYearlyReviews(userId),
         db.query.promiseLog.findMany({
             where: and(
                 eq(promiseLog.userId, userId),
@@ -104,7 +103,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const recentLogs = results[4].status === 'fulfilled' ? results[4].value : [];
     const weeklyReviews = results[5].status === 'fulfilled' ? results[5].value : [];
     const monthlyReviews = results[6].status === 'fulfilled' ? results[6].value : [];
-    const completedYearlyReview = results[7].status === 'fulfilled' ? results[7].value : undefined;
+    const yearlyReview = results[7].status === 'fulfilled' ? results[7].value.find((r) => r.year === reviewYear) : undefined;
     const recentPromiseLogs = results[8].status === 'fulfilled' ? results[8].value : [];
     const amounts = new Map((results[10].status === 'fulfilled' ? results[10].value : []).map((a) => [a.promiseId, a.amount]));
 
@@ -208,11 +207,11 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         };
     });
 
-    // The days nobody wrote anything about since the last time, with what can still be filled in
-    const away = daysAway(recentLogs, parts.map(({ sprint }) => sprint), now).map((key) => ({
-        key,
-        promises: promisesOnDay(sprintOnDay(rawRecentSprints, key), key).map((p) => ({ id: p.id, text: p.text, kind: p.kind })),
-    }));
+    // December, and January until both are done. A list that could not be read must not look like a year without a review
+    const turns = (now.getMonth() === 11 || now.getMonth() === 0) && results[0].status === 'fulfilled' && results[7].status === 'fulfilled';
+    const yearSteps: YearSteps | null = turns
+        ? { reviewYear, planningYear, review: reviewShare(yearlyReview), plan: planShare(planning), attach: null }
+        : null;
 
     // Calculate time metrics (year, quarter, sprint)
     const yearStart = startOfYear(now);
@@ -269,7 +268,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         weekChange: changeThisWeek(weeklyReviews, now),
         isReviewDue: results[5].status === 'fulfilled' && isReviewDue(now, weeklyReviews, recentLogs.map((log) => dayKey(log.date))),
         latestMonthlyReview: monthlyReviews[0] || null,
-        completedYearlyReview: completedYearlyReview ? { year: completedYearlyReview.year } : null,
+        yearSteps,
         daysLeft,
         todayStatus,
         sprintDuration,
@@ -278,7 +277,6 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         consistencyData,
         prioritiesWithProgress,
         streak: dayStreak(parts, keptOn, now),
-        away,
         servedGoals,
         timeMetrics,
         datesWithLogs,
@@ -288,7 +286,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
 
 const getCachedDashboardData = unstable_cache(
     fetchDashboardData,
-    ['dashboard-data-2'],
+    ['dashboard-data-3'],
     { tags: ['dashboard'], revalidate: 60 }
 );
 
@@ -297,10 +295,16 @@ export async function getDashboardData() {
     const [timeZone, settings] = await Promise.all([getUserTimeZone(), getSettings(id)]);
     const now = subHours(appNow(timeZone), settings.dayStartsAt);
     const mine = { timeZone, settings, now, user: { id, name, email } };
+    // How a promise is drawn is its own choice, and before that the one that was once made for all
+    const withView = (data: Awaited<ReturnType<typeof fetchDashboardData>>) => ({
+        ...data,
+        prioritiesWithProgress: data.prioritiesWithProgress.map((card) => ({ ...card, look: { ...card.look, view: card.look.view ?? settings.view } })),
+        ...mine,
+    });
     try {
-        return { ...(await getCachedDashboardData(id, timeZone, settings.dayStartsAt, now.toDateString())), ...mine };
+        return withView(await getCachedDashboardData(id, timeZone, settings.dayStartsAt, now.toDateString()));
     } catch (error) {
         console.error("Dashboard cache failed, falling back to direct fetch", error);
-        return { ...(await fetchDashboardData(id, timeZone, settings.dayStartsAt)), ...mine };
+        return withView(await fetchDashboardData(id, timeZone, settings.dayStartsAt));
     }
 }

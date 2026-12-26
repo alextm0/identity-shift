@@ -1,5 +1,7 @@
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
-import { DIMENSION_LABELS, LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
+import { areaLook } from "@/lib/life-areas";
+import { cn } from "@/lib/utils";
+import { LIFE_DIMENSIONS, type LifeDimension } from "@/lib/validators/yearly-review";
 
 type Wheel = Record<string, number>;
 
@@ -22,37 +24,44 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
 
   const values = Object.fromEntries(LIFE_DIMENSIONS.map((d) => [d, now[d] ?? 5]));
   const targets = target ? Object.fromEntries(LIFE_DIMENSIONS.map((d) => [d, target[d] ?? values[d]])) : undefined;
-  const columns = [
-    { label: "Start", wheel: start },
-    { label: "End", wheel: end },
-    { label: "Target", wheel: target },
-  ].filter((c): c is { label: string; wheel: Wheel } => c.wheel !== null);
 
   return (
     <section aria-labelledby="wheel-title" className="space-y-3">
       <h2 id="wheel-title" className="diri-title text-ink">Wheel of life</h2>
-      <div className="diri-surface-2 rounded-2xl p-2">
+      <div className="diri-surface-2 rounded-2xl p-3">
         <div className="mx-auto max-w-md">
           <WheelOfLife values={values} targetValues={targets} useDimensionLabels />
         </div>
-        {/* With only two rings the picture already has both numbers */}
-        {columns.length > 2 && <table className="diri-caption mt-2 w-full tabular-nums">
-          <thead>
-            <tr className="text-ink-muted">
-              <th scope="col" className="px-2 py-1.5 text-left font-normal">Area</th>
-              {columns.map((c) => <th key={c.label} scope="col" className="w-14 px-2 py-1.5 text-right font-normal">{c.label}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {LIFE_DIMENSIONS.map((d) => (
-              <tr key={d} className="border-t border-border">
-                <th scope="row" className="px-2 py-1.5 text-left font-normal text-ink">{DIMENSION_LABELS[d]}</th>
-                {columns.map((c) => <td key={c.label} className="px-2 py-1.5 text-right text-ink-secondary">{c.wheel[d] ?? "–"}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>}
+        {/* The picture shows where it stands and where it should go. How far it came needs a second look. */}
+        {start && end && (
+          <ul className="mt-4 space-y-3 border-t border-border pt-4">
+            {LIFE_DIMENSIONS.map((d) => <Moved key={d} area={d} from={start[d] ?? 5} to={end[d] ?? 5} />)}
+          </ul>
+        )}
       </div>
     </section>
+  );
+}
+
+const percent = (score: number) => `${((score - 1) / 9) * 100}%`;
+
+/** From where an area began to where it ended, on a line from 1 to 10. */
+function Moved({ area, from, to }: { area: LifeDimension; from: number; to: number }) {
+  const { icon: Icon, label } = areaLook(area);
+  return (
+    <li className="flex items-center gap-3">
+      <Icon className="size-4.5 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden />
+      <span className="sr-only">{label}: from {from} to {to}</span>
+      <span aria-hidden className="relative h-1.5 flex-1 rounded-full bg-fill-active">
+        <span
+          className={cn("absolute inset-y-0 rounded-full", to >= from ? "bg-status-active" : "bg-status-danger")}
+          style={{ left: percent(Math.min(from, to)), right: `calc(100% - ${percent(Math.max(from, to))})` }}
+        />
+        <span className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-surface-2 bg-ink" style={{ left: percent(to) }} />
+      </span>
+      <span aria-hidden className={cn("diri-caption w-7 text-right font-medium tabular-nums", to > from ? "text-status-active-ink" : to < from ? "text-status-danger-ink" : "text-ink-muted")}>
+        {to > from ? `+${to - from}` : to - from}
+      </span>
+    </li>
   );
 }

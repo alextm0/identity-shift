@@ -27,9 +27,8 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
     }
 
     return (
-        <PlanningWizardContainer 
+        <PlanningWizardContainer
             initialPlanning={planning}
-            isEditMode={editMode}
         />
     );
 }

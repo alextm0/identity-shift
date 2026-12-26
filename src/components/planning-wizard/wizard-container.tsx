@@ -1,28 +1,19 @@
 "use client";
 
-import { useEffect, useCallback, lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
-import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { savePlanningProgressAction } from "@/actions/planning";
-import { usePlanningCompletion } from "@/hooks/use-planning-completion";
-import { useKeepSaved } from "@/hooks/use-keep-saved";
-import { Page, PageLoading } from "@/components/layout/page";
+import { PageLoading } from "@/components/layout/page";
 import { UnsavedNotice } from "@/components/layout/unsaved-notice";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SPRING_SHEET } from "@/lib/motion/springs";
-import { WizardProgress } from "./wizard-progress";
-import { WizardNavigation } from "./wizard-navigation";
-import type { PlanningWithTypedFields } from "@/lib/types";
+import { WizardFrame } from "@/components/wizard/wizard-frame";
+import { usePlanningStore } from "@/hooks/stores/use-planning-store";
+import { useKeepSaved } from "@/hooks/use-keep-saved";
+import { usePlanningCompletion } from "@/hooks/use-planning-completion";
 import { PLANNING_STEPS } from "@/lib/constants/planning";
+import type { PlanningWithTypedFields } from "@/lib/types";
 import { PlanningStatus, type PlanningFormData } from "@/lib/validators/planning";
-
-interface PlanningWizardContainerProps {
-    initialPlanning: PlanningWithTypedFields;
-    isEditMode?: boolean;
-}
 
 const STEP_LOADERS: Record<number, () => Promise<{ default: React.ComponentType }>> = {
     1: () => import('./steps/brain-dump').then(module => ({ default: module.BrainDumpStep })),
@@ -40,63 +31,36 @@ const STEP_COMPONENTS = Object.fromEntries(
     Object.entries(STEP_LOADERS).map(([step, load]) => [step, lazy(load)])
 );
 
-/** Why Next is disabled */
-const DISABLED_HINTS: Record<number, string> = {
-    4: "Add at least one goal to continue",
-    5: "Select at least one goal to continue",
-    6: "Every goal needs a definition of done",
-    7: "Add at least 3 to continue",
-    9: "Sign to complete the plan",
-};
-
-export function PlanningWizardContainer({ initialPlanning, isEditMode = false }: PlanningWizardContainerProps) {
+export function PlanningWizardContainer({ initialPlanning }: { initialPlanning: PlanningWithTypedFields }) {
     const router = useRouter();
     const id = initialPlanning.id;
     const initial = useRef(initialPlanning);
-    const [showExitDialog, setShowExitDialog] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
-    const [direction, setDirection] = useState(0);
+    const [needsGoal, setNeedsGoal] = useState(false);
 
-    // Actions are stable and don't need re-renders
-    const loadFromServer = usePlanningStore(state => state.loadFromServer);
-    const markAsSaved = usePlanningStore(state => state.markAsSaved);
-    const nextStep = usePlanningStore(state => state.nextStep);
-    const prevStep = usePlanningStore(state => state.prevStep);
-
-    // Reactive values with shallow comparison to prevent infinite loops
-    const {
-        planningId,
-        currentStep,
-        isDirty,
-        isSaving,
-        canGoNext,
-        canGoBack,
-    } = usePlanningStore(useShallow(state => ({
+    const { planningId, currentStep, isDirty, isSaving, goals, chosen, setStep, loadFromServer, markAsSaved } = usePlanningStore(useShallow(state => ({
         planningId: state.planningId,
         currentStep: state.currentStep,
         isDirty: state.isDirty,
         isSaving: state.isSaving,
-        canGoNext: state.canGoNext(),
-        canGoBack: state.canGoBack(),
+        goals: state.goals.length,
+        chosen: state.annualGoalIds.length,
+        setStep: state.setStep,
+        loadFromServer: state.loadFromServer,
+        markAsSaved: state.markAsSaved,
     })));
 
-    const isLastStep = currentStep === PLANNING_STEPS.length;
-
-    const { complete, error, setError } = usePlanningCompletion({
-        planningId,
-        initialPlanningId: id,
-        isEditMode,
-    });
+    const { complete, error } = usePlanningCompletion(id);
 
     // Every visit starts from what the server has. Not after each save: that would change the text under the cursor.
     useEffect(() => {
         loadFromServer(initial.current);
     }, [loadFromServer]);
 
-    // The next step is ready before it is asked for
+    // Every step is there before it is asked for, whichever way someone goes
     useEffect(() => {
-        void STEP_LOADERS[currentStep + 1]?.();
-    }, [currentStep]);
+        for (const load of Object.values(STEP_LOADERS)) void load();
+    }, []);
 
     const getDraft = useCallback(() => {
         const draft = usePlanningStore.getState();
@@ -105,41 +69,30 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
     const send = useCallback((changes: Partial<PlanningFormData>) => savePlanningProgressAction(id, changes), [id]);
     const { save, failed } = useKeepSaved({ getDraft, send, isDirty, isSaving, paused: isCompleting });
 
-    /** A new step starts at its title, not where the last one was scrolled to. */
-    const turnPage = (to: 1 | -1) => {
-        setDirection(to);
-        setError(null);
-        window.scrollTo(0, 0);
-    };
-
-    const handleNext = async () => {
-        if (isLastStep) {
-            setIsCompleting(true);
-            if (await complete()) {
-                // The store still says draft, and an auto-save would write that over the finished plan
-                usePlanningStore.setState({ status: PlanningStatus.COMPLETED });
-                markAsSaved();
-            } else {
-                setIsCompleting(false);
-            }
+    const finish = async () => {
+        if (chosen === 0) {
+            setNeedsGoal(true);
+            return;
+        }
+        setIsCompleting(true);
+        // A save that is still on its way must not arrive after the finished plan
+        await save();
+        if (await complete()) {
+            // The store still says draft, and an auto-save would write that over the finished plan
+            usePlanningStore.setState({ status: PlanningStatus.COMPLETED });
+            markAsSaved();
         } else {
-            turnPage(1);
-            nextStep();
-            if (isDirty) await save();
+            setIsCompleting(false);
         }
     };
 
-    const handleSkip = () => {
-        turnPage(1);
-        nextStep();
+    // Moves at once. The save goes on behind it, and says so when it fails
+    const goTo = (next: number) => {
+        setStep(next);
+        void save();
     };
 
-    const handleBack = () => {
-        turnPage(-1);
-        prevStep();
-    };
-
-    const handleExit = async () => {
+    const exit = async () => {
         // The message says what is wrong, and leaving would lose the last changes
         if (!(await save())) return;
         router.push("/dashboard");
@@ -151,55 +104,29 @@ export function PlanningWizardContainer({ initialPlanning, isEditMode = false }:
     if (planningId !== id) return <PageLoading />;
 
     return (
-        <Page>
-            <WizardProgress
-                currentStep={currentStep}
-                totalSteps={PLANNING_STEPS.length}
-                currentStepTime={PLANNING_STEPS[currentStep - 1]?.time}
-                isSaving={isSaving && !isCompleting}
-            >
-                <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setShowExitDialog(true)} disabled={isCompleting}>
-                    Exit
-                </Button>
-            </WizardProgress>
-
-            <Suspense fallback={<PageLoading />}>
-                <motion.div
-                    key={currentStep}
-                    initial={direction === 0 ? false : { opacity: 0, x: 12 * direction }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={SPRING_SHEET}
-                    className="space-y-8"
-                >
-                    {StepComponent && <StepComponent />}
-                </motion.div>
-            </Suspense>
-
-            {error && <p role="alert" className="diri-body text-status-danger-ink">{error}</p>}
-
-            {failed && <UnsavedNotice onRetry={save} />}
-
-            <WizardNavigation
-                isLastStep={isLastStep}
-                onBack={handleBack}
-                onNext={handleNext}
-                onSkip={currentStep === 2 || currentStep === 8 ? handleSkip : undefined}
-                canGoBack={canGoBack}
-                canGoNext={canGoNext}
-                isSaving={isSaving}
-                isCompleting={isCompleting}
-                disabledHint={DISABLED_HINTS[currentStep]}
-            />
-
-            <ConfirmDialog
-                open={showExitDialog}
-                onOpenChange={setShowExitDialog}
-                title="Exit planning?"
-                description="Your progress is saved when you exit, so you can carry on later."
-                confirmText="Exit"
-                cancelText="Keep planning"
-                onConfirm={handleExit}
-            />
-        </Page>
+        <WizardFrame
+            label="Yearly plan"
+            steps={PLANNING_STEPS}
+            step={currentStep}
+            onStep={goTo}
+            doneLabel="Finish plan"
+            onDone={finish}
+            isFinishing={isCompleting}
+            exit={{ title: "Exit planning?", description: "Your plan is saved, so you can carry on later.", onExit: exit }}
+            notice={
+                <>
+                    {needsGoal && chosen === 0 && (
+                        <div role="alert" className="flex items-center justify-between gap-4">
+                            <p className="diri-body text-ink">Choose at least one goal first.</p>
+                            <Button variant="outline" onClick={() => setStep(goals > 0 ? 5 : 4)}>{goals > 0 ? "Choose" : "Add a goal"}</Button>
+                        </div>
+                    )}
+                    {error && <p role="alert" className="diri-body text-status-danger-ink">{error}</p>}
+                    {failed && !isCompleting && <UnsavedNotice onRetry={save} />}
+                </>
+            }
+        >
+            <Suspense fallback={<PageLoading />}>{StepComponent && <StepComponent />}</Suspense>
+        </WizardFrame>
     );
 }

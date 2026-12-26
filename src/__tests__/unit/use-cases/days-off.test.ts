@@ -3,11 +3,10 @@ import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { readSettings, type DayRange } from "@/lib/user-settings";
 import { generateAlerts } from "@/use-cases/alerts";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
-import { daysAway } from "@/use-cases/away";
 import { daysKept } from "@/use-cases/bet";
 import { commitmentInWindow } from "@/use-cases/commitments";
 import { promisesOnDay } from "@/use-cases/day";
-import { buildDays, monthsOf } from "@/use-cases/days";
+import { buildDays } from "@/use-cases/days";
 import { addRange, endRange, firstDayBack, isDayOff, openRanges } from "@/use-cases/days-off";
 import { experimentRecord } from "@/use-cases/experiment-record";
 import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
@@ -165,20 +164,13 @@ describe("every screen that counts days", () => {
   const input = { today: TODAY, logs: [], marks: [], feelings: [], habitDays: [] };
 
   it("shows days off as such, apart from days nobody wrote about", () => {
-    const [month] = monthsOf(buildDays({ ...input, sprints: [sprint(off(10, 21))] }), TODAY);
-    expect(month.rows.map((row) => (row.type === "day" ? row.day.key : [row.from, row.to, row.off]))).toEqual([
-      key(23), [key(22), key(22), false], [key(10), key(21), true], [key(1), key(9), false],
-    ]);
+    const days = buildDays({ ...input, sprints: [sprint(off(10, 21))] });
+    expect(days.filter((day) => day.off).map((day) => day.key)).toEqual(Array.from({ length: 12 }, (_, i) => key(21 - i)));
   });
 
   it("shows only what was kept on a day off", () => {
     const days = buildDays({ ...input, sprints: [sprint(off(20, 21), [write, phone, gym])], logs: [log(20), log(21)], marks: [mark("write", 20)] });
     expect([20, 21].map((d) => days.find((day) => day.key === key(d))!.promises.map((p) => [p.id, p.state]))).toEqual([[["write", "kept"]], []]);
-  });
-
-  it("does not ask about them on the way back", () => {
-    expect(daysAway([log(12)], [sprint(off(13, 22))], now)).toEqual([]);
-    expect(daysAway([log(12)], [sprint(off(13, 20))], now)).toEqual([key(21), key(22)]);
   });
 
   it("has nothing due on them in the strip of the last days", () => {

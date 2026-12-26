@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppNav } from '@/components/layout/app-nav';
 import { drag, inARow } from '@/__tests__/utils/drag';
@@ -11,8 +11,6 @@ const scrollTo = (y: number) => act(() => {
     fireEvent.scroll(window);
 });
 const tabs = () => screen.getAllByRole('navigation', { name: 'Main' }).at(-1)!;
-const unfold = () => within(tabs()).getByLabelText('Show navigation');
-const folded = () => !unfold().hasAttribute('inert');
 
 describe('the phone tabs', () => {
     beforeEach(() => {
@@ -37,34 +35,24 @@ describe('the phone tabs', () => {
             expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Settings');
         });
 
-    it('folds while reading down and comes back on the way up', () => {
+    it('steps back while reading down and comes forward on the way up, with every tab in reach', async () => {
         render(<AppNav />);
+        const isBack = () => tabs().style.transform.includes('scale(0.8');
         scrollTo(60);
-        expect(folded()).toBe(false);
-        scrollTo(300);
-        expect(folded()).toBe(true);
-        expect(document.documentElement).toHaveAttribute('data-tabs-folded');
-        scrollTo(290);
-        expect(folded()).toBe(true);
-        scrollTo(260);
-        expect(folded()).toBe(false);
-        expect(document.documentElement).not.toHaveAttribute('data-tabs-folded');
+        scrollTo(400);
+        await waitFor(() => expect(isBack()).toBe(true));
+        for (const link of within(tabs()).getAllByRole('link')) expect(link.closest('[inert]')).toBeNull();
+        scrollTo(200);
+        await waitFor(() => expect(isBack()).toBe(false));
     });
 
-    it('opens on a tap and hands the focus to the current tab', () => {
-        render(<AppNav />);
-        scrollTo(300);
-        fireEvent.click(unfold());
-        expect(folded()).toBe(false);
-        expect(within(tabs()).getByRole('link', { name: 'Look back' })).toHaveFocus();
-    });
-
-    it('is open again on the next page', () => {
+    it('stands in full on the next page', async () => {
         const { rerender } = render(<AppNav />);
-        scrollTo(300);
+        scrollTo(400);
+        await waitFor(() => expect(tabs().style.transform).toContain('scale(0.8'));
         route.pathname = '/dashboard/year';
         rerender(<AppNav />);
-        expect(folded()).toBe(false);
+        await waitFor(() => expect(tabs().style.transform).not.toContain('scale(0.8'));
     });
 });
 

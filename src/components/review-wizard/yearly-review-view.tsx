@@ -72,7 +72,7 @@ export function YearlyReviewView({ review, year }: YearlyReviewViewProps) {
             />
 
             <div className="border-t border-border pt-6">
-                <Button onClick={() => setShowDeleteDialog(true)} variant="ghost" className="-ml-[var(--control-pad-x)]">
+                <Button onClick={() => setShowDeleteDialog(true)} variant="outline">
                     Reset review
                 </Button>
             </div>

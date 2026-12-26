@@ -93,7 +93,7 @@ export function TimerScreen({ open, onOpenChange, subject, timer, now, finished,
           />
           <div className="flex w-full max-w-sm items-center gap-2">
             {!done && (
-              <Button type="button" variant="ghost" className="-ml-3 h-11" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="secondary" className="h-11 rounded-full" onClick={() => onOpenChange(false)}>
                 <ChevronDown className="size-4" aria-hidden /> Hide
               </Button>
             )}

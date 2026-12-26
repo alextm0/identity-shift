@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
-import { Archive, ChartNoAxesColumn, Check, Flame, Palette, Pencil, Timer, Undo2, X } from 'lucide-react';
+import { Archive, Check, ChevronRight, Flame, Palette, Pencil, Timer, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { getPromiseNotesAction, setPromiseNoteAction } from '@/actions/notes';
 import { NOT_SAVED } from '@/components/today/loose-timer';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { PromiseLook } from '@/lib/promise-look';
 import { MAX_NOTE } from '@/lib/validators';
 import { cn } from '@/lib/utils';
@@ -41,14 +42,17 @@ const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="diri-surface-2 rounded-xl px-3 py-2.5">
+    <div className="min-w-0">
       <dt className="diri-caption text-ink-secondary">{label}</dt>
       <dd className="diri-title flex items-center gap-1 tabular-nums text-ink">{children}</dd>
     </div>
   );
 }
 
-const TILE = 'diri-focus diri-surface-2 diri-caption flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-center text-ink transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.97]';
+/** Something done now and then: a picture that says its name to whoever points at it or listens. */
+function Tool({ label, children }: { label: string; children: ReactElement }) {
+  return <Tooltip content={label}>{children}</Tooltip>;
+}
 
 /** Everything about one promise: how it goes, each of its days with a comment, and what can be done with it. */
 export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true }: PromiseSheetProps) {
@@ -158,6 +162,9 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   const weekly = card.streak.unit === 'week';
   const share = shareNow(card);
   const happened = card.brokenToday || card.earlier === 'broken';
+  const marked = avoid ? card.brokenToday : card.keptToday;
+  // What happened without being marked here cannot be taken back here
+  const canMark = onToggle && (!avoid || card.brokenToday || !happened);
   const about = [card.howOften, card.sprintName].filter(Boolean).join('. ');
   const dayName = selected === day ? 'today' : format(new Date(`${selected}T00:00:00`), 'EEE, MMM d');
 
@@ -182,31 +189,41 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
               <DialogDescription className="wrap-anywhere">
                 <span className="block">{about}</span>
                 {card.cue && <span className="block">{card.cue}</span>}
+                {card.yearGoal && <span className="block">For: {card.yearGoal}</span>}
               </DialogDescription>
             </div>
           </DialogHeader>
 
-          <dl className={cn('grid gap-2', showStreaks && 'grid-cols-3')}>
-            {showStreaks && (
-              <>
-                <Stat label="In a row">
-                  <Flame className="size-4 shrink-0 fill-hue text-hue" strokeWidth={2} aria-hidden />
-                  {count(card.streak.current, card.streak.unit)}
-                </Stat>
-                <Stat label="Best">{count(card.streak.best, card.streak.unit)}</Stat>
-              </>
-            )}
-            {weekly
-              ? <Stat label="This week">{card.unitsThisWeek}{card.weeklyTarget > 0 && ` of ${card.weeklyTarget}`}</Stat>
-              : <Stat label={avoid ? 'Clean' : 'Kept'}>{share === null ? 'New' : `${share}%`}</Stat>}
-          </dl>
+          {/* One row that leads to all numbers */}
+          <Link
+            href="/dashboard/statistics"
+            onClick={() => change(false)}
+            className="diri-focus diri-surface-2 flex items-center gap-3 rounded-xl px-4 py-3 transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.98]"
+          >
+            <span className="sr-only">Statistics</span>
+            <dl className="flex min-w-0 flex-1 justify-between gap-3">
+              {showStreaks && (
+                <>
+                  <Stat label="In a row">
+                    <Flame className="size-4 shrink-0 fill-hue text-hue" strokeWidth={2} aria-hidden />
+                    {count(card.streak.current, card.streak.unit)}
+                  </Stat>
+                  <Stat label="Best">{count(card.streak.best, card.streak.unit)}</Stat>
+                </>
+              )}
+              {weekly
+                ? <Stat label="This week">{card.unitsThisWeek}{card.weeklyTarget > 0 && ` of ${card.weeklyTarget}`}</Stat>
+                : <Stat label={avoid ? 'Clean' : 'Kept'}>{share === null ? 'New' : `${share}%`}</Stat>}
+            </dl>
+            <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+          </Link>
 
           <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
-              <Button asChild variant="ghost" className="-mr-3">
+              <Button asChild variant="outline">
                 <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
               </Button>
             </div>
@@ -225,44 +242,32 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {onToggle && !avoid && (
-              <button type="button" onClick={onToggle} className={TILE}>
-                {card.keptToday ? <Undo2 className="size-5" strokeWidth={1.75} aria-hidden /> : <Check className="size-5 text-hue" strokeWidth={2.5} aria-hidden />}
-                {card.keptToday ? 'Take back' : 'Keep today'}
-              </button>
-            )}
-            {onToggle && avoid && (card.brokenToday || !happened) && (
-              <button type="button" onClick={onToggle} className={TILE}>
-                {card.brokenToday ? <Undo2 className="size-5" strokeWidth={1.75} aria-hidden /> : <X className="size-5 text-status-waiting-ink" strokeWidth={2} aria-hidden />}
-                {card.brokenToday ? 'Take it back' : 'It happened'}
-              </button>
+          <div className="flex items-center gap-2">
+            {canMark && (
+              <Button type="button" variant={marked ? 'outline' : 'default'} onClick={onToggle} className={cn('mr-auto min-w-0 flex-1 px-3 sm:flex-none sm:px-5', !marked && !avoid && 'bg-hue-fill text-white hover:bg-hue-fill/90', !marked && avoid && 'bg-fill-active text-ink hover:bg-fill-pressed')}>
+                {marked ? <Undo2 className="size-4 max-[24rem]:hidden" strokeWidth={2} aria-hidden /> : avoid ? <X className="size-4 max-[24rem]:hidden" strokeWidth={2} aria-hidden /> : <Check className="size-4 max-[24rem]:hidden" strokeWidth={2.5} aria-hidden />}
+                {marked ? 'Take back' : avoid ? 'It happened' : 'Keep today'}
+              </Button>
             )}
             {onTimer && card.target && card.unit === 'minutes' && (
-              <button type="button" onClick={onTimer} className={TILE}>
-                <Timer className="size-5" strokeWidth={1.75} aria-hidden />
-                Timer
-              </button>
+              <Tool label="Timer">
+                <Button type="button" variant="secondary" size="icon" aria-label="Timer" onClick={onTimer}><Timer className="size-5" strokeWidth={1.75} aria-hidden /></Button>
+              </Tool>
             )}
-            <button type="button" onClick={() => setLooking(true)} className={TILE}>
-              <Palette className="size-5" strokeWidth={1.75} aria-hidden />
-              Colour and icon
-            </button>
+            <Tool label="Colour and icon">
+              <Button type="button" variant="secondary" size="icon" aria-label="Colour and icon" onClick={() => setLooking(true)}><Palette className="size-5" strokeWidth={1.75} aria-hidden /></Button>
+            </Tool>
             {editHref && (
-              <Link href={editHref} onClick={() => change(false)} className={TILE}>
-                <Pencil className="size-5" strokeWidth={1.75} aria-hidden />
-                Edit experiment
-              </Link>
+              <Tool label="Edit">
+                <Button asChild variant="secondary" size="icon">
+                  <Link href={editHref} aria-label="Edit" onClick={() => change(false)}><Pencil className="size-5" strokeWidth={1.75} aria-hidden /></Link>
+                </Button>
+              </Tool>
             )}
-            <Link href="/dashboard/statistics" onClick={() => change(false)} className={TILE}>
-              <ChartNoAxesColumn className="size-5" strokeWidth={1.75} aria-hidden />
-              Statistics
-            </Link>
             {onArchive && (
-              <button type="button" onClick={() => setArchiving(true)} className={TILE}>
-                <Archive className="size-5 text-status-danger-ink" strokeWidth={1.75} aria-hidden />
-                Archive
-              </button>
+              <Tool label="Archive">
+                <Button type="button" variant="secondary" size="icon" aria-label="Archive" onClick={() => setArchiving(true)}><Archive className="size-5 text-status-danger-ink" strokeWidth={1.75} aria-hidden /></Button>
+              </Tool>
             )}
           </div>
         </DialogContent>

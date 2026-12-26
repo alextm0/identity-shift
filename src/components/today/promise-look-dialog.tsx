@@ -1,20 +1,13 @@
 'use client';
 
-import { useId, useState } from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { setPromiseLookAction } from '@/actions/settings';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PROMISE_VIEWS, type PromiseLook, type PromiseView } from '@/lib/promise-look';
-import { LookPicker, PROMISE_VIEW_LABELS } from './look-picker';
+import type { PromiseLook } from '@/lib/promise-look';
+import { LookPicker, ViewPicker } from './look-picker';
 import { PromiseIcon } from './promise-icon';
-
-const VIEWS: readonly { value: PromiseView | 'all'; label: string }[] = [
-  { value: 'all', label: 'As in settings' },
-  ...PROMISE_VIEWS.map((value) => ({ value, label: PROMISE_VIEW_LABELS[value] })),
-];
 
 interface PromiseLookDialogProps {
   promiseId: string;
@@ -26,7 +19,6 @@ interface PromiseLookDialogProps {
 }
 
 function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; label: string; look: PromiseLook; onSaved: (look: PromiseLook) => void }) {
-  const id = useId();
   const [draft, setDraft] = useState(look);
   const [saving, setSaving] = useState(false);
 
@@ -54,27 +46,16 @@ function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; labe
         </span>
         <div className="min-w-0 space-y-0.5">
           <DialogTitle className="wrap-anywhere">{label}</DialogTitle>
-          <DialogDescription>How this promise looks, here and in Statistics.</DialogDescription>
+          <DialogDescription className="sr-only">Its colour, its icon and what its card shows.</DialogDescription>
         </div>
       </DialogHeader>
 
       <LookPicker color={draft.color} icon={draft.icon} onChange={(change) => setDraft({ ...draft, ...change })} />
 
-      <div>
-        <p id={`${id}-view`} className="diri-body mb-2 text-ink">On the card, show</p>
-        <Select value={draft.view ?? 'all'} onValueChange={(view) => setDraft({ ...draft, view: view === 'all' ? null : (view as PromiseView) })}>
-          <SelectTrigger aria-labelledby={`${id}-view`} className="w-full"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {VIEWS.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+      <ViewPicker value={draft.view ?? 'days'} color={draft.color} onChange={(view) => setDraft({ ...draft, view })} />
 
-      <DialogFooter className="sm:justify-between">
-        <Button asChild variant="ghost">
-          <Link href="/dashboard/sprint">Change the words or days</Link>
-        </Button>
-        <Button onClick={save} disabled={saving}>{saving ? 'Saving' : 'Save'}</Button>
+      <DialogFooter>
+        <Button size="lg" onClick={save} disabled={saving} className="max-sm:w-full">{saving ? 'Saving' : 'Save'}</Button>
       </DialogFooter>
     </>
   );

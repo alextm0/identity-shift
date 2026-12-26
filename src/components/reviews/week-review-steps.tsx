@@ -234,7 +234,7 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
           <p className="diri-body text-ink-secondary">
             Your week, {formatDay(localKey(addDays(localDay(week), -6)), "MMMM d")} to {formatDay(week, "MMMM d")}
           </p>
-          <Button asChild variant="ghost" size="icon" className="-my-2.5 -mr-2.5 shrink-0">
+          <Button asChild variant="ghost" size="icon" className="shrink-0">
             <Link href="/dashboard/weekly" aria-label="Leave the review">
               <X className="size-5" strokeWidth={1.75} aria-hidden />
             </Link>
@@ -269,7 +269,7 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
 
       <div className="flex items-center gap-2">
         {step > 0 && (
-          <Button variant="ghost" size="lg" onClick={() => go(step - 1)} disabled={isSaving}>
+          <Button variant="outline" size="lg" onClick={() => go(step - 1)} disabled={isSaving}>
             <ArrowLeft className="size-4" aria-hidden /> Back
           </Button>
         )}

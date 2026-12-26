@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { Flag } from 'lucide-react';
 
 interface ExperimentHeroProps {
   name: string;
   href: string;
-  /** The words written for it. */
-  why?: string[];
   /** The goals of the year it serves. */
   serves?: string[];
   /** 0 before the first day. */
@@ -24,7 +23,7 @@ interface ExperimentHeroProps {
 }
 
 /** Where an experiment stands: a big day, a big share and a bar from its first day to its last. */
-export function ExperimentHero({ name, href, why = [], serves = [], day, length, from, to, kept, over, corner, children }: ExperimentHeroProps) {
+export function ExperimentHero({ name, href, serves = [], day, length, from, to, kept, over, corner, children }: ExperimentHeroProps) {
   const at = length > 0 ? Math.min(100, Math.max(0, (day / length) * 100)) : 0;
 
   return (
@@ -34,11 +33,11 @@ export function ExperimentHero({ name, href, why = [], serves = [], day, length,
           <h2 className="diri-title wrap-anywhere text-ink">
             <Link href={href} className="underline-offset-4 hover:underline">{name}</Link>
           </h2>
-          {why.map((words) => (
-            <p key={words} className="diri-caption wrap-anywhere text-ink-secondary">{words}</p>
-          ))}
           {serves.map((goal) => (
-            <p key={goal} className="diri-caption wrap-anywhere text-ink-secondary">For your goal: {goal}</p>
+            <p key={goal} className="diri-caption mt-1 flex items-start gap-1.5 text-ink-secondary">
+              <Flag className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+              <span className="min-w-0 wrap-anywhere"><span className="sr-only">For your goal: </span>{goal}</span>
+            </p>
           ))}
         </div>
         {corner}
@@ -46,7 +45,7 @@ export function ExperimentHero({ name, href, why = [], serves = [], day, length,
 
       {day === 0 ? <p className="diri-display text-ink">Starts {from}</p> : (
         <div className="space-y-1">
-          {over && <p className="diri-body text-ink">Over. Decide what comes next.</p>}
+          {over && <p className="diri-body text-ink">It is over</p>}
           <div className="flex items-end justify-between gap-4">
             <p className="flex items-baseline gap-2">
               <span className="text-[2.75rem] leading-none font-medium tabular-nums text-ink">{day}</span>

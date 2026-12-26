@@ -164,12 +164,23 @@ describe('the yearly review', () => {
     expect(lastSent(mocks.saveReview)).toEqual({ wins: ['Ran far, twice'] });
   });
 
-  it.each([['Exit', ['Exit', 'Exit']], ['Next', ['Next']]])('stays on the page when %s cannot save, and says why', async (_, buttons) => {
+  it('moves on when Next cannot save, and says so', async () => {
+    mocks.saveReview.mockRejectedValue(new Error('offline'));
+    openReview();
+    await write(() => reviewStore().updateWin(0, 'Ran far'));
+    await press('Next');
+    await wait(3000);
+    expect(reviewStore().currentStep).toBe(4);
+    expect(screen.getByRole('alert')).toHaveTextContent('Your last changes aren’t saved.');
+  });
+
+  it('stays on the page when Exit cannot save, and says why', async () => {
     mocks.saveReview.mockRejectedValue(new Error('offline'));
     openReview();
     await write(() => reviewStore().updateWin(0, 'Ran far'));
     // Exit asks once more in a dialog
-    for (const button of buttons) await press(button);
+    await press('Exit');
+    await press('Exit');
     await wait(1000);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(reviewStore().currentStep).toBe(3);
@@ -196,7 +207,7 @@ describe('the yearly review', () => {
     mocks.completeReview.mockResolvedValue({ success: true, redirect: '/dashboard/year?year=2026' });
     openReview({ currentStep: 4 });
     await write(() => reviewStore().setOtherDetails(''));
-    await press('Complete review');
+    await press('Finish review');
     expect(mocks.completeReview.mock.calls[0][1]).toMatchObject({ wins: ['Ran'], otherDetails: '' });
   });
 });

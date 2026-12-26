@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FINISH_HOURS } from "@/use-cases/evening";
 import { PROMISE_VIEWS } from "./promise-look";
+import { CHOICES, DEFAULT_TONES } from "./sound/sounds";
 
 export const LATEST_DAY_START = 8;
 
@@ -23,15 +24,23 @@ export const UserSettingsSchema = z.object({
   dayStartsAt: z.number().int().min(0).max(LATEST_DAY_START),
   /** From this hour, Today offers to finish the day. */
   finishFrom: z.number().int().min(FINISH_HOURS[0]).max(23),
-  /** How a card shows its record, unless the promise has its own choice. */
+  /** Chosen once for all cards. Each promise has its own choice now, and this only stands in for one that was never made. */
   view: z.enum(PROMISE_VIEWS),
   showStreaks: z.boolean(),
   showLapses: z.boolean(),
-  showGoals: z.boolean(),
+  /** Was `showGoals`, on for everyone. A new name, because saving any setting stores them all, and the old choice was nobody's. */
+  goalOnCard: z.boolean(),
   showWords: z.boolean(),
   keptLast: z.boolean(),
   celebrate: z.boolean(),
   sounds: z.boolean(),
+  /** Which sound plays when. */
+  tones: z.object({
+    kept: z.enum(CHOICES.kept),
+    takenBack: z.enum(CHOICES.takenBack),
+    dayDone: z.enum(CHOICES.dayDone),
+    timerDone: z.enum(CHOICES.timerDone),
+  }),
   /** Days on which nothing is owed. They have their own action, because the past ones can never change. */
   daysOff: z.array(DayRangeSchema),
 });
@@ -43,11 +52,12 @@ export const DEFAULT_SETTINGS: UserSettings = {
   view: "days",
   showStreaks: true,
   showLapses: true,
-  showGoals: true,
+  goalOnCard: false,
   showWords: true,
   keptLast: false,
   celebrate: true,
   sounds: true,
+  tones: DEFAULT_TONES,
   daysOff: [],
 };
 

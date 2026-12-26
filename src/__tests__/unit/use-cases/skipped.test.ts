@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
-import { buildDays, monthsOf } from "@/use-cases/days";
+import { buildDays, isEmptyDay } from "@/use-cases/days";
 import { skippedWhenEnded } from "@/use-cases/experiment";
 import { isOwedOn } from "@/use-cases/promise-days";
 
@@ -43,13 +43,12 @@ describe("ending an experiment", () => {
     const days = buildDays({ today: "2026-12-24", sprints: [sprint], logs: [], marks: [{ promiseId: "read", date: at(TODAY), completed: true }], feelings: [], habitDays: [] });
     expect(days.find((day) => day.key === TODAY)!.promises.map((p) => p.state).sort()).toEqual(["kept", "skipped"]);
     const bare = buildDays({ today: "2026-12-24", sprints: [sprint], logs: [], marks: [], feelings: [], habitDays: [] });
-    const [month] = monthsOf(bare, "2026-12-24");
-    expect(month.rows.some((row) => row.type === "day" && row.day.key === TODAY)).toBe(true);
+    expect(isEmptyDay(bare.find((day) => day.key === TODAY)!)).toBe(false);
   });
 
   it("does not call a day missed that only holds skipped ones", () => {
     const sprint = experiment(TODAY, [daily("write", { skippedOn: TODAY, startsOn: TODAY })]);
-    const [month] = monthsOf(buildDays({ today: "2026-12-24", sprints: [sprint], logs: [], marks: [], feelings: [], habitDays: [] }), "2026-12-24");
-    expect(month.rows.filter((row) => row.type === "empty").every((row) => row.type === "empty" && !row.owed)).toBe(true);
+    const days = buildDays({ today: "2026-12-24", sprints: [sprint], logs: [], marks: [], feelings: [], habitDays: [] });
+    expect(days.flatMap((day) => day.promises).some((p) => p.state === "missed" || p.state === "unknown")).toBe(false);
   });
 });

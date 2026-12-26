@@ -4,7 +4,9 @@
  * Centralized configuration for the review wizard and related functionality.
  */
 
-export const REVIEW_WIZARD_STEPS = 4;
+/** What the steps are called in the bar at the top. */
+export const REVIEW_STEP_NAMES = ["Look back", "Wheel of life", "Wins", "Your year"] as const;
+export const REVIEW_WIZARD_STEPS = REVIEW_STEP_NAMES.length;
 export const DIMENSIONS_COUNT = 8;
 export const DEFAULT_RATING = 5;
 export const DEFAULT_MAX_WINS = 10; // Soft default, not hard cap
