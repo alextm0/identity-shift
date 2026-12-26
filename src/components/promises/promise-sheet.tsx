@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Archive, ChartNoAxesColumn, Check, Flame, Palette, Pencil, Timer, Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -16,7 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Textarea } from '@/components/ui/textarea';
 import type { PromiseLook } from '@/lib/promise-look';
 import { MAX_NOTE } from '@/lib/validators';
-import { keptShare } from '@/use-cases/promise-days';
+import { cn } from '@/lib/utils';
+import { shareNow } from '@/use-cases/promise-days';
 import { PromiseCalendar } from './promise-calendar';
 
 interface PromiseSheetProps {
@@ -30,6 +32,9 @@ interface PromiseSheetProps {
   onToggle?: () => void;
   onTimer?: () => void;
   onArchive?: () => Promise<void>;
+  /** Where its experiment is edited. Without it the page has a button for that of its own. */
+  editHref?: string;
+  showStreaks?: boolean;
 }
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -46,8 +51,9 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 const TILE = 'diri-focus diri-surface-2 diri-caption flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-center text-ink transition-[background-color,scale] duration-140 ease-diri hover:bg-fill-hover active:scale-[0.97]';
 
 /** Everything about one promise: how it goes, each of its days with a comment, and what can be done with it. */
-export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive }: PromiseSheetProps) {
+export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true }: PromiseSheetProps) {
   const id = useId();
+  const router = useRouter();
   const [notes, setNotes] = useState<Record<string, string> | null>(null);
   const [failed, setFailed] = useState(false);
   /** What was typed and is not saved, by day. */
@@ -55,6 +61,13 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   const [chosen, setChosen] = useState<string | null>(null);
   const [archiving, setArchiving] = useState(false);
   const [looking, setLooking] = useState(false);
+
+  // A sheet that is opened again is about today again
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) setChosen(null);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -81,7 +94,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   const text = drafts[selected] ?? saved;
   const changed = (key: string) => key in drafts && drafts[key].trim() !== (notes?.[key] ?? '');
 
-  const save = async (key: string, value: string) => {
+  const send = async (key: string, value: string) => {
     let problem = NOT_SAVED;
     try {
       const result = await setPromiseNoteAction({ promiseId: card.key, date: new Date(`${key}T10:00:00Z`), text: value });
@@ -95,24 +108,55 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
         });
         // More may have been typed while this was on its way
         setDrafts((all) => (all[key] === value ? Object.fromEntries(Object.entries(all).filter(([k]) => k !== key)) : all));
-        return;
+        return true;
       }
       if (!result.success) problem = result.error;
     } catch {
       // Offline: the same message
     }
     toast.error(problem);
+    return false;
   };
+
+  /** Words on their way, so that two reasons to save send them once. */
+  const sending = useRef<Record<string, Promise<boolean> | undefined>>({});
+  const save = (key: string, value: string) => {
+    const what = `${key}\n${value}`;
+    return sending.current[what] ??= send(key, value).finally(() => { sending.current[what] = undefined; });
+  };
+  const unsaved = Object.keys(drafts).filter(changed);
+  const saveAll = () => Promise.all(unsaved.map((key) => save(key, drafts[key])));
+
+  // What was typed is saved however the sheet is left: closed by the page, taken off it, or the app put away
+  const latest = useRef(saveAll);
+  useEffect(() => { latest.current = saveAll; });
+  useEffect(() => { if (!open) void latest.current(); }, [open]);
+  useEffect(() => {
+    const away = () => { if (document.visibilityState === 'hidden') void latest.current(); };
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      document.removeEventListener('visibilitychange', away);
+      void latest.current();
+    };
+  }, []);
 
   // Closing never throws away what was typed
   const change = (next: boolean) => {
-    if (!next) Object.keys(drafts).filter(changed).forEach((key) => void save(key, drafts[key]));
+    if (!next) void saveAll();
     onOpenChange(next);
+  };
+
+  // The day's page shows the comment, so it is saved first. When that fails the words stay here
+  const openDay = (event: MouseEvent) => {
+    if (unsaved.length === 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const href = `/dashboard/daily?date=${selected}`;
+    void saveAll().then((saved) => { if (saved.every(Boolean)) router.push(href); });
   };
 
   const avoid = card.kind === 'avoid';
   const weekly = card.streak.unit === 'week';
-  const share = keptShare(card.days);
+  const share = shareNow(card);
   const happened = card.brokenToday || card.earlier === 'broken';
   const about = [card.howOften, card.sprintName].filter(Boolean).join('. ');
   const dayName = selected === day ? 'today' : format(new Date(`${selected}T00:00:00`), 'EEE, MMM d');
@@ -122,6 +166,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
       <Dialog open={open} onOpenChange={change}>
         <DialogContent
           data-hue={card.look.color}
+          data-unsaved={unsaved.length > 0 || undefined}
           // The sheet takes the focus, so that no keyboard opens and no button is ringed
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -141,24 +186,28 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             </div>
           </DialogHeader>
 
-          <dl className="grid grid-cols-3 gap-2">
-            <Stat label="In a row">
-              <Flame className="size-4 shrink-0 fill-hue text-hue" strokeWidth={2} aria-hidden />
-              {count(card.streak.current, card.streak.unit)}
-            </Stat>
-            <Stat label="Best">{count(card.streak.best, card.streak.unit)}</Stat>
+          <dl className={cn('grid gap-2', showStreaks && 'grid-cols-3')}>
+            {showStreaks && (
+              <>
+                <Stat label="In a row">
+                  <Flame className="size-4 shrink-0 fill-hue text-hue" strokeWidth={2} aria-hidden />
+                  {count(card.streak.current, card.streak.unit)}
+                </Stat>
+                <Stat label="Best">{count(card.streak.best, card.streak.unit)}</Stat>
+              </>
+            )}
             {weekly
               ? <Stat label="This week">{card.unitsThisWeek}{card.weeklyTarget > 0 && ` of ${card.weeklyTarget}`}</Stat>
               : <Stat label={avoid ? 'Clean' : 'Kept'}>{share === null ? 'New' : `${share}%`}</Stat>}
           </dl>
 
-          <PromiseCalendar days={card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
+          <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
               <Button asChild variant="ghost" className="-mr-3">
-                <Link href={`/dashboard/daily?date=${selected}`}>Open this day</Link>
+                <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
               </Button>
             </div>
             <Textarea
@@ -199,10 +248,12 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
               <Palette className="size-5" strokeWidth={1.75} aria-hidden />
               Colour and icon
             </button>
-            <Link href="/dashboard/sprint" onClick={() => change(false)} className={TILE}>
-              <Pencil className="size-5" strokeWidth={1.75} aria-hidden />
-              Edit experiment
-            </Link>
+            {editHref && (
+              <Link href={editHref} onClick={() => change(false)} className={TILE}>
+                <Pencil className="size-5" strokeWidth={1.75} aria-hidden />
+                Edit experiment
+              </Link>
+            )}
             <Link href="/dashboard/statistics" onClick={() => change(false)} className={TILE}>
               <ChartNoAxesColumn className="size-5" strokeWidth={1.75} aria-hidden />
               Statistics

@@ -1,7 +1,7 @@
 import { addDays, format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 import { keptTotal } from '@/use-cases/kept-total';
-import { dayStreak, promiseStreak } from '@/use-cases/streaks';
+import { dayStreak, promiseHistory, promiseStreak } from '@/use-cases/streaks';
 import { isDueToday, stripDays } from '@/use-cases/today';
 
 // Tuesday, December 22
@@ -13,6 +13,25 @@ const kept = (days: Record<string, number[]>) =>
 const daily = (id: string, text = 'Write', scheduleDays = [0, 1, 2, 3, 4, 5, 6]) => ({ id, seriesId: text.trim().toLowerCase(), text, type: 'daily', scheduleDays });
 const weekly = (id: string, weeklyTarget: number) => ({ id, seriesId: 'gym', text: 'Gym', type: 'weekly', weeklyTarget });
 const run = (from: number, to: number) => ({ startDate: stored(from), endDate: stored(to) });
+
+describe('the history of a promise', () => {
+    const known = { logged: new Set<string>(), broken: new Map() };
+
+    it('goes back through the experiments it went on in, to the last day planned', () => {
+        const parts = [{ promise: daily('old'), sprint: run(10, 4) }, { promise: daily('new'), sprint: run(3, -2) }];
+        const days = promiseHistory(parts, parts[1].sprint, kept({ old: [10], new: [1] }), now, known);
+        expect(days[0]).toEqual({ key: ago(10), state: 'kept' });
+        expect(days.find((d) => d.key === ago(1))).toEqual({ key: ago(1), state: 'kept' });
+        expect(days.at(-1)).toEqual({ key: ago(-2), state: 'future' });
+        expect(days).toHaveLength(13);
+    });
+
+    it('stops a year back, as far as marks are read', () => {
+        const parts = [{ promise: daily('long'), sprint: run(500, 0) }];
+        const days = promiseHistory(parts, parts[0].sprint, kept({}), now, known);
+        expect(days).toHaveLength(365);
+    });
+});
 
 describe('streaks', () => {
     it('counts today on top of the run before it', () => {

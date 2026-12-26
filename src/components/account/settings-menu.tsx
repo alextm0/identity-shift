@@ -6,6 +6,7 @@ import {
     BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, TreePalm, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { DotLoader } from '@/components/motion/dot-loader';
+import { useThemeStore } from '@/lib/theme/use-theme-store';
 import { cn } from '@/lib/utils';
 import { useBackup } from './use-backup';
 
@@ -16,8 +17,9 @@ interface Item {
     tone: string;
     /** What else finds it. */
     keywords: string;
-    /** Without one it downloads the backup. */
+    /** Without one it is a button: it searches the app, or downloads the backup. */
     href?: string;
+    searches?: boolean;
 }
 
 const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
@@ -43,6 +45,7 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
         title: 'More',
         named: true,
         items: [
+            { label: 'Search the app', icon: Search, tone: 'bg-(--chart-1)', searches: true, keywords: 'command palette find jump' },
             { label: 'Manifesto', icon: BookOpen, tone: 'bg-(--chart-3)', href: '/docs', keywords: 'ideas about help principles' },
             { label: 'Account', icon: UserRound, tone: 'bg-(--chart-2)', href: '/account/settings/account', keywords: 'profile name email password security sign out sessions' },
         ],
@@ -60,14 +63,14 @@ export function SettingsMenu() {
         .map((group) => ({ ...group, items: group.items.filter((item) => `${item.label} ${item.keywords}`.toLowerCase().includes(wanted)) }))
         .filter((group) => group.items.length > 0);
 
-    const inside = ({ label, icon: Icon, tone, href }: Item) => (
+    const inside = ({ label, icon: Icon, tone, href, searches }: Item) => (
         <>
             <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg text-surface-1', tone)}>
                 <Icon className="size-4.5" strokeWidth={2} />
             </span>
             <span className="diri-body min-w-0 flex-1 text-ink">{label}</span>
             {href ? <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
-                : busy && <DotLoader label="Working" />}
+                : !searches && busy && <DotLoader label="Working" />}
         </>
     );
 
@@ -81,7 +84,7 @@ export function SettingsMenu() {
                     placeholder="Search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="diri-body diri-focus h-11 w-full rounded-full border border-border bg-surface-2 pr-4 pl-10 text-ink placeholder:text-ink-muted"
+                    className="diri-field h-11 w-full rounded-full pr-4 pl-10 placeholder:text-ink-muted"
                 />
             </div>
 
@@ -93,7 +96,9 @@ export function SettingsMenu() {
                             <li key={item.label}>
                                 {item.href
                                     ? <Link href={item.href} className={ROW}>{inside(item)}</Link>
-                                    : <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={ROW}>{inside(item)}</button>}
+                                    : item.searches
+                                        ? <button type="button" onClick={() => useThemeStore.getState().openPalette('root')} className={ROW}>{inside(item)}</button>
+                                        : <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={ROW}>{inside(item)}</button>}
                             </li>
                         ))}
                     </ul>

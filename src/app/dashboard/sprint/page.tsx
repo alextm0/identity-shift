@@ -9,8 +9,8 @@ import { getMyAllGoals, getMyGoalChoices } from "@/queries/year";
 import { getDays } from "@/queries/days";
 import { getDashboardData } from "@/queries/dashboard";
 import { ExperimentHero } from "@/components/experiments/experiment-hero";
-import { ExperimentPromises } from "@/components/experiments/experiment-promises";
-import { PromiseIcon } from "@/components/today/promise-icon";
+import { ExperimentPromises, ExperimentResults } from "@/components/experiments/experiment-promises";
+import { NewDay } from "@/components/today/new-day";
 import { ArchivedPromise } from "@/components/sprints/archived-promise";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Page, PageHeader } from "@/components/layout/page";
@@ -49,7 +49,8 @@ function shareOf(sprint: SprintWithDetails, days: DayRecord[], today: string) {
   return { record, kept: due === 0 ? null : Math.round((daily.reduce((sum, p) => sum + p.kept, 0) / due) * 100) };
 }
 
-export default async function SprintControlPage() {
+export default async function SprintControlPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const { edit } = await searchParams;
   const { activeSprints, allSprints } = await getSprintsData();
   const [{ planning }, choices, goals] = await Promise.all([getPlanningData(), getMyGoalChoices(), getMyAllGoals()]);
   const { user } = await getRequiredSession();
@@ -80,12 +81,13 @@ export default async function SprintControlPage() {
 
   const earlier = earlierPromises(allSprints);
 
-  const [record, { prioritiesWithProgress }] = await Promise.all([getDays(), getDashboardData()]);
+  const [record, { prioritiesWithProgress, settings }] = await Promise.all([getDays(), getDashboardData()]);
   const shares = Object.fromEntries(allSprints.map((sprint) => [sprint.id, shareOf(sprint, record.days, record.today)]));
 
   return (
     <Page>
       <PageHeader title="Experiment" />
+      <NewDay day={today} />
 
       {activeSprints.length > 0 ? (
         activeSprints.map((sprint) => {
@@ -111,7 +113,8 @@ export default async function SprintControlPage() {
                 corner={<div className="-mt-2 -mr-2"><DeleteSprintButton sprintId={sprint.id} sprintName={sprint.name} /></div>}
               >
                 <div className="grid grid-cols-3 gap-2 [&_button]:w-full">
-                  <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />
+                  {/* Keyed, so that coming here for the form opens it also when the page was already there */}
+                  <SprintForm key={edit === sprint.id ? 'asked' : 'closed'} defaultOpen={edit === sprint.id} sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />
                   <Button asChild variant="outline">
                     <Link href={href}>Details</Link>
                   </Button>
@@ -119,23 +122,14 @@ export default async function SprintControlPage() {
                 </div>
               </ExperimentHero>
 
-              {cards.length > 0 ? <ExperimentPromises cards={cards} day={today} /> : (
-                <ul className="space-y-2">
-                  {notArchived(all).map((promise, index) => {
-                    const look = promiseLook(promise, index);
-                    return (
-                      <li key={promise.id} data-hue={look.color} className="diri-surface-2 flex items-center gap-3 rounded-2xl p-3">
-                        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-hue/18 text-hue">
-                          <PromiseIcon name={look.icon} className="size-5.5" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="diri-body block wrap-anywhere text-ink">{promise.text}</span>
-                          <span className="diri-caption block text-ink-secondary">{isAvoid(promise) && 'Avoid. '}{howOften(promise)}</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
+              {cards.length > 0 ? <ExperimentPromises cards={cards} day={today} showStreaks={settings.showStreaks} /> : (
+                <ExperimentResults href={href} promises={notArchived(all).map((promise, index) => {
+                  const result = stands.promises.find((p) => p.id === promise.id);
+                  return {
+                    id: promise.id, text: promise.text, look: promiseLook(promise, index), howOften: howOften(promise), avoid: isAvoid(promise),
+                    weekly: promise.type === 'weekly', kept: result?.kept ?? 0, due: result?.due ?? 0, days: result?.days ?? [],
+                  };
+                })} />
               )}
 
               {away.length > 0 && (

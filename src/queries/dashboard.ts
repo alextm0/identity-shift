@@ -20,9 +20,9 @@ import { howOften, isAvoid } from "@/use-cases/commitments";
 import { promisesOnDay, sprintOnDay } from "@/use-cases/day";
 import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
 import { daysAway } from "@/use-cases/away";
-import { daysTogether, dayStreak, keptOf, promiseStreak } from "@/use-cases/streaks";
+import { daysTogether, dayStreak, keptOf, promiseHistory, promiseStreak } from "@/use-cases/streaks";
 import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
-import { brokenDays, shownWindow } from "@/use-cases/promise-days";
+import { brokenDays, shownWindow, localKey, localWindow } from "@/use-cases/promise-days";
 
 const STRIP_DAYS = 7;
 /** As far back as a streak can go. */
@@ -192,6 +192,8 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             isComplete: week.target > 0 && week.kept >= week.target,
             howOften: howOften(promise),
             days: daysTogether(same, keptOn, from, count, now, known),
+            history: promiseHistory(same, sprint, keptOn, now, known),
+            since: localKey(localWindow(sprint).startDate),
             week: daysTogether(same, keptOn, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
             weeks: promiseWeeks(same, sprint, keptOn, now),
             streak: promiseStreak(promise, parts, keptOn, now),

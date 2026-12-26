@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { ArrowLeft } from 'lucide-react';
 import { Page, PageLoading } from '@/components/layout/page';
 import { FinishScreen } from '@/components/today/finish-screen';
+import { NewDay } from '@/components/today/new-day';
 import { Button } from '@/components/ui/button';
 import { getDashboardData } from '@/queries/dashboard';
 import { dayLineOf } from '@/use-cases/day-line';
@@ -21,6 +22,8 @@ async function Finish() {
         <Button asChild variant="ghost" className="-ml-3">
           <Link href="/dashboard"><ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden /> Today</Link>
         </Button>
+        {/* Left open overnight, it would write into yesterday */}
+        <NewDay day={today} />
         <FinishScreen
           key={today}
           promises={prioritiesWithProgress}

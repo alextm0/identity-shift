@@ -39,6 +39,13 @@ async function open(edited = sprint) {
 }
 const next = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Next' }));
 
+describe('an experiment asked for by its address', () => {
+    it('opens its form at once', async () => {
+        render(<SprintForm sprintToEdit={sprint} annualGoals={annualGoals} defaultOpen />);
+        expect(await screen.findByRole('dialog', { name: 'Edit experiment' })).toBeInTheDocument();
+    });
+});
+
 describe('editing an experiment', () => {
     // Missing in jsdom, used by the select
     Element.prototype.scrollIntoView ??= vi.fn();

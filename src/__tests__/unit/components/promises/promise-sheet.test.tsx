@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { getPromiseNotesAction, setPromiseNoteAction } from '@/actions/notes';
 import { PromiseSheet } from '@/components/promises/promise-sheet';
@@ -7,6 +7,8 @@ import { promiseLook } from '@/lib/promise-look';
 
 vi.mock('@/actions/notes', () => ({ getPromiseNotesAction: vi.fn(), setPromiseNoteAction: vi.fn() }));
 vi.mock('@/actions/settings', () => ({ setPromiseLookAction: vi.fn() }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 const card: PromiseCardData = {
@@ -96,5 +98,129 @@ describe('the sheet of one promise', () => {
         expect(screen.queryByRole('button', { name: 'Keep today' })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'It happened' }));
         expect(props.onToggle).toHaveBeenCalledTimes(1);
+    });
+});
+
+const type = (text: string) => fireEvent.change(comment(), { target: { value: text } });
+const sent = () => vi.mocked(setPromiseNoteAction).mock.calls.map(([input]) => (input as { text: string }).text);
+const sheet = (over: Partial<Parameters<typeof PromiseSheet>[0]> = {}) =>
+    <PromiseSheet card={card} day="2026-12-24" open onOpenChange={vi.fn()} onLook={vi.fn()} {...over} />;
+
+describe('what was typed about a day', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(getPromiseNotesAction).mockResolvedValue({ success: true, data: { notes: { '2026-12-22': 'Too tired' } } } as never);
+        vi.mocked(setPromiseNoteAction).mockImplementation((async ({ text }: { text: string }) => ({ success: true, data: { text } })) as never);
+    });
+    afterEach(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' }); });
+
+    it('is saved when the page closes the sheet itself', async () => {
+        const { rerender } = render(sheet());
+        await loaded();
+        type('Did it anyway');
+        rerender(sheet({ open: false }));
+        await waitFor(() => expect(sent()).toEqual(['Did it anyway']));
+    });
+
+    it('is saved when the sheet leaves the page', async () => {
+        const { unmount } = render(sheet());
+        await loaded();
+        type('Did it anyway');
+        unmount();
+        await waitFor(() => expect(sent()).toEqual(['Did it anyway']));
+    });
+
+    it('is saved when the app is put away', async () => {
+        render(sheet());
+        await loaded();
+        type('Did it anyway');
+        Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+        act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        await waitFor(() => expect(sent()).toEqual(['Did it anyway']));
+    });
+
+    it('is sent once when closing and leaving both ask for it', async () => {
+        const { unmount } = render(sheet());
+        await loaded();
+        type('Once');
+        fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+        unmount();
+        await act(async () => {});
+        expect(sent()).toEqual(['Once']);
+    });
+
+    it('is saved before the day is opened', async () => {
+        const order: string[] = [];
+        vi.mocked(setPromiseNoteAction).mockImplementation((async ({ text }: { text: string }) => {
+            await new Promise((done) => setTimeout(done, 5));
+            order.push('saved');
+            return { success: true, data: { text } };
+        }) as never);
+        push.mockImplementation(() => order.push('went'));
+        render(sheet());
+        await loaded();
+        type('Before going');
+        fireEvent.click(screen.getByRole('link', { name: 'Open this day' }));
+        await waitFor(() => expect(push).toHaveBeenCalledWith('/dashboard/daily?date=2026-12-24'));
+        expect(order).toEqual(['saved', 'went']);
+    });
+
+    it('is kept on the screen when it could not be saved, rather than left behind', async () => {
+        vi.mocked(setPromiseNoteAction).mockResolvedValue({ success: false, error: 'No connection.' } as never);
+        render(sheet());
+        await loaded();
+        type('Offline words');
+        await act(async () => fireEvent.click(screen.getByRole('link', { name: 'Open this day' })));
+        expect(push).not.toHaveBeenCalled();
+        expect(comment()).toHaveValue('Offline words');
+    });
+
+    it('keeps the page from loading again while it is not saved', async () => {
+        render(sheet());
+        await loaded();
+        expect(document.querySelector('[data-unsaved="true"]')).toBeNull();
+        type('Half a sentence');
+        expect(document.querySelector('[data-unsaved="true"]')).not.toBeNull();
+        await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save comment' })));
+        expect(document.querySelector('[data-unsaved="true"]')).toBeNull();
+    });
+
+    it('is about today again when the sheet is opened again', async () => {
+        const { rerender } = render(sheet());
+        await loaded();
+        fireEvent.click(screen.getByRole('button', { name: 'Tuesday, December 22: missed, with a comment' }));
+        expect(screen.getByRole('textbox', { name: 'Comment for Tue, Dec 22' })).toBeInTheDocument();
+        rerender(sheet({ open: false }));
+        rerender(sheet());
+        expect(await screen.findByRole('textbox', { name: 'Comment for today' })).toBeInTheDocument();
+    });
+});
+
+describe('what the sheet shows', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(getPromiseNotesAction).mockResolvedValue({ success: true, data: { notes: {} } } as never);
+    });
+
+    it('leaves streaks out when they are turned off', () => {
+        show({ showStreaks: false });
+        expect(screen.queryByText('In a row')).toBeNull();
+        expect(screen.queryByText('Best')).toBeNull();
+        expect(screen.getByText('Kept').closest('div')).toHaveTextContent('67%');
+    });
+
+    it('offers to edit the experiment only where the page says how', () => {
+        const { unmount } = render(sheet());
+        expect(screen.queryByRole('link', { name: 'Edit experiment' })).toBeNull();
+        unmount();
+        render(sheet({ editHref: '/dashboard/sprint?edit=s1' }));
+        expect(screen.getByRole('link', { name: 'Edit experiment' })).toHaveAttribute('href', '/dashboard/sprint?edit=s1');
+    });
+
+    it('draws every day it was ever kept, and counts the share of the experiment it is in now', () => {
+        const history = [{ key: '2026-12-14', state: 'kept' as const }, { key: '2026-12-15', state: 'kept' as const }, ...card.days];
+        show({ card: { ...card, history, since: '2026-12-21' } });
+        expect(screen.getByRole('button', { name: 'Monday, December 14: kept' })).toBeInTheDocument();
+        expect(screen.getByText('Kept').closest('div')).toHaveTextContent('67%');
     });
 });

@@ -289,6 +289,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
           open={sheet.open}
           onOpenChange={(open) => setSheet({ key: viewed.key, open })}
           onLook={(look) => setLooks((all) => ({ ...all, [viewed.key]: look }))}
+          showStreaks={settings.showStreaks}
+          editHref={viewed.sprintId && `/dashboard/sprint?edit=${viewed.sprintId}`}
           onToggle={() => void toggle(viewed)}
           onTimer={() => {
             setSheet({ key: viewed.key, open: false });

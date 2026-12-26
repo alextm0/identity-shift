@@ -55,6 +55,11 @@ describe('days off in the settings', () => {
         expect(screen.getByRole('button', { name: 'Add vacation' })).toBeEnabled();
     });
 
+    it('says the year of the ones from another year', () => {
+        show([{ from: '2025-08-01', to: '2025-08-14', name: 'Greece' }]);
+        expect(screen.getByRole('list', { name: 'Past vacations' })).toHaveTextContent('Fri, Aug 1, 2025 to Thu, Aug 14, 2025');
+    });
+
     it('can give them a name, and keeps the ones that are over', async () => {
         const past = { from: '2026-08-01', to: '2026-08-14', name: 'Greece' };
         mocks.add.mockResolvedValue({ success: true, data: { daysOff: [past, { from: '2026-12-24', to: '2026-12-26', name: 'Christmas' }] } });

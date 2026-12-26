@@ -13,15 +13,18 @@ import { cn } from '@/lib/utils';
 import { MAX_VACATION_NAME, type DayRange } from '@/lib/user-settings';
 import { LONGEST_DAYS_OFF, openRanges, shiftDay } from '@/use-cases/days-off';
 
-const datesOf = ({ from, to }: DayRange) =>
-    from === to ? formatDay(from, 'EEE, MMM d') : `${formatDay(from, 'EEE, MMM d')} to ${formatDay(to, 'EEE, MMM d')}`;
+/** `thisYear` is left unsaid. */
+const datesOf = ({ from, to }: DayRange, thisYear?: string) => {
+    const said = (day: string) => formatDay(day, thisYear && !day.startsWith(thisYear) ? 'EEE, MMM d, yyyy' : 'EEE, MMM d');
+    return from === to ? said(from) : `${said(from)} to ${said(to)}`;
+};
 
 /** Its name over its dates, or only the dates. */
-function Vacation({ range }: { range: DayRange }) {
+function Vacation({ range, thisYear }: { range: DayRange; thisYear?: string }) {
     return (
         <div className="min-w-0">
             {range.name && <p className="diri-body wrap-anywhere text-ink">{range.name}</p>}
-            <p className={cn('tabular-nums', range.name ? 'diri-caption text-ink-secondary' : 'diri-body text-ink')}>{datesOf(range)}</p>
+            <p className={cn('tabular-nums', range.name ? 'diri-caption text-ink-secondary' : 'diri-body text-ink')}>{datesOf(range, thisYear)}</p>
         </div>
     );
 }
@@ -142,7 +145,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                     <ul aria-label="Past vacations" className="diri-surface-2 divide-y divide-border rounded-2xl">
                         {past.map((over) => (
                             <li key={over.from} className="px-4 py-3">
-                                <Vacation range={over} />
+                                <Vacation range={over} thisYear={today.slice(0, 4)} />
                             </li>
                         ))}
                     </ul>

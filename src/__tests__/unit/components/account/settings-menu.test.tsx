@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportUserDataAction } from '@/actions/export';
 import { SettingsMenu } from '@/components/account/settings-menu';
+import { useThemeStore } from '@/lib/theme/use-theme-store';
 
 vi.mock('@/actions/export', () => ({ exportUserDataAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
@@ -37,6 +38,12 @@ describe('the settings menu', () => {
         search('zzz');
         expect(links()).toEqual([]);
         expect(screen.getByText('Nothing matches “zzz”.')).toBeInTheDocument();
+    });
+
+    it('opens the search of the whole app, which a phone has no other button for', () => {
+        render(<SettingsMenu />);
+        fireEvent.click(screen.getByRole('button', { name: 'Search the app' }));
+        expect(useThemeStore.getState().isPaletteOpen).toBe(true);
     });
 
     it('downloads the backup from its row', async () => {

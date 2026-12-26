@@ -119,7 +119,6 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
         <Textarea
           id={`${id}-win`}
           data-win
-          aria-keyshortcuts="w"
           value={win}
           maxLength={MAX_WIN}
           rows={1}

@@ -55,6 +55,10 @@ export interface PromiseCardData {
   lastKept: { days: number; off?: number; ever: boolean };
   sprintName?: string;
   sprintId?: string;
+  /** Every day of it, back through the experiments it went on in, for its sheet. */
+  history?: PromiseDay[];
+  /** The first day of the experiment it is in now, YYYY-MM-DD. */
+  since?: string;
   /** The goal of the year it serves. */
   yearGoal?: string;
 }
@@ -103,6 +107,7 @@ export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkVa
     isComplete,
     streak: { ...card.streak, current, best: Math.max(card.streak.best, current) },
     days: withDay(card.days),
+    ...(card.history && { history: withDay(card.history) }),
     week: withDay(card.week),
     weeks: card.weeks.map((w) => (w.isCurrent ? { ...w, kept: w.kept + change } : w)),
   };

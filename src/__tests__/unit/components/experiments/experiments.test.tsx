@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { archivePromiseAction } from '@/actions/promises';
 import { ExperimentHero } from '@/components/experiments/experiment-hero';
-import { ExperimentPromises } from '@/components/experiments/experiment-promises';
+import { ExperimentPromises, ExperimentResults } from '@/components/experiments/experiment-promises';
 import { SprintCard } from '@/components/sprints/sprint-card';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
@@ -92,6 +92,24 @@ describe('the promises of the running experiment', () => {
         await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Archive it' })));
         expect(archivePromiseAction).toHaveBeenCalledWith({ promiseId: 'read' });
         await waitFor(() => expect(refresh).toHaveBeenCalled());
+    });
+});
+
+describe('the promises of an experiment that nothing can be marked in', () => {
+    const look = promiseLook({ text: 'Read' }, 0);
+    const day = (key: string, state: 'kept' | 'missed' | 'unknown' | 'skipped' | 'off' | 'ahead') => ({ key, state, owed: true });
+    const result = { id: 'p', text: 'Read', look, howOften: 'Every day', avoid: false, weekly: false, kept: 0, due: 0, days: [] };
+
+    it('keeps its numbers and leads to the details', () => {
+        render(<ExperimentResults href="/dashboard/sprint/s1" promises={[{ ...result, kept: 3, due: 4, days: [day('2026-12-01', 'kept'), day('2026-12-02', 'missed')] }]} />);
+        expect(screen.getByRole('link', { name: 'Read: 75% kept' })).toHaveAttribute('href', '/dashboard/sprint/s1');
+    });
+
+    it('counts the times of a weekly one, and says only how often before anything happened', () => {
+        render(<ExperimentResults href="/x" promises={[{ ...result, weekly: true, kept: 5 }, { ...result, id: 'q', text: 'Run' }, { ...result, id: 'r', text: 'Scroll', avoid: true, kept: 1, due: 2 }]} />);
+        expect(screen.getByRole('link', { name: 'Read: 5 times kept' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Run: Every day' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Scroll: 50% clean' })).toBeInTheDocument();
     });
 });
 
