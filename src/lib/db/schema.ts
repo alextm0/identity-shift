@@ -284,6 +284,20 @@ export const promiseLog = pgTable('promiseLog', {
     promiseLogPromiseDateIdx: index('promiseLog_promiseId_date_idx').on(table.promiseId, table.date),
 }));
 
+/** What the person wrote on a promise for one day. Kept apart from the mark, so a comment answers nothing. */
+export const promiseNote = pgTable('promiseNote', {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull().references(() => users.id),
+    promiseId: text('promiseId').notNull().references(() => promise.id, { onDelete: 'cascade' }),
+    date: timestamp('date').notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+}, (table) => ({
+    promiseNoteUnique: uniqueIndex('promiseNote_promiseId_date_unique').on(table.promiseId, table.date),
+    promiseNoteUserDateIdx: index('promiseNote_userId_date_idx').on(table.userId, table.date),
+}));
+
 /** How much of a promise with a target was done on a day. Reaching the target writes the promiseLog. */
 export const promiseAmount = pgTable('promiseAmount', {
     id: text('id').primaryKey(),

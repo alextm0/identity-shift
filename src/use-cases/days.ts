@@ -41,6 +41,13 @@ export interface DayHabit {
   note: string | null;
 }
 
+/** What the person wrote on one promise for one day. */
+export interface DayComment {
+  promise: string;
+  color: PromiseColor;
+  text: string;
+}
+
 /** Everything that is known about one day, from every source. */
 export interface DayRecord {
   /** YYYY-MM-DD */
@@ -56,6 +63,7 @@ export interface DayRecord {
   proof: string | null;
   noticed: string | null;
   note: string | null;
+  comments: DayComment[];
   feelings: DayFeeling[];
   sleepHours: number | null;
   exerciseMin: number | null;
@@ -72,6 +80,7 @@ export interface DaysInput {
   marks: PromiseMark[];
   feelings: Feeling[];
   habitDays: HabitDay[];
+  notes?: { promiseId: string; date: Date; text: string }[];
 }
 
 function byDay<T>(items: T[], dayOf: (item: T) => string): Map<string, T[]> {
@@ -96,19 +105,22 @@ export const latest = (values: (number | null)[]) =>
   values.filter((value) => value !== null && value > 0).at(-1) ?? values.filter((value) => value !== null).at(-1) ?? null;
 
 export const isEmptyDay = (day: DayRecord) =>
-  !day.logged && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed" || p.state === "skipped");
+  !day.logged && day.comments.length === 0 && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed" || p.state === "skipped");
 
 /** Every day from the first one with a record up to today, newest first. */
-export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: DaysInput): DayRecord[] {
+export function buildDays({ today, sprints, logs, marks, feelings, habitDays, notes = [] }: DaysInput): DayRecord[] {
   const logOf = new Map(logs.map((log) => [dayKey(log.date), log]));
   const marksOf = byDay(marks, (mark) => dayKey(mark.date));
   const feelingsOf = byDay(feelings, (row) => row.day);
   const habitsOf = byDay(habitDays, (row) => row.day);
+  const notesOf = byDay(notes, (note) => dayKey(note.date));
   const everyPromise = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises));
   const colors = new Map(sprints.flatMap((sprint) =>
     sprint.goals.flatMap((goal) => goal.promises).map((promise, index) => [promise.id, promiseLook(promise, index).color] as const)));
 
-  const first = [...logOf.keys(), ...marksOf.keys(), ...feelingsOf.keys(), ...habitsOf.keys(), ...sprints.map((s) => dayKey(s.startDate))].sort()[0];
+  const wordsOfPromise = new Map(everyPromise.map((promise) => [promise.id, promise.text]));
+
+  const first = [...logOf.keys(), ...marksOf.keys(), ...feelingsOf.keys(), ...habitsOf.keys(), ...notesOf.keys(), ...sprints.map((s) => dayKey(s.startDate))].sort()[0];
   if (!first || first > today) return [];
 
   const days: DayRecord[] = [];
@@ -163,6 +175,10 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays }: 
       proof: text(log?.proof),
       noticed: text(log?.noticed),
       note: text(log?.note),
+      comments: (notesOf.get(key) ?? []).flatMap((note) => {
+        const promise = wordsOfPromise.get(note.promiseId);
+        return promise ? [{ promise, color: colors.get(note.promiseId) ?? "violet", text: note.text }] : [];
+      }),
       feelings: checkIns.map((row) => ({
         time: row.at.slice(11, 16), feelings: row.feelings, people: row.people ?? [], places: row.places ?? [], events: row.events ?? [], note: text(row.note),
       })),
@@ -215,6 +231,7 @@ const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").t
 function wordsOf(day: DayRecord): string[] {
   return [
     day.win, day.proof, day.noticed, day.note, day.blocker,
+    ...day.comments.map((comment) => comment.text),
     ...day.feelings.flatMap((row) => [row.note, ...row.feelings, ...row.people, ...row.places, ...row.events]),
     ...day.habits.map((habit) => habit.note),
     format(new Date(`${day.key}T00:00:00`), "EEEE, MMMM d, yyyy"),

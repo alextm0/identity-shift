@@ -126,4 +126,12 @@ describe("buildAiExport", () => {
         expect(text).toContain("- P1: scroll (to avoid, every day, in bed)");
         expect(text).toContain("1 = it did not happen");
     });
+
+    it("includes what was written on a single promise, by its column", () => {
+        const notes = [{ promiseId: "run", date: at("2027-01-04"), text: "Rain, \"short\" loop" }, { promiseId: "gone", date: at("2027-01-02"), text: "orphan" }];
+        const text = buildAiExport({ ...empty, experiments: [experiment], notes });
+        expect(text).toContain("## Comments on single promises");
+        expect(row(text, "2027-01-04,P2")).toBe('2027-01-04,P2,"Rain, ""short"" loop"');
+        expect(text).not.toContain("orphan");
+    });
 });

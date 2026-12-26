@@ -183,6 +183,13 @@
       "when": 1798023000000,
       "tag": "0025_skipped_on_end",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798030000000,
+      "tag": "0026_promise_notes",
+      "breakpoints": true
     }
   ]
 }
