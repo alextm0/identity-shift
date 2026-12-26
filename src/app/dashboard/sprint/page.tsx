@@ -24,7 +24,7 @@ import { howOften, isAvoid } from "@/use-cases/commitments";
 import type { DayRecord } from "@/use-cases/days";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import type { SprintWithDetails } from "@/lib/types";
-import { experimentRecord, purposeOf } from "@/use-cases/experiment-record";
+import { experimentRecord, servedGoals } from "@/use-cases/experiment-record";
 import { earlierPromises } from "@/use-cases/series";
 import { getUserNow } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
@@ -92,7 +92,7 @@ export default async function SprintControlPage({ searchParams }: { searchParams
         activeSprints.map((sprint) => {
           const { record: stands, kept } = shares[sprint.id] ?? shareOf(sprint as SprintWithDetails, record.days, record.today);
           const cards = prioritiesWithProgress.filter((card) => card.sprintId === sprint.id);
-          const { serves } = purposeOf(sprint as SprintWithDetails, goals);
+          const serves = servedGoals(sprint as SprintWithDetails, goals);
           const all = sprint.goals.flatMap((goal) => goal.promises);
           const away = all.filter((promise) => promise.archivedOn);
           const href = `/dashboard/sprint/${sprint.id}`;
