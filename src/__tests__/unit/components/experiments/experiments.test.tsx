@@ -7,6 +7,7 @@ import { SprintCard } from '@/components/sprints/sprint-card';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { promiseLook } from '@/lib/promise-look';
 import type { SprintWithDetails } from '@/lib/types';
+import { purposeOf } from '@/use-cases/experiment-record';
 import { keptShare } from '@/use-cases/promise-days';
 
 const refresh = vi.fn();
@@ -34,9 +35,28 @@ describe('the share of days that were kept', () => {
     });
 });
 
+describe('what an experiment is for', () => {
+    const sprint = (goals: object[]) => ({ name: 'Calm evenings', goals }) as unknown as SprintWithDetails;
+
+    it('keeps the words written for it and names the goal of the year', () => {
+        const goals = [{ goalId: 'sleep', goalText: 'I wake up tired', promises: [{ text: 'Read 10 pages' }] }];
+        expect(purposeOf(sprint(goals), [{ id: 'sleep', text: 'Sleep well' }])).toEqual({ why: ['I wake up tired'], serves: ['Sleep well'] });
+    });
+
+    it('says nothing twice: not the name, not the goal of the year, not a promise', () => {
+        const goals = [
+            { goalText: 'Calm evenings', promises: [] },
+            { goalId: 'sleep', goalText: 'Sleep well', promises: [] },
+            { goalText: 'Read 10 pages', promises: [{ text: 'Read 10 pages' }] },
+        ];
+        expect(purposeOf(sprint(goals), [{ id: 'sleep', text: 'Sleep well' }])).toEqual({ why: [], serves: ['Sleep well'] });
+    });
+});
+
 describe('the head of an experiment', () => {
     it('says where it stands in numbers and a bar', () => {
-        render(<ExperimentHero name="Calm evenings" href="/dashboard/sprint/s1" serves={['Sleep well']} day={16} length={28} from="Dec 11" to="Jan 7" kept={64} />);
+        render(<ExperimentHero name="Calm evenings" href="/dashboard/sprint/s1" why={['I wake up tired']} serves={['Sleep well']} day={16} length={28} from="Dec 11" to="Jan 7" kept={64} />);
+        expect(screen.getByText('I wake up tired')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Calm evenings' })).toHaveAttribute('href', '/dashboard/sprint/s1');
         expect(screen.getByText('For your goal: Sleep well')).toBeInTheDocument();
         expect(screen.getByText('64%')).toBeInTheDocument();

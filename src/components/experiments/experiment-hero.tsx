@@ -4,6 +4,8 @@ import Link from 'next/link';
 interface ExperimentHeroProps {
   name: string;
   href: string;
+  /** The words written for it. */
+  why?: string[];
   /** The goals of the year it serves. */
   serves?: string[];
   /** 0 before the first day. */
@@ -22,7 +24,7 @@ interface ExperimentHeroProps {
 }
 
 /** Where an experiment stands: a big day, a big share and a bar from its first day to its last. */
-export function ExperimentHero({ name, href, serves = [], day, length, from, to, kept, over, corner, children }: ExperimentHeroProps) {
+export function ExperimentHero({ name, href, why = [], serves = [], day, length, from, to, kept, over, corner, children }: ExperimentHeroProps) {
   const at = length > 0 ? Math.min(100, Math.max(0, (day / length) * 100)) : 0;
 
   return (
@@ -32,6 +34,9 @@ export function ExperimentHero({ name, href, serves = [], day, length, from, to,
           <h2 className="diri-title wrap-anywhere text-ink">
             <Link href={href} className="underline-offset-4 hover:underline">{name}</Link>
           </h2>
+          {why.map((words) => (
+            <p key={words} className="diri-caption wrap-anywhere text-ink-secondary">{words}</p>
+          ))}
           {serves.map((goal) => (
             <p key={goal} className="diri-caption wrap-anywhere text-ink-secondary">For your goal: {goal}</p>
           ))}

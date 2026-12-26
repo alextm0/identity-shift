@@ -95,3 +95,13 @@ export function questionOf(sprint: SprintWithDetails & { question?: string | nul
   const repeats = [sprint.name, ...goalTexts, ...sprint.goals.flatMap((goal) => goal.promises.map((p) => p.text.slice(0, 80)))];
   return repeats.includes(title) ? "" : title;
 }
+
+/** The words written for an experiment and the goals of the year it serves, each said once. */
+export function purposeOf(sprint: SprintWithDetails, yearGoals: { id: string; text: string }[]) {
+  const promised = sprint.goals.flatMap((goal) => goal.promises.map((p) => p.text.slice(0, 80)));
+  const served = sprint.goals.map((goal) => yearGoals.find((g) => g.id === goal.goalId)?.text);
+  const serves = [...new Set(served.filter((text): text is string => !!text))];
+  const said = new Set([sprint.name, ...promised, ...serves]);
+  const why = [...new Set(sprint.goals.map((goal) => goal.goalText).filter((text) => !!text && !said.has(text)))];
+  return { why, serves };
+}
