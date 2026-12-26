@@ -77,10 +77,10 @@ describe('choosing a tab', () => {
 
     it('moves the highlight the moment it is tapped, before the page has come', () => {
         const { rerender } = render(<AppNav />);
-        counted(tab('Days'));
+        counted(tab('Look back'));
         expect(highlighted()).toBe('Today');
-        fireEvent.click(tab('Days'));
-        expect(highlighted()).toBe('Days');
+        fireEvent.click(tab('Look back'));
+        expect(highlighted()).toBe('Look back');
         expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Today');
         route.pathname = '/dashboard/year';
         rerender(<AppNav />);
@@ -96,12 +96,12 @@ describe('choosing a tab', () => {
         const items = [...tabs().querySelectorAll<HTMLElement>('[data-tab]')];
         inARow(items, 70, 60);
         const year = counted(tab('Year'));
-        const days = counted(tab('Days'));
+        const lookBack = counted(tab('Look back'));
         drag(items[0], [[35, 30], [100, 30], [245, 32]], { release: false });
         expect(highlighted()).toBe('Year');
         expect(year).not.toHaveBeenCalled();
         fireEvent.pointerUp(items[0], { clientX: 245, clientY: 32, pointerId: 1 });
         expect(year).toHaveBeenCalledTimes(1);
-        expect(days).not.toHaveBeenCalled();
+        expect(lookBack).not.toHaveBeenCalled();
     });
 });
