@@ -37,7 +37,8 @@ const year: NavItem = {
 const exportAi: NavItem = { icon: Bot, label: "Export for AI", href: "/dashboard/export" };
 const bringIn: NavItem = { icon: FileUp, label: "Import", href: "/dashboard/import" };
 const manifesto: NavItem = { icon: BookOpen, label: "Manifesto", href: "/docs" };
-const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings" };
+/** Import and export are not everyday places, so they are inside Settings. */
+const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings", covers: ["/account", "/dashboard/import", "/dashboard/export"] };
 
 export const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
   // Every page is below /dashboard, so Today counts only itself and what it covers
@@ -55,6 +56,9 @@ const lookBack: NavItem = {
 };
 
 export const mainItems = [...coreItems, ...lookBackItems];
+/** The foot of the sidebar. */
+export const sideItems = [manifesto, settings];
+/** What search also finds, though it has no place of its own in the sidebar. */
 export const quietItems = [bringIn, exportAi, manifesto, settings];
-export const phoneTabs = [today, experiment, lookBack, year];
-export const phoneMenuItems = quietItems;
+/** A phone reaches the manifesto from Settings too. */
+export const phoneTabs = [today, experiment, lookBack, year, { ...settings, covers: [...settings.covers!, "/docs"] }];

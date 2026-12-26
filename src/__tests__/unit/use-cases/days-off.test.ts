@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
-import { readSettings } from "@/lib/user-settings";
+import { readSettings, type DayRange } from "@/lib/user-settings";
 import { generateAlerts } from "@/use-cases/alerts";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
 import { daysAway } from "@/use-cases/away";
@@ -247,5 +247,19 @@ describe("every screen that counts days", () => {
     expect(text).toContain("2026-12-20,Sun,yes,-,0,"); // it happened, and that stays true
     expect(text).toContain("2026-12-21,Mon,no,1,-,");
     expect(buildAiExport({ ...data, experiments: [sprint([])] })).not.toContain("Days off");
+  });
+});
+
+describe('the name of a vacation', () => {
+  it('stays with it, also when it is cut short', () => {
+    const added = addRange([], { from: '2026-12-24', to: '2026-12-31', name: 'Christmas' }, '2026-12-23');
+    expect(added).toEqual({ daysOff: [{ from: '2026-12-24', to: '2026-12-31', name: 'Christmas' }] });
+    expect(endRange((added as { daysOff: DayRange[] }).daysOff, '2026-12-24', '2026-12-27')).toEqual({
+      daysOff: [{ from: '2026-12-24', to: '2026-12-26', name: 'Christmas' }],
+    });
+  });
+
+  it('is left out when there is none', () => {
+    expect(addRange([], { from: '2026-12-24', to: '2026-12-24', name: '' }, '2026-12-23')).toEqual({ daysOff: [{ from: '2026-12-24', to: '2026-12-24' }] });
   });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
+import { TreePalm } from 'lucide-react';
 import { toast } from 'sonner';
 import { addDaysOffAction, endDaysOffAction } from '@/actions/settings';
 import { DotLoader } from '@/components/motion/dot-loader';
@@ -8,21 +9,35 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDay } from '@/lib/date-utils';
-import type { DayRange } from '@/lib/user-settings';
+import { cn } from '@/lib/utils';
+import { MAX_VACATION_NAME, type DayRange } from '@/lib/user-settings';
 import { LONGEST_DAYS_OFF, openRanges, shiftDay } from '@/use-cases/days-off';
 
-const nameOf = ({ from, to }: DayRange) =>
+const datesOf = ({ from, to }: DayRange) =>
     from === to ? formatDay(from, 'EEE, MMM d') : `${formatDay(from, 'EEE, MMM d')} to ${formatDay(to, 'EEE, MMM d')}`;
+
+/** Its name over its dates, or only the dates. */
+function Vacation({ range }: { range: DayRange }) {
+    return (
+        <div className="min-w-0">
+            {range.name && <p className="diri-body wrap-anywhere text-ink">{range.name}</p>}
+            <p className={cn('tabular-nums', range.name ? 'diri-caption text-ink-secondary' : 'diri-body text-ink')}>{datesOf(range)}</p>
+        </div>
+    );
+}
 
 /** Days on which nothing is owed. Only from today on: what was missed stays missed. */
 export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today: string }) {
     const id = useId();
     const [daysOff, setDaysOff] = useState(initial);
     const [range, setRange] = useState<DayRange>({ from: today, to: today });
+    const [name, setName] = useState('');
     const [saving, setSaving] = useState<string | null>(null);
 
+    const past = daysOff.filter(({ to }) => to < today).sort((a, b) => b.from.localeCompare(a.from));
+
     // The list comes from the answer itself, because Next.js 16.1 sometimes never shows the page that comes back with it
-    const save = async (what: string, send: () => ReturnType<typeof addDaysOffAction>) => {
+    const save = async (what: string, send: () => ReturnType<typeof addDaysOffAction>, then?: () => void) => {
         if (saving) return;
         setSaving(what);
         let problem = 'Could not save that. Check your connection and try again.';
@@ -30,6 +45,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
             const result = await send();
             if (result.success) {
                 setDaysOff(result.data.daysOff);
+                then?.();
                 return;
             }
             problem = result.error;
@@ -43,68 +59,95 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
 
     const add = (event: FormEvent) => {
         event.preventDefault();
-        void save('add', () => addDaysOffAction(range));
+        const chosen = name.trim();
+        void save('add', () => addDaysOffAction(chosen ? { ...range, name: chosen } : range), () => setName(''));
     };
 
     return (
-        <section id="days-off" aria-labelledby={`${id}-title`} className="scroll-mt-6 space-y-3">
-            <div className="space-y-1">
-                <h2 id={`${id}-title`} className="diri-title text-ink">Days off</h2>
-                <p className="diri-body text-ink-secondary">Nothing is owed on these days, and no streak ends.</p>
+        <section id="days-off" aria-labelledby={`${id}-title`} className="space-y-6">
+            <div className="space-y-3">
+                <h2 id={`${id}-title`} className="sr-only">Vacations</h2>
+                <p className="diri-body text-ink-secondary">Nothing is owed on these days, and no streak ends. A vacation starts today or later.</p>
+                {openRanges(daysOff, today).length > 0 && (
+                    <ul aria-label="Coming vacations" className="diri-surface-2 divide-y divide-border rounded-2xl">
+                        {openRanges(daysOff, today).map((open) => {
+                            const running = open.from <= today;
+                            return (
+                                <li key={open.from} className="flex items-center gap-3 px-4 py-3">
+                                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--chart-3) text-surface-1">
+                                        <TreePalm className="size-5" strokeWidth={1.75} />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <Vacation range={open} />
+                                        {running && <p className="diri-caption text-status-active-ink">Running now</p>}
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        aria-label={`${running ? 'Back today' : 'Remove'}: ${datesOf(open)}`}
+                                        aria-busy={saving === open.from}
+                                        disabled={saving !== null}
+                                        onClick={() => save(open.from, () => endDaysOffAction({ from: open.from }))}
+                                        className="shrink-0"
+                                    >
+                                        {running ? 'Back today' : 'Remove'}
+                                    </Button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </div>
-            <div className="diri-surface-2 divide-y divide-border rounded-2xl">
-                {openRanges(daysOff, today).map((open) => {
-                    const running = open.from <= today;
-                    return (
-                        <div key={open.from} className="flex items-center justify-between gap-4 px-4 py-3">
-                            <p className="diri-body min-w-0 tabular-nums text-ink">{nameOf(open)}</p>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                aria-label={`${running ? 'Back today' : 'Remove'}: ${nameOf(open)}`}
-                                aria-busy={saving === open.from}
-                                disabled={saving !== null}
-                                onClick={() => save(open.from, () => endDaysOffAction({ from: open.from }))}
-                                className="shrink-0"
-                            >
-                                {running ? 'Back today' : 'Remove'}
-                            </Button>
-                        </div>
-                    );
-                })}
-                <form onSubmit={add} className="space-y-4 p-4">
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="min-w-0 space-y-2">
-                            <Label htmlFor={`${id}-from`} className="block">First day</Label>
-                            <Input
-                                id={`${id}-from`}
-                                type="date"
-                                required
-                                min={today}
-                                value={range.from}
-                                onChange={({ target: { value: from } }) => setRange(({ to }) => ({ from, to: to < from ? from : to }))}
-                                className="min-w-0 appearance-none tabular-nums"
-                            />
-                        </div>
-                        <div className="min-w-0 space-y-2">
-                            <Label htmlFor={`${id}-to`} className="block">Last day</Label>
-                            <Input
-                                id={`${id}-to`}
-                                type="date"
-                                required
-                                min={range.from || today}
-                                max={range.from ? shiftDay(range.from, LONGEST_DAYS_OFF - 1) : undefined}
-                                value={range.to}
-                                onChange={({ target: { value: to } }) => setRange(({ from }) => ({ from, to }))}
-                                className="min-w-0 appearance-none tabular-nums"
-                            />
-                        </div>
+
+            <form onSubmit={add} aria-label="New vacation" className="diri-surface-2 space-y-4 rounded-2xl p-4">
+                <div className="space-y-2">
+                    <Label htmlFor={`${id}-name`} className="block">Name (optional)</Label>
+                    <Input id={`${id}-name`} value={name} maxLength={MAX_VACATION_NAME} autoComplete="off" placeholder="Summer in Greece" onChange={(e) => setName(e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="min-w-0 space-y-2">
+                        <Label htmlFor={`${id}-from`} className="block">First day</Label>
+                        <Input
+                            id={`${id}-from`}
+                            type="date"
+                            required
+                            min={today}
+                            value={range.from}
+                            onChange={({ target: { value: from } }) => setRange(({ to }) => ({ from, to: to < from ? from : to }))}
+                            className="min-w-0 appearance-none tabular-nums"
+                        />
                     </div>
-                    <Button type="submit" disabled={saving !== null} aria-busy={saving === 'add'}>
-                        {saving === 'add' && <DotLoader label="Saving" />} Add days off
-                    </Button>
-                </form>
-            </div>
+                    <div className="min-w-0 space-y-2">
+                        <Label htmlFor={`${id}-to`} className="block">Last day</Label>
+                        <Input
+                            id={`${id}-to`}
+                            type="date"
+                            required
+                            min={range.from || today}
+                            max={range.from ? shiftDay(range.from, LONGEST_DAYS_OFF - 1) : undefined}
+                            value={range.to}
+                            onChange={({ target: { value: to } }) => setRange(({ from }) => ({ from, to }))}
+                            className="min-w-0 appearance-none tabular-nums"
+                        />
+                    </div>
+                </div>
+                <Button type="submit" disabled={saving !== null} aria-busy={saving === 'add'} className="w-full sm:w-auto">
+                    {saving === 'add' && <DotLoader label="Saving" />} Add vacation
+                </Button>
+            </form>
+
+            {past.length > 0 && (
+                <div className="space-y-3">
+                    <h3 className="diri-title text-ink">Past</h3>
+                    <ul aria-label="Past vacations" className="diri-surface-2 divide-y divide-border rounded-2xl">
+                        {past.map((over) => (
+                            <li key={over.from} className="px-4 py-3">
+                                <Vacation range={over} />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </section>
     );
 }

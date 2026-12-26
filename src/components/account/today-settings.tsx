@@ -56,9 +56,10 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
     };
 
     return (
-        <section id="today" aria-labelledby={`${id}-title`} className="scroll-mt-6 space-y-3">
+        <section aria-labelledby={`${id}-title`} className="space-y-3">
             <div className="flex items-baseline justify-between gap-4">
-                <h2 id={`${id}-title`} className="diri-title text-ink">Today</h2>
+                <h2 id={`${id}-title`} className="sr-only">Today</h2>
+                <p className="diri-body text-ink-secondary">How Today works, on all your devices.</p>
                 <p role="status" className="diri-caption text-ink-secondary">{saved && 'Saved'}</p>
             </div>
             <div className="diri-surface-2 divide-y divide-border rounded-2xl">

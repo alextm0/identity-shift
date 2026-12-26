@@ -4,20 +4,17 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion } from "framer-motion";
-import { Menu, PanelLeft, Search, X } from "lucide-react";
+import { House, PanelLeft, Search } from "lucide-react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { useScrub } from "@/components/motion/use-scrub";
-import { useSwipeDown } from "@/components/motion/use-swipe-down";
-import { SheetHandle } from "@/components/ui/dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useModKey } from "@/hooks/use-mod-key";
 import { indexAt, tick } from "@/lib/motion/gestures";
 import { SPRING_FAST } from "@/lib/motion/springs";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
-import { coreItems, isActive, lookBackItems, phoneMenuItems, phoneTabs, quietItems, type NavItem } from "./nav-items";
+import { coreItems, isActive, lookBackItems, phoneTabs, sideItems, type NavItem } from "./nav-items";
 import { toggleSidebar, useSidebarRail } from "./sidebar-state";
 import { useFoldedTabs } from "./use-folded-tabs";
 
@@ -110,7 +107,7 @@ function Sidebar({ pathname }: { pathname: string }) {
         </nav>
         <nav aria-label="More" className="mt-auto pt-4">
           <ul className="space-y-0.5">
-            {quietItems.map((item) => (
+            {sideItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}
           </ul>
@@ -127,71 +124,6 @@ function TabPill({ id }: { id: string }) {
   return <motion.span layoutId={id} transition={SPRING_FAST} data-tab-pill aria-hidden className="absolute inset-0 -z-10 rounded-full bg-fill-active" />;
 }
 
-const menuRow = "diri-subtitle diri-focus flex h-12 w-full items-center gap-4 rounded-lg px-3 active:bg-fill-pressed";
-
-function PhoneMenu({ pathname, pill }: { pathname: string; pill: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const backdrop = useRef<HTMLDivElement>(null);
-  const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
-  useSwipeDown(sheet, { onDismiss: () => setOpen(false), backdrop });
-
-  const search = () => {
-    setOpen(false);
-    openPalette();
-  };
-
-  return (
-    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger data-tab="menu" className={tab}>
-        {pill}
-        <Menu className="size-5" strokeWidth={1.75} aria-hidden />
-        Menu
-      </DialogPrimitive.Trigger>
-
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay ref={backdrop} className="diri-overlay fixed inset-0 z-50 bg-backdrop" />
-        <DialogPrimitive.Content ref={setSheet} className="diri-sheet diri-shadow-3 fixed inset-x-0 bottom-0 z-50 max-h-[85svh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border-strong bg-surface-5 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-ink outline-none [--sheet-handle-gap:-4px]">
-          <SheetHandle />
-          <div className="mb-1 flex items-center justify-between pl-3">
-            <DialogPrimitive.Title className="diri-title">Menu</DialogPrimitive.Title>
-            <DialogPrimitive.Close
-              className="diri-focus flex size-11 items-center justify-center rounded-lg text-ink-muted active:bg-fill-pressed"
-              aria-label="Close menu"
-            >
-              <X className="size-5" strokeWidth={1.75} aria-hidden />
-            </DialogPrimitive.Close>
-          </div>
-          <DialogPrimitive.Description className="sr-only">Other places in the app</DialogPrimitive.Description>
-          <ul>
-            {phoneMenuItems.map((item) => {
-              const active = isActive(item, pathname);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(menuRow, active && "bg-fill-active")}
-                  >
-                    <item.icon className="size-5 text-ink-muted" strokeWidth={1.75} aria-hidden />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-            <li className="mt-1 border-t border-border pt-1">
-              <button type="button" onClick={search} className={menuRow}>
-                <Search className="size-5 text-ink-muted" strokeWidth={1.75} aria-hidden />
-                Search
-              </button>
-            </li>
-          </ul>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
-  );
-}
-
 /**
  * The phone tabs float over the page as a pill of glass. Reading down folds them into one round button.
  * The highlight moves as soon as a tab is tapped, and follows a finger that slides along the bar.
@@ -200,9 +132,9 @@ function PhoneTabs({ pathname }: { pathname: string }) {
   const [folded, unfold] = useFoldedTabs(pathname);
   const tabs = useRef<HTMLDivElement>(null);
   const pillId = useId();
-  const Current = phoneTabs.find((item) => isActive(item, pathname))?.icon ?? Menu;
-  const here = phoneTabs.find((item) => isActive(item, pathname))?.href
-    ?? (phoneMenuItems.some((item) => isActive(item, pathname)) ? "menu" : null);
+  const current = phoneTabs.find((item) => isActive(item, pathname));
+  const Current = current?.icon ?? House;
+  const here = current?.href ?? null;
 
   // Where the highlight goes while a page is on its way, or while a finger is choosing
   const [going, setGoing] = useState<{ href: string; from: string } | null>(null);
@@ -273,7 +205,6 @@ function PhoneTabs({ pathname }: { pathname: string }) {
             </Link>
           );
         })}
-        <PhoneMenu pathname={pathname} pill={pill("menu")} />
       </motion.div>
       <button
         type="button"

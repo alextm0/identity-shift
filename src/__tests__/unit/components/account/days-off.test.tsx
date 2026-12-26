@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DaysOffSettings } from '@/components/account/days-off-settings';
 
@@ -20,7 +20,7 @@ describe('days off in the settings', () => {
         show([]);
         pick('First day', '2026-12-24');
         pick('Last day', '2027-01-02');
-        fireEvent.click(screen.getByRole('button', { name: 'Add days off' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add vacation' }));
         expect(await screen.findByText('Thu, Dec 24 to Sat, Jan 2')).toBeInTheDocument();
         expect(mocks.add).toHaveBeenCalledExactlyOnceWith({ from: '2026-12-24', to: '2027-01-02' });
     });
@@ -36,7 +36,9 @@ describe('days off in the settings', () => {
         mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [{ from: '2026-12-20', to: '2026-12-22' }, coming] } });
         show();
         fireEvent.click(screen.getByRole('button', { name: /^Back today/ }));
-        await waitFor(() => expect(screen.queryByText(/Dec 20/)).toBeNull());
+        // What was off until yesterday stays in the record, and there is nothing left to end
+        await waitFor(() => expect(screen.getByRole('list', { name: 'Past vacations' })).toHaveTextContent('Sun, Dec 20 to Tue, Dec 22'));
+        expect(screen.queryByRole('button', { name: /^Back today/ })).toBeNull();
         expect(mocks.end).toHaveBeenLastCalledWith({ from: running.from });
 
         mocks.end.mockResolvedValueOnce({ success: true, data: { daysOff: [] } });
@@ -47,9 +49,26 @@ describe('days off in the settings', () => {
     it('says what is wrong and keeps the list', async () => {
         mocks.add.mockResolvedValue({ success: false, error: 'Some of these days are already off.' });
         show();
-        fireEvent.click(screen.getByRole('button', { name: 'Add days off' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add vacation' }));
         await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('Some of these days are already off.'));
         expect(screen.getByText('Sun, Dec 20 to Sat, Dec 26')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Add days off' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Add vacation' })).toBeEnabled();
+    });
+
+    it('can give them a name, and keeps the ones that are over', async () => {
+        const past = { from: '2026-08-01', to: '2026-08-14', name: 'Greece' };
+        mocks.add.mockResolvedValue({ success: true, data: { daysOff: [past, { from: '2026-12-24', to: '2026-12-26', name: 'Christmas' }] } });
+        show([past]);
+        const over = screen.getByRole('list', { name: 'Past vacations' });
+        expect(over).toHaveTextContent('Greece');
+        expect(over).toHaveTextContent('Sat, Aug 1 to Fri, Aug 14');
+        expect(within(over).queryByRole('button')).toBeNull();
+        pick('Name (optional)', 'Christmas');
+        pick('First day', '2026-12-24');
+        pick('Last day', '2026-12-26');
+        fireEvent.click(screen.getByRole('button', { name: 'Add vacation' }));
+        expect(await screen.findByText('Christmas')).toBeInTheDocument();
+        expect(mocks.add).toHaveBeenCalledExactlyOnceWith({ from: '2026-12-24', to: '2026-12-26', name: 'Christmas' });
+        expect(screen.getByLabelText('Name (optional)')).toHaveValue('');
     });
 });

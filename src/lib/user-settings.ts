@@ -10,8 +10,10 @@ const isDay = (key: string) => {
 };
 const DaySchema = z.string().refine(isDay, { message: "Choose a day" });
 
-/** From the first to the last day, both included, YYYY-MM-DD. */
-export const DayRangeSchema = z.object({ from: DaySchema, to: DaySchema })
+export const MAX_VACATION_NAME = 60;
+
+/** From the first to the last day, both included, YYYY-MM-DD, and what the person calls it. */
+export const DayRangeSchema = z.object({ from: DaySchema, to: DaySchema, name: z.string().trim().max(MAX_VACATION_NAME).optional() })
   .refine(({ from, to }) => from <= to, { message: "The last day has to come after the first." });
 export type DayRange = z.infer<typeof DayRangeSchema>;
 

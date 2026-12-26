@@ -55,7 +55,7 @@ export const revokeSessionAction = createActionWithoutValidation<void, [string]>
             .delete(session)
             .where(eq(session.id, sessionId));
 
-        revalidatePath("/account/settings");
+        revalidatePath("/account/settings/account");
         return success(undefined, { message: "Session revoked successfully" });
     },
     {
@@ -81,7 +81,7 @@ export const revokeOtherSessionsAction = createActionWithoutValidation(
                 )
             );
 
-        revalidatePath("/account/settings");
+        revalidatePath("/account/settings/account");
         return success(undefined, { message: "All other sessions revoked successfully" });
     },
     {

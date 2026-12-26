@@ -53,7 +53,7 @@ const PAGE_KEYWORDS: Record<string, string> = {
     '/dashboard/year': 'goals yearly wheel life consistency',
     '/dashboard/export': 'claude chatgpt download',
     '/docs': 'ideas about help',
-    '/account/settings': 'account profile preferences',
+    '/account/settings': 'account profile preferences vacations days off',
 };
 
 const colorTheme: PaletteRow = {

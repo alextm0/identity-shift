@@ -87,7 +87,7 @@ export function AppearanceSettings() {
 
     return (
         <section aria-labelledby={`${id}-title`} className="space-y-3">
-            <h2 id={`${id}-title`} className="diri-title text-ink">Appearance</h2>
+            <h2 id={`${id}-title`} className="sr-only">Appearance</h2>
             <div className="diri-surface-2 rounded-2xl">
                 <div className="divide-y divide-border">
                     <SettingRow id={`${id}-mode`} label="Mode">

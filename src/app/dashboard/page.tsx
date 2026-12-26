@@ -123,7 +123,7 @@ async function DashboardContent() {
         }
         corner={
           <Button asChild variant="ghost" size="icon">
-            <Link href="/account/settings#today" aria-label="Settings for Today">
+            <Link href="/account/settings/today" aria-label="Settings for Today">
               <SlidersHorizontal className="size-5" strokeWidth={1.75} aria-hidden />
             </Link>
           </Button>

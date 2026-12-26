@@ -30,8 +30,6 @@ describe('DashboardShell', () => {
             ['Week', '/dashboard/weekly'],
             ['Month', '/dashboard/monthly'],
             ['Statistics', '/dashboard/statistics'],
-            ['Import', '/dashboard/import'],
-            ['Export for AI', '/dashboard/export'],
             ['Manifesto', '/docs'],
             ['Settings', '/account/settings'],
         ]);
@@ -81,16 +79,13 @@ describe('DashboardShell', () => {
         expect(document.documentElement.dataset.sidebar).toBeUndefined();
     });
 
-    it('opens the phone menu and searches from it', async () => {
-        render(<DashboardShell>Content</DashboardShell>);
-        await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
-        const menu = screen.getByRole('dialog', { name: 'Menu' });
-        expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Import', 'Export for AI', 'Manifesto', 'Settings',
-        ]);
-        await userEvent.click(within(menu).getByRole('button', { name: 'Search' }));
-        expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
-        expect(useThemeStore.getState().isPaletteOpen).toBe(true);
+    it('marks one place in the sidebar on the manifesto and on import', () => {
+        for (const [pathname, label] of [['/docs', 'Manifesto'], ['/dashboard/import', 'Settings']]) {
+            route.pathname = pathname;
+            const { unmount } = render(<DashboardShell>Content</DashboardShell>);
+            expect(within(sidebar()).getAllByRole('link', { current: 'page' }).map((link) => link.textContent)).toEqual([label]);
+            unmount();
+        }
     });
 
     it('switches between the pages that look back, only on those pages', () => {
