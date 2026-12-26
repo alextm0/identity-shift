@@ -193,6 +193,8 @@ function PhoneTabs({ pathname }: { pathname: string }) {
             <Link
               key={item.href}
               href={item.href}
+              // Settings comes whole ahead of the tap, so it opens at once
+              prefetch={item.href === "/account/settings" ? true : undefined}
               data-tab={item.href}
               draggable={false}
               aria-current={active ? "page" : undefined}
