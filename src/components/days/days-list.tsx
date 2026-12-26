@@ -45,7 +45,7 @@ function EmptyDays({ from, to, count, off, owed }: Extract<Row, { type: "empty" 
         <ul className="px-4 pb-2">
           {daysBetween(from, count).map((key) => (
             <li key={key}>
-              <Link href={`/dashboard/daily?date=${key}`} prefetch={false} className="diri-focus diri-body flex min-h-11 items-center rounded-lg text-ink underline-offset-4 hover:underline">
+              <Link href={`/dashboard/daily?date=${key}&from=days`} prefetch={false} className="diri-focus diri-body flex min-h-11 items-center rounded-lg text-ink underline-offset-4 hover:underline">
                 Log {formatDay(key, "EEEE, MMMM d")}
               </Link>
             </li>

@@ -6,6 +6,7 @@ import { getRequiredSession } from "@/lib/auth/server";
 import { getSprintsData } from "@/queries/sprints";
 import { getPlanningData } from "@/queries/planning";
 import { getMyAllGoals, getMyGoalChoices } from "@/queries/year";
+import { getDays } from "@/queries/days";
 import { Page, PageHeader } from "@/components/layout/page";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { dayKey } from "@/lib/date-utils";
 import { parseAnnualGoals } from "@/lib/type-helpers";
 import type { SprintWithDetails } from "@/lib/types";
+import { experimentRecord } from "@/use-cases/experiment-record";
 import { earlierPromises } from "@/use-cases/series";
 import { getUserNow } from "@/lib/user-time-zone";
 import { SprintHistory } from "./sprint-history";
@@ -68,6 +70,16 @@ export default async function SprintControlPage() {
 
   const earlier = earlierPromises(allSprints);
 
+  // How each promise is going, so that this page answers it without a second one
+  const record = await getDays();
+  const running = allSprints.filter((sprint) => activeSprints.some((active) => active.id === sprint.id));
+  const progress = Object.fromEntries(running.flatMap((sprint) => experimentRecord(sprint, record.days, record.today).promises).map((p) => [
+    p.id,
+    p.weekly ? `Kept ${p.kept} ${p.kept === 1 ? "time" : "times"} so far`
+      : p.due === 0 ? ""
+        : `${p.avoid ? "Clean" : "Kept"} on ${p.kept} of ${p.due} ${p.due === 1 ? "day" : "days"}`,
+  ]));
+
   return (
     <Page>
       <PageHeader title="Experiment">
@@ -94,10 +106,10 @@ export default async function SprintControlPage() {
                 {dateRange(sprint.startDate, sprint.endDate)}. {whereItStands(sprint, today)}
               </p>
             </div>
+            <PromiseList sprint={sprint} today={today} goals={goals} progress={progress} />
             <Link href={`/dashboard/sprint/${sprint.id}`} className="diri-body flex min-h-11 items-center justify-between px-5 text-link">
-              How it is going <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
+              Calendar, question and changes <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
             </Link>
-            <PromiseList sprint={sprint} today={today} choices={choices} goals={goals} />
             <div className="flex items-center gap-2 px-5 py-4">
               <SprintForm sprintToEdit={sprint} annualGoals={annualGoals} earlier={earlier} />
               <CloseSprintButton sprintId={sprint.id} />

@@ -12,12 +12,12 @@ export default async function DaysPage({ searchParams }: { searchParams: Promise
   return (
     <Page className="lg:max-w-4xl">
       <PageHeader title="Days">
-        <Button asChild variant="outline"><Link href={`/dashboard/daily?date=${today}`}>Write about today</Link></Button>
+        <Button asChild variant="outline"><Link href={`/dashboard/daily?date=${today}&from=days`}>Write about today</Link></Button>
       </PageHeader>
       {days.length > 0 ? <DaysList days={days} today={today} initialView={view === "wins" ? "wins" : "all"} /> : (
         <p className="diri-body text-ink-secondary">
           Your days appear here once you mark or write something. You can also{" "}
-          <Link href="/dashboard/import" className="text-link underline-offset-2 hover:underline">bring in what you have</Link>.
+          <Link href="/dashboard/import" className="text-link underline-offset-2 hover:underline">import what you have</Link>.
         </p>
       )}
     </Page>

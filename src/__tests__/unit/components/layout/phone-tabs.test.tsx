@@ -23,8 +23,9 @@ describe('the phone tabs', () => {
 
     it('lists four places and the menu, and marks the current one', () => {
         render(<AppNav />);
-        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Days', 'Statistics', 'Year']);
-        expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Statistics');
+        expect(within(tabs()).getAllByRole('link').map((l) => l.textContent)).toEqual(['Today', 'Experiment', 'Look back', 'Year']);
+        // Statistics is one of the pages that look back
+        expect(within(tabs()).getByRole('link', { current: 'page' })).toHaveTextContent('Look back');
         expect(within(tabs()).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
     });
 
@@ -47,7 +48,7 @@ describe('the phone tabs', () => {
         scrollTo(300);
         fireEvent.click(unfold());
         expect(folded()).toBe(false);
-        expect(within(tabs()).getByRole('link', { name: 'Statistics' })).toHaveFocus();
+        expect(within(tabs()).getByRole('link', { name: 'Look back' })).toHaveFocus();
     });
 
     it('is open again on the next page', () => {

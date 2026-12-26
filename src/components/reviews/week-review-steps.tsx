@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addDays } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Share } from "lucide-react";
+import { ArrowLeft, Share, X } from "lucide-react";
 import { toast } from "sonner";
 import { saveWeekReviewAction } from "@/actions/reviews";
 import { FeelingMark } from "@/components/days/feeling-mark";
@@ -78,7 +78,7 @@ function HowItWas({ record }: Pick<WeekReview, "record">) {
     return (
       <p className="diri-body text-ink-secondary">
         You wrote nothing down this week. How do you remember it?{" "}
-        <Link href="/dashboard/import" className="text-link underline-offset-2 hover:underline">Bring in How We Feel</Link>
+        <Link href="/dashboard/import" className="text-link underline-offset-2 hover:underline">Import from How We Feel</Link>
       </p>
     );
   }
@@ -219,9 +219,16 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
   return (
     <div className="space-y-6">
       <header className="space-y-4">
-        <p className="diri-body text-ink-secondary">
-          Your week, {formatDay(localKey(addDays(localDay(week), -6)), "MMMM d")} to {formatDay(week, "MMMM d")}
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="diri-body text-ink-secondary">
+            Your week, {formatDay(localKey(addDays(localDay(week), -6)), "MMMM d")} to {formatDay(week, "MMMM d")}
+          </p>
+          <Button asChild variant="ghost" size="icon" className="-my-2.5 -mr-2.5 shrink-0">
+            <Link href="/dashboard/weekly" aria-label="Leave the review">
+              <X className="size-5" strokeWidth={1.75} aria-hidden />
+            </Link>
+          </Button>
+        </div>
         <div role="img" aria-label={`Step ${step + 1} of ${steps.length}`} className="flex gap-1.5">
           {steps.map((s, i) => (
             <span key={s.title} className={cn("h-1 flex-1 rounded-full transition-colors duration-280", i <= step ? "bg-primary" : "bg-fill-active")} />

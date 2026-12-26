@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { daysAway } from '@/use-cases/away';
 import { howOften } from '@/use-cases/commitments';
 import { promisesOnDay, sprintOnDay } from '@/use-cases/day';
@@ -90,6 +90,8 @@ describe('coming back after some empty days', () => {
     });
 
     it('keeps asking about the other days while they are being filled in', () => {
+        // The clock is used as a stored day here, and from 20:00 UTC on a time counts as the next day
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T12:00:00Z') });
         const today = new Date();
         const onDay = (ago: number) => ({ date: new Date(today.getTime() - ago * 86_400_000), createdAt: new Date(today.getTime() - ago * 86_400_000) });
         const running = [{ startDate: onDay(20).date, endDate: onDay(-5).date }];
@@ -97,6 +99,7 @@ describe('coming back after some empty days', () => {
         expect(all).toHaveLength(4);
         const filled = { date: onDay(1).date, createdAt: today }; // yesterday, written now
         expect(daysAway([onDay(5), filled], running, today)).toEqual(all.slice(0, 3));
+        vi.useRealTimers();
     });
 
     it('never goes further back than seven days of the calendar', () => {

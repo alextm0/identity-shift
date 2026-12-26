@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,9 +11,11 @@ import { changeText } from "@/components/reviews/change-text";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
 import { dateRange } from "@/components/sprints/promise-list";
 import { Button } from "@/components/ui/button";
+import { AttachGoal } from "@/components/year/goal-select";
 import { formatDay } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { getExperiment } from "@/queries/experiment";
+import { getMyGoalChoices } from "@/queries/year";
 import type { ExperimentDayState, ExperimentPromise } from "@/use-cases/experiment-record";
 
 export const metadata: Metadata = { title: "Experiment", robots: { index: false, follow: false } };
@@ -29,9 +32,17 @@ const MARKS: Record<ExperimentDayState, string> = {
 
 const DECISIONS: Record<string, string> = { persist: "You decided to persist.", pause: "You decided to pause.", pivot: "You decided to pivot." };
 
-/** Every day of the experiment as a square: a column for each week, Monday on top. */
+const shift = (key: string, days: number) => new Date(Date.parse(`${key}T10:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** Every day of the experiment as a mark: a row for each week, Monday first. */
 function Days({ promise, total }: { promise: ExperimentPromise; total?: string }) {
-  const offset = (new Date(`${promise.days[0].key}T10:00:00Z`).getUTCDay() + 6) % 7;
+  const first = promise.days[0].key;
+  const offset = (new Date(`${first}T10:00:00Z`).getUTCDay() + 6) % 7;
+  const cells = [...Array.from({ length: offset }, () => null), ...promise.days];
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, week) => ({
+    monday: shift(first, week * 7 - offset),
+    days: Array.from({ length: 7 }, (_, i) => cells[week * 7 + i] ?? null),
+  }));
   const counted = promise.weekly
     ? `Kept ${promise.kept} ${promise.kept === 1 ? "time" : "times"}. Planned: ${promise.weeklyTarget} a week.`
     : promise.due === 0 ? "No day is decided yet."
@@ -42,14 +53,17 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
       <p className="diri-caption tabular-nums text-ink-secondary">
         {counted}{!promise.weekly && promise.unknown > 0 && ` ${promise.unknown} not logged.`}{total && ` ${total} in all.`}{promise.archivedOn && ` Archived ${formatDay(promise.archivedOn, "MMMM d")}.`}
       </p>
-      <div role="img" aria-label={counted} className="mt-3 flex gap-2 overflow-x-auto pb-1">
-        <div aria-hidden className="grid grid-rows-7 gap-1.5">
-          {["M", "T", "W", "T", "F", "S", "S"].map((letter, i) => <span key={i} className="diri-micro flex h-5 items-center text-ink-muted">{letter}</span>)}
-        </div>
-        <div className="grid w-fit grid-flow-col grid-rows-7 gap-1.5">
-          {Array.from({ length: offset }, (_, i) => <span key={i} className="size-5" />)}
-          {promise.days.map((day) => (
-            <span key={day.key} title={formatDay(day.key, "EEE, MMM d")} className={cn("size-5 rounded-[5px]", MARKS[day.state])} />
+      <div role="img" aria-label={counted} className="mt-3 max-w-md">
+        <div aria-hidden className="grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))] items-center gap-1.5">
+          <span />
+          {["M", "T", "W", "T", "F", "S", "S"].map((letter, i) => <span key={i} className="diri-micro text-center text-ink-muted">{letter}</span>)}
+          {weeks.map((week) => (
+            <Fragment key={week.monday}>
+              <span className="diri-micro tabular-nums text-ink-muted">{formatDay(week.monday, "MMM d")}</span>
+              {week.days.map((day, i) => day
+                ? <span key={day.key} title={formatDay(day.key, "EEE, MMM d")} className={cn("h-6 rounded-[5px]", MARKS[day.state])} />
+                : <span key={i} />)}
+            </Fragment>
           ))}
         </div>
       </div>
@@ -58,7 +72,7 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
 }
 
 export default async function ExperimentPage({ params }: { params: Promise<{ id: string }> }) {
-  const experiment = await getExperiment((await params).id);
+  const [experiment, choices] = await Promise.all([getExperiment((await params).id), getMyGoalChoices()]);
   if (!experiment) notFound();
   const { sprint, record, question, goals, changes, kept, totals } = experiment;
   const stands = !sprint.active
@@ -87,7 +101,22 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
           <h2 id="question-title" className="diri-caption text-ink-secondary">What you want to find out</h2>
           <Question sprintId={sprint.id} initial={question} />
         </div>
-        {goals.map((goal) => (
+        {sprint.active && choices.length > 0 ? sprint.goals.map((group) => {
+          const served = goals.find((goal) => goal.id === group.goalId);
+          const names = group.promises.map((p) => p.text).join(", ") || group.goalText;
+          return (
+            <div key={group.id} className="space-y-1.5 border-t border-border pt-4">
+              <p aria-hidden className="diri-caption wrap-anywhere text-ink-secondary">{sprint.goals.length > 1 ? `Yearly goal for ${names}` : "For this yearly goal"}</p>
+              <AttachGoal
+                sprintGoalId={group.id}
+                goalId={group.goalId}
+                choices={[...choices, ...(served && !choices.some((c) => c.id === served.id) ? [served] : [])]}
+                label={`Yearly goal for ${names}`}
+              />
+              {served?.why && <p className="diri-caption wrap-anywhere text-ink-secondary">“{served.why}”</p>}
+            </div>
+          );
+        }) : goals.map((goal) => (
           <div key={goal.id} className="border-t border-border pt-4">
             <p className="diri-caption text-ink-secondary">For your goal in {goal.year}</p>
             <p className="diri-body wrap-anywhere text-ink">{goal.text}</p>

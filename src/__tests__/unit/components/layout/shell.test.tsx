@@ -24,18 +24,18 @@ describe('DashboardShell', () => {
         const links = within(sidebar()).getAllByRole('link').slice(1);
         expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
             ['Today', '/dashboard'],
+            ['Experiment', '/dashboard/sprint'],
+            ['Year', '/dashboard/year'],
             ['Days', '/dashboard/days'],
             ['Week', '/dashboard/weekly'],
             ['Month', '/dashboard/monthly'],
             ['Statistics', '/dashboard/statistics'],
-            ['Experiment', '/dashboard/sprint'],
-            ['Year', '/dashboard/year'],
-            ['Bring in', '/dashboard/import'],
+            ['Import', '/dashboard/import'],
             ['Export for AI', '/dashboard/export'],
             ['Manifesto', '/docs'],
             ['Settings', '/account/settings'],
         ]);
-        expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([links[2]]);
+        expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([links[4]]);
         expect(screen.getByRole('main')).toHaveTextContent('Content');
         expect(container.innerHTML).not.toMatch(OLD_LOOK);
     });
@@ -79,10 +79,21 @@ describe('DashboardShell', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
         const menu = screen.getByRole('dialog', { name: 'Menu' });
         expect(within(menu).getAllByRole('link').map((link) => link.textContent)).toEqual([
-            'Week', 'Month', 'Experiment', 'Bring in', 'Export for AI', 'Manifesto', 'Settings',
+            'Import', 'Export for AI', 'Manifesto', 'Settings',
         ]);
         await userEvent.click(within(menu).getByRole('button', { name: 'Search' }));
         expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
         expect(useThemeStore.getState().isPaletteOpen).toBe(true);
+    });
+
+    it('switches between the pages that look back, only on those pages', () => {
+        const nav = () => screen.queryByRole('navigation', { name: 'Look back' });
+        const { rerender } = render(<DashboardShell>Content</DashboardShell>);
+        expect(within(nav()!).getAllByRole('link').map((link) => link.textContent)).toEqual(['Days', 'Week', 'Month', 'Statistics']);
+        expect(within(nav()!).getByRole('link', { current: 'page' })).toHaveTextContent('Week');
+        // The questions of the weekly review are a task of their own
+        route.pathname = '/dashboard/weekly/review';
+        rerender(<DashboardShell>Content</DashboardShell>);
+        expect(nav()).toBeNull();
     });
 });

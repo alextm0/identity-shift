@@ -39,7 +39,7 @@ export function WeeklyEntriesTable({ weeklyLogs, keptOn, daysOff }: WeeklyEntrie
             <li key={dateKey}>
               <FluidHoverItem
                 as={Link}
-                href={`/dashboard/daily?date=${dateKey}`}
+                href={`/dashboard/daily?date=${dateKey}&from=week`}
                 className="diri-focus flex items-center justify-between gap-4 rounded-lg px-2.5 py-2.5"
               >
                 <span className="min-w-0">

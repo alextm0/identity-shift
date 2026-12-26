@@ -163,6 +163,7 @@ export const FinishDaySchema = z.object({
     energy: z.number().int().min(1).max(5).nullable().optional(),
     win: z.string().max(MAX_WIN).optional(),
     noticed: z.string().max(280).optional(),
+    proof: z.string().max(280).optional(),
     /** Null takes it back. */
     blockerTag: z.nativeEnum(BlockerTag).nullable().optional(),
 });

@@ -33,7 +33,7 @@ export function Wins({ days }: { days: DayRecord[] }) {
             {month.wins.map(({ key, win }) => (
               <li key={key}>
                 <Link
-                  href={`/dashboard/daily?date=${key}`}
+                  href={`/dashboard/daily?date=${key}&from=days`}
                   prefetch={false}
                   className="diri-focus flex min-h-11 gap-4 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover"
                 >

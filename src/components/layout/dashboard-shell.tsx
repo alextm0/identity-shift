@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AppNav } from "./app-nav";
+import { LookBackNav } from "./look-back-nav";
 
 interface ShellProps {
   children: ReactNode;
@@ -14,7 +15,10 @@ export function DashboardShell({ children }: ShellProps) {
     <div className="flex min-h-svh flex-col max-md:bg-surface-1">
       <AppNav />
       <div className="flex-1 pb-[calc(var(--tabs-h)+0.75rem)] transition-[padding] duration-280 ease-diri md:pb-0 md:pl-[var(--sidebar-w)] print:p-0">
-        <main className={cn(sheet, "px-4 py-6 sm:px-6 md:ml-0 md:px-10 md:py-10")}>{children}</main>
+        <main className={cn(sheet, "px-4 py-6 sm:px-6 md:ml-0 md:px-10 md:py-10")}>
+          <LookBackNav />
+          {children}
+        </main>
       </div>
     </div>
   );
