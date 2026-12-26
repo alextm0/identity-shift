@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { TreePalm, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { addDaysOffAction, endDaysOffAction } from '@/actions/settings';
@@ -35,48 +35,55 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
     const [daysOff, setDaysOff] = useState(initial);
     const [range, setRange] = useState<DayRange>({ from: today, to: today });
     const [name, setName] = useState('');
-    const [saving, setSaving] = useState<string | null>(null);
+    const [adding, setAdding] = useState(false);
 
     const past = daysOff.filter(({ to }) => to < today).sort((a, b) => b.from.localeCompare(a.from));
 
-    // The list comes from the answer itself, because Next.js 16.1 sometimes never shows the page that comes back with it
-    const save = async (what: string, send: () => ReturnType<typeof addDaysOffAction>, then?: () => void, undo?: () => void) => {
-        if (saving) return;
-        setSaving(what);
-        let problem = 'Could not save that. Check your connection and try again.';
-        try {
-            const result = await send();
-            if (result.success) {
-                setDaysOff(result.data.daysOff);
-                then?.();
-                return;
+    // What the server has, and what is still on its way to it
+    const kept = useRef(initial);
+    const waiting = useRef(0);
+    const queue = useRef<Promise<void>>(Promise.resolve());
+
+    // One after another, so that a second tap counts while the first is still being saved. The list comes from the
+    // last answer itself, because Next.js 16.1 sometimes never shows the page that comes back with it
+    const save = (send: () => ReturnType<typeof addDaysOffAction>, then?: () => void) => {
+        waiting.current += 1;
+        const turn = queue.current.then(async () => {
+            let problem: string | null = 'Could not save that. Check your connection and try again.';
+            try {
+                const result = await send();
+                if (result.success) {
+                    kept.current = result.data.daysOff;
+                    problem = null;
+                } else problem = result.error;
+            } catch {
+                // Offline: the same message
             }
-            problem = result.error;
-        } catch {
-            // Offline: the same message
-        } finally {
-            setSaving(null);
-        }
-        undo?.();
-        toast.error(problem);
+            waiting.current -= 1;
+            if (waiting.current === 0) setDaysOff(kept.current);
+            if (problem) toast.error(problem);
+            else then?.();
+        });
+        queue.current = turn;
+        return turn;
     };
 
     /** It is gone from the list at once, and comes back if the server says no. */
     const remove = (range: DayRange) => {
-        const before = daysOff;
-        const change = endRange(before, range.from, today);
+        const change = endRange(daysOff, range.from, today);
         if ('problem' in change) return void toast.error(change.problem);
         setDaysOff(change.daysOff);
-        void save(range.from, () => endDaysOffAction({ from: range.from }), () => {
+        void save(() => endDaysOffAction({ from: range.from }), () => {
             const rest = { ...range, from: range.from < today ? today : range.from };
-            toast('Vacation removed', { action: { label: 'Undo', onClick: () => void save('add', () => addDaysOffAction(rest)) } });
-        }, () => setDaysOff(before));
+            toast('Vacation removed', { action: { label: 'Undo', onClick: () => void save(() => addDaysOffAction(rest)) } });
+        });
     };
 
     const add = (event: FormEvent) => {
         event.preventDefault();
         const chosen = name.trim();
-        void save('add', () => addDaysOffAction(chosen ? { ...range, name: chosen } : range), () => setName(''));
+        setAdding(true);
+        void save(() => addDaysOffAction(chosen ? { ...range, name: chosen } : range), () => setName('')).then(() => setAdding(false));
     };
 
     return (
@@ -102,7 +109,6 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                                         variant="ghost"
                                         size="icon"
                                         aria-label={`Remove: ${datesOf(open)}`}
-                                        disabled={saving !== null}
                                         onClick={() => remove(open)}
                                         className="size-11 shrink-0 rounded-full"
                                     >
@@ -147,8 +153,8 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                         />
                     </div>
                 </div>
-                <Button type="submit" disabled={saving !== null} aria-busy={saving === 'add'} className="w-full sm:w-auto">
-                    {saving === 'add' && <DotLoader label="Saving" />} Add vacation
+                <Button type="submit" disabled={adding} aria-busy={adding} className="w-full sm:w-auto">
+                    {adding && <DotLoader label="Saving" />} Add vacation
                 </Button>
             </form>
 
