@@ -22,7 +22,7 @@ export interface NavItem {
   covers?: string[];
 }
 
-const today: NavItem = { icon: House, label: "Today", href: "/dashboard" };
+const today: NavItem = { icon: House, label: "Today", href: "/dashboard", covers: ["/dashboard/finish"] };
 const days: NavItem = { icon: Rows3, label: "Days", href: "/dashboard/days", covers: ["/dashboard/daily"] };
 const week: NavItem = { icon: CalendarDays, label: "Week", href: "/dashboard/weekly" };
 const month: NavItem = { icon: CalendarRange, label: "Month", href: "/dashboard/monthly" };
@@ -40,9 +40,8 @@ const manifesto: NavItem = { icon: BookOpen, label: "Manifesto", href: "/docs" }
 const settings: NavItem = { icon: Settings, label: "Settings", href: "/account/settings" };
 
 export const isActive = ({ href, covers = [] }: NavItem, pathname: string) =>
-  href === "/dashboard"
-    ? pathname === href
-    : [href, ...covers].some((place) => pathname === place || pathname.startsWith(`${place}/`));
+  // Every page is below /dashboard, so Today counts only itself and what it covers
+  [href, ...covers].some((place) => pathname === place || (place !== "/dashboard" && pathname.startsWith(`${place}/`)));
 
 /** What you do: the day, the experiment and the year. */
 export const coreItems = [today, experiment, year];

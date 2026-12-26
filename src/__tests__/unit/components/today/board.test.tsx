@@ -12,6 +12,8 @@ import { toast } from 'sonner';
 vi.mock('@/actions/daily-logs', () => ({ markPromiseAction: vi.fn(), finishDayAction: vi.fn() }));
 vi.mock('@/actions/promises', () => ({ archivePromiseAction: vi.fn(), bringBackPromiseAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => ({
     key, label: key, kind: 'do', look: promiseLook({ text: key }, 0), howOften: 'Every day', unitsThisWeek: 0, weeklyTarget: 7,
@@ -41,18 +43,6 @@ describe('the day on Today', () => {
         expect(screen.queryByText('Already kept today')).toBeNull();
         expect(screen.getByRole('link', { name: /1 of 1 kept/ })).toBeInTheDocument();
         expect(screen.getByText('Every day, 3 of 7 this week')).toBeInTheDocument();
-    });
-
-    it('asks what got in the way while a promise that is due is open', () => {
-        show([card('Write', {}), card('Read', { keptToday: true })]);
-        expect(screen.getByRole('group', { name: 'What got in the way?' })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
-        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
-    });
-
-    it('does not ask what got in the way of a promise that is not due', () => {
-        show([card('Run', { owedToday: false, dueToday: false }), card('Scroll', { kind: 'avoid', dueToday: false })]);
-        expect(screen.queryByRole('group', { name: 'What got in the way?' })).toBeNull();
     });
 
     it('asks for nothing on a day off, and says until when', () => {
@@ -241,28 +231,19 @@ describe('the day on Today', () => {
         expect(markPromiseAction).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps a promise by its number, but not while something is being written', () => {
+    it('keeps a promise by its number, and goes to the end of the day with W', () => {
         vi.mocked(markPromiseAction).mockClear().mockReturnValue(new Promise(() => {}));
+        push.mockClear();
         show([card('Scroll', { kind: 'avoid' }), card('Write', {})]);
-        fireEvent.keyDown(screen.getByLabelText('Win of the day'), { key: '1' });
         fireEvent.keyDown(window, { key: '1', ctrlKey: true });
         expect(markPromiseAction).not.toHaveBeenCalled();
         fireEvent.keyDown(window, { key: 'w' });
-        expect(document.activeElement).toBe(screen.getByLabelText('Win of the day'));
+        expect(push).toHaveBeenCalledWith('/dashboard/finish');
         // Something to avoid has no number: a key never says that it happened
         fireEvent.keyDown(window, { key: '1' });
         expect(markPromiseAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ promiseId: 'Write', mark: 'kept' }));
         fireEvent.keyDown(window, { key: '2' });
         expect(markPromiseAction).toHaveBeenCalledOnce();
-    });
-
-    it('puts the cursor after the words that are there when W is pressed', () => {
-        show([card('Write', {})]);
-        const win = screen.getByLabelText('Win of the day') as HTMLInputElement;
-        fireEvent.change(win, { target: { value: 'Dinner with Ana' } });
-        win.setSelectionRange(0, 0);
-        fireEvent.keyDown(window, { key: 'w' });
-        expect(win.selectionStart).toBe('Dinner with Ana'.length);
     });
 
     it('counts three quick taps, also when the page of the first arrives late', () => {

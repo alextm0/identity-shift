@@ -47,6 +47,13 @@ describe('DashboardShell', () => {
         expect(current.map((link) => link.textContent)).toEqual(['Today']);
     });
 
+    it('keeps Today marked while the day is being finished', () => {
+        route.pathname = '/dashboard/finish';
+        render(<DashboardShell>Content</DashboardShell>);
+        const current = within(sidebar()).getAllByRole('link', { current: 'page' });
+        expect(current.map((link) => link.textContent)).toEqual(['Today']);
+    });
+
     it('marks Year on the plan and the review too', () => {
         for (const pathname of ['/dashboard/planning/view', '/review/2026']) {
             route.pathname = pathname;

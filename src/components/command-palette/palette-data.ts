@@ -1,5 +1,5 @@
 import {
-    ChartNoAxesColumn, Moon, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon, Target } from 'lucide-react';
+    ChartNoAxesColumn, Moon, MoonStar, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon, Target } from 'lucide-react';
 import { mainItems, quietItems } from '@/components/layout/nav-items';
 import { customChoices, presetChoices, type ThemeChoice } from '@/components/theme/theme-choices';
 import { MAX_CUSTOM_THEMES } from '@/lib/theme/storage';
@@ -76,6 +76,14 @@ function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
     }));
     return [
         ...pages,
+        {
+            id: '/dashboard/finish',
+            label: 'Finish the day',
+            icon: MoonStar,
+            group: 'Go to',
+            keywords: 'evening close energy win proof',
+            action: { type: 'go', href: '/dashboard/finish' },
+        },
         {
             id: '/dashboard/sprint/metrics',
             label: 'Experiment numbers',

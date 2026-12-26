@@ -9,6 +9,7 @@ import { PROMISE_VIEWS, type PromiseView } from '@/lib/promise-look';
 import { playSound } from '@/lib/sound/player';
 import { PROMISE_VIEW_LABELS } from '@/components/today/look-picker';
 import { LATEST_DAY_START, type UserSettings } from '@/lib/user-settings';
+import { FINISH_HOURS } from '@/use-cases/evening';
 
 
 type SwitchKey = { [K in keyof UserSettings]: UserSettings[K] extends boolean ? K : never }[keyof UserSettings];
@@ -68,6 +69,18 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
                         </SelectTrigger>
                         <SelectContent>
                             {Array.from({ length: LATEST_DAY_START + 1 }, (_, hour) => (
+                                <SelectItem key={hour} value={String(hour)}>{hourLabel(hour)}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </SettingRow>
+                <SettingRow id={`${id}-finish`} label="Finish the day from" hint="Today offers it from this hour.">
+                    <Select value={String(settings.finishFrom)} onValueChange={(value) => change('finishFrom', Number(value))}>
+                        <SelectTrigger aria-labelledby={`${id}-finish`} aria-describedby={`${id}-finish-hint`} className="w-32">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {FINISH_HOURS.map((hour) => (
                                 <SelectItem key={hour} value={String(hour)}>{hourLabel(hour)}</SelectItem>
                             ))}
                         </SelectContent>

@@ -1,31 +1,19 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { finishDayAction } from '@/actions/daily-logs';
 import { BlockerPicker } from '@/components/daily/blocker-picker';
+import { isWritten, type DayLine } from '@/use-cases/day-line';
 import { EnergyPicker } from '@/components/daily/energy-picker';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { BlockerTag } from '@/lib/blockers';
 import { playSound, prepareSound } from '@/lib/sound/player';
 import { MAX_WIN } from '@/lib/validators';
 import { useModKey } from '@/hooks/use-mod-key';
-
-export interface DayLine {
-  energy: number | null;
-  win: string;
-  noticed: string;
-  /** One line on what was done. */
-  proof?: string;
-  /** What got in the way. */
-  blocker?: BlockerTag | null;
-  /** Anything else was written in the full form. */
-  more: boolean;
-}
 
 interface FinishDayProps {
   /** YYYY-MM-DD */
@@ -38,13 +26,16 @@ interface FinishDayProps {
   /** Whether finishing the day makes a sound. Changing a finished day never does. */
   sounds?: boolean;
   onFinished?: () => void;
+  /** "Wednesday, December 23" */
+  dateName?: string;
+  /** What stands between the heading and the questions. */
+  children?: ReactNode;
 }
 
-const isWritten = ({ energy, win, noticed, proof, blocker, more }: DayLine) =>
-  energy !== null || win !== '' || noticed !== '' || Boolean(proof) || Boolean(blocker) || more;
+export type { DayLine };
 
-/** The whole end of the day, without leaving Today: energy, the win, one line and the proof. */
-export function FinishDay({ day, saved: initial, open = 0, unkept = false, sounds = false, onFinished }: FinishDayProps) {
+/** The whole end of the day: energy, the win, one line and the proof. */
+export function FinishDay({ day, saved: initial, open = 0, unkept = false, sounds = false, onFinished, dateName, children }: FinishDayProps) {
   const id = useId();
   const mod = useModKey();
   const [saved, setSaved] = useState(initial);
@@ -104,7 +95,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
     <section
       aria-labelledby={`${id}-title`}
       data-unsaved={changed || undefined}
-      className="diri-surface-2 space-y-5 rounded-2xl p-5"
+      className="space-y-5 pt-2"
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || isSaving || (!changed && open === 0)) return;
         e.preventDefault();
@@ -112,11 +103,13 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
       }}
     >
       <div>
-        <h2 id={`${id}-title`} className="diri-title text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h2>
+        <h1 id={`${id}-title`} className="diri-display text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h1>
         <p className="diri-body mt-0.5 text-ink-secondary">
+          {dateName && `${dateName}. `}
           {finished ? 'You can still change it.' : open > 0 ? 'This also counts what you avoided today as clean.' : 'How it was, in a line or two.'}
         </p>
       </div>
+      {children}
       <div className="space-y-2">
         <p id={`${id}-energy`} className="diri-body text-ink">Energy today</p>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
@@ -157,11 +150,23 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
       </div>
       {withProof && (
         <div className="space-y-2">
-          <Label htmlFor={`${id}-proof`} className="block">What is the proof?</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={`${id}-proof`} className="block">What is the proof?</Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Remove proof"
+              onClick={() => { setProof(''); setWithProof(false); }}
+              className="-my-3 -mr-2 text-ink-muted"
+            >
+              <X className="size-4" strokeWidth={1.75} aria-hidden />
+            </Button>
+          </div>
           <Textarea
             id={`${id}-proof`}
             // It was just asked for, so the typing can start
-            autoFocus={!saved.proof}
+            autoFocus={!initial.proof}
             value={proof}
             maxLength={280}
             rows={2}
@@ -171,6 +176,12 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
           />
         </div>
       )}
+      {!withProof && (
+        <Button type="button" variant="ghost" onClick={() => setWithProof(true)} className="-ml-3">
+          <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+          Add proof
+        </Button>
+      )}
       {/* In one place only, so that nothing moves when one is chosen */}
       {(asksBlocker || withProof) && (
         <div className="space-y-2">
@@ -178,20 +189,16 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, sound
           <BlockerPicker labelledBy={`${id}-blocker`} value={blocker} onChange={setBlocker} />
         </div>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}>
+      {/* The button stays in reach, above the phone tabs and beside them once they fold */}
+      <div className="sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 transition-[translate,padding] duration-280 ease-diri max-md:tabs-folded:translate-y-18 max-md:tabs-folded:pl-19 md:static">
+        <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}
+          className="w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 sm:w-auto">
           {isSaving && <DotLoader label="Saving" />}
           {finished ? 'Save changes' : 'Finish the day'}
         </Button>
-        {!withProof && (
-          <Button type="button" size="lg" variant="ghost" onClick={() => setWithProof(true)}>
-            <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-            Add proof
-          </Button>
-        )}
       </div>
       <p className="diri-caption hidden text-ink-muted lg:pointer-fine:block">
-        <kbd className="diri-kbd">W</kbd> goes to the win, <kbd className="diri-kbd">{mod === '⌘' ? '⌘' : 'Ctrl'}</kbd> <kbd className="diri-kbd">Enter</kbd> saves.
+        <kbd className="diri-kbd">{mod === '⌘' ? '⌘' : 'Ctrl'}</kbd> <kbd className="diri-kbd">Enter</kbd> saves.
       </p>
     </section>
   );

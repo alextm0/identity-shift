@@ -80,6 +80,9 @@ export const markOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday'>)
 export const isKept = ({ keptToday, brokenToday, earlier }: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'earlier'>) =>
   !brokenToday && earlier !== 'broken' && (keptToday || earlier === 'kept');
 
+/** Whether this one is part of today. What happened although it should not have is too, or the rest would read as "Everything kept". */
+export const countsToday = (card: PromiseCardData) => card.dueToday || isKept(card) || card.brokenToday || card.earlier === 'broken';
+
 /** What the card shows between the tap and the answer of the server. */
 export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkValue, amount?: number): PromiseCardData {
   if (amount !== undefined) card = { ...card, amountToday: amount };

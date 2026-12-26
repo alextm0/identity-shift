@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { X } from 'lucide-react';
+import { ChevronUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { Button } from '@/components/ui/button';
@@ -98,6 +98,8 @@ export function CatchUp({ days: fromServer, today }: { days: AwayDay[]; today: s
   // The list stays while it is being filled in, although the server no longer counts those days as empty
   const [days] = useState(fromServer);
   const [filling, setFilling] = useState(false);
+  // Once opened, the list stays on the page when closed, so that what was answered is still marked
+  const [opened, setOpened] = useState(false);
   const seen = useSyncExternalStore(subscribe, readSeen, () => today);
 
   if (days.length === 0 || seen === today) return null;
@@ -122,23 +124,28 @@ export function CatchUp({ days: fromServer, today }: { days: AwayDay[]; today: s
           <h2 id="away-title" className="diri-body font-medium text-ink">Welcome back</h2>
           <p className="diri-caption text-ink-secondary">{empty} nothing written.</p>
         </div>
-        {!filling && (
+        {filling ? (
+          // Closes the list without putting the card away
+          <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={() => setFilling(false)}>
+            <ChevronUp className="size-5" strokeWidth={1.75} aria-hidden />
+          </Button>
+        ) : (
           <>
-            <Button type="button" variant="outline" onClick={() => setFilling(true)}>Fill in</Button>
+            <Button type="button" variant="outline" onClick={() => { setOpened(true); setFilling(true); }}>Fill in</Button>
             <Button type="button" variant="ghost" size="icon" aria-label="Go on from today" onClick={goOn}>
               <X className="size-5" strokeWidth={1.75} aria-hidden />
             </Button>
           </>
         )}
       </div>
-      {filling && (
-        <>
+      {opened && (
+        <div hidden={!filling}>
           <p className="diri-caption mt-2 text-ink-secondary">What you owed then counts as missed until you fill it in.</p>
           <ul className="mt-3 divide-y divide-border border-y border-border">
             {[...days].reverse().map((day) => <DayFill key={day.key} day={day} />)}
           </ul>
           <Button type="button" size="lg" onClick={goOn} className="mt-4 w-full sm:w-auto">Done</Button>
-        </>
+        </div>
       )}
     </section>
   );

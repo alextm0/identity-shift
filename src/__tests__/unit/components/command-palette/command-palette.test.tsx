@@ -141,6 +141,7 @@ describe('searchRows', () => {
     it('puts names before other words, and ignores accents', () => {
         expect(search('root', 'exp')).toEqual(['Experiment', 'Export for AI', 'Experiment numbers']);
         expect(search('root', 'gruv')).toEqual(['Color theme']);
+        expect(search('root', 'evening')).toEqual(['Finish the day']);
         expect(search('themes', 'rose')).toEqual(['Rosé Pine']);
         expect(search('root', '')).not.toContain('Experiment numbers');
     });

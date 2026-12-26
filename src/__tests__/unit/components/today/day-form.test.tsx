@@ -158,4 +158,24 @@ describe('a day', () => {
     await screen.findByRole('heading', { name: 'Today is finished' });
     expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), proof: 'page 40' });
   });
+
+  it('lets the proof field be put away again, and then saves none', async () => {
+    const user = userEvent.setup();
+    render(<FinishDay day="2026-12-22" saved={{ energy: null, win: '', noticed: '', more: false }} />);
+    await user.click(screen.getByRole('button', { name: 'Add proof' }));
+    await user.type(screen.getByLabelText('What is the proof?'), 'page 40');
+    await user.click(screen.getByRole('button', { name: 'Remove proof' }));
+    expect(screen.queryByLabelText('What is the proof?')).toBeNull();
+    expect(screen.queryByText('What got in the way?')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Finish the day' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add proof' })).toBeVisible();
+  });
+
+  it('takes a saved proof away when it is removed', async () => {
+    const user = userEvent.setup();
+    render(<FinishDay day="2026-12-22" saved={{ energy: 3, win: '', noticed: '', proof: 'page 40', more: false }} />);
+    await user.click(screen.getByRole('button', { name: 'Remove proof' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(finishDayAction).toHaveBeenLastCalledWith({ date: new Date('2026-12-22T10:00:00Z'), proof: '' }));
+  });
 });

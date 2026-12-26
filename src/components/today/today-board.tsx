@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
@@ -11,12 +12,13 @@ import type { UserSettings } from '@/lib/user-settings';
 import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
+import { isWritten, type DayLine } from '@/use-cases/day-line';
 import { clock, elapsedMs } from '@/use-cases/timer';
 import { byGroup } from '@/use-cases/groups';
 import { DayStrip } from './day-strip';
-import { FinishDay, type DayLine } from './finish-day';
+import { FinishEntry } from './finish-entry';
 import { addMinutes, NOT_SAVED, TimerNotice } from './loose-timer';
-import { isKept, markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
+import { countsToday, isKept, markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
 import { TimerScreen, type TimerSubject } from './timer-screen';
 import { TodayHero } from './today-hero';
 import { useFocusTimer } from './use-focus-timer';
@@ -44,8 +46,6 @@ interface Tap {
   amount?: number;
 }
 
-// What happened although it should not have is part of the day too, or the rest would read as "Everything kept"
-const countsToday = (card: PromiseCardData) => card.dueToday || isKept(card) || card.brokenToday || card.earlier === 'broken';
 const isDone = (cards: PromiseCardData[]) => cards.some(countsToday) && cards.filter(countsToday).every(isKept);
 
 /** A tap stands while the page from the server has not caught up with it, and no one else changed the card. */
@@ -58,6 +58,7 @@ const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter(isKept
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
 export function TodayBoard({ promises, strip, streak, day, settings, line, children }: TodayBoardProps) {
+  const router = useRouter();
   const [taps, setTaps] = useState<Record<string, Tap>>({});
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
   const [burst, setBurst] = useState<{ key: string; colors: PromiseColor[] } | null>(null);
@@ -215,16 +216,11 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
     setShowTimer(true);
   };
 
-  // 1 to 9 keep the things to do, in the order they were written, and W goes to the win
+  // 1 to 9 keep the things to do, in the order they were written, and W goes to the end of the day
   const numbered = cards.filter((c) => c.kind !== 'avoid').slice(0, 9);
   useTodayKeys({
     ...Object.fromEntries(numbered.map((card, i) => [String(i + 1), () => void toggle(card)])),
-    w: () => {
-      const win = document.querySelector<HTMLTextAreaElement>('[data-win]');
-      win?.focus();
-      // What is there gets added to, not written in front of
-      win?.setSelectionRange(win.value.length, win.value.length);
-    },
+    w: () => router.push('/dashboard/finish'),
   });
 
   return (
@@ -238,6 +234,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         backOn={dayOff ? firstDayBack(settings.daysOff, day) : undefined}
       />
       <DayStrip days={shownStrip} />
+      <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line) && open.length === 0} open={open.length} />
       <TimerNotice
         ended={saving ? null : ended}
         running={timed ? null : timer}
@@ -305,15 +302,6 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
       )}
       </div>
       <div className="space-y-5 md:space-y-8">
-      <FinishDay
-        key={day}
-        day={day}
-        saved={line}
-        open={open.length}
-        unkept={cards.some((c) => c.kind === 'do' && c.dueToday && !c.keptToday)}
-        sounds={settings.sounds}
-        onFinished={() => open.forEach((card) => show(card.key, 'kept'))}
-      />
       {children}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FINISH_HOURS } from "@/use-cases/evening";
 import { PROMISE_VIEWS } from "./promise-look";
 
 export const LATEST_DAY_START = 8;
@@ -18,6 +19,8 @@ export type DayRange = z.infer<typeof DayRangeSchema>;
 export const UserSettingsSchema = z.object({
   /** Before this hour, it is still yesterday. */
   dayStartsAt: z.number().int().min(0).max(LATEST_DAY_START),
+  /** From this hour, Today offers to finish the day. */
+  finishFrom: z.number().int().min(FINISH_HOURS[0]).max(23),
   /** How a card shows its record, unless the promise has its own choice. */
   view: z.enum(PROMISE_VIEWS),
   showStreaks: z.boolean(),
@@ -34,6 +37,7 @@ export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
 export const DEFAULT_SETTINGS: UserSettings = {
   dayStartsAt: 0,
+  finishFrom: 19,
   view: "days",
   showStreaks: true,
   showLapses: true,
