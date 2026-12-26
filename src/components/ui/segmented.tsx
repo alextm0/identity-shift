@@ -55,7 +55,7 @@ export function Segmented<T extends string | number>({
       role="radiogroup"
       aria-label={label}
       aria-labelledby={labelledBy}
-      className={cn("diri-surface-2 grid touch-pan-y select-none auto-cols-fr grid-flow-col gap-0.5 rounded-xl p-0.5", className)}
+      className={cn("diri-surface-2 grid touch-pan-y touch-pinch-zoom select-none auto-cols-fr grid-flow-col gap-0.5 rounded-xl p-0.5", className)}
     >
       {options.map((option) => {
         const checked = option.value === value;

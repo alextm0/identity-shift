@@ -20,7 +20,7 @@ type Options = {
 
 /**
  * A finger pushing something sideways. It follows, and doing something needs a push of `farEnough`.
- * Fingers and pens only, and never from the edge of the screen. Put `touch-pan-y` on the element.
+ * Fingers and pens only, and never from the edge of the screen. Put `touch-pan-y touch-pinch-zoom` on the element.
  */
 export function useSwipeSideways({ right, left, farEnough = 88 }: Options) {
     const x = useMotionValue(0);
@@ -56,6 +56,8 @@ export function useSwipeSideways({ right, left, farEnough = 88 }: Options) {
     const handlers = {
         onPointerDown: (event: PointerEvent<HTMLElement>) => {
             if (event.pointerType === 'mouse' || event.clientX < EDGE || event.clientX > window.innerWidth - EDGE) return;
+            // The first finger only, and only on what is really inside: React passes on events from portals too
+            if (!event.isPrimary || !event.currentTarget.contains(event.target as Node)) return;
             if ((event.target as Element).closest(OWN_GESTURE)) return;
             start.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
             sliding.current = false;

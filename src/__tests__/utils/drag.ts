@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react';
 
 /** A finger or a mouse that presses, goes through the points and lets go. */
 export function drag(element: Element, points: [x: number, y: number][], { release = true } = {}) {
-    const at = ([clientX, clientY]: [number, number]) => ({ clientX, clientY, pointerId: 1, pointerType: 'touch', button: 0 });
+    const at = ([clientX, clientY]: [number, number]) => ({ clientX, clientY, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1, isPrimary: true });
     fireEvent.pointerDown(element, at(points[0]));
     for (const point of points.slice(1)) fireEvent.pointerMove(element, at(point));
     if (release) fireEvent.pointerUp(element, at(points.at(-1)!));

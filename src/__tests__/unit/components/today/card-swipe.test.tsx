@@ -63,4 +63,14 @@ describe('swiping a promise', () => {
         fireEvent.pointerUp(words, at(330));
         expect(onToggle).not.toHaveBeenCalled();
     });
+
+    it('is not left hanging when a second finger touches it', () => {
+        const { onToggle, words } = show();
+        drag(words, [[200, 100], [260, 102]], { release: false });
+        fireEvent.pointerDown(words, { clientX: 100, clientY: 100, pointerId: 2, pointerType: 'touch', button: 0, buttons: 1, isPrimary: false });
+        const first = { clientX: 320, clientY: 104, pointerId: 1, pointerType: 'touch', buttons: 1 };
+        fireEvent.pointerMove(words, first);
+        fireEvent.pointerUp(words, first);
+        expect(onToggle).toHaveBeenCalledTimes(1);
+    });
 });

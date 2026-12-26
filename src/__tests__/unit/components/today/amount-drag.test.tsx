@@ -38,8 +38,23 @@ describe('dragging along a counted promise', () => {
 
     it('saves nothing when the number does not change', () => {
         const { bar, onAmount } = show(5);
-        drag(bar, [[140, 20], [160, 20], [200, 20]]);
+        drag(bar, [[140, 20], [200, 20], [140, 20]]);
+        drag(bar, [[140, 20], [148, 20]]);
         expect(onAmount).not.toHaveBeenCalled();
+    });
+
+    it('changes by as much as the finger moved, wherever it was put down', () => {
+        const { bar, onAmount } = show(2);
+        drag(bar, [[260, 20], [270, 20], [280, 20]]);
+        expect(onAmount).toHaveBeenCalledExactlyOnceWith(3);
+    });
+
+    it('does not cut what is above the target down to it', () => {
+        const { bar, onAmount } = show(15);
+        drag(bar, [[160, 20], [180, 20], [200, 20]]);
+        expect(onAmount).not.toHaveBeenCalled();
+        drag(bar, [[160, 20], [150, 20], [140, 20]]);
+        expect(onAmount).toHaveBeenCalledExactlyOnceWith(14);
     });
 
     it('moves a step with the arrows', () => {

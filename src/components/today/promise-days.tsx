@@ -78,7 +78,7 @@ export function PromiseDays({ label, days, filled }: PromiseDaysProps) {
           nameAt(event.clientX, event.clientY, event.currentTarget);
           letGo();
         }}
-        className="grid touch-pan-y select-none grid-cols-14 gap-1 sm:grid-cols-28"
+        className="grid touch-pan-y touch-pinch-zoom select-none grid-cols-14 gap-1 sm:grid-cols-28"
       >
         {days.map((day, i) => (
           <span

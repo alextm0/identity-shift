@@ -247,7 +247,7 @@ export function WeekReviewSteps({ week, kept, target, record, saved, before, isO
         </div>
       </header>
 
-      <motion.div style={{ x: swipe.x }} {...swipe.handlers} className="touch-pan-y">
+      <motion.div style={{ x: swipe.x }} {...swipe.handlers} className="touch-pan-y touch-pinch-zoom">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.section
             key={title}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { useScrub } from '@/components/motion/use-scrub';
 import { drag } from '@/__tests__/utils/drag';
 
@@ -55,5 +56,37 @@ describe('sliding a finger across a row', () => {
         fireEvent.pointerCancel(row, { pointerId: 1 });
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    it('leaves to the page a start that is not clearly sideways', () => {
+        const { row, onScrub } = setUp();
+        drag(row, [[10, 10], [17, 5], [20, -80]]);
+        expect(onScrub).not.toHaveBeenCalled();
+    });
+
+    it('keeps following the first finger when a second one comes down', () => {
+        const { row, onEnd } = setUp();
+        drag(row, [[10, 10], [40, 10]], { release: false });
+        fireEvent.pointerDown(row, { clientX: 200, clientY: 10, pointerId: 2, pointerType: 'touch', button: 0, buttons: 1, isPrimary: false });
+        fireEvent.pointerUp(row, { clientX: 90, clientY: 10, pointerId: 1 });
+        expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not follow a mouse that was let go somewhere else', () => {
+        const { row, onScrub } = setUp();
+        fireEvent.pointerDown(row, { clientX: 10, clientY: 10, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true });
+        fireEvent.pointerMove(row, { clientX: 60, clientY: 10, pointerId: 1, pointerType: 'mouse', buttons: 0 });
+        expect(onScrub).not.toHaveBeenCalled();
+    });
+
+    it('ignores a finger on what belongs to it only in React, like a menu it opened', () => {
+        const onScrub = vi.fn();
+        function Bar() {
+            const scrub = useScrub({ onScrub, onEnd: vi.fn() });
+            return <div {...scrub}>{createPortal(<p>Settings</p>, document.body)}</div>;
+        }
+        render(<Bar />);
+        drag(screen.getByText('Settings'), [[10, 10], [40, 10]]);
+        expect(onScrub).not.toHaveBeenCalled();
     });
 });

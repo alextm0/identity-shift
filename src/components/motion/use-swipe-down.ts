@@ -66,6 +66,12 @@ export function useSwipeDown(sheet: HTMLElement | null, options: Options) {
 
         const move = (event: TouchEvent) => {
             if (!start) return;
+            // A second finger means zooming
+            if (event.touches.length > 1) {
+                if (pulling) settle();
+                start = null;
+                return;
+            }
             const dx = event.touches[0].clientX - start.x;
             const dy = event.touches[0].clientY - start.y;
             // Held back from the first pixel, or Safari starts to scroll and will not let go

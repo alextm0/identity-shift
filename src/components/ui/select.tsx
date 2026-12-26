@@ -64,7 +64,7 @@ const SelectContent = React.forwardRef<
             <SelectPrimitive.Content
                 ref={setSheet}
                 className={cn(
-                    "diri-select diri-surface-3 diri-shadow-2 relative z-50 min-w-32 overflow-hidden rounded-2xl text-ink md:diri-popover",
+                    "diri-select diri-surface-3 diri-shadow-2 relative z-50 min-w-32 overflow-hidden rounded-2xl text-ink [--sheet-handle-gap:0px] md:diri-popover",
                     className
                 )}
                 position={position}

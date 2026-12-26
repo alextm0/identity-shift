@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useSwipeDown } from '@/components/motion/use-swipe-down';
 import { screenIs, swipe } from '@/__tests__/utils/touch';
 
@@ -66,6 +66,20 @@ describe('pulling a sheet down', () => {
         render(<Sheet onDismiss={closed} />);
         swipe(screen.getByText('Words'), [[100, 100], [140, 110], [160, 390]]);
         swipe(screen.getByTestId('slider'), [[100, 100], [100, 120], [100, 390]]);
+        expect(closed).not.toHaveBeenCalled();
+    });
+
+    it('lets go when a second finger joins, to zoom', () => {
+        render(<Sheet onDismiss={closed} />);
+        const words = screen.getByText('Words');
+        const finger = (clientY: number, identifier = 1) => ({ clientX: 100, clientY, identifier, target: words });
+        fireEvent.touchStart(words, { touches: [finger(100)], changedTouches: [finger(100)] });
+        fireEvent.touchMove(words, { touches: [finger(160)], changedTouches: [finger(160)] });
+        const both = [finger(200), finger(300, 2)];
+        const zooming = fireEvent.touchMove(words, { touches: both, changedTouches: both, cancelable: true });
+        fireEvent.touchEnd(words, { touches: [], changedTouches: both });
+        expect(zooming).toBe(true);
+        expect(screen.getByTestId('sheet').style.translate).toBe('');
         expect(closed).not.toHaveBeenCalled();
     });
 

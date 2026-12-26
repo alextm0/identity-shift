@@ -253,7 +253,7 @@ function PhoneTabs({ pathname }: { pathname: string }) {
         ref={tabs}
         inert={folded}
         {...slide}
-        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] touch-pan-y items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
+        className={cn("flex h-full w-[calc(var(--tabs-w)-2px)] touch-pan-y touch-pinch-zoom items-stretch p-1 transition-opacity duration-140", folded && "opacity-0")}
       >
         {phoneTabs.map((item) => {
           const active = isActive(item, pathname);

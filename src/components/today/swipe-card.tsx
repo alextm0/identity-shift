@@ -39,7 +39,7 @@ export function SwipeCard({ right, left, className, children }: SwipeCardProps) 
                     </span>
                 </div>
             )}
-            <motion.div style={{ x }} {...handlers} className={cn('relative touch-pan-y', className)}>
+            <motion.div style={{ x }} {...handlers} className={cn('relative touch-pan-y touch-pinch-zoom', className)}>
                 {children}
             </motion.div>
         </div>

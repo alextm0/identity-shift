@@ -64,7 +64,7 @@ export function Switch({ labelledBy, checked, disabled, onChange }: SwitchProps)
             {...slide}
             onClick={() => onChange(!checked)}
             className={cn(
-                'diri-focus group relative h-5.5 w-9.5 shrink-0 touch-pan-y select-none rounded-full border transition-colors duration-140 before:absolute before:-inset-3 disabled:cursor-not-allowed disabled:opacity-50',
+                'diri-focus group relative h-5.5 w-9.5 shrink-0 touch-pan-y touch-pinch-zoom select-none rounded-full border transition-colors duration-140 before:absolute before:-inset-3 disabled:cursor-not-allowed disabled:opacity-50',
                 on ? 'border-primary bg-primary' : 'border-ink-muted'
             )}
         >

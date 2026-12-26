@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { EnergyPicker } from '@/components/daily/energy-picker';
@@ -53,5 +53,28 @@ describe('the energy of a day', () => {
         expect(bar(5)).toHaveFocus();
         fireEvent.keyDown(bar(5), { key: 'ArrowLeft' });
         expect(chosen()).toBe('Energy 4 of 5');
+    });
+
+    it('saves a slide only when the finger lifts', () => {
+        const onChange = vi.fn();
+        render(<EnergyPicker labelledBy="energy" value={2} onChange={onChange} />);
+        const group = screen.getByRole('group');
+        inARow([1, 2, 3, 4, 5].map(bar));
+        drag(group, [[75, 20], [180, 22], [240, 24]], { release: false });
+        expect(screen.getByText('Charged')).toBeInTheDocument();
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.pointerUp(group, { clientX: 240, clientY: 24, pointerId: 1 });
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(5);
+    });
+
+    it('keeps what was saved when the finger turns out to be scrolling', () => {
+        const onChange = vi.fn();
+        render(<EnergyPicker labelledBy="energy" value={4} onChange={onChange} />);
+        const group = screen.getByRole('group');
+        inARow([1, 2, 3, 4, 5].map(bar));
+        drag(group, [[20, 20], [30, 16]], { release: false });
+        fireEvent.pointerCancel(group, { pointerId: 1 });
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByText('Good')).toBeInTheDocument();
     });
 });

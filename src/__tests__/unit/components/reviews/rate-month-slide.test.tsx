@@ -24,8 +24,26 @@ describe('sliding over the rating of a month', () => {
         const group = screen.getByRole('radiogroup');
         drag(group, [[20, 25], [60, 27], [170, 30]]);
         expect(radio(4)).toBeChecked();
-        drag(group, [[170, 25], [130, 60], [130, 80]]);
+        drag(group, [[170, 25], [130, 30], [130, 80]]);
         expect(radio(8)).toBeChecked();
+    });
+
+    it('takes a slide only when the finger lifts, and drops it when the page takes over', () => {
+        const onChange = vi.fn();
+        render(<RateMonth month="November" running={false} value={9} onChange={onChange} onDone={vi.fn()} isSaving={false} />);
+        [...Array(10)].forEach((_, i) => {
+            radio(i + 1).closest('label')!.getBoundingClientRect = () => ({
+                left: (i % 5) * 50, top: Math.floor(i / 5) * 50, width: 50, height: 50,
+                right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}),
+            });
+        });
+        const group = screen.getByRole('radiogroup');
+        drag(group, [[20, 25], [60, 27]], { release: false });
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.pointerCancel(group, { pointerId: 1 });
+        expect(onChange).not.toHaveBeenCalled();
+        drag(group, [[20, 25], [60, 27], [170, 30]]);
+        expect(onChange).toHaveBeenCalledExactlyOnceWith(4);
     });
 
     it('still takes a tap', () => {

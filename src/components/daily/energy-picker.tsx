@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useScrub } from "@/components/motion/use-scrub";
 import { indexAt, tick } from "@/lib/motion/gestures";
 import { cn } from "@/lib/utils";
@@ -27,10 +28,28 @@ export function EnergyPicker({ labelledBy, value, onChange, className }: EnergyP
     onChange(level);
   };
 
+  // Where a sliding finger is. Chosen when it lifts: a finger that turns out to be scrolling changes nothing.
+  const [under, setUnder] = useState<number | null>(null);
+  const finger = useRef<number | null>(null);
+  const settle = () => {
+    finger.current = null;
+    setUnder(null);
+  };
   const scrub = useScrub({
-    onScrub: (x, y, group) => choose(indexAt(x, y, [...group.querySelectorAll("button")].map((b) => b.getBoundingClientRect())) + 1),
-    onEnd: () => {},
+    onScrub: (x, y, group) => {
+      const level = indexAt(x, y, [...group.querySelectorAll("button")].map((b) => b.getBoundingClientRect())) + 1;
+      if (level !== (finger.current ?? value)) tick();
+      finger.current = level;
+      setUnder(level);
+    },
+    onEnd: () => {
+      const level = finger.current;
+      settle();
+      if (level !== null && level !== value) onChange(level);
+    },
+    onCancel: settle,
   });
+  const shown = under ?? value;
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const next = {
@@ -50,19 +69,19 @@ export function EnergyPicker({ labelledBy, value, onChange, className }: EnergyP
   return (
     <div className="diri-surface-2 rounded-2xl px-2 pt-2.5 pb-1.5">
       <p aria-live="polite" className="flex items-baseline justify-between gap-3 px-2">
-        <span className={cn("diri-title", value ? "text-ink" : "text-ink-muted")}>{value ? LEVELS[value - 1].word : "Not set"}</span>
-        {value && <span className="diri-caption text-ink-muted tabular-nums">{value} of 5</span>}
+        <span className={cn("diri-title", shown ? "text-ink" : "text-ink-muted")}>{shown ? LEVELS[shown - 1].word : "Not set"}</span>
+        {shown && <span className="diri-caption text-ink-muted tabular-nums">{shown} of 5</span>}
       </p>
-      <div role="group" aria-labelledby={labelledBy} {...scrub} onKeyDown={onKeyDown} className="mt-1 grid touch-pan-y select-none grid-cols-5">
+      <div role="group" aria-labelledby={labelledBy} {...scrub} onKeyDown={onKeyDown} className="mt-1 grid touch-pan-y touch-pinch-zoom select-none grid-cols-5">
         {LEVELS.map(({ height }, index) => {
           const level = index + 1;
-          const lit = value !== null && level <= value;
+          const lit = shown !== null && level <= shown;
           return (
             <button
               key={level}
               type="button"
               aria-label={`Energy ${level} of 5`}
-              aria-pressed={value === level}
+              aria-pressed={shown === level}
               onClick={() => {
                 if (value !== level) return choose(level);
                 tick();
@@ -79,7 +98,7 @@ export function EnergyPicker({ labelledBy, value, onChange, className }: EnergyP
                   lit ? "bg-primary" : "bg-fill-active group-hover:bg-fill-pressed"
                 )}
               />
-              <span aria-hidden className={cn("diri-micro tabular-nums", value === level ? "text-ink" : "text-ink-muted")}>{level}</span>
+              <span aria-hidden className={cn("diri-micro tabular-nums", shown === level ? "text-ink" : "text-ink-muted")}>{level}</span>
             </button>
           );
         })}

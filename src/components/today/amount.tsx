@@ -40,18 +40,19 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
   const shown = dragged ?? done;
   const step = amountStep(target);
 
-  const amountAt = (x: number, bar: HTMLElement) => {
-    const { left, width } = bar.getBoundingClientRect();
-    const share = Math.min(1, Math.max(0, (x - left) / width));
-    return share === 1 ? target : Math.min(target, Math.round((share * target) / step) * step);
+  // It moves by as much as the finger does, from where it was: a nudge is a step, never a jump to the finger.
+  // What was counted above the target stays.
+  const amountAt = (moved: number, bar: HTMLElement) => {
+    const steps = Math.round(((moved / bar.getBoundingClientRect().width) * target) / step);
+    return Math.min(Math.max(target, done), Math.max(0, done + steps * step));
   };
   const letGo = () => {
     under.current = null;
     setDragged(null);
   };
   const slide = useScrub({
-    onScrub: (x, _y, bar) => {
-      const next = amountAt(x, bar);
+    onScrub: (x, _y, bar, from) => {
+      const next = amountAt(x - from.x, bar);
       if (next === under.current) return;
       if (under.current !== null) tick();
       under.current = next;
@@ -101,7 +102,7 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
           aria-valuetext={`${shown} of ${target} ${unit}`}
           {...slide}
           onKeyDown={onKeyDown}
-          className="diri-focus absolute inset-x-0 -top-4.5 flex h-11 cursor-ew-resize touch-pan-y items-center rounded-lg select-none"
+          className="diri-focus absolute inset-x-0 -top-4.5 flex h-11 cursor-ew-resize touch-pan-y touch-pinch-zoom items-center rounded-lg select-none"
         >
           <div className={cn('relative w-full rounded-full transition-[height] duration-140 ease-diri', dragged === null ? 'h-2' : 'h-3.5', kept ? 'bg-white/25' : 'bg-hue/18')}>
             <motion.div
