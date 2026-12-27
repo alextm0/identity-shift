@@ -1,5 +1,4 @@
 import { getAmounts } from "@/data-access/amounts";
-import { getWeeklyReviews } from "@/data-access/reviews";
 import { getSprints } from "@/data-access/sprints";
 import { getRequiredSession } from "@/lib/auth/server";
 import { dayKey } from "@/lib/date-utils";
@@ -7,7 +6,6 @@ import { getDays } from "@/queries/days";
 import { getAllGoals } from "@/queries/year";
 import { daysKept } from "@/use-cases/bet";
 import { countedTotals, experimentRecord, questionOf } from "@/use-cases/experiment-record";
-import { reviewWeek } from "@/use-cases/week-review";
 
 /** One experiment with everything known about it, or null when it is not theirs. */
 export async function getExperiment(id: string) {
@@ -16,22 +14,16 @@ export async function getExperiment(id: string) {
   const sprint = sprints.find((s) => s.id === id);
   if (!sprint) return null;
 
-  const [{ today, days }, reviews, choices, amounts] = await Promise.all([
+  const [{ today, days }, choices, amounts] = await Promise.all([
     getDays(),
-    getWeeklyReviews(user.id),
     getAllGoals(user.id),
     getAmounts(user.id),
   ]);
   const totals = countedTotals(sprint, amounts);
   const goals = choices.filter((choice) => sprint.goals.some((goal) => goal.goalId === choice.id));
   const record = experimentRecord(sprint, days, today);
-  // The weeks it ran in. A review is filed under the Sunday that ends its week.
-  const changes = reviews
-    .map((review) => ({ ...review, week: reviewWeek(review.weekEndDate) }))
-    .filter((review) => review.week >= dayKey(sprint.startDate) && review.sprintId === sprint.id)
-    .sort((a, b) => a.week.localeCompare(b.week));
 
-  return { sprint, today, record, goals, changes, totals, kept: daysKept(record), question: questionOf(sprint, choices.map((c) => c.text)) };
+  return { sprint, today, record, goals, totals, kept: daysKept(record), question: questionOf(sprint, choices.map((c) => c.text)) };
 }
 
 /** What every finished experiment taught, newest first. */

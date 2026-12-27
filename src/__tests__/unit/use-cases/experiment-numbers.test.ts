@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateSprintSummary } from '@/use-cases/sprint-summary';
-import { calculateWeekTotal, sprintsOfWeek } from '@/use-cases/week-total';
+import { buildWeek } from '@/use-cases/period';
 
 const at = (d: number) => new Date(`2026-12-${d}T10:00:00Z`);
 const experiment = (id: string, from: number, to: number, promise: object) => ({
@@ -22,13 +22,9 @@ describe('the numbers of one experiment', () => {
 
 describe('the week', () => {
     it('counts every experiment that ran in it', () => {
-        const week = Array.from({ length: 7 }, (_, i) => `2026-12-${21 + i}`);
-        const ran = sprintsOfWeek([read, stretch], week);
-        expect(ran.map((s) => s.id)).toEqual(['old', 'new']);
-        const total = calculateWeekTotal([], ran, [kept('stretch', 21), kept('read', 23)] as never, new Date(2026, 11, 23, 12))!;
-        expect(total.goalSummaries.map((g) => g.goalId)).toEqual(['g-old', 'g-new']);
-        expect(total.totalPromisesKept).toBe(2);
-        expect(total.totalPromisesTarget).toBe(2 + 5); // two stretches, and reading from Wednesday to Sunday
+        const week = buildWeek({ records: [], sprints: [read, stretch], marks: [kept('stretch', 21), kept('read', 23)], today: '2026-12-23' }, '2026-12-21');
+        expect(week.promises.map((p) => p.id).sort()).toEqual(['read', 'stretch']);
+        expect(week.total).toMatchObject({ kept: 2, target: 2 + 5 }); // two stretches, and reading from Wednesday to Sunday
     });
 });
 
@@ -39,7 +35,7 @@ describe('a weekly promise that was archived and added again', () => {
         goals: [{ id: 'g', goalId: 'y', goalText: 'Goal', promises: [gym('first', { archivedOn: '2026-12-16' }), gym('again', { startsOn: '2026-12-16' })] }],
     } as never;
 
-    it('is asked for once in that week, as in the weekly review', () => {
+    it('is asked for once in that week, as on the week page', () => {
         const summary = calculateSprintSummary([], once, [16, 17, 18].map((d) => kept('again', d)) as never, at(23));
         expect([summary.totalPromisesKept, summary.totalPromisesTarget]).toEqual([3, 3]);
         expect([summary.goalSummaries[0].totalKept, summary.goalSummaries[0].totalTarget]).toEqual([3, 3]);

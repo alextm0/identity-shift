@@ -93,8 +93,7 @@ describe('DashboardShell', () => {
         const { rerender } = render(<DashboardShell>Content</DashboardShell>);
         expect(within(nav()!).getAllByRole('link').map((link) => link.textContent)).toEqual(['Days', 'Week', 'Month', 'Statistics']);
         expect(within(nav()!).getByRole('link', { current: 'page' })).toHaveTextContent('Week');
-        // The questions of the weekly review are a task of their own
-        route.pathname = '/dashboard/weekly/review';
+        route.pathname = '/dashboard/finish';
         rerender(<DashboardShell>Content</DashboardShell>);
         expect(nav()).toBeNull();
     });

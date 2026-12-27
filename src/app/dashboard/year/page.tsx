@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Page, PageHeader } from "@/components/layout/page";
-import { Figures } from "@/components/reviews/figures";
+import { KeptHero } from "@/components/days/kept-hero";
+import { yearFacts } from "@/components/year/year-facts";
 import { Button } from "@/components/ui/button";
 import { LinkList } from "@/components/ui/link-list";
 import { IdentityCard } from "@/components/year/identity-card";
@@ -90,14 +91,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
       {begun && (
         <>
           {total.target > 0 && (
-            <Figures
-              label={`${year} in numbers`}
-              figures={[
-                { label: "Promises kept", value: total.kept, unit: `of ${total.target}` },
-                { label: "Days logged", value: record.daysLogged, unit: `of ${record.daysLogged + record.daysMissed}` },
-                { label: "Experiments", value: total.experiments.length, unit: "" },
-              ]}
-            />
+            <KeptHero label={`Kept in ${year}`} total={{ ...total, percent: Math.round((total.kept / total.target) * 100) }} facts={yearFacts(record)} />
           )}
           {record.daysLogged + record.daysMissed > 0 && (
             <YearDays days={record.days} daysLogged={record.daysLogged} daysMissed={record.daysMissed} />

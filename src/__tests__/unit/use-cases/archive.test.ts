@@ -7,14 +7,12 @@ import { commitmentInWindow } from "@/use-cases/commitments";
 import { promisesOnDay } from "@/use-cases/day";
 import { buildDays } from "@/use-cases/days";
 import { experimentRecord } from "@/use-cases/experiment-record";
-import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
+import { buildMonth, buildWeek } from "@/use-cases/period";
 import { daysSinceKept, isOwedOn, promiseDays } from "@/use-cases/promise-days";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
 import { buildStatistics } from "@/use-cases/statistics";
 import { promiseStreak } from "@/use-cases/streaks";
 import { isDueToday } from "@/use-cases/today";
-import { weekOf } from "@/use-cases/week-review";
-import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { buildYearRecord } from "@/use-cases/year";
 
 const TODAY = "2026-12-23"; // Wednesday
@@ -120,9 +118,9 @@ describe("its record", () => {
   });
 
   it("stays in the week, and is gone from the one after", () => {
-    expect(weekOf(days, key(20), TODAY).promises.map((p) => p.id)).toEqual(["write"]);
-    expect(weekOf(days, key(27), TODAY).promises.map((p) => p.id)).toEqual(["read"]);
-    expect(Object.keys(calculateWeeklySummary([], [both], [], now).prioritySummary)).toEqual(["read"]);
+    const input = { records: days, sprints: [both], marks, today: TODAY };
+    expect(buildWeek(input, key(14)).promises.map((p) => p.id)).toEqual(["write"]);
+    expect(buildWeek(input, key(21)).promises.map((p) => p.id)).toEqual(["read"]);
   });
 
   it("counts in the statistics until it left", () => {
@@ -134,7 +132,7 @@ describe("its record", () => {
   });
 
   it("asks for the right number in the month, the year and the whole experiment", () => {
-    expect(calculateMonthlySummary(logs, [both], marks as never, local(1), local(31), now).totalPromisesTarget).toBe(23);
+    expect(buildMonth({ records: days, sprints: [both], marks, today: TODAY }, "2026-12").total.target).toBe(23);
     expect(buildYearRecord({ year: 2026, today: now, sprints: [both], logs, promiseLogs: marks }).total.target).toBe(23);
     const summary = calculateSprintSummary([], sprint([old, { ...gym, startsOn: key(18) }]), [], now);
     expect(summary.goalSummaries[0].promises.map((p) => p.target)).toEqual([20, 9]); // week by week, as in Statistics

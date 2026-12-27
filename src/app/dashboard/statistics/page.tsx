@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { addDays, format } from "date-fns";
+import { Flame, Medal } from "lucide-react";
 import { Page, PageHeader } from "@/components/layout/page";
 import { Feelings } from "@/components/statistics/feeling-panels";
-import { DayNotes, KeptComparison, PromiseRecords, Streak } from "@/components/statistics/statistics-panels";
+import { KeptHero } from "@/components/days/kept-hero";
+import { PromiseRecords } from "@/components/statistics/statistics-panels";
 import { Button } from "@/components/ui/button";
 import { getStatistics } from "@/queries/statistics";
 
@@ -12,24 +14,27 @@ export const metadata: Metadata = {
   description: "What you kept in the last 28 days",
 };
 
-const shortDay = (key: string) => format(new Date(`${key}T00:00:00`), "MMMM d");
-
 const daysIn = (gaps: { from: string; days: number }[]) =>
   new Set(gaps.flatMap(({ from, days }) => Array.from({ length: days }, (_, i) => format(addDays(new Date(`${from}T00:00:00`), i), "yyyy-MM-dd"))));
 
 export default async function StatisticsPage() {
-  const { from, to, current, previous, streak, gaps, promises, notes, feelings } = await getStatistics();
+  const { current, previous, streak, gaps, promises, feelings } = await getStatistics();
 
   return (
     <Page>
-      <PageHeader title="Statistics" description={`Last 28 days, ${shortDay(from)} to ${shortDay(to)}`} />
+      <PageHeader title="Statistics" description="Last 28 days" />
 
       {promises.length > 0 ? (
         <>
-          <div className="grid grid-cols-2 gap-3">
-            <KeptComparison current={current} previous={previous} />
-            <Streak {...streak} />
-          </div>
+          <KeptHero
+            label="Kept in the last 28 days"
+            total={current}
+            before={previous.percent}
+            facts={[
+              { label: "Days in a row", icon: <Flame className="size-5" strokeWidth={1.75} aria-hidden />, value: streak.current },
+              { label: "Best row of days", icon: <Medal className="size-5" strokeWidth={1.75} aria-hidden />, value: streak.best },
+            ]}
+          />
           <PromiseRecords promises={promises} empty={daysIn(gaps)} />
         </>
       ) : (
@@ -43,8 +48,6 @@ export default async function StatisticsPage() {
       )}
 
       {feelings && <Feelings stats={feelings} />}
-
-      <DayNotes notes={notes} />
     </Page>
   );
 }

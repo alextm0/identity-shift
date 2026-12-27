@@ -1,8 +1,9 @@
-import { Figures } from "@/components/reviews/figures";
+import { KeptHero } from "@/components/days/kept-hero";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { yearGoals, type YearRecord } from "@/use-cases/year";
 import { YearDays } from "./year-days";
 import { IdentityCard } from "./identity-card";
+import { yearFacts } from "./year-facts";
 import { YearGoals } from "./year-goals";
 
 /** What the year was meant to be next to what it was, before anything gets rated. */
@@ -30,14 +31,7 @@ export function LookBack({ year, plan, record }: { year: number; plan: PlanningW
       )}
       {hasRecord && (
         <>
-          <Figures
-            label={`${year} in numbers`}
-            figures={[
-              { label: "Promises kept", value: total.kept, unit: `of ${total.target}` },
-              { label: "Days logged", value: record.daysLogged, unit: `of ${record.daysLogged + record.daysMissed}` },
-              { label: "Experiments", value: total.experiments.length, unit: "" },
-            ]}
-          />
+          {total.target > 0 && <KeptHero label={`Kept in ${year}`} total={{ ...total, percent: Math.round((total.kept / total.target) * 100) }} facts={yearFacts(record)} />}
           <YearDays days={record.days} daysLogged={record.daysLogged} daysMissed={record.daysMissed} />
         </>
       )}

@@ -10,7 +10,7 @@ import { winsByMonth } from "@/use-cases/wins";
 const MONTHS_AT_ONCE = 3;
 
 /** Only the good things, one line a day: how the time went by. */
-export function Wins({ days }: { days: DayRecord[] }) {
+export function Wins({ days, onOpen }: { days: DayRecord[]; onOpen: (key: string) => void }) {
   const [shown, setShown] = useState(MONTHS_AT_ONCE);
   const months = winsByMonth(days);
   if (months.length === 0) {
@@ -32,14 +32,15 @@ export function Wins({ days }: { days: DayRecord[] }) {
           <ul className="diri-surface-2 divide-y divide-border overflow-hidden rounded-2xl">
             {month.wins.map(({ key, win }) => (
               <li key={key}>
-                <Link
-                  href={`/dashboard/daily?date=${key}&from=days`}
-                  prefetch={false}
-                  className="diri-focus flex min-h-11 gap-4 px-4 py-3 transition-colors duration-140 hover:bg-fill-hover"
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => onOpen(key)}
+                  className="flex min-h-12 w-full gap-4 px-4 py-3 text-left transition-colors duration-140 hover:bg-fill-hover focus-visible:rounded-2xl focus-visible:-outline-offset-2"
                 >
                   <span className="diri-body w-14 shrink-0 tabular-nums text-ink-secondary">{formatDay(key, "EEE d")}</span>
                   <span className="diri-body min-w-0 wrap-anywhere text-ink">{win}</span>
-                </Link>
+                </button>
               </li>
             ))}
           </ul>

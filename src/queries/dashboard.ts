@@ -2,7 +2,6 @@ import { getRequiredSession } from "@/lib/auth/server";
 import { getActiveSprintsCached, getSprints } from "@/data-access/sprints";
 import { getDailyLogs, getTodayLogForUser } from "@/data-access/daily-logs";
 import { getPlanningByUserIdAndYear } from "@/data-access/planning";
-import { getWeeklyReviews, getMonthlyReviews } from "@/data-access/reviews";
 import { getYearlyReviews } from "@/data-access/yearly-reviews";
 import { differenceInDays, startOfWeek, subDays, subHours, startOfYear, endOfYear, startOfQuarter, endOfQuarter, format } from "date-fns";
 import { db } from "@/lib/db";
@@ -17,7 +16,6 @@ import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { howOften, isAvoid } from "@/use-cases/commitments";
-import { changeThisWeek, isReviewDue } from "@/use-cases/week-review";
 import { daysTogether, dayStreak, keptOf, promiseHistory, promiseStreak } from "@/use-cases/streaks";
 import { planShare, reviewShare, type YearSteps } from "@/use-cases/year-steps";
 import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
@@ -56,8 +54,6 @@ function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
  * - Active sprint and recent sprints
  * - Today's daily log
  * - Recent daily logs (last 7 days)
- * - Latest weekly review
- * - Latest monthly review
  */
 // _dayKey only varies the cache key so a new day never serves yesterday's numbers.
 const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt: number, _dayKey?: string) => {
@@ -80,8 +76,6 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         getSprints(userId),
         getTodayLogForUser(userId, normalizeDate(now)),
         getDailyLogs(userId, 90), // As far back as the squares on a card go
-        getWeeklyReviews(userId),
-        getMonthlyReviews(userId).then(reviews => reviews.slice(0, 1)), // Latest monthly review
         getYearlyReviews(userId),
         db.query.promiseLog.findMany({
             where: and(
@@ -101,11 +95,9 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const rawRecentSprints = results[2].status === 'fulfilled' ? results[2].value : [];
     const todayLog = results[3].status === 'fulfilled' ? results[3].value : undefined;
     const recentLogs = results[4].status === 'fulfilled' ? results[4].value : [];
-    const weeklyReviews = results[5].status === 'fulfilled' ? results[5].value : [];
-    const monthlyReviews = results[6].status === 'fulfilled' ? results[6].value : [];
-    const yearlyReview = results[7].status === 'fulfilled' ? results[7].value.find((r) => r.year === reviewYear) : undefined;
-    const recentPromiseLogs = results[8].status === 'fulfilled' ? results[8].value : [];
-    const amounts = new Map((results[10].status === 'fulfilled' ? results[10].value : []).map((a) => [a.promiseId, a.amount]));
+    const yearlyReview = results[5].status === 'fulfilled' ? results[5].value.find((r) => r.year === reviewYear) : undefined;
+    const recentPromiseLogs = results[6].status === 'fulfilled' ? results[6].value : [];
+    const amounts = new Map((results[8].status === 'fulfilled' ? results[8].value : []).map((a) => [a.promiseId, a.amount]));
 
     const activeSprints = rawActiveSprints;
 
@@ -148,7 +140,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     const consistencyData = stripDays(STRIP_DAYS, recentLogs, recentPromiseLogs, now, parts);
 
     // The yearly goals the running experiment serves, with what was said about them
-    const choices = results[9].status === 'fulfilled' ? results[9].value : [];
+    const choices = results[7].status === 'fulfilled' ? results[7].value : [];
     const servedIds = new Set(runningSprints.flatMap(s => s.goals.map(g => g.goalId)));
     const servedGoals = choices.filter(c => servedIds.has(c.id));
 
@@ -208,7 +200,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
     });
 
     // December, and January until both are done. A list that could not be read must not look like a year without a review
-    const turns = (now.getMonth() === 11 || now.getMonth() === 0) && results[0].status === 'fulfilled' && results[7].status === 'fulfilled';
+    const turns = (now.getMonth() === 11 || now.getMonth() === 0) && results[0].status === 'fulfilled' && results[5].status === 'fulfilled';
     const yearSteps: YearSteps | null = turns
         ? { reviewYear, planningYear, review: reviewShare(yearlyReview), plan: planShare(planning), attach: null }
         : null;
@@ -265,9 +257,6 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
         recentSprints,
         todayLog,
         recentLogs,
-        weekChange: changeThisWeek(weeklyReviews, now),
-        isReviewDue: results[5].status === 'fulfilled' && isReviewDue(now, weeklyReviews, recentLogs.map((log) => dayKey(log.date))),
-        latestMonthlyReview: monthlyReviews[0] || null,
         yearSteps,
         daysLeft,
         todayStatus,

@@ -10,8 +10,6 @@ import { LooseTimer } from '@/components/today/loose-timer';
 import { IdeaCard } from '@/components/today/idea-card';
 import { NewDay } from '@/components/today/new-day';
 import { FinishEntry } from '@/components/today/finish-entry';
-import { WeekRows } from '@/components/today/week-rows';
-import { changeText } from '@/components/reviews/change-text';
 import { TodayBoard } from '@/components/today/today-board';
 import { YearTurn } from '@/components/year/year-turn';
 import { Page, PageHeader, PageLoading } from '@/components/layout/page';
@@ -40,8 +38,6 @@ async function DashboardContent() {
     consistencyData,
     prioritiesWithProgress,
     servedGoals,
-    weekChange,
-    isReviewDue,
     streak,
     settings,
     now,
@@ -94,8 +90,6 @@ async function DashboardContent() {
           <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto" />
         </section>
       )}
-
-      <WeekRows change={weekChange && changeText(weekChange)} isReviewDue={isReviewDue} />
 
       {yearSteps && <YearTurn steps={yearSteps} />}
 

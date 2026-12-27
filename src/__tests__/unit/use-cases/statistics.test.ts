@@ -52,16 +52,4 @@ describe('statistics', () => {
     it('leaves out experiments that ended before these days', () => {
         expect(buildStatistics({ today, sprints: [sprint(daily, 60, 30)], logs: [], marks: [] }).promises).toEqual([]);
     });
-
-    it('lists the latest days with words, newest first', () => {
-        const logs = [
-            { date: stored(3), proof: 'Page 40', noticed: null },
-            { date: stored(1), proof: ' ', noticed: 'Tired after lunch' },
-            { date: stored(2), proof: null, noticed: null },
-        ];
-        expect(buildStatistics({ today, sprints: [], logs, marks: [] }).notes).toEqual([
-            { date: '2026-12-21', proof: null, noticed: 'Tired after lunch' },
-            { date: '2026-12-19', proof: 'Page 40', noticed: null },
-        ]);
-    });
 });

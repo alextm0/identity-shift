@@ -23,7 +23,7 @@ describe('the energy of a day', () => {
         expect(screen.getByText('Not set')).toBeInTheDocument();
         fireEvent.click(bar(4));
         expect(screen.getByText('Good')).toBeInTheDocument();
-        expect(screen.getByText('4 of 5')).toBeInTheDocument();
+        expect(screen.getByText(', 4 of 5')).toBeInTheDocument();
     });
 
     it('takes the chosen one back on a second tap', () => {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { readSettings, type DayRange } from "@/lib/user-settings";
-import { generateAlerts } from "@/use-cases/alerts";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
 import { daysKept } from "@/use-cases/bet";
 import { commitmentInWindow } from "@/use-cases/commitments";
@@ -9,15 +8,13 @@ import { promisesOnDay } from "@/use-cases/day";
 import { buildDays } from "@/use-cases/days";
 import { addRange, endRange, firstDayBack, isDayOff, openRanges } from "@/use-cases/days-off";
 import { experimentRecord } from "@/use-cases/experiment-record";
-import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
+import { buildMonth, buildWeek } from "@/use-cases/period";
 import { keptTotal } from "@/use-cases/kept-total";
 import { daysSinceKept, isOwedOn, promiseDays } from "@/use-cases/promise-days";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
 import { buildStatistics } from "@/use-cases/statistics";
 import { dayStreak, weekStreak } from "@/use-cases/streaks";
 import { isDueToday, promiseWeeks, stripDays } from "@/use-cases/today";
-import { weekOf } from "@/use-cases/week-review";
-import { calculateWeeklySummary } from "@/use-cases/weekly-summary";
 import { buildYearRecord } from "@/use-cases/year";
 
 const TODAY = "2026-12-23"; // Wednesday
@@ -192,24 +189,13 @@ describe("every screen that counts days", () => {
 
   it("asks for less in the week, the month and the whole experiment", () => {
     const rest = sprint(off(14, 22));
-    const week = calculateWeeklySummary([], [rest], [], now);
-    expect(week.totalPromisesTarget).toBe(5);
-    const month = calculateMonthlySummary([log(12), log(13), log(23)], [rest], [], local(1), local(31), now);
-    expect(month).toMatchObject({ totalPromisesTarget: 14, daysToLog: 14, daysLogged: 3, longestStreak: 3 });
-    expect(month.calendarData[14]).toMatchObject({ off: true, committed: 0 });
+    const records = buildDays({ ...input, sprints: [rest], logs: [log(12), log(13), log(23)], marks: [] });
+    const period = { records, sprints: [rest], marks: [], today: TODAY };
+    expect(buildWeek(period, key(21)).total.target).toBe(5);
+    const month = buildMonth(period, "2026-12");
+    expect(month.total.target).toBe(14);
+    expect(month.days[14].record).toMatchObject({ off: true, promises: [] });
     expect(calculateSprintSummary([log(15)], rest, [], now)).toMatchObject({ totalPromisesTarget: 22, elapsedDays: 23, daysToLog: 15 });
-  });
-
-  it("never warns about a week off", () => {
-    const summary = calculateWeeklySummary([], [sprint(off(21, 27), [write, phone, gym])], [], now);
-    expect(generateAlerts([], summary, 0)).toEqual([]);
-    expect(generateAlerts([], calculateWeeklySummary([], [sprint([])], [], now))).not.toEqual([]);
-  });
-
-  it("measures the days written in a week against the days that were on", () => {
-    const days = buildDays({ ...input, sprints: [sprint(off(14, 17))], logs: [log(15), log(18)] });
-    expect(weekOf(days, key(20), TODAY, off(14, 17))).toMatchObject({ daysLogged: 2, daysToLog: 4 });
-    expect(weekOf(days, key(20), TODAY)).toMatchObject({ daysToLog: 7 });
   });
 
   it("does not miss a day of the year, and counts what was kept anyway", () => {

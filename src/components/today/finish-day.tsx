@@ -2,16 +2,15 @@
 
 import type { Tone } from '@/lib/sound/sounds';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Plus, X } from 'lucide-react';
+import { BadgeCheck, Lightbulb, Plus, Trophy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { finishDayAction } from '@/actions/daily-logs';
 import { BlockerPicker } from '@/components/daily/blocker-picker';
 import { isWritten, type DayLine } from '@/use-cases/day-line';
 import { EnergyPicker } from '@/components/daily/energy-picker';
+import { WORD_CARD, WordRow } from '@/components/daily/word-row';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { playSound, prepareSound } from '@/lib/sound/player';
 import { MAX_WIN } from '@/lib/validators';
 import { useModKey } from '@/hooks/use-mod-key';
@@ -24,8 +23,7 @@ interface FinishDayProps {
   open?: number;
   /** Whether a promise that is due today is not kept. Then the day also asks what got in the way. */
   unkept?: boolean;
-  /** Whether finishing the day makes a sound. Changing a finished day never does. */
-  /** What is heard when the day is finished. */
+  /** What is heard when the day is finished. Changing a finished day makes no sound. */
   tone?: Tone;
   onFinished?: () => void;
   /** "Wednesday, December 23" */
@@ -97,7 +95,8 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
     <section
       aria-labelledby={`${id}-title`}
       data-unsaved={changed || undefined}
-      className="space-y-5 pt-2"
+      data-own-bar
+      className="space-y-7"
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || isSaving || (!changed && open === 0)) return;
         e.preventDefault();
@@ -106,27 +105,22 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
     >
       <div>
         <h1 id={`${id}-title`} className="diri-display text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h1>
-        <p className="diri-body mt-0.5 text-ink-secondary">
-          {dateName && `${dateName}. `}
-          {finished ? 'You can still change it.' : open > 0 ? 'This also counts what you avoided today as clean.' : 'How it was, in a line or two.'}
-        </p>
+        {dateName && <p className="diri-body mt-0.5 text-ink-secondary">{dateName}</p>}
       </div>
       {children}
-      <div className="space-y-2">
-        <p id={`${id}-energy`} className="diri-body text-ink">Energy today</p>
+      <div className="space-y-3">
+        <h2 id={`${id}-energy`} className="diri-title text-ink">Energy</h2>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-win`} className="block">Win of the day</Label>
-        <Textarea
+      <div className={WORD_CARD}>
+        <WordRow
           id={`${id}-win`}
+          icon={Trophy}
+          label="Win of the day"
           data-win
           value={win}
           maxLength={MAX_WIN}
-          rows={1}
-          autoComplete="off"
           enterKeyHint="done"
-          placeholder="One thing you want to remember"
           onChange={(e) => setWin(e.target.value)}
           // Enter is "done", as it was on the one line field. Shift with Enter starts a new line
           onKeyDown={(e) => {
@@ -134,64 +128,48 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
             e.preventDefault();
             e.currentTarget.blur();
           }}
-          className="field-sizing-content max-h-60 min-h-11 resize-none max-md:scroll-mb-44"
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-line`} className="block">What did you notice?</Label>
-        <Textarea
-          id={`${id}-line`}
-          value={noticed}
-          maxLength={280}
-          rows={2}
-          placeholder="One line is enough"
-          onChange={(e) => setNoticed(e.target.value)}
-          className="resize-none max-md:scroll-mb-44"
-        />
-      </div>
-      {withProof && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor={`${id}-proof`} className="block">What is the proof?</Label>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove proof"
-              onClick={() => { setProof(''); setWithProof(false); }}
-              className="text-ink-muted"
-            >
-              <X className="size-4" strokeWidth={1.75} aria-hidden />
-            </Button>
-          </div>
-          <Textarea
+        <WordRow id={`${id}-line`} icon={Lightbulb} label="What did you notice?" value={noticed} maxLength={280} onChange={(e) => setNoticed(e.target.value)} />
+        {withProof ? (
+          <WordRow
             id={`${id}-proof`}
+            icon={BadgeCheck}
+            label="What is the proof?"
             // It was just asked for, so the typing can start
             autoFocus={!initial.proof}
             value={proof}
             maxLength={280}
-            rows={2}
-            placeholder="One line on what you did"
             onChange={(e) => setProof(e.target.value)}
-            className="resize-none max-md:scroll-mb-44"
-          />
-        </div>
-      )}
-      {!withProof && (
-        <Button type="button" variant="outline" onClick={() => setWithProof(true)}>
-          <Plus className="size-4" strokeWidth={1.75} aria-hidden />
-          Add proof
-        </Button>
-      )}
+          >
+            <button
+              type="button"
+              aria-label="Remove proof"
+              onClick={() => { setProof(''); setWithProof(false); }}
+              className="diri-focus flex h-13 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:text-ink"
+            >
+              <X className="size-4" strokeWidth={1.75} aria-hidden />
+            </button>
+          </WordRow>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setWithProof(true)}
+            className="diri-body flex h-13 w-full items-center gap-2 px-2 text-left text-ink-secondary transition-colors duration-140 hover:bg-fill-hover hover:text-ink focus-visible:-outline-offset-2"
+          >
+            <span aria-hidden className="flex w-10 justify-center"><Plus className="size-5" strokeWidth={1.75} /></span>
+            Add proof
+          </button>
+        )}
+      </div>
       {/* In one place only, so that nothing moves when one is chosen */}
       {(asksBlocker || withProof) && (
-        <div className="space-y-2">
-          <p id={`${id}-blocker`} className="diri-body text-ink">What got in the way?</p>
+        <div className="space-y-3">
+          <h2 id={`${id}-blocker`} className="diri-title text-ink">What got in the way?</h2>
           <BlockerPicker labelledBy={`${id}-blocker`} value={blocker} onChange={setBlocker} />
         </div>
       )}
-      {/* The button stays in reach, above the phone tabs and beside them once they fold */}
-      <div className="sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 md:static">
+      {/* The button stays in reach. The phone tabs make room for it, so that there are never two bars */}
+      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 md:static">
         <Button type="button" size="lg" onClick={finish} disabled={isSaving || (!changed && open === 0)} aria-busy={isSaving}
           className="w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 sm:w-auto">
           {isSaving && <DotLoader label="Saving" />}

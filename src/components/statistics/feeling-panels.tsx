@@ -1,3 +1,4 @@
+import { Moon, TrendingDown, TrendingUp } from "lucide-react";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { FeelingMark } from "@/components/days/feeling-mark";
 import { ENOUGH_CHECK_INS, ENOUGH_DAYS, type FeelingStatistics, type GroupShare, type TagShare } from "@/use-cases/feeling-statistics";
@@ -42,23 +43,25 @@ function Tags({ title, tags }: { title: string; tags: TagShare[] }) {
   );
 }
 
-function compared({ pleasantPercent: now, previousPleasantPercent: before }: FeelingStatistics) {
-  if (before === null) return "";
-  return now === before ? ", the same as the 28 days before" : `, ${now > before ? "up" : "down"} from ${before}% in the 28 days before`;
-}
-
 /** How the person felt, from the check-ins they brought in. */
 export function Feelings({ stats }: { stats: FeelingStatistics }) {
   const { checkIns, days, unsorted, groups, people, places, events, sleep } = stats;
+  const change = stats.previousPleasantPercent === null || stats.pleasantPercent === null ? 0 : stats.pleasantPercent - stats.previousPleasantPercent;
+  const Trend = change > 0 ? TrendingUp : TrendingDown;
   const enough = checkIns - unsorted >= ENOUGH_CHECK_INS && days >= ENOUGH_DAYS;
   const tagged = people.length + places.length + events.length > 0;
   return (
     <section aria-labelledby="feelings-title" className="space-y-3">
-      <div>
+      <div className="flex items-center justify-between gap-4">
         <h2 id="feelings-title" className="diri-title text-ink">How you felt</h2>
-        <p className="diri-body tabular-nums text-ink-secondary">
-          {checkIns} {checkIns === 1 ? "check-in" : "check-ins"} on {days} {days === 1 ? "day" : "days"}
-          {enough ? `. ${stats.pleasantPercent}% pleasant${compared(stats)}.` : ". Too few to say more."}
+        <p className="diri-caption flex items-center gap-3 tabular-nums text-ink-secondary">
+          {enough && change !== 0 && (
+            <span className="flex items-center gap-1">
+              <Trend className="size-4" strokeWidth={2} aria-hidden />
+              <span className="sr-only">Pleasant check-ins {change > 0 ? "up" : "down"} by </span>{Math.abs(change)}%
+            </span>
+          )}
+          {checkIns} {checkIns === 1 ? "check-in" : "check-ins"}
         </p>
       </div>
       {enough && (
@@ -67,18 +70,16 @@ export function Feelings({ stats }: { stats: FeelingStatistics }) {
         </ul>
       )}
       {enough && tagged && (
-        <div className="space-y-2">
-          <div className="diri-surface-2 divide-y divide-border rounded-2xl">
-            <Tags title="With" tags={people} />
-            <Tags title="At" tags={places} />
-            <Tags title="During" tags={events} />
-          </div>
-          <p className="diri-caption text-ink-secondary">Pleasant check-ins out of all with that tag. It goes together, which does not mean one causes the other.</p>
+        <div className="diri-surface-2 divide-y divide-border rounded-2xl">
+          <Tags title="With" tags={people} />
+          <Tags title="At" tags={places} />
+          <Tags title="During" tags={events} />
         </div>
       )}
       {sleep && (
-        <p className="diri-body tabular-nums text-ink-secondary">
-          You slept {(Math.round(sleep.hours * 10) / 10).toString()} hours on average, over {sleep.nights} {sleep.nights === 1 ? "night" : "nights"} with a number.
+        <p className="diri-body flex items-center gap-2 tabular-nums text-ink">
+          <Moon className="size-5 text-ink-secondary" strokeWidth={1.75} aria-hidden />
+          <span className="sr-only">Sleep on average: </span>{(Math.round(sleep.hours * 10) / 10).toString()} h
         </p>
       )}
       {unsorted > 0 && (

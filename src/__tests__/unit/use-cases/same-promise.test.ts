@@ -1,19 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { buildAiExport, type AiExportData } from "@/use-cases/ai-export";
-import { buildDays } from "@/use-cases/days";
+import { buildDays, ringOf } from "@/use-cases/days";
 import { countedTotals, experimentRecord } from "@/use-cases/experiment-record";
 import { withMark, type PromiseCardData } from "@/components/today/promise-card";
 import { keptTotal } from "@/use-cases/kept-total";
-import { calculateMonthlySummary } from "@/use-cases/monthly-summary";
+import { buildMonth, buildWeek } from "@/use-cases/period";
 import { keptDays, type PromiseMark } from "@/use-cases/promise-days";
 import { askedOnDay, sprintsOnDay } from "@/use-cases/day";
 import { keptOf, keptOnDay, marksWithin, owedTogether, samePromises } from "@/use-cases/streaks";
 import { calculateSprintSummary } from "@/use-cases/sprint-summary";
 import { buildStatistics } from "@/use-cases/statistics";
 import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
-import { weekOf } from "@/use-cases/week-review";
-import { calculateWeekTotal, sprintsOfWeek } from "@/use-cases/week-total";
 import { buildYearRecord } from "@/use-cases/year";
 
 const key = (d: number) => `2026-12-${String(d).padStart(2, "0")}`;
@@ -21,7 +19,6 @@ const at = (d: number) => new Date(`${key(d)}T10:00:00Z`);
 const local = (d: number, hour = 0) => new Date(2026, 11, d, hour);
 const TODAY = key(20); // Sunday
 const now = local(20, 21);
-const WEEK = Array.from({ length: 7 }, (_, i) => key(14 + i));
 
 const write = (id: string, over: object = {}) => ({ id, seriesId: "write", text: "Write", type: "daily", kind: "do", scheduleDays: null, ...over });
 const gym = (id: string, over: object = {}) => ({ id, seriesId: "gym", text: "Gym", type: "weekly", kind: "do", weeklyTarget: 3, ...over });
@@ -50,8 +47,8 @@ describe("a promise that goes on in a new experiment on the same day", () => {
 
   it("is on that day once in Days, and one row in the week", () => {
     expect(days.find((day) => day.key === key(16))!.promises.map((p) => [p.text.trim().toLowerCase(), p.state])).toEqual([["write", "kept"], ["gym", "open"]]);
-    const week = weekOf(days, TODAY, TODAY);
-    expect(week.promises.map((p) => p.days.filter((day) => day.state === "kept").length)).toEqual([7, 3]);
+    const week = buildWeek({ records: days, sprints, marks, today: TODAY }, key(14));
+    expect(week.promises.map((p) => p.cells.filter((day) => day.state === "kept").length)).toEqual([7, 3]);
   });
 
   it("is one square in the last days", () => {
@@ -65,11 +62,11 @@ describe("a promise that goes on in a new experiment on the same day", () => {
     expect(stats.promises[0].days.slice(-7).map((day) => day.state)).toEqual(Array(7).fill("kept"));
   });
 
-  it("is asked for once in the month, under the goal it has now", () => {
-    const month = calculateMonthlySummary(logs, sprints, marks as never, local(1), local(31), now);
-    expect([month.totalPromisesKept, month.totalPromisesTarget]).toEqual([10, 29]);
-    expect(month.goalsRatio).toBeCloseTo(10 / 29);
-    expect(month.calendarData[15]).toMatchObject({ kept: 1, committed: 1, ratio: 1 });
+  it("is asked for once in the month", () => {
+    const month = buildMonth({ records: days, sprints, marks, today: TODAY }, "2026-12");
+    expect(month.total).toMatchObject({ kept: 10, target: 29 });
+    expect(month.promises.map((p) => [p.id, p.kept, p.target])).toEqual([["w2", 7, 20], ["g2", 3, 9]]);
+    expect(ringOf(month.days[15].record!)).toEqual({ kept: 1, due: 1 });
   });
 
   it("is asked for once in the year", () => {
@@ -79,11 +76,10 @@ describe("a promise that goes on in a new experiment on the same day", () => {
     expect(year.days.find((day) => day.key === key(16))!.ratio).toBe(1);
   });
 
-  it("is one row on the week page, and nothing is at risk", () => {
-    const total = calculateWeekTotal(logs, sprintsOfWeek(sprints, WEEK), marks as never, now)!;
-    expect(Object.values(total.prioritySummary).map((p) => [p.promiseId, p.actual, p.target])).toEqual([["w2", 7, 7], ["g2", 3, 3]]);
-    expect(total.goalSummaries.map((g) => [g.goalId, g.totalKept, g.totalTarget])).toEqual([["goal-next", 10, 10]]);
-    expect(total).toMatchObject({ totalPromisesKept: 10, totalPromisesTarget: 10, promisesAtRisk: 0 });
+  it("is one row on the week page, and the rows agree with the total", () => {
+    const week = buildWeek({ records: days, sprints, marks, today: TODAY }, key(14));
+    expect(week.promises.map((p) => [p.id, p.kept, p.target])).toEqual([["w2", 7, 7], ["g2", 3, 3]]);
+    expect(week.total).toMatchObject({ kept: 10, target: 10, percent: 100 });
   });
 
   it("was kept on its last day in the old experiment too, whichever of the two was tapped", () => {

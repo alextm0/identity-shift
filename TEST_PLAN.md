@@ -64,6 +64,8 @@ Since the redesign of 22 Dec 2026 the screens say "experiment" instead of "sprin
 | E10 | Submit button reachable on a phone | Tappable above the bottom nav | Pass (fixed in #7) |
 
 ## F. Weekly review
+Removed on 27 December 2026: the weekly questions, the month rating (G3) and the alerts are gone. Saved answers stay in the export.
+
 | ID | Case | Expected | Result |
 |---|---|---|---|
 | F1 | Numbers match the logs | Promises kept, days logged, avg energy correct | Pass after #13 (counted days before the sprint) |

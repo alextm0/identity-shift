@@ -9,10 +9,8 @@ import {
   DailyLogFormSchema,
   SprintFormSchema,
   PlanningFormSchema,
-  WeekReviewSchema,
-  MonthlyReviewFormSchema,
 } from '@/lib/validators';
-import { SprintPriorityType, OneChangeOption } from '@/lib/enums';
+import { SprintPriorityType } from '@/lib/enums';
 
 describe('GoalSchema', () => {
   it('should validate a valid goal', () => {
@@ -258,62 +256,3 @@ describe('PlanningFormSchema', () => {
     expect(() => PlanningFormSchema.parse(planning)).not.toThrow();
   });
 });
-
-describe('WeekReviewSchema', () => {
-  const review = { week: '2024-01-14', oneChange: OneChangeOption.KEEP_SAME, lastChange: null };
-
-  it('accepts a review with only the change', () => {
-    expect(() => WeekReviewSchema.parse(review)).not.toThrow();
-  });
-
-  it('needs a change, and a week that ends on a Sunday', () => {
-    expect(() => WeekReviewSchema.parse({ ...review, oneChange: '' })).toThrow();
-    expect(() => WeekReviewSchema.parse({ ...review, week: '2024-01-13' })).toThrow();
-  });
-});
-
-describe('MonthlyReviewFormSchema', () => {
-  it('should validate a valid monthly review', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000', // Valid UUID
-      month: '2024-01',
-      perceivedProgress: {
-        'priority-1': 7,
-      },
-      actualProgress: {
-        progressRatio: 0.7,
-        evidenceRatio: 70,
-      },
-    };
-    expect(() => MonthlyReviewFormSchema.parse(review)).not.toThrow();
-  });
-
-  it('should require month in YYYY-MM format', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000',
-      month: '2024/01',
-      perceivedProgress: {},
-      actualProgress: {
-        progressRatio: 0.7,
-        evidenceRatio: 70,
-      },
-    };
-    expect(() => MonthlyReviewFormSchema.parse(review)).toThrow();
-  });
-
-  it('should require perceivedProgress values between 1 and 10', () => {
-    const review = {
-      sprintId: '123e4567-e89b-12d3-a456-426614174000',
-      month: '2024-01',
-      perceivedProgress: {
-        'priority-1': 11,
-      },
-      actualProgress: {
-        progressRatio: 0.7,
-        evidenceRatio: 70,
-      },
-    };
-    expect(() => MonthlyReviewFormSchema.parse(review)).toThrow();
-  });
-});
-

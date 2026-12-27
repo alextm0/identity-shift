@@ -2,18 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { markPromiseAction } from '@/actions/daily-logs';
 import type { Tone } from '@/lib/sound/sounds';
 import type { PromiseMarkValue } from '@/lib/validators';
-import { cn } from '@/lib/utils';
 import type { DayLine } from '@/use-cases/day-line';
-import { Button } from '@/components/ui/button';
 import { FinishDay } from './finish-day';
+import { KEEP_TILES, KeepTile } from './keep-tile';
 import { NOT_SAVED } from './loose-timer';
 import { countsToday, isKept, markOf, withMark, type PromiseCardData } from './promise-card';
-import { PromiseIcon } from './promise-icon';
 
 interface FinishScreenProps {
   promises: PromiseCardData[];
@@ -63,54 +60,30 @@ export function FinishScreen({ promises, day, dateName, line, tone = 'none' }: F
       }}
     >
       {cards.length > 0 && (
-        <section aria-labelledby="today-asked" className="space-y-2">
+        <section aria-labelledby="today-asked" className="space-y-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="today-asked" className="diri-body text-ink">Today</h2>
-            {counted.length > 0 && <p className="diri-caption tabular-nums text-ink-secondary">{counted.filter(isKept).length} of {counted.length} kept</p>}
+            <h2 id="today-asked" className="diri-title text-ink">Promises</h2>
+            {counted.length > 0 && <p className="diri-body tabular-nums text-ink-secondary">{counted.filter(isKept).length} of {counted.length} kept</p>}
           </div>
-          <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
+          <ul className={KEEP_TILES}>
             {cards.map((card) => {
               const kept = isKept(card);
               const happened = card.brokenToday || card.earlier === 'broken';
+              const avoid = card.kind === 'avoid';
               return (
-                <li key={card.key} data-hue={card.look.color} className="flex items-center gap-3 px-3 py-2.5">
-                  <span aria-hidden className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', kept ? 'bg-hue-fill text-white' : 'bg-hue/18 text-hue')}>
-                    <PromiseIcon name={card.look.icon} className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="diri-body block wrap-anywhere text-ink">{card.label}</span>
-                    {card.kind === 'avoid' && (
-                      <span className={cn('diri-caption block', happened ? 'text-status-waiting-ink' : 'text-ink-secondary')}>
-                        {happened ? 'It happened' : kept ? 'Clean' : 'Clean so far'}
-                      </span>
-                    )}
-                  </span>
-                  {card.kind === 'avoid' ? (
-                    (card.brokenToday || !happened) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        aria-label={`${card.brokenToday ? 'Take it back' : 'It happened'}: ${card.label}`}
-                        onClick={() => mark(card, card.brokenToday ? 'none' : 'broken')}
-                        className="h-11 shrink-0 rounded-full"
-                      >
-                        {card.brokenToday ? 'Take it back' : 'It happened'}
-                      </Button>
-                    )
-                  ) : (
-                    <button
-                      type="button"
-                      aria-pressed={card.keptToday}
-                      aria-label={`Kept today: ${card.label}`}
-                      onClick={() => mark(card, card.keptToday ? 'none' : 'kept')}
-                      className={cn(
-                        'diri-focus flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.92]',
-                        kept ? 'border-transparent bg-hue-fill text-white' : 'border-hue text-ink hover:bg-hue/18'
-                      )}
-                    >
-                      {kept ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <Plus className="size-5" strokeWidth={2} aria-hidden />}
-                    </button>
-                  )}
+                <li key={card.key}>
+                  <KeepTile
+                    name={card.label}
+                    look={card.look}
+                    state={happened ? 'slipped' : kept ? 'kept' : 'open'}
+                    answer={avoid ? (happened ? 'It happened' : kept ? 'Clean' : 'Clean so far') : undefined}
+                    showAnswer
+                    aria-pressed={avoid ? happened : card.keptToday}
+                    aria-label={`${avoid ? 'It happened' : 'Kept today'}: ${card.label}`}
+                    // What happened before it went on in a new experiment is not taken back here
+                    disabled={avoid && happened && !card.brokenToday}
+                    onClick={() => mark(card, avoid ? (card.brokenToday ? 'none' : 'broken') : card.keptToday ? 'none' : 'kept')}
+                  />
                 </li>
               );
             })}
