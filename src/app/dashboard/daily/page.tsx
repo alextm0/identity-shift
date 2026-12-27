@@ -17,7 +17,13 @@ export const metadata: Metadata = { title: "Day" };
 const FROM = {
   days: { href: "/dashboard/days", label: "Days" },
   week: { href: "/dashboard/weekly", label: "Week" },
-  statistics: { href: "/dashboard/statistics", label: "Statistics" },
+  month: { href: "/dashboard/monthly", label: "Month" },
+};
+
+/** Back to the week or month that holds the day, which may be an earlier one. */
+const backTo = (from: keyof typeof FROM, day: string) => {
+  const { href, label } = FROM[from];
+  return { href: from === "week" ? `${href}?week=${day}` : from === "month" ? `${href}?month=${day.slice(0, 7)}` : href, label };
 };
 
 export default async function DailyPage({ searchParams }: { searchParams: Promise<{ date?: string; from?: string }> }) {
@@ -61,7 +67,7 @@ export default async function DailyPage({ searchParams }: { searchParams: Promis
         timeZone={timeZone}
         yearGoals={servedGoals}
         tone={toneFor(settings, 'dayDone')}
-        back={from ? FROM[from] : undefined}
+        back={from ? backTo(from, dayKey(targetDate)) : undefined}
         before={dayLink(-1)}
         after={dayKey(targetDate) < dayKey(today) ? dayLink(1) : undefined}
       />

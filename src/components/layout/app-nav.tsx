@@ -116,8 +116,8 @@ function Sidebar({ pathname }: { pathname: string }) {
   );
 }
 
-/** The guided plan has its own buttons at the foot of the screen, and its own way out. */
-const HAS_OWN_BAR = ["/dashboard/planning"];
+/** These have their own button at the foot of the screen, and their own way out. */
+const HAS_OWN_BAR = ["/dashboard/planning", "/dashboard/finish", "/dashboard/daily"];
 
 /** A finger that has gone this far up from the bar has changed its mind. */
 const LETS_GO = 80;

@@ -24,5 +24,5 @@ export async function getDays() {
     getAllPromiseNotes(user.id),
   ]);
   const today = format(now, "yyyy-MM-dd");
-  return { today, daysOff: sprints[0]?.daysOff ?? [], days: buildDays({ today, sprints, logs, marks, feelings, habitDays, notes }) };
+  return { today, sprints, marks, days: buildDays({ today, sprints, logs, marks, feelings, habitDays, notes }) };
 }

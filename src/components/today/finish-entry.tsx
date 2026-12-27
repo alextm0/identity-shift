@@ -58,7 +58,7 @@ export function FinishEntry({ finishFrom, finished, open = 0 }: FinishEntryProps
       </span>
       <span className="min-w-0 flex-1">
         <span className="diri-title block text-ink">Finish the day</span>
-        <span className="diri-caption block text-ink-secondary">{open > 0 ? 'Also counts what you avoided as clean' : 'Energy, your win and one line'}</span>
+        {open > 0 && <span className="diri-caption block text-ink-secondary">Also counts what you avoided as clean</span>}
       </span>
       <ChevronRight className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
     </Link>

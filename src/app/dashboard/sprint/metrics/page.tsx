@@ -53,8 +53,8 @@ export default async function SprintMetricsPage({
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
         <LinkList
           links={[
-            { href: "/dashboard/weekly", label: "Weekly review" },
-            { href: "/dashboard/monthly", label: "Monthly review" },
+            { href: "/dashboard/weekly", label: "Week" },
+            { href: "/dashboard/monthly", label: "Month" },
           ]}
         />
       </section>

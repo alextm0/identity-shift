@@ -9,15 +9,16 @@ import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs
 import { PageHeader } from "@/components/layout/page";
 import { BlockerPicker } from "./blocker-picker";
 import { EnergyPicker } from "./energy-picker";
+import { WORD_CARD, WordRow } from "./word-row";
+import { promiseLook } from "@/lib/promise-look";
 import { isAvoid } from "@/use-cases/commitments";
 import { askedOnDay } from "@/use-cases/day";
 import { isDayOff } from "@/use-cases/days-off";
 import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
-import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
+import { KEEP_TILES, KeepTile } from "@/components/today/keep-tile";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { wordsForToday, type GoalChoice } from "@/use-cases/year";
@@ -28,14 +29,13 @@ import Link from "next/link";
 import { playSound, prepareSound } from "@/lib/sound/player";
 import { useCallback, useMemo, useEffect, useState, useRef } from "react";
 import { Controller } from "react-hook-form";
-import { Check, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, Lightbulb, StickyNote, Trash2, Trophy } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 const FIELD_TITLE = "diri-title block text-ink";
-const OPTIONAL = <span className="diri-body font-normal text-ink-muted">Optional</span>;
 
-/** Keeps a field that gets focus clear of the save bar and the tab bar on a phone. */
-const CLEAR_OF_BARS = "max-md:scroll-mb-44";
+/** Keeps a field that gets focus clear of the save button on a phone. */
+const CLEAR_OF_BARS = "max-md:scroll-mb-32";
 
 /** What the person writes or picks, apart from the ticks. */
 const WRITTEN = ["energy", "blockerTag", "win", "proof", "noticed", "note"] as const;
@@ -57,7 +57,6 @@ interface DailyLogFormProps {
   timeZone: string;
   /** The goals of the year this experiment serves. */
   yearGoals?: GoalChoice[];
-  /** Whether saving the day makes a sound. */
   /** What is heard when the day is finished. */
   tone?: Tone;
   /** Where the person came from, and goes back to. */
@@ -89,6 +88,9 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
   const [answers] = useState(() => initialData?.promiseLogs ?? []); // as the page opened, so no row changes hands while it is open
   const scheduledPromises = useMemo(() => askedOnDay([...(activeSprint ? [activeSprint] : []), ...(endedSprints ?? [])], dayKey(today), answers)
     , [activeSprint, endedSprints, answers, today]);
+  const looks = useMemo(() => new Map([...(activeSprint ? [activeSprint] : []), ...(endedSprints ?? [])].flatMap((sprint) =>
+    sprint.goals.flatMap((goal) => goal.promises ?? []).map((promise, index) => [promise.id, promiseLook(promise, index)] as const)))
+    , [activeSprint, endedSprints]);
   const words = wordsForToday(yearGoals, today);
   const dayOff = isDayOff(activeSprint?.daysOff, dayKey(today));
 
@@ -317,7 +319,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 md:space-y-8">
+      <form onSubmit={form.handleSubmit(onSubmit)} data-own-bar className="space-y-7">
         <div className="space-y-4">
           <nav aria-label="Other days" className="flex items-center justify-between gap-2">
             <BackLink href={back.href} label={back.label} onClick={(e) => leave(e, back.href)} />
@@ -375,48 +377,28 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           </div>
 
           {scheduledPromises.length > 0 ? (
-            <FluidHoverList pillRadius={8} className="diri-surface-2 space-y-0.5 rounded-2xl p-1.5">
+            <div className={cn(KEEP_TILES, "pt-1")}>
               {scheduledPromises.map((promise) => (
                 <Controller
                   key={promise.id}
                   control={form.control}
                   name={`promiseCompletions.${promise.id}`}
                   render={({ field }) => (
-                    <FluidHoverItem
-                      as="button"
-                      type="button"
+                    <KeepTile
+                      name={promise.text}
+                      look={looks.get(promise.id)!}
+                      state={field.value ? "kept" : isAvoid(promise) ? "slipped" : "open"}
+                      answer={isAvoid(promise) ? (field.value ? "Clean" : "It happened") : field.value ? "Kept" : "Not kept"}
+                      showAnswer={isAvoid(promise)}
                       role="checkbox"
                       aria-checked={!!field.value}
                       onClick={() => field.onChange(!field.value)}
-                      className={cn("diri-body diri-focus flex min-h-13 w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left active:bg-fill-pressed", CLEAR_OF_BARS)}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-140",
-                          field.value ? "border-status-active bg-status-active text-status-active-fg" : "border-ink-muted"
-                        )}
-                      >
-                        <Check
-                          className={cn("size-4 transition-[opacity,scale] duration-140 ease-diri", !field.value && "scale-50 opacity-0")}
-                          strokeWidth={2.5}
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1 wrap-anywhere text-ink">
-                        {promise.text}
-                        {isAvoid(promise) && <span className="diri-caption block text-ink-secondary">Avoid</span>}
-                      </span>
-                      <span
-                        aria-hidden
-                        className={cn("diri-caption w-16 shrink-0 text-right transition-colors duration-140", field.value ? "text-status-active-ink" : "text-ink-muted")}
-                      >
-                        {isAvoid(promise) ? (field.value ? "Clean" : "Happened") : field.value ? "Kept" : "Not kept"}
-                      </span>
-                    </FluidHoverItem>
+                      className={CLEAR_OF_BARS}
+                    />
                   )}
                 />
               ))}
-            </FluidHoverList>
+            </div>
           ) : (
             <p className="diri-body text-ink-secondary">Nothing planned for this day.</p>
           )}
@@ -424,7 +406,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         </section>}
 
         <div className="space-y-2">
-          <p id="energy-label" className={FIELD_TITLE}>Energy today {OPTIONAL}</p>
+          <h2 id="energy-label" className={FIELD_TITLE}>Energy</h2>
           <Controller
             control={form.control}
             name="energy"
@@ -434,21 +416,16 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           />
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="win" className={FIELD_TITLE}>Win of the day {OPTIONAL}</label>
-          <Textarea id="win" {...form.register("win")} maxLength={MAX_WIN} rows={1} autoComplete="off" placeholder="One thing you want to remember" className={cn("field-sizing-content max-h-60 min-h-11 resize-none", CLEAR_OF_BARS)} />
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="proof" className={FIELD_TITLE}>What is the proof? {OPTIONAL}</label>
-          <Textarea id="proof" {...form.register("proof")} maxLength={280} rows={2} placeholder="One line on what you did" className={cn("resize-none", CLEAR_OF_BARS)} />
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="noticed" className={FIELD_TITLE}>What did you notice? {OPTIONAL}</label>
-          <Textarea id="noticed" {...form.register("noticed")} maxLength={280} rows={2} placeholder="Anything: what helped, what got in the way" className={cn("resize-none", CLEAR_OF_BARS)} />
+        {/* Notes came before proof and noticed, and are still there on older days */}
+        <div className={WORD_CARD}>
+          <WordRow id="win" icon={Trophy} label="Win of the day" {...form.register("win")} maxLength={MAX_WIN} />
+          <WordRow id="noticed" icon={Lightbulb} label="What did you notice?" {...form.register("noticed")} maxLength={280} />
+          <WordRow id="proof" icon={BadgeCheck} label="What is the proof?" {...form.register("proof")} maxLength={280} />
+          {initialData?.note && <WordRow id="note" icon={StickyNote} label="Notes" {...form.register("note")} maxLength={140} />}
         </div>
 
         <div className="space-y-2">
-          <p id="blocker-label" className={FIELD_TITLE}>What got in the way? {OPTIONAL}</p>
+          <h2 id="blocker-label" className={FIELD_TITLE}>What got in the way?</h2>
           <Controller
             control={form.control}
             name="blockerTag"
@@ -458,14 +435,6 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
             )}
           />
         </div>
-
-        {/* Notes: replaced by proof and noticed, still editable on older days */}
-        {initialData?.note && (
-          <div className="space-y-2">
-            <label htmlFor="note" className={FIELD_TITLE}>Notes {OPTIONAL}</label>
-            <Textarea id="note" {...form.register("note")} maxLength={140} rows={2} className={cn("resize-none", CLEAR_OF_BARS)} />
-          </div>
-        )}
 
         {/* Only a question when there is more than one goal */}
         {goals.length > 1 && (
@@ -490,8 +459,8 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           </div>
         )}
 
-        {/* Save stays in reach: it floats above the phone tabs, and beside them once they fold */}
-        <div className="pointer-events-none sticky bottom-[calc(var(--tabs-h)+0.75rem)] z-30 max-md:-mx-1 max-md:-mb-6 md:static">
+        {/* Save stays in reach, where the phone tabs would be */}
+        <div className="pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 md:static">
           <Button type="submit" size="lg" onClick={() => heard && prepareSound()} disabled={isPending} aria-busy={isPending} className="pointer-events-auto w-full max-md:h-12 max-md:rounded-full max-md:shadow-2 max-md:disabled:opacity-100 md:w-auto">
             {isPending && <DotLoader label="Saving" />}
             Save my day

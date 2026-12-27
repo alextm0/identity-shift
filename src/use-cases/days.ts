@@ -1,6 +1,6 @@
-import { addDays, format } from "date-fns";
+import { addDays, format, startOfWeek } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
-import { promiseLook, type PromiseColor } from "@/lib/promise-look";
+import { promiseLook, type PromiseColor, type PromiseIconName } from "@/lib/promise-look";
 import type { DailyLog, Feeling, HabitDay, SprintWithDetails } from "@/lib/types";
 import { isAvoid } from "./commitments";
 import { isDayOff } from "./days-off";
@@ -18,6 +18,9 @@ export interface DayPromise {
   text: string;
   avoid: boolean;
   color: PromiseColor;
+  icon: PromiseIconName;
+  /** Owed a number of times a week, so on no day in particular. */
+  weekly: boolean;
   state: DayPromiseState;
 }
 
@@ -107,6 +110,16 @@ export const latest = (values: (number | null)[]) =>
 export const isEmptyDay = (day: DayRecord) =>
   !day.logged && day.comments.length === 0 && day.feelings.length === 0 && day.habits.length === 0 && !day.promises.some((p) => p.state === "kept" || p.state === "missed" || p.state === "skipped");
 
+/**
+ * How much of a day was kept, as its ring shows it. A weekly promise counts on the days it was kept, and something to
+ * avoid once there is an answer about it.
+ */
+export function ringOf(day: DayRecord): { kept: number; due: number } {
+  const kept = day.promises.filter((p) => p.state === "kept").length;
+  const missed = day.promises.filter((p) => p.state === "missed" || (!p.avoid && !p.weekly && (p.state === "unknown" || p.state === "open"))).length;
+  return { kept, due: kept + missed };
+}
+
 /** Every day from the first one with a record up to today, newest first. */
 export function buildDays({ today, sprints, logs, marks, feelings, habitDays, notes = [] }: DaysInput): DayRecord[] {
   const logOf = new Map(logs.map((log) => [dayKey(log.date), log]));
@@ -115,8 +128,8 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays, no
   const habitsOf = byDay(habitDays, (row) => row.day);
   const notesOf = byDay(notes, (note) => dayKey(note.date));
   const everyPromise = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises));
-  const colors = new Map(sprints.flatMap((sprint) =>
-    sprint.goals.flatMap((goal) => goal.promises).map((promise, index) => [promise.id, promiseLook(promise, index).color] as const)));
+  const looks = new Map(sprints.flatMap((sprint) =>
+    sprint.goals.flatMap((goal) => goal.promises).map((promise, index) => [promise.id, promiseLook(promise, index)] as const)));
 
   const wordsOfPromise = new Map(everyPromise.map((promise) => [promise.id, promise.text]));
 
@@ -159,7 +172,10 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays, no
       const before = promises.get(same);
       const states = [state, ...(before ? [before.state] : [])];
       promises.set(same, {
-        ...(before ?? { id: promise.id, same, text: promise.text, avoid, color: colors.get(promise.id) ?? "violet" }),
+        ...(before ?? {
+          id: promise.id, same, text: promise.text, avoid, weekly: promise.type === "weekly",
+          color: looks.get(promise.id)?.color ?? "violet", icon: looks.get(promise.id)?.icon ?? "target",
+        }),
         state: avoid && states.includes("missed") ? "missed" : STATES.find((one) => states.includes(one))!,
       });
     }
@@ -177,7 +193,7 @@ export function buildDays({ today, sprints, logs, marks, feelings, habitDays, no
       note: text(log?.note),
       comments: (notesOf.get(key) ?? []).flatMap((note) => {
         const promise = wordsOfPromise.get(note.promiseId);
-        return promise ? [{ promise, color: colors.get(note.promiseId) ?? "violet", text: note.text }] : [];
+        return promise ? [{ promise, color: looks.get(note.promiseId)?.color ?? "violet", text: note.text }] : [];
       }),
       feelings: checkIns.map((row) => ({
         time: row.at.slice(11, 16), feelings: row.feelings, people: row.people ?? [], places: row.places ?? [], events: row.events ?? [], note: text(row.note),
@@ -200,7 +216,7 @@ export interface DayMonth {
   days: DayRecord[];
 }
 
-/** Days by month, newest first. Every day has its own row, so that the list runs on without holes. */
+/** Days by month, newest first. */
 export function monthsOf(days: DayRecord[]): DayMonth[] {
   const months: DayMonth[] = [];
   for (const day of days) {
@@ -209,6 +225,19 @@ export function monthsOf(days: DayRecord[]): DayMonth[] {
     months.at(-1)!.days.push(day);
   }
   return months;
+}
+
+/** Days from Monday to Sunday together, in the order they come. */
+export function weeksOf(days: DayRecord[]): DayRecord[][] {
+  const weeks: DayRecord[][] = [];
+  let monday = "";
+  for (const day of days) {
+    const start = format(startOfWeek(new Date(`${day.key}T00:00:00`), { weekStartsOn: 1 }), "yyyy-MM-dd");
+    if (start !== monday) weeks.push([]);
+    monday = start;
+    weeks.at(-1)!.push(day);
+  }
+  return weeks;
 }
 
 const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

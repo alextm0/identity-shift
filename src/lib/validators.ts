@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { OneChangeOption, SprintPriorityType, DesiredIdentityStatus } from "@/lib/enums";
+import { SprintPriorityType } from "@/lib/enums";
 import { PROMISE_COLORS, PROMISE_ICONS, PROMISE_VIEWS } from "@/lib/promise-look";
 import { BlockerTag } from "./blockers";
-export { OneChangeOption, SprintPriorityType, DesiredIdentityStatus };
+export { SprintPriorityType };
 
 // --- Validations for JSON columns ---
 
@@ -267,37 +267,6 @@ export const DailyLogFormSchema = z.object({
     proofOfWork: z.array(ProofOfWorkSchema).optional(), // Kept for legacy compatibility
 });
 export type DailyLogFormData = z.infer<typeof DailyLogFormSchema>;
-
-// Weekly review: the numbers are worked out on the server
-export const LAST_CHANGE_ANSWERS = ["yes", "partly", "no"] as const;
-export type LastChangeAnswer = (typeof LAST_CHANGE_ANSWERS)[number];
-export const WeekReviewSchema = z.object({
-    /** The Sunday of the week, YYYY-MM-DD */
-    week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((day) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0, { message: "A week ends on a Sunday" }),
-    oneChange: z.nativeEnum(OneChangeOption),
-    changeText: z.string().trim().max(160).optional(),
-    lastChange: z.enum(LAST_CHANGE_ANSWERS).nullable(),
-    shareLine: z.string().trim().max(400).optional(),
-});
-export type WeekReviewData = z.infer<typeof WeekReviewSchema>;
-
-// Monthly Review Form
-export const MonthlyReviewFormSchema = z.object({
-    sprintId: z.string().uuid(),
-    month: z.string().regex(/^\d{4}-\d{2}$/).refine((val) => {
-        const month = parseInt(val.split('-')[1], 10);
-        return month >= 1 && month <= 12;
-    }, { message: "Month must be between 01 and 12" }), // YYYY-MM format with valid month
-    whoWereYou: z.string().optional(),
-    desiredIdentity: z.nativeEnum(DesiredIdentityStatus).optional(),
-    perceivedProgress: z.record(z.string(), z.number().min(1).max(10)), // {priorityKey: 1-10}
-    actualProgress: z.object({
-        progressRatio: z.number().min(0).max(1),
-        evidenceRatio: z.number().min(0).max(100),
-    }),
-    oneChange: z.string().optional(),
-});
-export type MonthlyReviewFormData = z.infer<typeof MonthlyReviewFormSchema>;
 
 // Yearly Review - re-export from dedicated file
 export {

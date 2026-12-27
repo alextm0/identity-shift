@@ -1,6 +1,6 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import { dayKey } from "@/lib/date-utils";
-import { promiseLook, type PromiseColor } from "@/lib/promise-look";
+import { promiseLook, type PromiseLook } from "@/lib/promise-look";
 import type { DailyLog, SprintWithDetails } from "@/lib/types";
 import { isThere } from "./commitments";
 import { isDayOff } from "./days-off";
@@ -8,10 +8,8 @@ import { keptTotal, type KeptTotal } from "./kept-total";
 import { brokenDays, isOwedOn, localKey, localWindow, RECENT_DAYS, type PromiseDay, type PromiseMark } from "./promise-days";
 import { daysTogether, dayStreak, keptOf, samePromises } from "./streaks";
 
-const NOTES_SHOWN = 5;
-
 type StatSprint = Pick<SprintWithDetails, "id" | "name" | "startDate" | "endDate" | "goals" | "daysOff">;
-type StatLog = Pick<DailyLog, "date" | "proof" | "noticed">;
+type StatLog = Pick<DailyLog, "date">;
 
 interface StatisticsInput {
   /** The person's own day, from appNow(). */
@@ -21,10 +19,9 @@ interface StatisticsInput {
   marks: PromiseMark[];
 }
 
-export interface PromiseStatistics extends KeptTotal {
+export interface PromiseStatistics extends KeptTotal, Pick<PromiseLook, "color" | "icon"> {
   id: string;
   text: string;
-  color: PromiseColor;
   experiment: string;
   days: PromiseDay[];
   /** Days owed on which nothing was written. They are not misses, and not kept either. */
@@ -39,13 +36,7 @@ export interface Gap {
   days: number;
 }
 
-export interface DayNote {
-  date: string;
-  proof: string | null;
-  noticed: string | null;
-}
-
-/** The last 28 days against the 28 before them, streaks, gaps, each promise and the latest notes. */
+/** The last 28 days against the 28 before them, streaks, gaps and each promise. */
 export function buildStatistics({ today: now, sprints, logs, marks }: StatisticsInput) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const from = addDays(today, 1 - RECENT_DAYS);
@@ -53,7 +44,7 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
   const broken = brokenDays(marks);
   const logged = new Set(logs.map((log) => dayKey(log.date)));
   const parts = sprints.flatMap((sprint) => sprint.goals.flatMap((goal) => goal.promises)
-    .map((promise, index) => ({ promise, sprint, color: promiseLook(promise, index).color })));
+    .map((promise, index) => ({ promise, sprint, look: promiseLook(promise, index) })));
   const kept = keptOf(parts, marks);
 
   const keptOnAny = new Set([...kept.values()].flatMap((days) => [...days]));
@@ -90,7 +81,8 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
       return {
         id: part.promise.id,
         text: part.promise.text,
-        color: part.color,
+        color: part.look.color,
+        icon: part.look.icon,
         experiment: part.sprint.name,
         ...keptTotal(same, kept, from, today),
         days,
@@ -98,12 +90,6 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
         archivedOn: part.promise.archivedOn ?? null,
       };
     });
-
-  const notes: DayNote[] = logs
-    .filter((log) => log.proof?.trim() || log.noticed?.trim())
-    .map((log) => ({ date: dayKey(log.date), proof: log.proof?.trim() || null, noticed: log.noticed?.trim() || null }))
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, NOTES_SHOWN);
 
   return {
     from: localKey(from),
@@ -113,7 +99,6 @@ export function buildStatistics({ today: now, sprints, logs, marks }: Statistics
     streak: { current: streak.current, best: streak.best },
     gaps: gaps.reverse(),
     promises,
-    notes,
   };
 }
 

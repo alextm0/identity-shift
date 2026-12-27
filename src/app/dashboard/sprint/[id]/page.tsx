@@ -2,12 +2,10 @@ import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { format } from "date-fns";
 import { Pencil } from "lucide-react";
 import { Learned } from "@/components/experiment/learned";
 import { Question } from "@/components/experiment/question";
 import { Page, PageHeader } from "@/components/layout/page";
-import { changeText } from "@/components/reviews/change-text";
 import { CloseSprintButton } from "@/components/sprints/close-sprint-button";
 import { DeleteSprintButton } from "@/components/sprints/delete-sprint-button";
 import { SprintForm } from "@/components/sprints/sprint-form";
@@ -77,7 +75,7 @@ function Days({ promise, total }: { promise: ExperimentPromise; total?: string }
 export default async function ExperimentPage({ params }: { params: Promise<{ id: string }> }) {
   const [experiment, choices] = await Promise.all([getExperiment((await params).id), getMyGoalChoices()]);
   if (!experiment) notFound();
-  const { sprint, record, question, goals, changes, kept, totals } = experiment;
+  const { sprint, record, question, goals, kept, totals } = experiment;
   const stands = !sprint.active
     ? `Ended. ${(sprint.decision && DECISIONS[sprint.decision]) ?? ""}`
     : record.day === 0 ? "Not started yet."
@@ -164,22 +162,6 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
             <span key={label} className="inline-flex items-center gap-1.5"><span aria-hidden className={cn("size-3 rounded-[3px]", mark)} />{label}</span>
           ))}
         </p>
-      </section>
-
-      <section aria-labelledby="changed-title" className="space-y-3">
-        <h2 id="changed-title" className="diri-title text-ink">What you changed</h2>
-        {changes.length === 0 ? (
-          <p className="diri-body text-ink-secondary">The one change you choose in each Sunday review shows here.</p>
-        ) : (
-          <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
-            {changes.map((review) => (
-              <li key={review.id} className="flex items-baseline justify-between gap-4 px-5 py-3.5">
-                <p className="diri-body min-w-0 wrap-anywhere text-ink">{changeText(review)}</p>
-                <p className="diri-caption shrink-0 tabular-nums text-ink-secondary">{format(new Date(`${review.week}T10:00:00Z`), "MMM d")}</p>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-6">
