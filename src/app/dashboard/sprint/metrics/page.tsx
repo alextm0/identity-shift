@@ -36,20 +36,20 @@ export default async function SprintMetricsPage({
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">{others.length > 0 ? "Nothing is running" : "No numbers yet"}</h2>
           <p className="diri-body mt-0.5 mb-4 text-ink-secondary">Start an experiment and log a few days.</p>
-          <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
+          <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href="/dashboard/start">Start an experiment</Link>
           </Button>
         </section>
       )}
 
       {others.length > 0 && (
-        <section aria-labelledby="others-title" className="flex flex-col gap-3">
+        <section aria-labelledby="others-title" className="space-y-3">
           <h2 id="others-title" className="diri-title text-ink">Other experiments</h2>
           <LinkList links={others.map((s) => ({ href: `/dashboard/sprint/metrics?id=${s.id}`, label: s.name }))} />
         </section>
       )}
 
-      <section aria-labelledby="lookback-title" className="flex flex-col gap-3">
+      <section aria-labelledby="lookback-title" className="space-y-3">
         <h2 id="lookback-title" className="diri-title text-ink">Look back</h2>
         <LinkList
           links={[

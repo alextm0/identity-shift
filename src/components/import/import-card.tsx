@@ -129,8 +129,8 @@ export function ImportCard({ source, dayStartsAt, saved }: ImportCardProps) {
 
   const days = file?.rows.map((row) => row.day).sort();
   return (
-    <section aria-labelledby={`${id}-title`} className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-5">
-      <div className="flex flex-col gap-1">
+    <section aria-labelledby={`${id}-title`} className="diri-surface-2 space-y-4 rounded-2xl p-5">
+      <div className="space-y-1">
         <h2 id={`${id}-title`} className="diri-title text-ink">{about.name}</h2>
         <p className="diri-body text-ink-secondary">
           {summary
@@ -156,7 +156,7 @@ export function ImportCard({ source, dayStartsAt, saved }: ImportCardProps) {
       {error && <p role="alert" className="diri-body text-status-danger-ink">{error}</p>}
 
       {file && days && (
-        <div className="flex flex-col gap-4">
+        <div className="space-y-4">
           <dl className="divide-y divide-border border-y border-border">
             {[{ label: "Period", text: span(days[0], days[days.length - 1]) }, ...file.lines].map(({ label, text }) => (
               <div key={label} className="diri-body grid grid-cols-[7.5rem_1fr] gap-4 py-2.5">

@@ -76,7 +76,7 @@ export function SettingsMenu() {
     );
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="space-y-5">
             <div className="relative">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" strokeWidth={1.75} aria-hidden />
                 <input
@@ -90,7 +90,7 @@ export function SettingsMenu() {
             </div>
 
             {groups.map(({ title, named, items }) => (
-                <div key={title} className="flex flex-col gap-2">
+                <div key={title} className="space-y-2">
                     {named && <h2 aria-hidden className="diri-caption text-ink-muted">{title}</h2>}
                     <ul aria-label={title} className="diri-surface-2 divide-y divide-border rounded-2xl">
                         {items.map((item) => (

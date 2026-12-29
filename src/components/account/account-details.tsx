@@ -24,8 +24,8 @@ export function AccountDetails({ name, email, sessionId }: { name: string; email
                 ))}
             </dl>
 
-            <section aria-labelledby="security-title" className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
+            <section aria-labelledby="security-title" className="space-y-3">
+                <div className="space-y-1">
                     <h2 id="security-title" className="diri-title text-ink">Security</h2>
                     <p className="diri-body text-ink-secondary">
                         Only you can see your record in the app. Whoever runs this app can reach the database behind it.

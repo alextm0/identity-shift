@@ -41,7 +41,7 @@ export default async function StatisticsPage() {
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">Nothing ran in these days</h2>
           <p className="diri-body mt-0.5 mb-4 text-ink-secondary">Start an experiment and mark a few days.</p>
-          <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
+          <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href="/dashboard/start">Start an experiment</Link>
           </Button>
         </section>

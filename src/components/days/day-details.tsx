@@ -55,7 +55,7 @@ export function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean 
   return (
     <>
       {day.promises.length > 0 && (
-        <ul aria-label="Promises" className="flex flex-col gap-3">
+        <ul aria-label="Promises" className="space-y-3">
           {day.promises.map((promise) => (
             <li key={promise.id} data-hue={promise.color} className="flex items-start gap-3">
               <PromiseChip color={promise.color} icon={promise.icon} state={promise.state} size="md" />
@@ -75,7 +75,7 @@ export function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean 
       )}
 
       {hasLines && (
-        <dl className="flex flex-col gap-3">
+        <dl className="space-y-3">
           {day.energy !== null && <Line label="Energy" icon={<EnergyBattery level={day.energy} />}>{ENERGY_WORDS[day.energy - 1]}</Line>}
           {WORDS.map(({ key, label, icon: Icon }) => day[key] && (
             <Line key={key} label={label} icon={<Icon className="size-5" strokeWidth={1.75} aria-hidden />}>{day[key]}</Line>
@@ -85,7 +85,7 @@ export function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean 
       )}
 
       {loose.length > 0 && (
-        <ul aria-label="Comments" className="flex flex-col gap-2">
+        <ul aria-label="Comments" className="space-y-2">
           {loose.map((comment) => (
             <li key={comment.promise} data-hue={comment.color} className="border-l-2 border-hue pl-3">
               <p className="diri-caption wrap-anywhere text-ink-secondary">{comment.promise}</p>
@@ -96,7 +96,7 @@ export function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean 
       )}
 
       {day.feelings.length > 0 && (
-        <ul aria-label="How you felt" className="flex flex-col gap-3">
+        <ul aria-label="How you felt" className="space-y-3">
           {day.feelings.map((row, index) => (
             <li key={index} className="flex items-start gap-3">
               <span className="flex h-[23px] w-10 shrink-0 items-center justify-center"><FeelingMark words={row.feelings} className="size-4" /></span>
@@ -116,9 +116,9 @@ export function DayDetails({ day, isToday }: { day: DayRecord; isToday: boolean 
       )}
 
       {day.habits.length > 0 && (
-        <section className="flex flex-col gap-1.5">
+        <section className="space-y-1.5">
           <h3 className="diri-caption text-ink-secondary">From Grit</h3>
-          <ul className="flex flex-col gap-1.5">
+          <ul className="space-y-1.5">
             {day.habits.map((habit) => (
               <li key={habit.name}>
                 <p className="diri-body flex items-start justify-between gap-4 text-ink">

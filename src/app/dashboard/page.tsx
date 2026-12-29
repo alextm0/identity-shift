@@ -63,7 +63,7 @@ async function DashboardContent() {
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">Nothing is running</h2>
           <p className="diri-body mt-0.5 mb-4 text-ink-secondary">When you are ready, pick one small thing to try.</p>
-          <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
+          <Button asChild size="lg" className="w-full sm:w-auto">
             <Link href="/dashboard/start">Start an experiment</Link>
           </Button>
         </section>
@@ -78,7 +78,7 @@ async function DashboardContent() {
 
   // Closer together on a phone, so that the first promise is in sight at once
   return (
-    <Page className={cn('flex flex-col gap-5 md:gap-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
+    <Page className={cn('space-y-5 md:space-y-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
       <PageHeader title={format(now, 'EEEE, MMMM d')} />
 
       <NewDay day={today} />
@@ -87,7 +87,7 @@ async function DashboardContent() {
         <section className="diri-surface-2 rounded-2xl p-5">
           <h2 className="diri-title text-ink">“{endedSprint.name}” is finished</h2>
           <p className="diri-body mt-1 mb-4 text-ink-secondary">What did you learn? Decide what happens next.</p>
-          <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto sm:self-start" />
+          <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto" />
         </section>
       )}
 

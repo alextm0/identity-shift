@@ -81,10 +81,10 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-      <ol className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <ol className="space-y-6">
         {promises.map((promise, i) => (
-          <li key={i} className="flex flex-col gap-3">
+          <li key={i} className="space-y-3">
             <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} />
             {open === i ? (
               <PromiseBlocks
@@ -96,10 +96,10 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
                 onChange={(next) => setPromises((all) => all.map((p, j) => (j === i ? next : p)))}
               />
             ) : (
-              <Button className="self-start" type="button" variant="outline" aria-label={`Change promise ${i + 1}`} onClick={() => setOpen(i)}>Change</Button>
+              <Button type="button" variant="outline" aria-label={`Change promise ${i + 1}`} onClick={() => setOpen(i)}>Change</Button>
             )}
             {promises.length > 1 && open === i && (
-              <Button className="self-start" type="button" variant="outline" aria-label={`Remove promise ${i + 1}`} onClick={() => remove(i)}>
+              <Button type="button" variant="outline" aria-label={`Remove promise ${i + 1}`} onClick={() => remove(i)}>
                 Remove this promise
               </Button>
             )}
@@ -113,7 +113,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         </Button>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="space-y-2">
         <p id="weeks-label" className="diri-title text-ink">For how long</p>
         <Segmented
           labelledBy="weeks-label"
@@ -126,7 +126,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         </p>
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="space-y-2">
         <label htmlFor="why" className="block diri-title text-ink">
           What do you want to find out? <span className="diri-body font-normal text-ink-muted">Optional</span>
         </label>
@@ -142,7 +142,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         {words && <p className="diri-caption wrap-anywhere text-ink-secondary">You said about this goal: “{words}”</p>}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="space-y-2">
         <label htmlFor="bet" className="block diri-title text-ink">
           Your bet <span className="diri-body font-normal text-ink-muted">Optional</span>
         </label>

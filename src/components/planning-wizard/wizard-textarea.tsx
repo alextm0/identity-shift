@@ -20,7 +20,7 @@ interface WizardTextareaProps {
 
 export function WizardTextarea({ id, label, hideLabel, value, onChange, placeholder, maxLength, rows = 6 }: WizardTextareaProps) {
     return (
-        <div className="flex flex-col gap-2">
+        <div className="space-y-2">
             <Label htmlFor={id} className={cn("diri-subtitle block text-pretty text-ink", hideLabel && "sr-only")}>{label}</Label>
             <Textarea
                 id={id}

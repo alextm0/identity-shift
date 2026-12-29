@@ -54,6 +54,4 @@ The look is inspired by [Diri](https://github.com/cristicretu/diri), which is AG
 
 `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`. If types fail inside `.next/types`, delete that folder and run `npx next typegen`.
 
-Lint includes the Fluid Functionalism guardrails (`fluid-guardrails/`, installed by shadcn: leave those files as they are). Rules that ask for Fluid's own components or look are off in `eslint.config.mjs`. Space things with a `gap` on the container, not `space-y-*`; a button in such a column needs `self-start` to keep its width.
-
 Merging to `main` deploys to production.

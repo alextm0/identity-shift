@@ -25,8 +25,8 @@ export function PlanningSidebar({
     const wheel = <WheelOfLife values={currentWheel} targetValues={targetWheel} useDimensionLabels />;
 
     return (
-        <div className="flex flex-col gap-8">
-            <section aria-labelledby="plan-wheel-title" className="flex flex-col gap-3">
+        <div className="space-y-8">
+            <section aria-labelledby="plan-wheel-title" className="space-y-3">
                 <div className="flex min-h-6 items-center justify-between gap-4">
                     <h2 id="plan-wheel-title" className="diri-title text-ink">Wheel of life</h2>
                     {/* Below lg the wheel already has the full width. */}
@@ -53,9 +53,9 @@ export function PlanningSidebar({
             </section>
 
             {(commitmentStatement || signatureImage || signedAt) && (
-                <section aria-labelledby="commitment-title" className="flex flex-col gap-3">
+                <section aria-labelledby="commitment-title" className="space-y-3">
                     <h2 id="commitment-title" className="diri-title text-ink">Commitment</h2>
-                    <div className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-4">
+                    <div className="diri-surface-2 space-y-4 rounded-2xl p-4">
                         {commitmentStatement && <p className="diri-body text-pretty text-ink">{commitmentStatement}</p>}
                         {signatureImage && <SignatureImage src={signatureImage} className="h-20 w-full" />}
                         {signedAt && (

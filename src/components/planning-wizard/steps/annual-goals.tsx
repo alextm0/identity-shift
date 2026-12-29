@@ -34,7 +34,7 @@ export function AnnualGoalsStep() {
             {goals.length === 0 ? (
                 <Button size="lg" variant="outline" onClick={() => setStep(4)}>Add a goal</Button>
             ) : (
-                <ul aria-label="Your goals" className="flex flex-col gap-2">
+                <ul aria-label="Your goals" className="space-y-2">
                     {sortedGoals.map((goal) => {
                         const isChosen = annualGoalIds.includes(goal.id);
                         return (
@@ -59,7 +59,7 @@ export function AnnualGoalsStep() {
             )}
 
             {hasTargets && (
-                <section aria-labelledby="targets-title" className="flex flex-col gap-4">
+                <section aria-labelledby="targets-title" className="space-y-4">
                     <h2 id="targets-title" className="diri-title text-ink">Your targets</h2>
                     <WheelOfLife values={current} targetValues={target} useDimensionLabels />
                 </section>

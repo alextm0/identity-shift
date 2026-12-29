@@ -46,7 +46,7 @@ export function WizardFrame({ label, steps, step, onStep, doneLabel, onDone, isF
   }, [step]);
 
   return (
-    <Page className="flex min-h-full flex-1 max-md:min-h-[calc(100svh-3rem)] flex-col gap-8">
+    <Page className="flex min-h-full flex-1 max-md:min-h-[calc(100svh-3rem)] flex-col gap-8 space-y-0">
       <div data-own-bar className="flex items-center gap-3">
         <nav aria-label={label} className="flex-1">
           <ol className="flex">
@@ -81,7 +81,7 @@ export function WizardFrame({ label, steps, step, onStep, doneLabel, onDone, isF
         initial={shown.direction === 0 ? false : { opacity: 0, x: 16 * shown.direction }}
         animate={{ opacity: 1, x: 0 }}
         transition={SPRING_SHEET}
-        className="flex flex-col gap-8"
+        className="space-y-8"
       >
         {children}
       </motion.div>
@@ -89,7 +89,6 @@ export function WizardFrame({ label, steps, step, onStep, doneLabel, onDone, isF
       {notice}
 
       {/* On a phone it stays above the thumb while the step scrolls. */}
-      {/* eslint-disable-next-line ff/no-negative-margins -- the sticky bar reaches the edges of the page */}
       <div className="flex items-center gap-3 border-t border-border bg-surface-1 pt-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-4 max-md:-mb-6 max-md:mt-auto max-md:px-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] max-md:pt-3 sm:max-md:-mx-6 sm:max-md:px-6">
         {step > 1 && (
           <Button variant="outline" size="lg" onClick={() => onStep(step - 1)} disabled={isFinishing}>

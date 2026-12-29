@@ -14,7 +14,7 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
     if (backlogGoals.length === 0 && !hasAntiGoals && !futureYouLetter && !brainDump) return null;
 
     return (
-        <section aria-labelledby="planning-notes-title" className="flex flex-col gap-3">
+        <section aria-labelledby="planning-notes-title" className="space-y-3">
             <h2 id="planning-notes-title" className="diri-title text-ink">Written while planning</h2>
             <div className="diri-surface-2 divide-y divide-border overflow-clip rounded-2xl">
                 {backlogGoals.length > 0 && (
@@ -22,16 +22,16 @@ export function PlanningSummarySections({ backlogGoals, antiVision, antiGoals, f
                         title="Other goals"
                         detail={<span className="diri-caption tabular-nums">{backlogGoals.length}</span>}
                     >
-                        <ul className="diri-body list-disc flex flex-col gap-1.5 pl-5 text-ink-secondary marker:text-ink-muted">
+                        <ul className="diri-body list-disc space-y-1.5 pl-5 text-ink-secondary marker:text-ink-muted">
                             {backlogGoals.map((goal) => <li key={goal.id}>{goal.text}</li>)}
                         </ul>
                     </Disclosure>
                 )}
                 {hasAntiGoals && (
                     <Disclosure title="Who I refuse to become">
-                        <div className="diri-body flex flex-col gap-4 text-ink-secondary">
+                        <div className="diri-body space-y-4 text-ink-secondary">
                             {antiGoals.length > 0 && (
-                                <ul className="list-disc flex flex-col gap-1.5 pl-5 marker:text-ink-muted">
+                                <ul className="list-disc space-y-1.5 pl-5 marker:text-ink-muted">
                                     {antiGoals.map((antiGoal) => <li key={antiGoal.id}>{antiGoal.text}</li>)}
                                 </ul>
                             )}

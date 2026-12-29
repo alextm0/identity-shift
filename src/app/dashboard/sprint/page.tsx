@@ -97,7 +97,7 @@ export default async function SprintControlPage({ searchParams }: { searchParams
           const away = all.filter((promise) => promise.archivedOn);
           const href = `/dashboard/sprint/${sprint.id}`;
           return (
-            <section key={sprint.id} aria-label={sprint.name} className="flex flex-col gap-3">
+            <section key={sprint.id} aria-label={sprint.name} className="space-y-3">
               <ExperimentHero
                 name={sprint.name}
                 href={href}
@@ -128,7 +128,7 @@ export default async function SprintControlPage({ searchParams }: { searchParams
               {away.length > 0 && (
                 <div className="diri-surface-2 rounded-2xl">
                   <Disclosure title="Archived promises" detail={away.length}>
-                    <ul className="flex flex-col gap-3">
+                    <ul className="space-y-3">
                       {away.map((promise) => (
                         <ArchivedPromise key={promise.id} id={promise.id} text={promise.text} archivedOn={promise.archivedOn!} canReturn={canBringBack(all, promise.archivedOn!, today)} />
                       ))}

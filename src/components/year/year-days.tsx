@@ -45,7 +45,7 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
   const open = wins.find((month) => month.key === picked) ?? wins.at(-1);
 
   return (
-    <section aria-labelledby="days-title" className="flex flex-col gap-3">
+    <section aria-labelledby="days-title" className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="days-title" className="diri-title text-ink">Day by day</h2>
         <p className="diri-caption tabular-nums text-ink-secondary">
@@ -68,7 +68,7 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
                   {show === "wins" ? `: ${won} ${won === 1 ? "win" : "wins"}` : `: ${logged} days logged, ${missed} not logged`}
                 </span>
               </span>
-              <span aria-hidden className="grid grid-cols-7 gap-0.5">
+              <span aria-hidden className="grid grid-cols-7 gap-[3px]">
                 {month.map((day, i) => (
                   <span
                     key={day.key}
@@ -87,12 +87,12 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
                   type="button"
                   aria-pressed={open?.key === key}
                   onClick={() => setPicked(key)}
-                  className="diri-focus -m-1.5 w-[calc(100%+0.75rem)] flex flex-col gap-1.5 rounded-lg p-1.5 text-left transition-colors duration-140 hover:bg-fill-hover aria-pressed:bg-fill-active"
+                  className="diri-focus -m-1.5 block w-[calc(100%+0.75rem)] space-y-1.5 rounded-lg p-1.5 text-left transition-colors duration-140 hover:bg-fill-hover aria-pressed:bg-fill-active"
                 >
                   {squares}
                 </button>
               ) : (
-                <div className="flex flex-col gap-1.5">{squares}</div>
+                <div className="space-y-1.5">{squares}</div>
               )}
             </li>
           );
@@ -112,7 +112,7 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
       </p>
 
       {show === "wins" && (open ? (
-        <div className="flex flex-col gap-2 pt-2">
+        <div className="space-y-2 pt-2">
           <h3 className="diri-body text-ink-secondary">{formatDay(`${open.key}-01`, "MMMM")}</h3>
           <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
             {open.wins.map(({ key, win }) => (

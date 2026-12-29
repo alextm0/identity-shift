@@ -85,8 +85,8 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
 
     if (isEditing) {
         return (
-            <li className="flex flex-col gap-5 p-4">
-                <div className="flex flex-col gap-2">
+            <li className="space-y-5 p-4">
+                <div className="space-y-2">
                     <Label className="block" htmlFor={`${id}-text`}>Goal</Label>
                     <Input
                         id={`${id}-text`}
@@ -96,7 +96,7 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
                         autoFocus
                     />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="space-y-2">
                     <Label className="block" htmlFor={`${id}-done`}>I’ll know I made it when</Label>
                     <Textarea
                         id={`${id}-done`}
@@ -104,7 +104,7 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
                         onChange={(e) => setEditedDoD(e.target.value)}
                     />
                 </div>
-                <div className="flex flex-col gap-2">
+                <div className="space-y-2">
                     <Label className="block" htmlFor={`${id}-why`}>I want it because</Label>
                     <Textarea
                         id={`${id}-why`}
@@ -151,7 +151,7 @@ export function PlanningGoalItem({ goal, planningId }: PlanningGoalItemProps) {
                 <DisclosureChevron open={isExpanded} />
             </div>
             <Collapse id={id} open={isExpanded}>
-                <dl className="diri-body flex flex-col gap-3 px-4 pb-4 pt-1">
+                <dl className="diri-body space-y-3 px-4 pb-4 pt-1">
                     <div>
                         <dt className="diri-caption text-ink-muted">I’ll know I made it when</dt>
                         <dd className="mt-0.5 whitespace-pre-wrap text-ink-secondary">{definitionOfDone || "Not written yet"}</dd>

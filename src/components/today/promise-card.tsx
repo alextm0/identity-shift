@@ -169,7 +169,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         }}
         left={{ label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
         className={cn(
-          'cursor-pointer flex flex-col gap-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
+          'cursor-pointer space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
           kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
         )}
       >

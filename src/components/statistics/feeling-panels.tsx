@@ -26,11 +26,11 @@ function GroupTile({ share }: { share: GroupShare }) {
 function Tags({ title, tags }: { title: string; tags: TagShare[] }) {
   if (tags.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="space-y-3 p-4">
       <h3 className="diri-caption text-ink-secondary">{title}</h3>
-      <ul className="flex flex-col gap-3">
+      <ul className="space-y-3">
         {tags.map((tag) => (
-          <li key={tag.name} className="flex flex-col gap-1.5">
+          <li key={tag.name} className="space-y-1.5">
             <div className="diri-body flex items-baseline justify-between gap-4">
               <span className="min-w-0 wrap-anywhere text-ink">{tag.name}</span>
               <span className="shrink-0 tabular-nums text-ink-secondary">{tag.pleasant} of {tag.count}</span>
@@ -51,7 +51,7 @@ export function Feelings({ stats }: { stats: FeelingStatistics }) {
   const enough = checkIns - unsorted >= ENOUGH_CHECK_INS && days >= ENOUGH_DAYS;
   const tagged = people.length + places.length + events.length > 0;
   return (
-    <section aria-labelledby="feelings-title" className="flex flex-col gap-3">
+    <section aria-labelledby="feelings-title" className="space-y-3">
       <div className="flex items-center justify-between gap-4">
         <h2 id="feelings-title" className="diri-title text-ink">How you felt</h2>
         <p className="diri-caption flex items-center gap-3 tabular-nums text-ink-secondary">

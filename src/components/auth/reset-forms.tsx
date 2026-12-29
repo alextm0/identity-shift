@@ -36,7 +36,7 @@ export function ForgotPasswordForm() {
 
     if (sent) {
         return (
-            <div className="flex flex-col gap-4">
+            <div className="space-y-4">
                 <p role="status" className="diri-body text-ink">
                     If an account exists for that email, a reset link is on its way. The link expires after a short time.
                 </p>
@@ -46,8 +46,8 @@ export function ForgotPasswordForm() {
     }
 
     return (
-        <div className="flex flex-col gap-4">
-            <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 <Field id="email" label="Email" name="email" type="email" autoComplete="email" placeholder="m@example.com" required />
                 <FormError message={error} />
                 <SubmitButton pending={isLoading}>Send reset link</SubmitButton>
@@ -115,7 +115,7 @@ export function ResetPasswordForm() {
 
     if (done) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="space-y-6">
                 <p role="status" className="diri-body text-ink">Password updated. Sign in with the new one.</p>
                 <Button asChild size="lg" className="w-full"><Link href='/auth/sign-in'>Sign in</Link></Button>
             </div>
@@ -124,7 +124,7 @@ export function ResetPasswordForm() {
 
     if (linkError) {
         return (
-            <div className="flex flex-col gap-6">
+            <div className="space-y-6">
                 <FormError message={linkError} />
                 <Button asChild size="lg" className="w-full">
                     <Link href="/auth/forgot-password">Request a new link</Link>
@@ -134,7 +134,7 @@ export function ResetPasswordForm() {
     }
 
     return (
-        <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form method="post" onSubmit={handleSubmit} className="space-y-5">
             <Field
                 id="password"
                 label="New password"

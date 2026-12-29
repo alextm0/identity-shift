@@ -60,7 +60,7 @@ export function FinishScreen({ promises, day, dateName, line, tone = 'none' }: F
       }}
     >
       {cards.length > 0 && (
-        <section aria-labelledby="today-asked" className="flex flex-col gap-4">
+        <section aria-labelledby="today-asked" className="space-y-4">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id="today-asked" className="diri-title text-ink">Promises</h2>
             {counted.length > 0 && <p className="diri-body tabular-nums text-ink-secondary">{counted.filter(isKept).length} of {counted.length} kept</p>}

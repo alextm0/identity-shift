@@ -20,7 +20,7 @@ export function ExampleDays() {
     return (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-surface-1">
             {DAYS.map((d) => (
-                <li key={d.day} className="flex flex-col gap-3 p-4 sm:px-8 sm:py-5">
+                <li key={d.day} className="space-y-3 p-4 sm:px-7 sm:py-5">
                     <div className="flex items-center justify-between gap-4">
                         <h3 className="diri-body font-medium text-ink">{d.day}</h3>
                         {d.kept ? (

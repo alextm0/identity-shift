@@ -232,8 +232,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
   });
 
   return (
-    <div className="flex flex-col gap-5 md:gap-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10">
-      <div className="flex flex-col gap-5 md:gap-8">
+    <div className="space-y-5 md:space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
+      <div className="space-y-5 md:space-y-8">
       <TodayHero
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: isKept(c) }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
@@ -252,17 +252,17 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         onStop={stop}
         onDiscard={discard}
       />
-      <section aria-labelledby="promises-title" className="flex flex-col gap-3">
+      <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promises</h2>
         {byGroup(shown).map(({ name, items }) => (
-          <div key={name ?? ''} className="flex flex-col gap-3">
+          <div key={name ?? ''} className="space-y-3">
             {name !== null && (
               <h3 className="diri-subtitle flex items-baseline justify-between pt-1 text-ink">
                 <span className="wrap-anywhere">{name}</span>
                 <span className="diri-caption tabular-nums text-ink-secondary">{groupLine(items.filter(countsToday))}</span>
               </h3>
             )}
-        <ul className="flex flex-col gap-3">
+        <ul className="space-y-3">
           {items.map((card) => (
             <PromiseCard
               key={card.key}
@@ -329,7 +329,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         />
       )}
       </div>
-      <div className="flex flex-col gap-5 md:gap-8">
+      <div className="space-y-5 md:space-y-8">
       {children}
       </div>
     </div>

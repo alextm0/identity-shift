@@ -73,8 +73,8 @@ export function AuthForm({ type }: AuthFormProps) {
     };
 
     return (
-        <div className="flex flex-col gap-4">
-            <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
                 {type === 'sign-up' && (
                     <Field id="name" label="Your name" name="name" autoComplete="name" placeholder="What should we call you?" required />
                 )}

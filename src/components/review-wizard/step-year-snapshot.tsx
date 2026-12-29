@@ -19,8 +19,8 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
     const nonEmptyWins = useMemo(() => wins.filter(w => w && w.trim()), [wins]);
 
     return (
-        <div className="flex flex-col gap-8">
-            <section aria-labelledby="snapshot-wheel" className="flex flex-col gap-3">
+        <div className="space-y-8">
+            <section aria-labelledby="snapshot-wheel" className="space-y-3">
                 <h2 id="snapshot-wheel" className="diri-title text-ink">Wheel of life</h2>
                 <div className="diri-surface-2 rounded-2xl">
                     <div className="mx-auto max-w-lg p-2">
@@ -34,13 +34,13 @@ export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
             </section>
 
             {nonEmptyWins.length > 0 && (
-                <section aria-labelledby="snapshot-wins" className="flex flex-col gap-3">
+                <section aria-labelledby="snapshot-wins" className="space-y-3">
                     <h2 id="snapshot-wins" className="diri-title text-ink">Wins</h2>
                     <WinList wins={nonEmptyWins} />
                 </section>
             )}
 
-            <div className="flex flex-col gap-3">
+            <div className="space-y-3">
                 <Label htmlFor="other-details" className="diri-title block text-pretty">
                     What do you never want to forget about {year}?
                 </Label>

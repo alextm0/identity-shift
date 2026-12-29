@@ -42,13 +42,13 @@ export function MonthGrid({ month, today }: { month: Period; today: string }) {
       </section>
 
       {month.promises.length > 0 && (
-        <section aria-labelledby="month-promises" className="flex flex-col gap-3">
+        <section aria-labelledby="month-promises" className="space-y-3">
           <h2 id="month-promises" className="diri-title text-ink">Promises</h2>
-          <ul className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-4">
+          <ul className="diri-surface-2 space-y-4 rounded-2xl p-4">
             {month.promises.map(({ id, text, color, icon, kept, target, percent }) => (
               <li key={id} data-hue={color} className="flex items-center gap-3">
                 <PromiseChip color={color} icon={icon} size="md" />
-                <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <p className="diri-body flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-ink">{text}</span>
                     <span className="shrink-0 tabular-nums text-ink-secondary"><span className="sr-only">kept </span>{kept}{target > 0 && <span className="text-ink-muted">/{target}</span>}</span>

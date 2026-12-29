@@ -51,7 +51,7 @@ export function GoalDetailsStep() {
                         </div>
                     )}
 
-                    <section aria-labelledby="goal-title" className="flex flex-col gap-6">
+                    <section aria-labelledby="goal-title" className="space-y-6">
                         <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface-2 bg-linear-135 from-primary/24 to-primary/6 p-4">
                             <AreaTile area={goal.category} className="size-12 bg-primary text-primary-foreground" />
                             <div className="min-w-0">

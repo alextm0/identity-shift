@@ -44,7 +44,7 @@ function LookForm({ promiseId, label, look, onSaved }: { promiseId: string; labe
         <span data-testid="look-preview" data-hue={draft.color} aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-hue-fill text-white transition-colors duration-180">
           <PromiseIcon name={draft.icon} className="size-6" />
         </span>
-        <div className="min-w-0 flex flex-col gap-0.5">
+        <div className="min-w-0 space-y-0.5">
           <DialogTitle className="wrap-anywhere">{label}</DialogTitle>
           <DialogDescription className="sr-only">Its colour, its icon and what its card shows.</DialogDescription>
         </div>

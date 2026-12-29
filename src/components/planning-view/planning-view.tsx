@@ -44,7 +44,7 @@ export function PlanningView({ planning, canEdit, next }: { planning: PlanningWi
         <Page width="wide">
             <PlanningHeader canEdit={canEdit} next={next} year={planning.year} futureIdentity={futureIdentity} />
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-                <div className="flex flex-col gap-8">
+                <div className="space-y-8">
                     {annualGoals.length > 0 && <PlanningAnnualGoals goals={annualGoals} planningId={planning.id} />}
                     <PlanningSummarySections
                         backlogGoals={backlogGoals}

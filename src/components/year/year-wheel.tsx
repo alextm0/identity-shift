@@ -26,7 +26,7 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
   const targets = target ? Object.fromEntries(LIFE_DIMENSIONS.map((d) => [d, target[d] ?? values[d]])) : undefined;
 
   return (
-    <section aria-labelledby="wheel-title" className="flex flex-col gap-3">
+    <section aria-labelledby="wheel-title" className="space-y-3">
       <h2 id="wheel-title" className="diri-title text-ink">Wheel of life</h2>
       <div className="diri-surface-2 rounded-2xl p-3">
         <div className="mx-auto max-w-md">
@@ -34,7 +34,7 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
         </div>
         {/* The picture shows where it stands and where it should go. How far it came needs a second look. */}
         {start && end && (
-          <ul className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+          <ul className="mt-4 space-y-3 border-t border-border pt-4">
             {LIFE_DIMENSIONS.map((d) => <Moved key={d} area={d} from={start[d] ?? 5} to={end[d] ?? 5} />)}
           </ul>
         )}

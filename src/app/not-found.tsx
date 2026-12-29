@@ -16,7 +16,7 @@ export default function NotFound() {
           title="Page not found"
           description="The address may have a typo, or the page is no longer here."
         />
-        <Button className="self-start" asChild>
+        <Button asChild>
           <Link href="/">Go to the home page</Link>
         </Button>
       </Page>

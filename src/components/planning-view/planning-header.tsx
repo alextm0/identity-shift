@@ -19,7 +19,7 @@ interface PlanningHeaderProps {
 
 export function PlanningHeader({ year, canEdit, futureIdentity, next }: PlanningHeaderProps) {
     return (
-        <div className="flex flex-col gap-6">
+        <div className="space-y-6">
             <PageHeader title={`Your ${year} plan`}>
                 {canEdit && (
                     <Button asChild variant="outline">

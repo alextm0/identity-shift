@@ -51,8 +51,8 @@ const promises = PROMISES.map(({ promise, keys }, index) => {
 /** A picture of the Today screen. Inert: its days would lead into an app the visitor is not signed in to. */
 export function ExampleToday() {
     return (
-        <figure className="flex flex-col gap-3">
-            <div inert className="diri-shadow-1 diri-glow flex flex-col gap-6 rounded-2xl border border-border bg-surface-1 p-4 select-none sm:p-8">
+        <figure className="space-y-3">
+            <div inert className="diri-shadow-1 diri-glow space-y-7 rounded-2xl border border-border bg-surface-1 p-4 select-none sm:p-7">
                 <div>
                     <p className="diri-title text-ink">{format(TODAY, 'EEEE, MMMM d')}</p>
                     <p className="diri-body text-ink-secondary">

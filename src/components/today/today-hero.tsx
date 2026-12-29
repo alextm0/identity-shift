@@ -89,7 +89,7 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: Today
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
       <Ring parts={parts} off={Boolean(backOn)} />
-      <div className="min-w-0 flex flex-col gap-1.5">
+      <div className="min-w-0 space-y-1.5">
         <div aria-live="polite">
           <p className="diri-display text-ink">{title}</p>
           {text && <p className="diri-body text-ink-secondary">{text}</p>}

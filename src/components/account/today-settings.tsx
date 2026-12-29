@@ -27,7 +27,7 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
     const { settings, change } = useSettings(initial);
 
     return (
-        <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
+        <section aria-labelledby={`${id}-title`} className="space-y-3">
             <h2 id={`${id}-title`} className="sr-only">Today</h2>
             <div className="diri-surface-2 divide-y divide-border rounded-2xl">
                 <SettingRow id={`${id}-start`} label="Day starts at" hint="Until then, what you log counts for the day before.">

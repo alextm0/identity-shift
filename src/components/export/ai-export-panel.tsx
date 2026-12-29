@@ -49,7 +49,7 @@ export function AiExportPanel({ record }: { record: AiExportData }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-4">
       <Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />
       {hasJournal && (
         <div className="diri-surface-2 rounded-2xl">

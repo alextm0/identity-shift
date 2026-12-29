@@ -37,7 +37,6 @@ export function YearTurn({ steps, className }: { steps: YearSteps; className?: s
   ];
 
   return (
-    // eslint-disable-next-line ff/current-page -- the tiles are next steps, not a menu
     <nav aria-label={`From ${reviewYear} to ${planningYear}`} className={cn("grid grid-cols-2 gap-3", className)}>
       {tiles.map(({ label, icon, share, href }) => (
         <Link key={href} href={href} className={TILE}>

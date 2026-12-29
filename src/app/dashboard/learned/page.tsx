@@ -38,7 +38,7 @@ export default async function LearnedPage() {
       ) : (
         <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
           {experiments.map((e) => (
-            <li key={e.id} className="flex flex-col gap-1 px-5 py-4">
+            <li key={e.id} className="space-y-1 px-5 py-4">
               <Learned sprintId={e.id} initial={e.note} />
               <p className="diri-caption tabular-nums text-ink-secondary">
                 <Link href={`/dashboard/sprint/${e.id}`} className="wrap-anywhere underline underline-offset-4 decoration-border hover:decoration-current">{e.name}</Link>

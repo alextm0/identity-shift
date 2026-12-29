@@ -74,7 +74,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", variant 
             <DialogTitle>What did you decide?</DialogTitle>
             <DialogDescription>This ends the experiment. Your record stays. What you have not marked today shows as skipped, not missed.</DialogDescription>
           </DialogHeader>
-          <div role="radiogroup" aria-label="Decision" className="-mx-3 flex flex-col gap-0.5">
+          <div role="radiogroup" aria-label="Decision" className="-mx-3 space-y-0.5">
             {CHOICES.map((c) => {
               const checked = decision === c.value;
               return (
@@ -119,7 +119,7 @@ export function CloseSprintButton({ sprintId, label = "End experiment", variant 
               );
             })}
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="space-y-2">
             <label htmlFor="learned" className="diri-body block font-medium text-ink">
               What did you learn? <span className="font-normal text-ink-muted">Optional</span>
             </label>

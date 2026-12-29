@@ -184,7 +184,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-hue-fill text-white">
               <PromiseIcon name={card.look.icon} className="size-6" />
             </span>
-            <div className="min-w-0 flex flex-col gap-0.5">
+            <div className="min-w-0 space-y-0.5">
               <DialogTitle className="wrap-anywhere">{card.label}</DialogTitle>
               <DialogDescription className="wrap-anywhere">
                 <span className="block">{about}</span>
@@ -220,7 +220,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
 
           <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
 
-          <div className="flex flex-col gap-2">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
               <Button asChild variant="outline">
@@ -238,7 +238,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
               className="resize-none max-md:scroll-mb-44"
             />
             {changed(selected) && (
-              <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto sm:self-start">Save comment</Button>
+              <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto">Save comment</Button>
             )}
           </div>
 

@@ -90,7 +90,7 @@ function Sidebar({ pathname }: { pathname: string }) {
           </FluidHoverItem>
         </RailTip>
         <nav aria-label="Main">
-          <ul className="flex flex-col gap-0.5">
+          <ul className="space-y-0.5">
             {coreItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}
@@ -98,14 +98,14 @@ function Sidebar({ pathname }: { pathname: string }) {
           {/* Folded, a line stands where the heading was */}
           <p id="look-back-heading" className="diri-caption mt-4 mb-1 px-3 text-ink-muted rail:sr-only">Look back</p>
           <div aria-hidden className="mx-3 my-2 hidden border-t border-border rail:block" />
-          <ul aria-labelledby="look-back-heading" className="flex flex-col gap-0.5">
+          <ul aria-labelledby="look-back-heading" className="space-y-0.5">
             {lookBackItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}
           </ul>
         </nav>
         <nav aria-label="More" className="mt-auto pt-4">
-          <ul className="flex flex-col gap-0.5">
+          <ul className="space-y-0.5">
             {sideItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}

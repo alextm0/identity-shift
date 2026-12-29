@@ -87,7 +87,7 @@ const RECORDED: Record<ExperimentDayState, PromiseDayState> = {
 /** The promises of an experiment in which nothing can be marked: over, or not begun. Each leads to the details. */
 export function ExperimentResults({ promises, href }: { promises: PromiseResult[]; href: string }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="space-y-2">
       {promises.map((p) => {
         const share = p.due > 0 ? `${Math.round((p.kept / p.due) * 100)}%` : undefined;
         const figure = p.weekly ? (p.kept > 0 ? `${p.kept} ${p.kept === 1 ? 'time' : 'times'}` : undefined) : share;
@@ -131,7 +131,7 @@ export function ExperimentPromises({ cards, day, showStreaks = true }: { cards: 
 
   return (
     <>
-      <ul className="flex flex-col gap-2">
+      <ul className="space-y-2">
         {shown.map((card) => (
           <li key={card.key} data-hue={card.look.color}>
             <Row card={card} onOpen={() => setSheet({ key: card.key, open: true })} />

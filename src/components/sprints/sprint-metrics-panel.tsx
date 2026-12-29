@@ -31,7 +31,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs, now }: Spri
 
   return (
     <>
-      <section aria-labelledby="stats-title" className="flex flex-col gap-3">
+      <section aria-labelledby="stats-title" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 id="stats-title" className="diri-title text-ink">
             {dateRange(sprint.startDate, sprint.endDate)}
@@ -54,12 +54,12 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs, now }: Spri
         </dl>
       </section>
 
-      <section aria-labelledby="promises-title" className="flex flex-col gap-3">
+      <section aria-labelledby="promises-title" className="space-y-3">
         <h2 id="promises-title" className="diri-title text-ink">Promise by promise</h2>
         {summary.goalSummaries.length > 0 ? (
           <div className="diri-surface-2 divide-y divide-border rounded-2xl">
             {summary.goalSummaries.map((goal) => (
-              <div key={goal.goalId} className="flex flex-col gap-4 px-4 py-4">
+              <div key={goal.goalId} className="space-y-4 px-4 py-4">
                 {goal.goalText !== sprint.name && (
                   <div className="diri-caption flex items-baseline justify-between gap-4 text-ink-muted">
                     <h3 className="min-w-0 wrap-anywhere">{goal.goalText}</h3>
@@ -69,7 +69,7 @@ export function SprintMetricsPanel({ sprint, dailyLogs, promiseLogs, now }: Spri
                   </div>
                 )}
                 {goal.promises.map((promise) => (
-                  <div key={promise.promiseId} className="flex flex-col gap-2.5">
+                  <div key={promise.promiseId} className="space-y-2.5">
                     <div className="diri-body flex items-baseline justify-between gap-4">
                       <p className="min-w-0 wrap-anywhere text-ink">{promise.label}</p>
                       <p className="shrink-0 tabular-nums text-ink-secondary">{promise.actual} of {promise.target}</p>
