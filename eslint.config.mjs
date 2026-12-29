@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import drizzle from "eslint-plugin-drizzle";
+import fluidGuardrails from "./fluid-guardrails/index.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -40,6 +41,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "fluid-guardrails/**", // Installed by shadcn, left as they are
     "scripts/**",  // One-time migration scripts
     // Ignore test files during build
     "src/__tests__/**/*",
@@ -48,6 +50,7 @@ const eslintConfig = defineConfig([
     "**/*.spec.ts",
     "**/*.spec.tsx",
   ]),
+  ...fluidGuardrails,
 ]);
 
 export default eslintConfig;
