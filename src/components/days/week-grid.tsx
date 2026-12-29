@@ -113,7 +113,7 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
       </section>
 
       {week.wins.length > 0 && (
-        <section aria-labelledby="week-wins" className="space-y-3">
+        <section aria-labelledby="week-wins" className="flex flex-col gap-3">
           <h2 id="week-wins" className="diri-title flex items-center gap-2 text-ink">
             <Trophy className="size-5 text-status-waiting-ink" strokeWidth={1.75} aria-hidden />
             Wins

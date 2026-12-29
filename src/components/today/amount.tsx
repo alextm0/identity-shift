@@ -88,7 +88,7 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="flex flex-col gap-2.5">
       {/* Takes the room of the bar, and is taller than it, so that a finger can find it */}
       <div className="relative h-2">
         <div

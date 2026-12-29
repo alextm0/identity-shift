@@ -43,7 +43,7 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
         })}
       </svg>
       <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-        {off && parts.length === 0 && <TreePalm className="size-9 text-ink-secondary" strokeWidth={1.5} />}
+        {off && parts.length === 0 && <TreePalm className="size-9 shrink-0 text-ink-secondary" strokeWidth={1.5} />}
         {parts.length > 0 && (
           <span className="diri-display tabular-nums text-ink">
             {kept}<span className="text-ink-secondary">/{parts.length}</span>
@@ -89,7 +89,7 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn }: Today
   return (
     <section aria-label="Today so far" className="flex items-center gap-5">
       <Ring parts={parts} off={Boolean(backOn)} />
-      <div className="min-w-0 space-y-1.5">
+      <div className="min-w-0 flex flex-col gap-1.5">
         <div aria-live="polite">
           <p className="diri-display text-ink">{title}</p>
           {text && <p className="diri-body text-ink-secondary">{text}</p>}

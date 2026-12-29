@@ -51,6 +51,31 @@ const eslintConfig = defineConfig([
     "**/*.spec.tsx",
   ]),
   ...fluidGuardrails,
+  // Off: these ask for Fluid Functionalism's own components and tokens, or for a
+  // look that differs from the design rules in .claude/skills/.
+  {
+    files: ["**/*.{ts,tsx,js,jsx}"],
+    rules: {
+      "ff/shape-radius": "off",
+      "ff/icon-stroke": "off",
+      "ff/use-installed": "off",
+      "ff/three-weights": "off",
+      "ff/icon-tooltip": "off",
+      "ff/one-motion": "off",
+      "ff/two-text-colors": "off",
+      "ff/one-hover": "off",
+      "ff/key-cap": "off",
+      "ff/layers": "off",
+      "ff/state-fills": "off",
+      "ff/scroll-fade": "off",
+      "ff/no-browser-popups": "off",
+      "ff/native-pickers": "off",
+      "ff/no-case-or-tracking": "off",
+      "ff/spring-tokens": "off",
+      "ff/type-styles": "off",
+      "outtrue/layout-only-classname": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

@@ -38,7 +38,7 @@ export default function DashboardError({
         return (
             <Page className="md:pt-16">
                 <PageHeader title="You are signed out" description="Taking you to the sign-in page." />
-                <Button onClick={() => router.push('/auth/sign-in')}>Sign in</Button>
+                <Button className="self-start" asChild><Link href='/auth/sign-in'>Sign in</Link></Button>
             </Page>
         );
     }

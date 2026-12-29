@@ -80,7 +80,7 @@ export const DayRow = memo(function DayRow({ day, isToday, found, onOpen }: DayR
     <li className={LATER}>
       <button type="button" aria-haspopup="dialog" onClick={() => onOpen(day.key)} className={ROW}>
         <RecordRing day={day} isToday={isToday} />
-        <span className="min-w-0 flex-1 space-y-1">
+        <span className="min-w-0 flex-1 flex flex-col gap-1">
           <span className="flex min-h-10 items-center justify-between gap-3">
             <span className="diri-body shrink-0 font-medium text-ink">{name}<span className="sr-only">, {spoken}</span></span>
             <span className="flex flex-wrap items-center justify-end gap-1.5">

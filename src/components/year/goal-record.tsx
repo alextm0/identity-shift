@@ -14,7 +14,7 @@ export function GoalWeeks({ record }: { record?: GoalRecord }) {
   const weeks = (record?.weeks ?? []).filter((w) => w.target > 0).slice(-WEEKS_SHOWN);
   if (weeks.length === 0) return null;
   return (
-    <span aria-hidden className="mt-2 flex flex-wrap gap-[3px]">
+    <span aria-hidden className="mt-2 flex flex-wrap gap-0.5">
       {weeks.map((w) => (
         <span
           key={w.week}

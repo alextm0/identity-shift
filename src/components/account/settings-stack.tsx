@@ -214,6 +214,7 @@ export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) 
         if (at) setLifted({ href: at, by: window.scrollY - menuScroll.current });
         setLeft(at);
         setHeading(null);
+        // eslint-disable-next-line ff/real-back -- goes back through the screens Settings pushed itself
         if (pushed.current > 0) window.history.back();
         else window.history.replaceState(null, '', ROOT);
     };

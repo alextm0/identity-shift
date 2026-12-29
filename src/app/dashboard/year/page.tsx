@@ -56,7 +56,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
       {turn && <YearTurn steps={turn} />}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="goals-title" className="space-y-3">
+        <section aria-labelledby="goals-title" className="flex flex-col gap-3">
           <h2 id="goals-title" className="diri-title text-ink">Goals</h2>
           {plan && goals.length > 0 ? (
             <YearGoals planId={plan.id} goals={goals} records={record.byGoal} closing={closing} />
@@ -68,7 +68,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
                   : `Nothing is planned for ${year} yet.`}
               </p>
               {year === turn?.planningYear || (year === calendarYear && !closing) ? (
-                <Button asChild size="lg" className="mt-4 w-full sm:w-auto">
+                <Button asChild size="lg" className="mt-4 w-full sm:w-auto sm:self-start">
                   <Link href="/dashboard/planning">{plan ? "Continue the plan" : "Write the plan"}</Link>
                 </Button>
               ) : null}

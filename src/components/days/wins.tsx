@@ -24,7 +24,7 @@ export function Wins({ days, onOpen }: { days: DayRecord[]; onOpen: (key: string
   return (
     <>
       {months.slice(0, shown).map((month) => (
-        <section key={month.key} aria-labelledby={`wins-${month.key}`} className="space-y-3">
+        <section key={month.key} aria-labelledby={`wins-${month.key}`} className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-4">
             <h2 id={`wins-${month.key}`} className="diri-title text-ink">{formatDay(`${month.key}-01`, "MMMM yyyy")}</h2>
             <p className="diri-caption tabular-nums text-ink-secondary">{month.wins.length} {month.wins.length === 1 ? "win" : "wins"}</p>
@@ -47,7 +47,7 @@ export function Wins({ days, onOpen }: { days: DayRecord[]; onOpen: (key: string
         </section>
       ))}
       {months.length > shown && (
-        <Button variant="outline" className="w-full sm:w-auto" onClick={() => setShown(shown + MONTHS_AT_ONCE)}>Show earlier months</Button>
+        <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={() => setShown(shown + MONTHS_AT_ONCE)}>Show earlier months</Button>
       )}
     </>
   );

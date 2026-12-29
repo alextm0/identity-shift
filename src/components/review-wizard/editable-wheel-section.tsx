@@ -21,7 +21,7 @@ function Areas({ title, areas }: { title: string; areas: DimensionInfo[] }) {
     return (
         <div>
             <h3 className="diri-caption text-ink-secondary">{title}</h3>
-            <ul className="diri-body mt-1 space-y-0.5 text-ink">
+            <ul className="diri-body mt-1 flex flex-col gap-0.5 text-ink">
                 {areas.map((area) => (
                     <li key={area.key} className="flex justify-between gap-4">
                         {area.label}

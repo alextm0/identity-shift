@@ -32,7 +32,7 @@ interface YearGoalsProps {
 /** The goals of the year: what it is, and how much was kept. The words behind a goal open with a tap. */
 export function YearGoals({ planId, goals, records, closing }: YearGoalsProps) {
   return (
-    <ul className="space-y-3">
+    <ul className="flex flex-col gap-3">
       {inWheelOrder(goals).map((goal) => (
         <Goal key={goal.id} goal={goal} record={records[goal.id]}>
           {closing && <Outcome planId={planId} goal={goal} />}
@@ -76,7 +76,7 @@ function Goal({ goal, record, children }: { goal: YearGoal; record?: GoalRecord;
         </button>
       ) : <div className="flex items-center gap-3 p-3 pr-4">{row}</div>}
       <Collapse id={id} open={open}>
-        <div className="diri-body space-y-3 px-4 pt-1 pb-4 wrap-anywhere text-ink-secondary">
+        <div className="diri-body flex flex-col gap-3 px-4 pt-1 pb-4 wrap-anywhere text-ink-secondary">
           {goal.whyMatters && (
             <p className="flex gap-3"><Heart className="mt-0.5 size-4.5 shrink-0 text-link" strokeWidth={2} aria-hidden /><span><span className="sr-only">Why: </span>{goal.whyMatters}</span></p>
           )}

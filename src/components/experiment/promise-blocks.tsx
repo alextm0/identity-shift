@@ -114,7 +114,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <Segmented<"do" | "avoid">
         label="Kind of promise"
         value={avoid ? "avoid" : "do"}
@@ -126,7 +126,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           ...(kind === "avoid" && value.type === PromiseType.WEEKLY && { type: PromiseType.DAILY, scheduleDays: EVERY_DAY, weeklyTarget: undefined }),
         })}
       />
-      <div className="space-y-2">
+      <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-text`} className="diri-title block text-ink">{avoid ? "I will avoid" : "I will"}</label>
         <Input
           id={`${id}-text`}
@@ -152,8 +152,8 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
       <div className="diri-surface-2 divide-y divide-border rounded-2xl">
         {offered.length > 0 && (
           <Disclosure title="Continue an earlier one" detail={<Detail>{continued?.text ?? "No"}</Detail>}>
-            <div className="space-y-2">
-              <div role="group" aria-label="Continue an earlier one" className="max-h-72 space-y-1 overflow-y-auto">
+            <div className="flex flex-col gap-2">
+              <div role="group" aria-label="Continue an earlier one" className="max-h-72 flex flex-col gap-1 overflow-y-auto">
                 <EarlierChoice chosen={!continued} onClick={() => set({ seriesId: null })}>No, this one is new</EarlierChoice>
                 {offered.map((e) => (
                   <EarlierChoice
@@ -174,7 +174,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         )}
 
         <Disclosure title="Which days" detail={<Detail>{howOften(value)}</Detail>}>
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <Segmented<DayChoice>
               label="Which days"
               value={days}
@@ -225,7 +225,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         )}
 
         <Disclosure title="When and where" detail={<Detail>{value.cue?.trim() || "Not set"}</Detail>}>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Input
               aria-label="When and where"
               value={value.cue ?? ""}
@@ -255,7 +255,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
             </span>
           }
         >
-          <div className="space-y-5">
+          <div className="flex flex-col gap-5">
             <LookPicker color={look.color} icon={look.icon} onChange={set} />
             <ViewPicker value={value.view ?? "days"} color={look.color} onChange={(view) => set({ view })} />
           </div>
@@ -270,7 +270,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
 function Group({ value, onChange }: { value: string; onChange: (group: string) => void }) {
   const [own, setOwn] = useState(value !== "" && !(PROMISE_GROUPS as readonly string[]).includes(value));
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <Segmented
         label="Group on Today"
         value={own ? "other" : value || "none"}
@@ -291,8 +291,8 @@ const UNITS = ["minutes", "pages", "glasses", "times"];
 function HowMuch({ target, unit, onChange }: { target: number | null; unit: string; onChange: (change: Partial<PromiseDraft>) => void }) {
   const id = useId();
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-target`} className="diri-body block text-ink">Each time</label>
         <Input
           id={`${id}-target`}

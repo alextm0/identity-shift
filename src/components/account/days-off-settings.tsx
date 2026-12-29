@@ -87,8 +87,8 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
     };
 
     return (
-        <section id="days-off" aria-labelledby={`${id}-title`} className="space-y-6">
-            <div className="space-y-3">
+        <section id="days-off" aria-labelledby={`${id}-title`} className="flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
                 <h2 id={`${id}-title`} className="sr-only">Vacations</h2>
                 <p className="diri-body text-ink-secondary">Nothing is owed on these days, and no streak ends.</p>
                 {openRanges(daysOff, today).length > 0 && (
@@ -121,13 +121,13 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                 )}
             </div>
 
-            <form onSubmit={add} aria-label="New vacation" className="diri-surface-2 space-y-4 rounded-2xl p-4">
-                <div className="space-y-2">
+            <form onSubmit={add} aria-label="New vacation" className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-4">
+                <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-name`} className="block">Name</Label>
                     <Input id={`${id}-name`} value={name} maxLength={MAX_VACATION_NAME} autoComplete="off" placeholder="Summer in Greece" onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0 flex flex-col gap-2">
                         <Label htmlFor={`${id}-from`} className="block">First day</Label>
                         <Input
                             id={`${id}-from`}
@@ -139,7 +139,7 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                             className="min-w-0 appearance-none tabular-nums"
                         />
                     </div>
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0 flex flex-col gap-2">
                         <Label htmlFor={`${id}-to`} className="block">Last day</Label>
                         <Input
                             id={`${id}-to`}
@@ -153,13 +153,13 @@ export function DaysOffSettings({ initial, today }: { initial: DayRange[]; today
                         />
                     </div>
                 </div>
-                <Button type="submit" disabled={adding} aria-busy={adding} className="w-full sm:w-auto">
+                <Button type="submit" disabled={adding} aria-busy={adding} className="w-full sm:w-auto sm:self-start">
                     {adding && <DotLoader label="Saving" />} Add vacation
                 </Button>
             </form>
 
             {past.length > 0 && (
-                <div className="space-y-3">
+                <div className="flex flex-col gap-3">
                     <h3 className="diri-title text-ink">Past</h3>
                     <ul aria-label="Past vacations" className="diri-surface-2 divide-y divide-border rounded-2xl">
                         {past.map((over) => (

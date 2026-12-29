@@ -30,7 +30,7 @@ export function KeptHero({ label, total, before, facts = [] }: KeptHeroProps) {
   const change = before != null && total.percent !== null ? total.percent - before : 0;
   const Trend = change > 0 ? TrendingUp : TrendingDown;
   return (
-    <section aria-label={label} className="flex items-center gap-5 sm:gap-7">
+    <section aria-label={label} className="flex items-center gap-5 sm:gap-8">
       <span className="relative flex size-30 shrink-0 items-center justify-center">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 size-full -rotate-90" fill="none" strokeWidth={STROKE} aria-hidden>
           <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="stroke-fill-active" />
@@ -46,7 +46,7 @@ export function KeptHero({ label, total, before, facts = [] }: KeptHeroProps) {
           {percent}<span className="text-[17px] text-ink-secondary">%</span><span className="sr-only"> kept</span>
         </span>
       </span>
-      <div className="min-w-0 space-y-3">
+      <div className="min-w-0 flex flex-col gap-3">
         <p className="tabular-nums">
           <span className="diri-display text-ink">{total.kept}</span>{" "}
           <span className="diri-body text-ink-secondary">of {total.target} kept</span>

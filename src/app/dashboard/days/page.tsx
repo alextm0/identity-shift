@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Days", description: "Every day you r
 export default async function DaysPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const [{ view }, { today, days }] = await Promise.all([searchParams, getDays()]);
   return (
-    <Page className="space-y-6">
+    <Page className="flex flex-col gap-6">
       {days.length > 0 ? <DaysList days={days} today={today} initialView={view === "wins" ? "wins" : "all"} /> : (
         <>
           <PageHeader title="Days" />

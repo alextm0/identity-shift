@@ -269,6 +269,7 @@ function PaletteOption({ row, id, active, heading, onPointerMove, onClick }: Pal
                     {heading}
                 </li>
             )}
+            {/* eslint-disable-next-line outtrue/touch-action-on-drag -- the pointer only moves the highlight, nothing is dragged */}
             <li
                 id={id}
                 role="option"

@@ -25,7 +25,7 @@ export function EditableSection({ title, editLabel, isEditing, isSaving, onEdit,
     }, [isEditing]);
 
     return (
-        <section aria-labelledby={id} className="space-y-3">
+        <section aria-labelledby={id} className="flex flex-col gap-3">
             <div className="flex min-h-[var(--control-h-sm)] items-center justify-between gap-4">
                 <h2 id={id} className="diri-title text-ink">{title}</h2>
                 {!isEditing && (

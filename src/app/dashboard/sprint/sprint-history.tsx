@@ -29,7 +29,7 @@ export function SprintHistory({ sprints, choices, canStart, kept = {} }: SprintH
   return (
     <>
       {choices.length > 0 && (
-        <section aria-labelledby="goals-title" className="space-y-3">
+        <section aria-labelledby="goals-title" className="flex flex-col gap-3">
           <h2 id="goals-title" className="diri-title text-ink">Your goals</h2>
           <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
             {goals.map((choice) => {
@@ -58,7 +58,7 @@ export function SprintHistory({ sprints, choices, canStart, kept = {} }: SprintH
         </section>
       )}
       {ended.length > 0 && (
-        <section aria-labelledby="history-title" className="space-y-3">
+        <section aria-labelledby="history-title" className="flex flex-col gap-3">
           <h2 id="history-title" className="diri-title text-ink">Earlier experiments</h2>
           <ul className="diri-surface-2 divide-y divide-border overflow-hidden rounded-2xl">
             {ended.map((sprint) => <SprintCard key={sprint.id} sprint={sprint} kept={kept[sprint.id]} />)}

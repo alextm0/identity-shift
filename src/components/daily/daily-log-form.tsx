@@ -319,8 +319,8 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
 
   return (
     <>
-      <form onSubmit={form.handleSubmit(onSubmit)} data-own-bar className="space-y-7">
-        <div className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} data-own-bar className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           <nav aria-label="Other days" className="flex items-center justify-between gap-2">
             <BackLink href={back.href} label={back.label} onClick={(e) => leave(e, back.href)} />
             <span className="flex items-center tabular-nums">
@@ -370,7 +370,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           </div>
         </div>
 
-        {activeSprint && <section className="space-y-3">
+        {activeSprint && <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className={FIELD_TITLE}>Did you keep it?</h2>
             {dayOff ? <p className="diri-caption text-ink-secondary">Day off, nothing is owed</p> : totalCount > 0 && <p className="diri-caption tabular-nums text-ink-secondary">{keptCount} of {totalCount} kept</p>}
@@ -405,7 +405,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           {words && <p className="diri-body wrap-anywhere text-ink-secondary"><span className="text-ink-muted">You said: </span>“{words.why}”</p>}
         </section>}
 
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <h2 id="energy-label" className={FIELD_TITLE}>Energy</h2>
           <Controller
             control={form.control}
@@ -424,7 +424,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           {initialData?.note && <WordRow id="note" icon={StickyNote} label="Notes" {...form.register("note")} maxLength={140} />}
         </div>
 
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <h2 id="blocker-label" className={FIELD_TITLE}>What got in the way?</h2>
           <Controller
             control={form.control}
@@ -438,7 +438,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
 
         {/* Only a question when there is more than one goal */}
         {goals.length > 1 && (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <p className={FIELD_TITLE}>Main focus</p>
             <Controller
               control={form.control}

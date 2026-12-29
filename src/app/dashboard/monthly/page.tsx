@@ -16,7 +16,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
   const month = buildMonth({ records: days, sprints, marks, today }, current);
 
   return (
-    <Page className="space-y-6">
+    <Page className="flex flex-col gap-6">
       <PageHeader title={formatDay(month.from, "MMMM yyyy")}>
         <PeriodNav unit="month" before={before} after={after} />
       </PageHeader>

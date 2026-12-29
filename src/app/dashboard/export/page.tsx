@@ -22,8 +22,8 @@ export default async function ExportPage() {
 
   return (
     <Page>
-      <div className="space-y-2">
-        <BackLink href="/account/settings" label="Settings" className="mb-2" />
+      <div className="flex flex-col gap-2">
+        <BackLink href="/account/settings" label="Settings" className="self-start" />
         <PageHeader
           title="Export for AI"
           description="Your record as one text, with instructions for the AI at the top. Paste it into Claude, ChatGPT or any other AI."
@@ -39,7 +39,7 @@ export default async function ExportPage() {
 
       <section>
         <h2 className="diri-title text-ink">Good questions to ask next</h2>
-        <ul className="diri-body mt-2 space-y-1.5 text-ink-secondary">
+        <ul className="diri-body mt-2 flex flex-col gap-1.5 text-ink-secondary">
           {LATER_QUESTIONS.map((q) => <li key={q}>{q}</li>)}
         </ul>
       </section>

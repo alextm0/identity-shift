@@ -21,10 +21,10 @@ export function LookBack({ year, plan, record }: { year: number; plan: PlanningW
   }
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       {plan?.futureIdentity && <IdentityCard year={year} text={plan.futureIdentity} />}
       {plan && goals.length > 0 && (
-        <section aria-labelledby="then-goals" className="space-y-3">
+        <section aria-labelledby="then-goals" className="flex flex-col gap-3">
           <h2 id="then-goals" className="diri-title text-ink">How did each goal end?</h2>
           <YearGoals planId={plan.id} goals={goals} records={record.byGoal} closing />
         </section>
@@ -36,7 +36,7 @@ export function LookBack({ year, plan, record }: { year: number; plan: PlanningW
         </>
       )}
       {plan?.futureYouLetter && (
-        <section aria-labelledby="then-letter" className="space-y-3">
+        <section aria-labelledby="then-letter" className="flex flex-col gap-3">
           <h2 id="then-letter" className="diri-title text-ink">The letter you wrote</h2>
           <p className="diri-body diri-surface-2 rounded-2xl p-5 wrap-anywhere whitespace-pre-wrap text-ink-secondary">{plan.futureYouLetter}</p>
         </section>

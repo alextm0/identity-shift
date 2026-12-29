@@ -96,7 +96,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
       aria-labelledby={`${id}-title`}
       data-unsaved={changed || undefined}
       data-own-bar
-      className="space-y-7"
+      className="flex flex-col gap-6"
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || isSaving || (!changed && open === 0)) return;
         e.preventDefault();
@@ -108,7 +108,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
         {dateName && <p className="diri-body mt-0.5 text-ink-secondary">{dateName}</p>}
       </div>
       {children}
-      <div className="space-y-3">
+      <div className="flex flex-col gap-3">
         <h2 id={`${id}-energy`} className="diri-title text-ink">Energy</h2>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
       </div>
@@ -163,7 +163,7 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
       </div>
       {/* In one place only, so that nothing moves when one is chosen */}
       {(asksBlocker || withProof) && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <h2 id={`${id}-blocker`} className="diri-title text-ink">What got in the way?</h2>
           <BlockerPicker labelledBy={`${id}-blocker`} value={blocker} onChange={setBlocker} />
         </div>

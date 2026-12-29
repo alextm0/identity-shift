@@ -102,8 +102,8 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
         />
       </div>
 
-      <section aria-labelledby="question-title" className="diri-surface-2 space-y-4 rounded-2xl p-5">
-        <div className="space-y-1">
+      <section aria-labelledby="question-title" className="diri-surface-2 flex flex-col gap-4 rounded-2xl p-5">
+        <div className="flex flex-col gap-1">
           <h2 id="question-title" className="diri-caption text-ink-secondary">What you want to find out</h2>
           <Question sprintId={sprint.id} initial={question} />
         </div>
@@ -111,7 +111,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
           const served = goals.find((goal) => goal.id === group.goalId);
           const names = group.promises.map((p) => p.text).join(", ") || group.goalText;
           return (
-            <div key={group.id} className="space-y-1.5 border-t border-border pt-4">
+            <div key={group.id} className="flex flex-col gap-1.5 border-t border-border pt-4">
               <p aria-hidden className="diri-caption wrap-anywhere text-ink-secondary">{sprint.goals.length > 1 ? `Yearly goal for ${names}` : "For this yearly goal"}</p>
               <AttachGoal
                 sprintGoalId={group.id}
@@ -147,7 +147,7 @@ export default async function ExperimentPage({ params }: { params: Promise<{ id:
         </section>
       )}
 
-      <section aria-labelledby="going-title" className="space-y-3">
+      <section aria-labelledby="going-title" className="flex flex-col gap-3">
         <h2 id="going-title" className="diri-title text-ink">{sprint.active ? "How it is going" : "How it went"}</h2>
         <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
           {record.promises.map((promise) => <Days key={promise.id} promise={promise} total={totals[promise.id]} />)}

@@ -23,7 +23,7 @@ export function SoundSettings({ initial }: { initial: UserSettings }) {
     const { sounds, tones } = settings;
 
     return (
-        <div className="space-y-6">
+        <div className="flex flex-col gap-6">
             <div className="diri-surface-2 rounded-2xl">
                 <SettingRow id={`${id}-sounds`} label="Sounds">
                     <Switch
@@ -39,7 +39,7 @@ export function SoundSettings({ initial }: { initial: UserSettings }) {
             {sounds && SOUND_ACTIONS.map((action) => {
                 const { label, icon: Icon } = ACTIONS[action];
                 return (
-                    <fieldset key={action} className="space-y-3">
+                    <fieldset key={action} className="flex flex-col gap-3">
                         <legend className="diri-subtitle mb-3 flex items-center gap-2 text-ink">
                             <Icon className="size-4.5 text-link" strokeWidth={2} aria-hidden />
                             {label}

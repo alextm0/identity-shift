@@ -24,8 +24,8 @@ export default async function ManifestoPage() {
 
   return (
     <FocusShell>
-      <Page className="space-y-12">
-        <div className="space-y-8">
+      <Page className="flex flex-col gap-12">
+        <div className="flex flex-col gap-8">
           <PublicHeader back={signedIn ? { href: "/account/settings", label: "Settings" } : { href: "/", label: "Home" }} />
 
           <header>
@@ -41,7 +41,7 @@ export default async function ManifestoPage() {
           </header>
         </div>
 
-        <section aria-labelledby="ideas-title" className="space-y-4">
+        <section aria-labelledby="ideas-title" className="flex flex-col gap-4">
           <h2 id="ideas-title" className="diri-title text-ink">Six ideas</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {PRINCIPLES.map((idea) => (
@@ -56,7 +56,7 @@ export default async function ManifestoPage() {
           </ul>
         </section>
 
-        <section aria-labelledby="how-title" className="space-y-4">
+        <section aria-labelledby="how-title" className="flex flex-col gap-4">
           <h2 id="how-title" className="diri-title text-ink">How it works</h2>
           <ol>
             {RHYTHM.map((step, i) => {
@@ -77,7 +77,7 @@ export default async function ManifestoPage() {
           </ol>
         </section>
 
-        <Button asChild size="lg" className="w-full sm:w-auto">
+        <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
           <Link href={signedIn ? "/dashboard" : "/auth/sign-up"}>{signedIn ? "Open today" : "Start one experiment"}</Link>
         </Button>
       </Page>

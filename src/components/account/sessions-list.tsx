@@ -102,7 +102,7 @@ export function SessionsList({ currentId }: { currentId: string }) {
     }
 
     return (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
             <h3 className="diri-body text-ink">Active sessions</h3>
             <div className="diri-surface-2 rounded-2xl">{content}</div>
             {sessions !== null && sessions.length > 1 && (

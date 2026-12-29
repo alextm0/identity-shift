@@ -35,7 +35,7 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           title="One experiment at a time"
           description={`“${open.name}” is still open. End it first and decide: persist, pause or pivot.`}
         />
-        <Button asChild size="lg">
+        <Button className="self-start" asChild size="lg">
           <Link href="/dashboard/sprint">Go to the experiment</Link>
         </Button>
       </Page>

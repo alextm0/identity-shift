@@ -51,7 +51,7 @@ export function GoalDetailsStep() {
                         </div>
                     )}
 
-                    <section aria-labelledby="goal-title" className="space-y-6">
+                    <section aria-labelledby="goal-title" className="flex flex-col gap-6">
                         <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface-2 bg-linear-135 from-primary/24 to-primary/6 p-4">
                             <AreaTile area={goal.category} className="size-12 bg-primary text-primary-foreground" />
                             <div className="min-w-0">
@@ -62,7 +62,7 @@ export function GoalDetailsStep() {
                         <WizardTextarea
                             key={`done-${goal.id}`}
                             id="definitionOfDone"
-                            label={<span className="flex items-center gap-2"><Flag className="size-4.5 text-status-active-ink" strokeWidth={2} aria-hidden />I’ll know I made it when…</span>}
+                            label={<span className="flex items-center gap-2"><Flag className="size-4.5 shrink-0 text-status-active-ink" strokeWidth={2} aria-hidden />I’ll know I made it when…</span>}
                             value={goal.definitionOfDone || ""}
                             onChange={(definitionOfDone) => updateAnnualGoalDetails(goal.id, { definitionOfDone })}
                             maxLength={1000}
@@ -71,7 +71,7 @@ export function GoalDetailsStep() {
                         <WizardTextarea
                             key={`why-${goal.id}`}
                             id="whyMatters"
-                            label={<span className="flex items-center gap-2"><Heart className="size-4.5 text-link" strokeWidth={2} aria-hidden />I want it because…</span>}
+                            label={<span className="flex items-center gap-2"><Heart className="size-4.5 shrink-0 text-link" strokeWidth={2} aria-hidden />I want it because…</span>}
                             value={goal.whyMatters || ""}
                             onChange={(whyMatters) => updateAnnualGoalDetails(goal.id, { whyMatters })}
                             maxLength={1000}

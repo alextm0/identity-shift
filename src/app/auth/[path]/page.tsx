@@ -36,7 +36,7 @@ export default async function AuthPage({ params }: AuthPageProps) {
     return (
         <FocusShell>
             <PublicHeader />
-            <div className="mx-auto flex w-full max-w-sm flex-1 flex-col space-y-6 pt-8 md:justify-center md:pt-0 md:pb-20">
+            <div className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 pt-8 md:justify-center md:pt-0 md:pb-20">
                 <PageHeader title={screen.title} description={screen.description} />
                 {screen.form}
             </div>

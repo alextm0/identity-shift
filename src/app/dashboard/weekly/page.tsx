@@ -19,14 +19,14 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const range = `${formatDay(week.from, "MMM d")} to ${formatDay(week.to, week.from.slice(0, 7) === week.to.slice(0, 7) ? "d" : "MMM d")}`;
 
   return (
-    <Page className="space-y-6 md:max-w-4xl">
+    <Page className="flex flex-col gap-6 md:max-w-4xl">
       <PageHeader title={after ? range : "This week"} description={after ? undefined : range}>
         <PeriodNav unit="week" before={before} after={after} />
       </PageHeader>
       {week.total.target > 0 && <KeptHero label="Kept this week" total={week.total} facts={periodFacts(week)} />}
       <WeekGrid key={current} week={week} today={today} />
       {week.promises.length === 0 && !after && (
-        <Button asChild size="lg" className="w-full sm:w-auto">
+        <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
           <Link href="/dashboard/start">Start an experiment</Link>
         </Button>
       )}

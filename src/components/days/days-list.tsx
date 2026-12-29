@@ -109,8 +109,12 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
         </div>
       )}
 
+      <p aria-live="polite" className="sr-only">
+        {view !== "wins" && wanted ? (found.length === 0 ? "No day mentions that" : `${found.length} ${found.length === 1 ? "day" : "days"} found`) : ""}
+      </p>
+
       {view === "wins" ? <Wins days={days} onOpen={setOpen} /> : wanted ? (
-        <section aria-live="polite" className="space-y-3">
+        <section className="flex flex-col gap-3">
           <h2 className="diri-body text-ink-secondary">
             {found.length === 0 ? `No day mentions “${wanted}”` : `${found.length} ${found.length === 1 ? "day" : "days"}`}
           </h2>
@@ -127,13 +131,13 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
             </ul>
           )}
           {found.length > foundShown && (
-            <Button variant="outline" onClick={() => setFoundShown(foundShown + FOUND_AT_ONCE)}>Show more</Button>
+            <Button className="self-start" variant="outline" onClick={() => setFoundShown(foundShown + FOUND_AT_ONCE)}>Show more</Button>
           )}
         </section>
       ) : (
         <>
           {months.slice(0, shown).map((month) => (
-            <section key={month.key} aria-labelledby={`month-${month.key}`} className="space-y-3">
+            <section key={month.key} aria-labelledby={`month-${month.key}`} className="flex flex-col gap-3">
               <MonthTitle month={month.key} />
               {/* A card for each week, so that a month can be read at a glance */}
               {weeksOf(month.days).map((week) => (
@@ -144,7 +148,7 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
             </section>
           ))}
           {months.length > shown && (
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setShown(shown + MONTHS_AT_ONCE)}>Show earlier months</Button>
+            <Button variant="outline" className="w-full sm:w-auto sm:self-start" onClick={() => setShown(shown + MONTHS_AT_ONCE)}>Show earlier months</Button>
           )}
         </>
       )}

@@ -86,7 +86,7 @@ export function AppearanceSettings() {
     const grid = { name: `${id}-theme`, disabled: editing, onChoose: choose };
 
     return (
-        <section aria-labelledby={`${id}-title`} className="space-y-3">
+        <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
             <h2 id={`${id}-title`} className="sr-only">Appearance</h2>
             <div className="diri-surface-2 rounded-2xl">
                 <div className="divide-y divide-border">

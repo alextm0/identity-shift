@@ -56,6 +56,7 @@ function calculateSprintMetrics(sprint: SprintWithDetails, now: Date) {
  * - Recent daily logs (last 7 days)
  */
 // _dayKey only varies the cache key so a new day never serves yesterday's numbers.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt: number, _dayKey?: string) => {
     const now = subHours(appNow(timeZone), dayStartsAt);
     const todayKey = format(now, 'yyyy-MM-dd');

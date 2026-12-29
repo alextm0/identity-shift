@@ -56,9 +56,9 @@ export async function LandingPage() {
                     )}
                 </PublicHeader>
 
-                <main className="space-y-16 md:space-y-24">
+                <main className="flex flex-col gap-16 md:gap-24">
                     <div className={`${columns} gap-y-10 md:pt-6`}>
-                        <div className="lg:pt-7">
+                        <div className="lg:pt-8">
                             <h1 className="diri-display text-pretty text-ink">See what you actually did.</h1>
                             <p className="diri-body mt-2 max-w-sm text-ink-secondary">
                                 Pick one small thing, do it for a few weeks, and mark each day kept or not kept. It takes

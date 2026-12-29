@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, FormLink, SubmitButton } from './form-parts';
@@ -37,7 +36,7 @@ export function ForgotPasswordForm() {
 
     if (sent) {
         return (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
                 <p role="status" className="diri-body text-ink">
                     If an account exists for that email, a reset link is on its way. The link expires after a short time.
                 </p>
@@ -47,8 +46,8 @@ export function ForgotPasswordForm() {
     }
 
     return (
-        <div className="space-y-4">
-            <form method="post" onSubmit={handleSubmit} className="space-y-5">
+        <div className="flex flex-col gap-4">
+            <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <Field id="email" label="Email" name="email" type="email" autoComplete="email" placeholder="m@example.com" required />
                 <FormError message={error} />
                 <SubmitButton pending={isLoading}>Send reset link</SubmitButton>
@@ -70,7 +69,6 @@ function resetErrorMessage(err: unknown): string {
 
 /** Step 2: opened from the emailed link (?token=...). Sets the new password. */
 export function ResetPasswordForm() {
-    const router = useRouter();
     const [token, setToken] = React.useState<string | null>(null);
     const [linkError, setLinkError] = React.useState<string | null>(null);
     const [isLoading, setIsLoading] = React.useState(false);
@@ -117,16 +115,16 @@ export function ResetPasswordForm() {
 
     if (done) {
         return (
-            <div className="space-y-6">
+            <div className="flex flex-col gap-6">
                 <p role="status" className="diri-body text-ink">Password updated. Sign in with the new one.</p>
-                <Button size="lg" className="w-full" onClick={() => router.push('/auth/sign-in')}>Sign in</Button>
+                <Button asChild size="lg" className="w-full"><Link href='/auth/sign-in'>Sign in</Link></Button>
             </div>
         );
     }
 
     if (linkError) {
         return (
-            <div className="space-y-6">
+            <div className="flex flex-col gap-6">
                 <FormError message={linkError} />
                 <Button asChild size="lg" className="w-full">
                     <Link href="/auth/forgot-password">Request a new link</Link>
@@ -136,7 +134,7 @@ export function ResetPasswordForm() {
     }
 
     return (
-        <form method="post" onSubmit={handleSubmit} className="space-y-5">
+        <form method="post" onSubmit={handleSubmit} className="flex flex-col gap-5">
             <Field
                 id="password"
                 label="New password"

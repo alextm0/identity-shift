@@ -71,14 +71,14 @@ function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAd
   const [open, setOpen] = useState<number | null>(null);
 
   return (
-    <section className="space-y-3">
+    <section className="flex flex-col gap-3">
       <h3 className="diri-body font-medium wrap-anywhere text-ink">{watch(`goals.${goalIndex}.goalText`)}</h3>
       {fields.length > 0 && (
-        <ul className="space-y-6">
+        <ul className="flex flex-col gap-6">
           {fields.map((field, i) => {
             const promise = promises[i];
             return promise && (
-              <li key={field.id} className="space-y-3">
+              <li key={field.id} className="flex flex-col gap-3">
                 <PromisePreview promise={promise} index={before + i} />
                 {open === i && (
                   <PromiseBlocks
@@ -102,7 +102,7 @@ function GoalPromiseSection({ goalIndex, control, watch, setValue, before, canAd
         </ul>
       )}
       {canAdd && (
-        <Button type="button" variant="outline" onClick={() => { append(newPromise()); setOpen(fields.length); }}>
+        <Button className="self-start" type="button" variant="outline" onClick={() => { append(newPromise()); setOpen(fields.length); }}>
           <Plus className="size-4" aria-hidden /> Add a promise
         </Button>
       )}
@@ -288,9 +288,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
         >
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
             {step === 1 && (
-              <div className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor={`${id}-name`} className="block">Name</Label>
                     <Input
                       id={`${id}-name`}
@@ -305,11 +305,11 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0 flex flex-col gap-2">
                       <Label htmlFor={`${id}-start`} className="block">Start</Label>
                       <Input id={`${id}-start`} type="date" {...form.register("startDate")} aria-invalid={!!errors.startDate} />
                     </div>
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0 flex flex-col gap-2">
                       <Label htmlFor={`${id}-end`} className="block">End</Label>
                       <Input id={`${id}-end`} type="date" {...form.register("endDate")} aria-invalid={!!errors.endDate} />
                     </div>
@@ -322,12 +322,12 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
                 </div>
 
                 {annualGoals.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     <p id={`${id}-goals`} className="diri-body font-medium text-ink">
                       Goals from your yearly plan <span className="font-normal text-ink-muted">3 at most</span>
                     </p>
                     <FluidHoverList pillRadius={8} className="diri-surface-2 rounded-2xl p-1.5">
-                      <div role="group" aria-labelledby={`${id}-goals`} className="space-y-0.5">
+                      <div role="group" aria-labelledby={`${id}-goals`} className="flex flex-col gap-0.5">
                         {annualGoals.map((goal) => {
                           const isSelected = goalFields.some((g) => g.goalId === goal.id);
                           return (
@@ -366,8 +366,8 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
             )}
 
             {step === 2 && (
-              <div className="space-y-6">
-                <div className="space-y-1">
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-1">
                   <p className="diri-body text-ink-secondary">At least one promise per goal. Each is either kept or not.</p>
                   <p className="diri-caption tabular-nums text-ink-secondary" aria-live="polite">{promiseCount} of {promiseLimit} promises</p>
                 </div>
@@ -388,7 +388,7 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
             )}
 
             {values && (
-              <div className="space-y-5">
+              <div className="flex flex-col gap-5">
                 <div>
                   <p className="diri-title wrap-anywhere text-ink">{values.name}</p>
                   <p className="diri-body tabular-nums text-ink-secondary">
@@ -397,9 +397,9 @@ export function SprintForm({ sprintToEdit, annualGoals = [], iconOnly = false, e
                 </div>
                 <div className="divide-y divide-border border-t border-border">
                   {values.goals.map((goal) => (
-                    <div key={goal.goalId} className="space-y-2 py-4 last:pb-0">
+                    <div key={goal.goalId} className="flex flex-col gap-2 py-4 last:pb-0">
                       <p className="diri-caption text-ink-muted">{goal.goalText}</p>
-                      <ul className="space-y-2">
+                      <ul className="flex flex-col gap-2">
                         {goal.promises.map((p, i) => (
                           <li key={i} className="diri-body flex items-baseline justify-between gap-4">
                             <span className="min-w-0 wrap-anywhere text-ink">{p.text}</span>

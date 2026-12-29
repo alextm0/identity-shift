@@ -10,7 +10,7 @@ async function main() {
 
     try {
         // 1. Check connection
-        const result = await sql`SELECT 1 as connection_test`;
+        await sql`SELECT 1 as connection_test`;
         console.log('Connection: SUCCESS');
 
         // 2. Check users table

@@ -53,7 +53,7 @@ export function EditableLine({ initial, empty, label, what, placeholder, maxLeng
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} className="flex flex-col gap-3">
       <Input
         aria-label={label}
         autoFocus

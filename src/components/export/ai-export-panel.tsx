@@ -49,7 +49,7 @@ export function AiExportPanel({ record }: { record: AiExportData }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <Segmented label="Period" value={days} options={PERIODS} onChange={setDays} />
       {hasJournal && (
         <div className="diri-surface-2 rounded-2xl">
@@ -71,7 +71,7 @@ export function AiExportPanel({ record }: { record: AiExportData }) {
         <summary className="diri-body flex min-h-11 list-none items-center justify-between rounded-2xl px-4 text-ink [&::-webkit-details-marker]:hidden">
           See exactly what is shared
           <ChevronRight
-            className="size-4 text-ink-muted transition-transform duration-140 group-open:rotate-90"
+            className="shrink-0 size-4 text-ink-muted transition-transform duration-140 group-open:rotate-90"
             strokeWidth={1.75}
             aria-hidden
           />

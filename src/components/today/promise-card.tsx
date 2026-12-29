@@ -169,7 +169,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         }}
         left={{ label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
         className={cn(
-          'cursor-pointer space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
+          'cursor-pointer flex flex-col gap-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
           kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
         )}
       >
@@ -193,7 +193,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
             {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
             {settings.showStreaks && card.streak.current > 1 && (
               <p className={cn('diri-caption flex items-center gap-1 tabular-nums', kept ? 'text-white' : 'text-ink')}>
-                <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
+                <Flame className={cn('size-3.5 shrink-0', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
                 {card.streak.current} {card.streak.unit}s in a row
               </p>
             )}
