@@ -106,7 +106,10 @@ export function AuthForm({ type }: AuthFormProps) {
                 {isSignIn ? (
                     <FormLink href="/auth/sign-up" lead="New here?">Create an account</FormLink>
                 ) : (
-                    <FormLink href="/auth/sign-in" lead="Already have an account?">Sign in</FormLink>
+                    <>
+                        <FormLink href="/auth/sign-in" lead="Already have an account?">Sign in</FormLink>
+                        <FormLink href="/privacy" lead="What is kept?">Privacy</FormLink>
+                    </>
                 )}
             </div>
         </div>

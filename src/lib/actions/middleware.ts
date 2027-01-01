@@ -273,13 +273,16 @@ export function createActionWithoutValidation<TOutput, TArgs extends unknown[] =
     action: (userId: string, ...args: TArgs) => Promise<ActionResult<TOutput>>,
     options?: CreateActionOptions
 ) {
-    return withErrorHandling(
+    const run = withErrorHandling(
         withAuth(
             action,
             options
         ),
         options?.errorMessage || "Action failed"
     );
+    if (!options?.returnErrors) return run;
+
+    return (...args: TArgs) => returningErrors(() => run(...args), options.errorMessage);
 }
 
 /**

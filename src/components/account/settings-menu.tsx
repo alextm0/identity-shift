@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-    BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, TreePalm, UserRound, Volume2, type LucideIcon,
+    BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, ShieldCheck, TreePalm, UserRound, Volume2, type LucideIcon,
 } from 'lucide-react';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
@@ -48,6 +48,7 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
         items: [
             { label: 'Search the app', icon: Search, tone: 'bg-(--chart-1)', searches: true, keywords: 'command palette find jump' },
             { label: 'Manifesto', icon: BookOpen, tone: 'bg-(--chart-3)', href: '/docs', keywords: 'ideas about help principles' },
+            { label: 'Privacy', icon: ShieldCheck, tone: 'bg-(--chart-4)', href: '/privacy', keywords: 'data delete account cookies who can see' },
             { label: 'Account', icon: UserRound, tone: 'bg-(--chart-2)', href: '/account/settings/account', keywords: 'profile name email password security sign out sessions' },
         ],
     },

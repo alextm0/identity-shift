@@ -38,7 +38,7 @@ export function proxy(request: NextRequest) {
         : (request.cookies.get("__Secure-neon-auth.session_token")?.value || request.cookies.get("neon-auth.session_token")?.value);
 
     // List of public paths that don't need auth
-    const isPublicPath = request.nextUrl.pathname.startsWith('/auth') || ['/', '/docs'].includes(request.nextUrl.pathname);
+    const isPublicPath = request.nextUrl.pathname.startsWith('/auth') || ['/', '/docs', '/privacy'].includes(request.nextUrl.pathname);
 
     if (!token && !isPublicPath) {
         return NextResponse.redirect(new URL('/auth/sign-in', request.url));

@@ -23,6 +23,7 @@ describe('the settings menu', () => {
             ['Import', '/dashboard/import'],
             ['Export for AI', '/dashboard/export'],
             ['Manifesto', '/docs'],
+            ['Privacy', '/privacy'],
             ['Account', '/account/settings/account'],
         ]);
         expect(within(screen.getByRole('list', { name: 'Your data' })).getByRole('button', { name: 'Backup (JSON)' })).toBeEnabled();

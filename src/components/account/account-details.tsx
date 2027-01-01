@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { DeleteAccount } from './delete-account';
 import { LogoutAllButton } from './logout-all-button';
 import { LogoutButton } from './logout-button';
 import { SessionsList } from './sessions-list';
@@ -40,6 +41,8 @@ export function AccountDetails({ name, email, sessionId }: { name: string; email
                     <LogoutAllButton />
                 </div>
             </section>
+
+            <DeleteAccount email={email} />
         </>
     );
 }
