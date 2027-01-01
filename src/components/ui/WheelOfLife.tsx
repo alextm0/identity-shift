@@ -2,7 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
-import { DIMENSION_LABELS, type LifeDimension } from "@/lib/validators/yearly-review";
+import { DIMENSION_LABELS, type AnyLifeDimension } from "@/lib/validators/yearly-review";
 import { WEAK_DIMENSION_THRESHOLD, STRONG_DIMENSION_THRESHOLD, WHEEL_MIN_VALUE, WHEEL_MAX_VALUE } from "@/lib/constants/thresholds";
 
 interface WheelOfLifeProps {
@@ -70,7 +70,7 @@ export function WheelOfLife({
     const value = values[dimension] || 0;
     return {
       dimension,
-      label: (useDimensionLabels && DIMENSION_LABELS[dimension as LifeDimension]) || dimension,
+      label: (useDimensionLabels && DIMENSION_LABELS[dimension as AnyLifeDimension]) || dimension,
       angle: i * step - Math.PI / 2,
       value,
       target: targetValues ? targetValues[dimension] || value : null,

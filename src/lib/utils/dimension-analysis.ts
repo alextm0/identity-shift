@@ -1,8 +1,8 @@
-import { DIMENSION_LABELS, LIFE_DIMENSIONS, type LifeDimension } from "@/lib/validators/yearly-review";
+import { DIMENSION_LABELS, LIFE_DIMENSIONS, SPARK_DIMENSIONS, type AnyLifeDimension } from "@/lib/validators/yearly-review";
 import { STRONG_DIMENSION_THRESHOLD, WEAK_DIMENSION_THRESHOLD, DEFAULT_RATING } from "@/lib/constants/review";
 
 export interface DimensionInfo {
-  key: LifeDimension;
+  key: AnyLifeDimension;
   label: string;
   score: number;
 }
@@ -20,7 +20,7 @@ export interface DimensionAnalysis {
  * @returns Analysis object with weak, strong, and sorted dimensions
  */
 export function analyzeDimensions(ratings: Record<string, number>): DimensionAnalysis {
-  const dimensions = Object.entries(ratings) as [LifeDimension, number][];
+  const dimensions = Object.entries(ratings) as [AnyLifeDimension, number][];
   const sortedDimensions = dimensions
     .sort((a, b) => a[1] - b[1])
     .map(([dim, score]) => ({
@@ -51,9 +51,13 @@ export function analyzeDimensions(ratings: Record<string, number>): DimensionAna
  * @param ratings - Partial or complete ratings
  * @returns Complete ratings record with defaults
  */
-export function prepareWheelValues(ratings: Record<string, number>): Record<string, number> {
+export function prepareWheelValues(
+  ratings: Record<string, number>,
+  preset: "classic" | "spark" = "classic"
+): Record<string, number> {
+  const dims = preset === "spark" ? SPARK_DIMENSIONS : LIFE_DIMENSIONS;
   const wheelValues: Record<string, number> = {};
-  LIFE_DIMENSIONS.forEach((dim) => {
+  dims.forEach((dim) => {
     wheelValues[dim] = ratings[dim] || DEFAULT_RATING;
   });
   return wheelValues;

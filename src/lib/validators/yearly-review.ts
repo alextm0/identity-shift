@@ -2,7 +2,7 @@ import { z } from "zod";
 import { sanitizeText } from "@/lib/sanitize";
 
 /**
- * Life dimensions for the wheel of life review
+ * Life dimensions for the classic 8-area wheel of life review
  */
 export const LIFE_DIMENSIONS = [
     "health",
@@ -18,9 +18,30 @@ export const LIFE_DIMENSIONS = [
 export type LifeDimension = typeof LIFE_DIMENSIONS[number];
 
 /**
+ * Spark / Annual Reset 10-area wheel of life dimensions
+ */
+export const SPARK_DIMENSIONS = [
+    "body",
+    "mind",
+    "soul",
+    "romance",
+    "family",
+    "friends",
+    "mission",
+    "money",
+    "growth",
+    "joy",
+] as const;
+
+export type SparkDimension = typeof SPARK_DIMENSIONS[number];
+
+export const ALL_DIMENSIONS = [...new Set([...LIFE_DIMENSIONS, ...SPARK_DIMENSIONS])] as const;
+export type AnyLifeDimension = (typeof ALL_DIMENSIONS)[number];
+
+/**
  * Dimension labels for display
  */
-export const DIMENSION_LABELS: Record<LifeDimension, string> = {
+export const DIMENSION_LABELS: Record<AnyLifeDimension, string> = {
     health: "Health",
     mental_clarity: "Mental clarity",
     career: "Career",
@@ -29,6 +50,15 @@ export const DIMENSION_LABELS: Record<LifeDimension, string> = {
     romance: "Romance",
     finances: "Finances",
     recreation: "Recreation",
+    body: "Body",
+    mind: "Mind",
+    soul: "Heart & soul",
+    family: "Family",
+    friends: "Friends",
+    mission: "Mission",
+    money: "Money",
+    growth: "Growth",
+    joy: "Joy",
 };
 
 /**
@@ -48,9 +78,8 @@ export const WheelRatingsSchema = z.record(
     z.number().min(1).max(10)
 ).refine(
     (data) => {
-        // Only validate keys that are actually LIFE_DIMENSIONS
         const keys = Object.keys(data);
-        return keys.every(key => LIFE_DIMENSIONS.includes(key as LifeDimension));
+        return keys.every(key => (ALL_DIMENSIONS as readonly string[]).includes(key));
     },
     { message: "Invalid dimension key" }
 );
@@ -67,7 +96,7 @@ export const WheelAuditSchema = z.record(
 ).refine(
     (data) => {
         const keys = Object.keys(data);
-        return keys.every(key => LIFE_DIMENSIONS.includes(key as LifeDimension));
+        return keys.every(key => (ALL_DIMENSIONS as readonly string[]).includes(key));
     },
     { message: "Invalid dimension key" }
 );

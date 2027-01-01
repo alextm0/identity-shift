@@ -8,10 +8,12 @@ interface BetPromise {
 }
 
 /** The number of days a bet is made out of: those with something due, or the times planned when all are weekly. */
-export function betScale(promises: BetPromise[], weeks: number, firstDay: Date): number {
+export function betScale(promises: BetPromise[], weeks: number, firstDay: Date, exactDays?: number): number {
+  const totalDays = exactDays ?? weeks * 7;
+  const effectiveWeeks = Math.ceil(totalDays / 7);
   const daily = promises.filter((p) => p.type !== "weekly");
-  if (daily.length === 0) return Math.min(weeks * 7, weeks * Math.max(0, ...promises.map((p) => p.weeklyTarget ?? 3)));
-  return Array.from({ length: weeks * 7 }, (_, i) => addDays(firstDay, i).getDay())
+  if (daily.length === 0) return Math.min(totalDays, effectiveWeeks * Math.max(0, ...promises.map((p) => p.weeklyTarget ?? 3)));
+  return Array.from({ length: totalDays }, (_, i) => addDays(firstDay, i).getDay())
     .filter((weekday) => daily.some((p) => !p.scheduleDays?.length || p.scheduleDays.includes(weekday))).length;
 }
 

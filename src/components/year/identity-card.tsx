@@ -6,7 +6,7 @@ export function IdentityCard({ year, text, href }: { year: number; text: string;
   const words = (
     <span className="min-w-0 flex-1">
       <span className="diri-caption block font-medium text-link">In December {year}, I’m the kind of person who…</span>
-      <span className="diri-display mt-1.5 line-clamp-6 block wrap-anywhere text-pretty text-ink">{text}</span>
+      <span className="mt-1.5 line-clamp-6 block text-[19px] leading-[1.35] font-medium tracking-[-0.015em] wrap-anywhere text-pretty text-ink">{text}</span>
     </span>
   );
   const look = "flex items-center gap-3 rounded-2xl border border-border bg-surface-2 bg-linear-135 from-primary/24 to-primary/4 p-5";
