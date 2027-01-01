@@ -16,7 +16,7 @@ const KEY = (day: number) => format(addDays(START, day), 'yyyy-MM-dd');
 /** `kept` holds the days since the start on which it was kept. */
 const PROMISES = [
     { text: 'Read 10 pages before bed', type: 'daily', weeklyTarget: null, kept: [0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18] },
-    { text: 'Walk for 20 minutes', type: 'weekly', weeklyTarget: 3, kept: [1, 3, 6, 8, 11, 13, 15, 17, 19] },
+    { text: 'Walk for 20 minutes', type: 'weekly', weeklyTarget: 3, kept: [1, 3, 6, 8, 11, 13, 15, 19] },
 ].map(({ kept, ...promise }) => ({ promise: { ...promise, id: promise.text }, keys: new Set(kept.map(KEY)) }));
 
 const parts = PROMISES.map(({ promise }) => ({ promise, sprint: EXPERIMENT }));

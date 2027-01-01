@@ -37,7 +37,13 @@ export const metadata: Metadata = {
   keywords: ['habit tracking', 'progress tracker', 'accountability', 'goals', 'identity shift', 'productivity'],
   authors: [{ name: 'Identity Shifter' }],
   creator: 'Identity Shifter',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  // A link preview has to name the picture by a full address.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : 'http://localhost:3000'),
+  ),
   openGraph: {
     type: 'website',
     locale: 'en_US',

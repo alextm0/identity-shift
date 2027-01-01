@@ -66,10 +66,10 @@ export const config = {
          * - api (API routes)
          * - _next/static (static files)
          * - _next/image (image optimization files)
-         * - favicon.ico, icons and the web app manifest (fetched without cookies)
+         * - favicon.ico, icons, the link preview and the web app manifest (fetched without cookies)
          */
         {
-            source: '/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|icon-|apple-icon).*)',
+            source: '/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|icon-|apple-icon|opengraph-image).*)',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },
