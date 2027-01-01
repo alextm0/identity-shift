@@ -87,6 +87,9 @@ export async function LandingPage() {
                         text="Other people using the app cannot see it. You can export all of it at any time."
                     >
                         {start}
+                        <Link href="/privacy" className="diri-focus diri-body ml-4 inline-flex min-h-11 items-center rounded-lg text-link underline-offset-4 hover:underline max-sm:ml-0">
+                            What is kept and how to delete it
+                        </Link>
                     </Part>
                 </main>
             </Page>

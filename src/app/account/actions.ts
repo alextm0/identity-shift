@@ -3,7 +3,9 @@
 import { db } from "@/lib/db";
 import { session } from "@/lib/db/schema";
 import { eq, ne, and } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { cookies } from "next/headers";
+import { deleteAccountData } from "@/data-access/account";
 import { createActionWithoutValidation } from "@/lib/actions/middleware";
 import { success } from "@/lib/actions/result";
 import { BusinessRuleError } from "@/lib/errors";
@@ -86,5 +88,33 @@ export const revokeOtherSessionsAction = createActionWithoutValidation(
     },
     {
         errorMessage: "Failed to revoke other sessions"
+    }
+);
+
+/** Every tag under which something a person wrote may be cached. */
+const CACHED = ["active-sprint", "daily-logs", "dashboard", "imports", "planning", "reviews", "settings", "sprints", "yearly-reviews"];
+
+/** Removes the account and everything in it. The person types their email to say they mean it. */
+export const deleteAccountAction = createActionWithoutValidation<void, [string]>(
+    async (userId, typed) => {
+        const { user } = await getRequiredSession();
+        if (String(typed).trim().toLowerCase() !== user.email.toLowerCase()) {
+            throw new BusinessRuleError("That is not the email of this account.");
+        }
+
+        await deleteAccountData(userId, user.email);
+
+        for (const tag of CACHED) revalidateTag(tag, { expire: 0 });
+        // The session is gone with the account, so the browser forgets it too
+        const jar = await cookies();
+        for (const { name } of jar.getAll()) {
+            if (name.includes("neon-auth")) jar.set(name, "", { maxAge: 0, path: "/", secure: name.startsWith("__Secure-"), httpOnly: true });
+        }
+        return success(undefined);
+    },
+    {
+        errorMessage: "Could not delete the account. Nothing was removed.",
+        returnErrors: true,
+        rateLimit: { key: "delete-account", limit: 5, windowMs: 60_000 },
     }
 );
