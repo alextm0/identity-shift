@@ -29,8 +29,17 @@ describe('the day on Today', () => {
     );
 
     it('keeps one column when nothing stands beside the promises', () => {
-        const { container } = show([card('Write')]);
+        const { container } = show([card('Write', {})]);
         expect(container.firstElementChild).not.toHaveClass('xl:grid');
+    });
+
+    it('stands them beside the promises on a wide screen', () => {
+        const { container } = render(
+            <TodayBoard promises={[card('Write', {})]} strip={[]} streak={{ current: 0, best: 0 }} day="2026-12-23" settings={DEFAULT_SETTINGS}
+                line={{ energy: null, win: '', noticed: '', more: false }}><p>Beside</p></TodayBoard>
+        );
+        expect(container.firstElementChild).toHaveClass('xl:grid');
+        expect(screen.getByText('Beside')).toBeInTheDocument();
     });
 
     it('is not all kept when something to avoid happened', () => {
