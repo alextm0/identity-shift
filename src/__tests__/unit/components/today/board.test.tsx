@@ -28,6 +28,11 @@ describe('the day on Today', () => {
             line={{ energy: null, win: '', noticed: '', more: false }} />
     );
 
+    it('keeps one column when nothing stands beside the promises', () => {
+        const { container } = show([card('Write')]);
+        expect(container.firstElementChild).not.toHaveClass('xl:grid');
+    });
+
     it('is not all kept when something to avoid happened', () => {
         show([card('Write', { keptToday: true }), card('Scroll', { kind: 'avoid', dueToday: false, brokenToday: true })]);
         expect(screen.queryByText('Everything kept')).toBeNull();
