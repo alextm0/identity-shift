@@ -108,7 +108,10 @@ export const deleteAccountAction = createActionWithoutValidation<void, [string]>
         // The session is gone with the account, so the browser forgets it too
         const jar = await cookies();
         for (const { name } of jar.getAll()) {
-            if (name.includes("neon-auth")) jar.set(name, "", { maxAge: 0, path: "/", secure: name.startsWith("__Secure-"), httpOnly: true });
+            if (!name.includes("neon-auth")) continue;
+            // Neon Auth sets the secure ones as partitioned, and a browser keeps one that is not cleared the same way
+            const secure = name.startsWith("__Secure-");
+            jar.set(name, "", { maxAge: 0, path: "/", httpOnly: true, secure, ...(secure && { sameSite: "none", partitioned: true }) });
         }
         return success(undefined);
     },
