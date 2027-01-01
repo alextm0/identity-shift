@@ -43,7 +43,7 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
         })}
       </svg>
       <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-        {off && parts.length === 0 && <TreePalm className="size-9 text-ink-secondary" strokeWidth={1.5} />}
+        {off && parts.length === 0 && <TreePalm className="size-9 shrink-0 text-ink-secondary" strokeWidth={1.5} />}
         {parts.length > 0 && (
           <span className="diri-display tabular-nums text-ink">
             {kept}<span className="text-ink-secondary">/{parts.length}</span>

@@ -677,6 +677,16 @@ body {
 }
 
 @layer base {
+  p {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
   :where(a, button, summary, [role="button"], [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring-solid);
     outline-offset: 2px;

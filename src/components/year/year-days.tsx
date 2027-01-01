@@ -107,8 +107,12 @@ export function YearDays({ days, daysLogged, daysMissed }: { days: YearDay[]; da
         ))}
       </ul>
 
+      <p aria-live="polite" className="sr-only">
+        {show === "wins" && open ? `Wins of ${formatDay(`${open.key}-01`, "MMMM")}` : ""}
+      </p>
+
       {show === "wins" && (open ? (
-        <div aria-live="polite" className="space-y-2 pt-2">
+        <div className="space-y-2 pt-2">
           <h3 className="diri-body text-ink-secondary">{formatDay(`${open.key}-01`, "MMMM")}</h3>
           <ul className="diri-surface-2 divide-y divide-border rounded-2xl">
             {open.wins.map(({ key, win }) => (

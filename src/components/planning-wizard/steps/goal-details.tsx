@@ -62,7 +62,7 @@ export function GoalDetailsStep() {
                         <WizardTextarea
                             key={`done-${goal.id}`}
                             id="definitionOfDone"
-                            label={<span className="flex items-center gap-2"><Flag className="size-4.5 text-status-active-ink" strokeWidth={2} aria-hidden />I’ll know I made it when…</span>}
+                            label={<span className="flex items-center gap-2"><Flag className="size-4.5 shrink-0 text-status-active-ink" strokeWidth={2} aria-hidden />I’ll know I made it when…</span>}
                             value={goal.definitionOfDone || ""}
                             onChange={(definitionOfDone) => updateAnnualGoalDetails(goal.id, { definitionOfDone })}
                             maxLength={1000}
@@ -71,7 +71,7 @@ export function GoalDetailsStep() {
                         <WizardTextarea
                             key={`why-${goal.id}`}
                             id="whyMatters"
-                            label={<span className="flex items-center gap-2"><Heart className="size-4.5 text-link" strokeWidth={2} aria-hidden />I want it because…</span>}
+                            label={<span className="flex items-center gap-2"><Heart className="size-4.5 shrink-0 text-link" strokeWidth={2} aria-hidden />I want it because…</span>}
                             value={goal.whyMatters || ""}
                             onChange={(whyMatters) => updateAnnualGoalDetails(goal.id, { whyMatters })}
                             maxLength={1000}

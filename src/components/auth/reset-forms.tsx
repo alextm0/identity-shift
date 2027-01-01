@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
 import { Button } from '@/components/ui/button';
 import { Field, FormError, FormLink, SubmitButton } from './form-parts';
@@ -70,7 +69,6 @@ function resetErrorMessage(err: unknown): string {
 
 /** Step 2: opened from the emailed link (?token=...). Sets the new password. */
 export function ResetPasswordForm() {
-    const router = useRouter();
     const [token, setToken] = React.useState<string | null>(null);
     const [linkError, setLinkError] = React.useState<string | null>(null);
     const [isLoading, setIsLoading] = React.useState(false);
@@ -119,7 +117,7 @@ export function ResetPasswordForm() {
         return (
             <div className="space-y-6">
                 <p role="status" className="diri-body text-ink">Password updated. Sign in with the new one.</p>
-                <Button size="lg" className="w-full" onClick={() => router.push('/auth/sign-in')}>Sign in</Button>
+                <Button asChild size="lg" className="w-full"><Link href='/auth/sign-in'>Sign in</Link></Button>
             </div>
         );
     }

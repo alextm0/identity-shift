@@ -109,8 +109,12 @@ export function DaysList({ days, today, initialView = "all" }: { days: DayRecord
         </div>
       )}
 
+      <p aria-live="polite" className="sr-only">
+        {view !== "wins" && wanted ? (found.length === 0 ? "No day mentions that" : `${found.length} ${found.length === 1 ? "day" : "days"} found`) : ""}
+      </p>
+
       {view === "wins" ? <Wins days={days} onOpen={setOpen} /> : wanted ? (
-        <section aria-live="polite" className="space-y-3">
+        <section className="space-y-3">
           <h2 className="diri-body text-ink-secondary">
             {found.length === 0 ? `No day mentions “${wanted}”` : `${found.length} ${found.length === 1 ? "day" : "days"}`}
           </h2>
