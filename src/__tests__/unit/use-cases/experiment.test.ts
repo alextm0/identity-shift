@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildExperiment, lastDayWhenEnded } from "@/use-cases/experiment";
+import { betScale } from "@/use-cases/bet";
 import { averageEnergy } from "@/use-cases/energy";
-import { ExperimentFormSchema, PromiseType } from "@/lib/validators";
+import { ExperimentFormSchema, PromiseType, WheelRatingsSchema } from "@/lib/validators";
 import { dayKey } from "@/lib/date-utils";
 
 const today = new Date(2027, 0, 1, 9, 30);
@@ -34,6 +35,23 @@ describe("buildExperiment", () => {
     it("uses the reason as the goal, or the promise itself without one", () => {
         expect(buildExperiment({ promises: [read], weeks: 2, why: "sleep" }, today).goals[0].goalText).toBe("sleep");
         expect(buildExperiment({ promises: [read], weeks: 2, why: "" }, today).goals[0].goalText).toBe("read 10 pages");
+    });
+
+    it("supports 12-week quarterly quests and exact 100-day challenges", () => {
+        const quarter = buildExperiment({ promises: [read], weeks: 12 }, today);
+        expect([dayKey(quarter.startDate), dayKey(quarter.endDate)]).toEqual(["2027-01-01", "2027-03-25"]);
+        const challenge = buildExperiment({ promises: [read], weeks: 15, days: 100 }, today);
+        expect([dayKey(challenge.startDate), dayKey(challenge.endDate)]).toEqual(["2027-01-01", "2027-04-10"]);
+        expect(betScale([read], 15, today, 100)).toBe(100);
+        expect(ExperimentFormSchema.safeParse({ promises: [read], weeks: 15, days: 100, bet: 90 }).success).toBe(true);
+    });
+});
+
+describe("WheelRatingsSchema presets", () => {
+    it("accepts both classic 8-area and Spark 10-area keys", () => {
+        expect(WheelRatingsSchema.safeParse({ health: 8, career: 7 }).success).toBe(true);
+        expect(WheelRatingsSchema.safeParse({ body: 8, mind: 7, soul: 6, mission: 9, joy: 8 }).success).toBe(true);
+        expect(WheelRatingsSchema.safeParse({ unknown_area: 5 }).success).toBe(false);
     });
 });
 

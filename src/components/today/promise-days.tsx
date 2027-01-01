@@ -14,20 +14,20 @@ type States = Record<PromiseDay["state"], string>;
 /** Drawn in the colour of the promise, from the nearest data-hue. */
 const ON_SURFACE: States = {
   kept: "bg-hue",
-  missed: "border border-ink-muted",
-  unknown: "border border-dashed border-ink-muted/60",
-  today: "border-2 border-ink",
-  off: "bg-fill-active",
-  future: "bg-fill-hover",
+  missed: "border border-border-strong bg-fill-hover/60",
+  unknown: "border border-dashed border-border-strong/70",
+  today: "border-[1.5px] border-ink/85",
+  off: "bg-fill-active/70",
+  future: "bg-fill-hover/45",
 };
 /** The card itself has the colour of the promise, so the marks are white. */
 const ON_FILL: States = {
   kept: "bg-white",
-  missed: "border border-white/75",
-  unknown: "border border-dashed border-white/45",
-  today: "border-2 border-white",
+  missed: "border border-white/55",
+  unknown: "border border-dashed border-white/35",
+  today: "border-[1.5px] border-white",
   off: "bg-white/25",
-  future: "bg-white/15",
+  future: "bg-white/14",
 };
 
 interface PromiseDaysProps {
@@ -48,8 +48,17 @@ const summary = (label: string, days: PromiseDay[]) => {
 
 const WORDS: States = { kept: "kept", missed: "missed", unknown: "not logged", today: "today", off: "day off", future: "to come" };
 
+/** Trim trailing rows that are entirely in the future, so cards stay compact and focused on what happened. */
+function trimFutureRows(days: PromiseDay[], cols = 14): PromiseDay[] {
+  const lastPastOrToday = days.findLastIndex((d) => d.state !== "future");
+  if (lastPastOrToday < 0) return days.slice(0, cols);
+  const keepRows = Math.ceil((lastPastOrToday + 1) / cols);
+  return days.slice(0, Math.min(days.length, keepRows * cols));
+}
+
 /** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. A finger reads them. */
-export function PromiseDays({ label, days, filled, marked }: PromiseDaysProps) {
+export function PromiseDays({ label, days, filled, marked, trimFuture }: PromiseDaysProps & { trimFuture?: boolean }) {
+  const visibleDays = trimFuture ? trimFutureRows(days) : days;
   const looks = filled ? ON_FILL : ON_SURFACE;
   const [read, setRead] = useState<number | null>(null);
   const under = useRef<number | null>(null);
@@ -69,7 +78,7 @@ export function PromiseDays({ label, days, filled, marked }: PromiseDaysProps) {
     fade.current = setTimeout(() => setRead(null), 2500);
   };
   const slide = useScrub({ onScrub: nameAt, onEnd: letGo, onCancel: letGo });
-  const day = read === null ? undefined : days[read];
+  const day = read === null ? undefined : visibleDays[read];
 
   return (
     <div className="relative">
@@ -84,7 +93,7 @@ export function PromiseDays({ label, days, filled, marked }: PromiseDaysProps) {
         }}
         className="grid touch-pan-y touch-pinch-zoom select-none grid-cols-14 gap-1 sm:grid-cols-28"
       >
-        {days.map((day, i) => (
+        {visibleDays.map((day, i) => (
           <span
             key={day.key}
             title={day.key}

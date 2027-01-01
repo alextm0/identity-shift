@@ -15,6 +15,7 @@ export function proxy(request: NextRequest) {
         style-src 'self' 'unsafe-inline';
         img-src 'self' blob: data: lh3.googleusercontent.com avatars.githubusercontent.com;
         font-src 'self';
+        media-src 'self' blob:;
         object-src 'none';
         base-uri 'self';
         form-action 'self';
@@ -38,7 +39,10 @@ export function proxy(request: NextRequest) {
         : (request.cookies.get("__Secure-neon-auth.session_token")?.value || request.cookies.get("neon-auth.session_token")?.value);
 
     // List of public paths that don't need auth
-    const isPublicPath = request.nextUrl.pathname.startsWith('/auth') || ['/', '/docs', '/privacy'].includes(request.nextUrl.pathname);
+    const isPublicPath = request.nextUrl.pathname.startsWith('/auth')
+        || request.nextUrl.pathname.startsWith('/videos/')
+        || request.nextUrl.pathname.startsWith('/images/')
+        || ['/', '/docs', '/privacy'].includes(request.nextUrl.pathname);
 
     if (!token && !isPublicPath) {
         return NextResponse.redirect(new URL('/auth/sign-in', request.url));
@@ -69,7 +73,7 @@ export const config = {
          * - favicon.ico, icons and the web app manifest (fetched without cookies)
          */
         {
-            source: '/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|icon-|apple-icon).*)',
+            source: '/((?!api|_next/static|_next/image|videos/|images/|favicon.ico|robots.txt|manifest.webmanifest|icon-|apple-icon).*)',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },

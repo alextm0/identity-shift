@@ -7,7 +7,7 @@ import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { LooseTimer } from '@/components/today/loose-timer';
-import { IdeaCard } from '@/components/today/idea-card';
+import { OwnWords } from '@/components/today/own-words';
 import { NewDay } from '@/components/today/new-day';
 import { FinishEntry } from '@/components/today/finish-entry';
 import { TodayBoard } from '@/components/today/today-board';
@@ -55,6 +55,8 @@ async function DashboardContent() {
   // What follows the promises, or stands beside them on a wide screen
   const rest = (
     <>
+      {yearSteps && <YearTurn steps={yearSteps} />}
+
       {!activeSprint && upcomingSprints[0] && (
         <NotStartedCard name={upcomingSprints[0].name} startDate={upcomingSprints[0].startDate} />
       )}
@@ -71,15 +73,14 @@ async function DashboardContent() {
 
       {prioritiesWithProgress.length === 0 && <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line)} />}
 
-      {/* A new one each day, the same all day */}
-      <IdeaCard first={now.getDay()} words={words && { why: words.why!, goal: words.text }} />
+      {words?.why && <OwnWords why={words.why} goal={words.text} />}
     </>
   );
 
-  // Closer together on a phone, so that the first promise is in sight at once
+  // Closer together on a phone, so that all promises fit cleanly on the first screen
   return (
     <Page className={cn('space-y-5 md:space-y-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
-      <PageHeader title={format(now, 'EEEE, MMMM d')} />
+      {prioritiesWithProgress.length === 0 && <PageHeader title={format(now, 'EEEE, MMMM d')} />}
 
       <NewDay day={today} />
 
@@ -91,8 +92,6 @@ async function DashboardContent() {
         </section>
       )}
 
-      {yearSteps && <YearTurn steps={yearSteps} />}
-
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard
           promises={prioritiesWithProgress}
@@ -101,6 +100,7 @@ async function DashboardContent() {
           day={today}
           settings={settings}
           line={line}
+          showDateHeading
         >
           {rest}
         </TodayBoard>

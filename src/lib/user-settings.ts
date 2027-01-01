@@ -43,6 +43,10 @@ export const UserSettingsSchema = z.object({
   }),
   /** Days on which nothing is owed. They have their own action, because the past ones can never change. */
   daysOff: z.array(DayRangeSchema),
+  /** Which Wheel of Life template to use in yearly reviews: classic (8 areas) or Spark / Reset (10 areas). */
+  wheelPreset: z.enum(['classic', 'spark']),
+  /** Show longer Quarterly Quest (12 weeks) and 100-day Consistency Challenge durations when starting an experiment. */
+  questLengths: z.boolean(),
 });
 export type UserSettings = z.infer<typeof UserSettingsSchema>;
 
@@ -59,6 +63,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   sounds: true,
   tones: DEFAULT_TONES,
   daysOff: [],
+  wheelPreset: 'classic',
+  questLengths: false,
 };
 
 /** Reads any stored value. Whatever is missing or broken gets its default. */

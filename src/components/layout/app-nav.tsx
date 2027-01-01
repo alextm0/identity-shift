@@ -166,7 +166,13 @@ function PhoneTabs({ pathname }: { pathname: string }) {
   if (HAS_OWN_BAR.includes(pathname)) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--tabs-bottom)] z-40 flex justify-center px-3 md:hidden print:hidden">
+    <>
+      {/* Soft fade so scrolling content recedes cleanly behind the floating glass dock */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-24 bg-gradient-to-t from-surface-1 via-surface-1/85 to-transparent md:hidden print:hidden"
+      />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[var(--tabs-bottom)] z-40 flex justify-center px-3 md:hidden print:hidden">
       <motion.nav aria-label="Main" style={recede} className="diri-glass pointer-events-auto h-[var(--tabs-size)] w-full max-w-88 origin-bottom rounded-full px-1">
         <div
           ref={tabs}
@@ -223,7 +229,8 @@ function PhoneTabs({ pathname }: { pathname: string }) {
           })}
         </div>
       </motion.nav>
-    </div>
+      </div>
+    </>
   );
 }
 

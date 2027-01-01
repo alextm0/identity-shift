@@ -49,7 +49,7 @@
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--ink-muted);
 
-  --font-sans: var(--font-inter);
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono);
 
   --radius-sm: 6px;
@@ -346,7 +346,7 @@ body {
   min-height: 100svh;
   background: color-mix(in srgb, var(--surface-0) calc(var(--frame-alpha) * 100%), transparent);
   color: var(--ink);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-sans);
   @apply diri-body antialiased;
 }
 
@@ -365,34 +365,61 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.4 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Type: six roles. One step larger on a phone, where the text is held closer to the thumb than the eye. */
+/* Type: six roles. Apple devices draw SF Pro (which tracks optically by size);
+ * Inter everywhere else gets crisp negative tracking via --track. */
+:root {
+  --track: 1;
+}
+@supports (font: -apple-system-body) {
+  :root {
+    --track: 0;
+  }
+}
 @utility diri-display {
-  font-size: calc(25px - var(--text-shrink));
-  line-height: 33px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-size: calc(26px - var(--text-shrink));
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: calc(-0.022em * var(--track));
+  @media (width < 48rem) {
+    font-size: 30px;
+    line-height: 36px;
+    letter-spacing: calc(-0.025em * var(--track));
+  }
 }
 @utility diri-title {
   font-size: calc(17px - var(--text-shrink));
-  line-height: 24px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  line-height: 23px;
+  font-weight: 600;
+  letter-spacing: calc(-0.012em * var(--track));
+  @media (width < 48rem) {
+    font-size: 18px;
+    line-height: 24px;
+    letter-spacing: calc(-0.015em * var(--track));
+  }
 }
 @utility diri-subtitle {
   font-size: calc(15px - var(--text-shrink));
   line-height: 21px;
+  font-weight: 500;
+  letter-spacing: calc(-0.008em * var(--track));
+  @media (width < 48rem) {
+    font-size: 16px;
+    line-height: 22px;
+  }
 }
 @utility diri-body {
   font-size: calc(14.5px - var(--text-shrink));
   line-height: 22px;
+  letter-spacing: calc(-0.005em * var(--track));
   @media (width < 48rem) {
-    font-size: 15px;
+    font-size: 15.5px;
     line-height: 23px;
   }
 }
 @utility diri-caption {
   font-size: calc(12.5px - var(--text-shrink) / 2);
   line-height: 18px;
+  letter-spacing: calc(-0.002em * var(--track));
   @media (width < 48rem) {
     font-size: 13px;
   }
@@ -400,6 +427,7 @@ body {
 @utility diri-micro {
   font-size: calc(11.5px - var(--text-shrink) / 2);
   line-height: 16px;
+  letter-spacing: 0;
   @media (width < 48rem) {
     font-size: 12px;
   }
@@ -425,12 +453,17 @@ body {
   background: var(--surface-5);
   border: 1px solid var(--border-strong);
 }
-/* A promise that is still open: its own colour, faintly. */
+/* A promise that is still open: calm surface with a whisper of its hue, so the kept fill feels earned. */
 @utility diri-hue-card {
-  background: color-mix(in srgb, var(--hue-tint) 14%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--hue) 34%, transparent);
+  background: color-mix(in srgb, var(--hue-tint) 6%, var(--surface-2));
+  border-color: var(--border);
+  transition: background-color 220ms var(--ease-diri), border-color 180ms var(--ease-diri);
+  &:hover {
+    border-color: color-mix(in srgb, var(--hue) 28%, var(--border));
+  }
   :root[data-mode="light"] & {
-    background: color-mix(in srgb, var(--hue-tint) 20%, var(--surface-3));
+    background: color-mix(in srgb, var(--hue-tint) 8%, var(--surface-3));
+    box-shadow: var(--shadow-tier-1);
   }
 }
 /* The top of a page takes a little of the theme's own colour. Neutral has none to give. */
