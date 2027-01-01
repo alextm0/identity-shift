@@ -540,7 +540,7 @@ body {
   }
 }
 
-/* Text fields. 16px on a phone, or iOS zooms the page when one gets focus. */
+/* Text fields. 17px on a phone: under 16px iOS zooms the page when one gets focus. */
 @utility diri-field {
   background: var(--surface-2);
   border: 1px solid var(--border-strong);

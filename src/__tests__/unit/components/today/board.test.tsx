@@ -22,6 +22,9 @@ const card = (key: string, over: Partial<PromiseCardData>): PromiseCardData => (
     keptToday: false, brokenToday: false, owedToday: true, dueToday: true, lastKept: { days: 0, ever: false }, ...over,
 });
 
+/** A line whose words are partly there for screen readers only. */
+const line = (text: string) => (_: string, element: Element | null) => element?.tagName === 'P' && element.textContent === text;
+
 describe('the day on Today', () => {
     const show = (promises: PromiseCardData[], daysOff: DayRange[] = []) => render(
         <TodayBoard promises={promises} strip={[]} streak={{ current: 0, best: 0 }} day="2026-12-23" settings={{ ...DEFAULT_SETTINGS, daysOff }}
@@ -43,7 +46,7 @@ describe('the day on Today', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Kept today: Write' }));
         expect(screen.queryByText('Already kept today')).toBeNull();
         expect(screen.getByRole('link', { name: /1 of 1 kept/ })).toBeInTheDocument();
-        expect(screen.getByText('Every day, 3 of 7 this week')).toBeInTheDocument();
+        expect(screen.getByText(line('3/7 this week'))).toBeInTheDocument();
     });
 
     it('asks for nothing on a day off, and says until when', () => {
@@ -51,7 +54,7 @@ describe('the day on Today', () => {
         show([card('Write', resting)], [{ from: '2026-12-20', to: '2026-12-31' }]);
         expect(screen.getByText('Day off')).toBeInTheDocument();
         expect(screen.getByText('Until Friday, January 1')).toBeInTheDocument();
-        expect(screen.getByText('Every day, off this week')).toBeInTheDocument();
+        expect(screen.getByText('off this week')).toBeInTheDocument();
         expect(screen.queryByText(/Last kept/)).toBeNull();
         expect(screen.getByRole('button', { name: 'Kept today: Write' })).toBeEnabled();
     });
@@ -93,10 +96,10 @@ describe('the day on Today', () => {
         await archive('Write');
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'Write' })).toBeNull());
         expect(archivePromiseAction).toHaveBeenCalledWith({ promiseId: 'Write' });
-        expect(screen.getByText('5 days in a row')).toBeInTheDocument();
+        expect(screen.getByText('5 days')).toBeInTheDocument();
 
         rerender(board([promises[1]])); // the page from the server, without it
-        expect(screen.getByText('5 days in a row')).toBeInTheDocument();
+        expect(screen.getByText('5 days')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /1 of 2 kept/ })).toBeInTheDocument();
         const [, options] = vi.mocked(toast).mock.calls.at(-1)!;
         (options!.action as { onClick: () => void }).onClick();

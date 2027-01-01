@@ -70,8 +70,20 @@ function lapse({ kind, lastKept, keptToday, owedToday }: PromiseCardData) {
 }
 
 /** A whole week off has nothing to count against. */
-const thisWeek = ({ kind, unitsThisWeek: kept, weeklyTarget: target }: PromiseCardData) =>
-  target === 0 && kept === 0 ? 'off this week' : `${kept}${target > 0 ? ` of ${target}` : ''}${kind === 'avoid' ? ' clean' : target > 0 ? '' : ' kept'} this week`;
+/** This week as a count: kept of what is meant. */
+function Week({ card: { kind, unitsThisWeek: kept, weeklyTarget: target } }: { card: PromiseCardData }) {
+  if (target === 0 && kept === 0) return 'off this week';
+  return (
+    <>
+      {kept}{target > 0 && `/${target}`}{target === 0 && (kind === 'avoid' ? ' clean' : ' kept')}
+      <span className="sr-only">{target > 0 && kind === 'avoid' ? ' clean' : ''} this week</span>
+    </>
+  );
+}
+
+/** Up to the end of today's row of fourteen. Rows of days still to come say nothing yet. */
+const soFar = (days: PromiseCardData['days']) =>
+  days.slice(0, Math.ceil((days.findLastIndex((day) => day.state !== 'future') + 1) / 14) * 14 || 14);
 
 /** Where a card stands today, as a tap changes it. */
 export const stateOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'amountToday'>) => `${markOf(card)} ${card.amountToday ?? 0}`;
@@ -169,7 +181,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         }}
         left={{ label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
         className={cn(
-          'cursor-pointer space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
+          'cursor-pointer space-y-3 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
           kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'
         )}
       >
@@ -187,16 +199,16 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           </button>
           <div className="min-w-0 flex-1">
             <h3 className={cn('diri-title wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.label}</h3>
-            <p className={cn('diri-caption mt-0.5 tabular-nums', quiet)}>
-              {avoid && 'Avoid. '}{card.howOften}, {thisWeek(card)}
-            </p>
-            {card.cue && <p className={cn('diri-caption wrap-anywhere', kept ? 'text-white' : 'text-ink')}>{card.cue}</p>}
-            {settings.showStreaks && card.streak.current > 1 && (
-              <p className={cn('diri-caption flex items-center gap-1 tabular-nums', kept ? 'text-white' : 'text-ink')}>
-                <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
-                {card.streak.current} {card.streak.unit}s in a row
-              </p>
-            )}
+            <div className={cn('diri-caption mt-0.5 flex flex-wrap items-center gap-x-3 tabular-nums', quiet)}>
+              {card.cue && <p className="min-w-0 wrap-anywhere">{card.cue}</p>}
+              <p><Week card={card} /></p>
+              {settings.showStreaks && card.streak.current > 1 && (
+                <p className="flex items-center gap-1">
+                  <Flame className={cn('size-3.5', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
+                  {card.streak.current} {card.streak.unit}s
+                </p>
+              )}
+            </div>
             {card.earlier === 'kept' && !kept && !avoid && <p className="diri-caption text-ink">Already kept today</p>}
             {note && <p className="diri-caption tabular-nums text-status-waiting-ink">{note}</p>}
             {settings.goalOnCard && card.yearGoal && <p className={cn('diri-caption wrap-anywhere', quiet)}>For: {card.yearGoal}</p>}
@@ -249,7 +261,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
         {!avoid && card.target && onAmount && onAdd && (
           <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onAdd={onAdd} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
         )}
-        {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} />}
+        {view === 'days' && <PromiseDays label={card.label} days={soFar(card.days)} filled={kept} />}
         {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
         {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
       </SwipeCard>

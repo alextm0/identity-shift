@@ -7,7 +7,7 @@ import { GoTo } from '@/components/layout/go-to';
 import { NotStartedCard } from '@/components/today/not-started-card';
 import { DayStrip } from '@/components/today/day-strip';
 import { LooseTimer } from '@/components/today/loose-timer';
-import { IdeaCard } from '@/components/today/idea-card';
+import { OwnWords } from '@/components/today/own-words';
 import { NewDay } from '@/components/today/new-day';
 import { FinishEntry } from '@/components/today/finish-entry';
 import { TodayBoard } from '@/components/today/today-board';
@@ -52,6 +52,14 @@ async function DashboardContent() {
   const today = format(now, 'yyyy-MM-dd');
   const line = dayLineOf(todayLog, prioritiesWithProgress);
 
+  const finished = endedSprint && (
+    <section className="diri-surface-2 rounded-2xl p-5">
+      <h2 className="diri-title text-ink">“{endedSprint.name}” is finished</h2>
+      <p className="diri-body mt-1 mb-4 text-ink-secondary">What did you learn? Decide what happens next.</p>
+      <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto" />
+    </section>
+  );
+
   // What follows the promises, or stands beside them on a wide screen
   const rest = (
     <>
@@ -71,27 +79,18 @@ async function DashboardContent() {
 
       {prioritiesWithProgress.length === 0 && <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line)} />}
 
-      {/* A new one each day, the same all day */}
-      <IdeaCard first={now.getDay()} words={words && { why: words.why!, goal: words.text }} />
+      {/* After the promises: today comes before the year */}
+      {yearSteps && <YearTurn steps={yearSteps} />}
+
+      {/* Only what the person wrote */}
+      {words && <OwnWords why={words.why!} goal={words.text} />}
     </>
   );
 
   // Closer together on a phone, so that the first promise is in sight at once
   return (
     <Page className={cn('space-y-5 md:space-y-8', prioritiesWithProgress.length > 0 && 'xl:max-w-5xl')}>
-      <PageHeader title={format(now, 'EEEE, MMMM d')} />
-
       <NewDay day={today} />
-
-      {endedSprint && (
-        <section className="diri-surface-2 rounded-2xl p-5">
-          <h2 className="diri-title text-ink">“{endedSprint.name}” is finished</h2>
-          <p className="diri-body mt-1 mb-4 text-ink-secondary">What did you learn? Decide what happens next.</p>
-          <CloseSprintButton sprintId={endedSprint.id} label="Persist, pause or pivot" className="w-full sm:w-auto" />
-        </section>
-      )}
-
-      {yearSteps && <YearTurn steps={yearSteps} />}
 
       {prioritiesWithProgress.length > 0 ? (
         <TodayBoard
@@ -101,11 +100,15 @@ async function DashboardContent() {
           day={today}
           settings={settings}
           line={line}
+          heading
+          notice={finished}
         >
           {rest}
         </TodayBoard>
       ) : (
         <>
+          <PageHeader title={format(now, 'EEEE, MMMM d')} />
+          {finished}
           <DayStrip days={consistencyData} />
           <LooseTimer day={today} />
           {rest}

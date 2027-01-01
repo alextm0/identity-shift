@@ -11,8 +11,8 @@ import { PromiseChip } from "./promise-chip";
 
 const SPOKEN: Partial<Record<CellState, string>> = { kept: "kept", missed: "not kept", unknown: "not logged", open: "open", skipped: "skipped" };
 
-/** On a phone the name stands above its days. A wide screen has room for it beside them. */
-const ROW = "grid grid-cols-[2.5rem_repeat(7,minmax(0,1fr))] items-center gap-x-1 md:grid-cols-[minmax(0,16rem)_repeat(7,minmax(0,1fr))] md:gap-x-2";
+/** On a phone the name stands above its days, which take the whole width. A wide screen has room for it beside them. */
+const ROW = "grid grid-cols-7 items-center gap-x-1 md:grid-cols-[minmax(0,16rem)_repeat(7,minmax(0,1fr))] md:gap-x-2";
 
 function Cell({ state, avoid }: { state: CellState; avoid: boolean }) {
   if (state === "kept") {
@@ -32,7 +32,7 @@ function PromiseRow({ promise, today }: { promise: PeriodPromise; today: string 
   const { text, avoid, kept, target, cells } = promise;
   return (
     <li data-hue={promise.color} className={cn(ROW, "gap-y-1.5 py-3")}>
-      <span className="col-span-8 flex min-w-0 items-center gap-3 md:col-span-1">
+      <span className="col-span-7 flex min-w-0 items-center gap-3 md:col-span-1">
         <PromiseChip color={promise.color} icon={promise.icon} />
         <span className="diri-body min-w-0 flex-1 truncate text-ink md:whitespace-normal">{text}</span>
         {target > 0 && (
@@ -41,7 +41,6 @@ function PromiseRow({ promise, today }: { promise: PeriodPromise; today: string 
           </span>
         )}
       </span>
-      <span className="md:hidden" />
       {cells.map(({ key, state }) => (
         <span key={key} className="flex h-7 items-center justify-center">
           {/* What is open is only asked for today, until its week is full. On another day it is a weekly one that was not kept there */}
@@ -63,7 +62,7 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
     <>
       <section aria-label="Day by day" className="diri-surface-2 rounded-2xl px-3 pt-3 pb-1 md:px-4">
         <div className={cn(ROW, "pb-3")}>
-          <span />
+          <span className="max-md:hidden" />
           {week.days.map(({ key, record }) => {
             const name = (
               <span className={cn("diri-micro", key === today ? "font-medium text-ink" : "text-ink-secondary")}>{formatDay(key, "EEE")}</span>
@@ -95,7 +94,6 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
             {hasEnergy && (
               <li className={cn(ROW, "py-3")}>
                 <span className="diri-caption truncate text-ink-secondary max-md:sr-only">Energy</span>
-                <span className="md:hidden" />
                 {week.days.map(({ key, record }) => (
                   <span key={key} className="flex h-7 items-center justify-center">
                     {record?.energy ? (

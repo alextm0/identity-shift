@@ -39,6 +39,7 @@ How it fits together:
 - Never pull a button to the edge with a negative margin. The way back is `BackLink`.
 - `WizardFrame` holds the yearly plan and review: every step can be opened, nothing is required but one goal, and typed text is saved on each move. `EntryList` is every list a person types: Enter adds, Shift+Enter starts a line. `src/lib/life-areas.ts` has the icon of each life area.
 - No insights, advice, ready-made sentences or requests for feedback for now: Alex wants the app solid and clear first. Say it with a drawing and keep words for what the person wrote. The weekly questions and the month rating are gone, but their saved answers stay in the database and in the export.
+- Alex does not want words that repeat a drawing ("2 to keep today" beside the ring). Today's title is the weekday with the date and the run, and the ring beside it. It says words only for a day off, everything kept, or clean so far.
 - One main thing per page, then details. Week, Month and Statistics start with `KeptHero` (the ring, what was kept, a few facts). `buildWeek` and `buildMonth` in `use-cases/period.ts` count for them.
 - `components/days/` holds what every page about days shares: a day is a `DayRing` (full when all was kept), a promise is a `PromiseChip`, energy is an `EnergyBattery`, and a tap on a day opens `DaySheet`. Use them instead of a new drawing for the same thing.
 - Finish the day and the form of one day share `KeepTile`, `EnergyPicker`, `WordRow` and `BlockerPicker`. Both have their own bar at the bottom.
