@@ -113,13 +113,17 @@ Every preset supports **both** Dark and Light modes plus `tintSurfaces: boolean`
 
 ## 3. Typography & Two-Step Density Ladder
 
-- **6-Role Sentence-Case Scale:**
-  - `Display`: `25px / 33px`, weight `500` (Compact: `24px`)
-  - `Title`: `17px / 24px`, weight `500` (Compact: `16px`)
-  - `Subtitle`: `15px / 21px`, weight `400` (Compact: `14px`)
-  - `Body`: `14.5px / 22px`, weight `400` (Compact: `13.5px`)
-  - `Caption`: `12.5px / 18px`, weight `400` (Compact: `12px`)
-  - `Micro`: `11.5px / 16px`, weight `400` (Compact: `11px`)
+- **6-Role Sentence-Case Scale**, as on the iPhone. Font: `-apple-system` (San Francisco) first, Inter elsewhere. Compact density shrinks only the desktop sizes.
+
+| Role | Phone (< 768px) | Desktop | Weight |
+| :--- | :--- | :--- | :--- |
+| `Display` (page title) | `34 / 41px` | `28 / 34px` | 700 |
+| `Title` | `20 / 25px` | `17 / 24px` | 600 |
+| `Subtitle` | `17 / 22px` | `15 / 21px` | 400 |
+| `Body` | `17 / 23px` | `14.5 / 22px` | 400 |
+| `Caption` | `13 / 18px` | `12.5 / 18px` | 400 |
+| `Micro` | `12 / 16px` | `11.5 / 16px` | 400 |
+
 - **Two-Step Density (`data-density="default" | "compact"`):**
   - Default: `control-h: 36px`, `row-h: 35px`, `pad-x: 14px`, `gap: 8px`, `icon: 14px`
   - Compact: `control-h: 28px`, `row-h: 29px`, `pad-x: 10px`, `gap: 6px`, `icon: 12px`

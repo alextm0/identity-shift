@@ -42,7 +42,7 @@ export function KeptHero({ label, total, before, facts = [] }: KeptHeroProps) {
             />
           )}
         </svg>
-        <span className="text-[30px] leading-9 font-medium tracking-tight tabular-nums text-ink">
+        <span className="text-[34px] leading-10 font-semibold tracking-tight tabular-nums text-ink">
           {percent}<span className="text-[17px] text-ink-secondary">%</span><span className="sr-only"> kept</span>
         </span>
       </span>

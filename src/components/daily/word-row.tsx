@@ -24,7 +24,7 @@ export function WordRow({ id, icon: Icon, label, className, children, ...props }
         autoComplete="off"
         placeholder={label}
         // 16px on a phone, or iOS zooms the page. The margin keeps a field that gets focus clear of the button below
-        className={cn('field-sizing-content max-h-60 min-h-13 min-w-0 flex-1 resize-none bg-transparent px-1 py-3.5 text-[16px] leading-6 text-ink outline-none max-md:scroll-mb-32 md:text-[14.5px]', className)}
+        className={cn('field-sizing-content max-h-60 min-h-13 min-w-0 flex-1 resize-none bg-transparent px-1 py-3.5 text-[17px] leading-6 text-ink outline-none max-md:scroll-mb-32 md:text-[14.5px]', className)}
         {...props}
       />
       {children}

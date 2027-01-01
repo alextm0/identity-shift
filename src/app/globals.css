@@ -49,7 +49,7 @@
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--ink-muted);
 
-  --font-sans: var(--font-inter);
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono);
 
   --radius-sm: 6px;
@@ -346,7 +346,7 @@ body {
   min-height: 100svh;
   background: color-mix(in srgb, var(--surface-0) calc(var(--frame-alpha) * 100%), transparent);
   color: var(--ink);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-sans);
   @apply diri-body antialiased;
 }
 
@@ -365,34 +365,64 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.4 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Type: six roles. One step larger on a phone, where the text is held closer to the thumb than the eye. */
+/* Type: six roles, on the iPhone's own scale. Below 48rem these are the sizes iOS uses
+   (large title 34, title 20, body 17, footnote 13); from there on, the desktop ones.
+   Apple devices draw them in San Francisco, which spaces its letters for each size by
+   itself. Inter, everywhere else, needs it said: --track is 1 for Inter and 0 for Apple. */
+:root {
+  --track: 1;
+}
+@supports (font: -apple-system-body) {
+  :root {
+    --track: 0;
+  }
+}
 @utility diri-display {
-  font-size: calc(25px - var(--text-shrink));
-  line-height: 33px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  font-size: calc(28px - var(--text-shrink));
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: calc(-0.022em * var(--track));
+  @media (width < 48rem) {
+    font-size: 34px;
+    line-height: 41px;
+    letter-spacing: calc(-0.028em * var(--track));
+  }
 }
 @utility diri-title {
   font-size: calc(17px - var(--text-shrink));
   line-height: 24px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  font-weight: 600;
+  letter-spacing: calc(-0.012em * var(--track));
+  @media (width < 48rem) {
+    font-size: 20px;
+    line-height: 25px;
+    letter-spacing: calc(-0.018em * var(--track));
+  }
 }
 @utility diri-subtitle {
   font-size: calc(15px - var(--text-shrink));
   line-height: 21px;
+  letter-spacing: calc(-0.009em * var(--track));
+  @media (width < 48rem) {
+    font-size: 17px;
+    line-height: 22px;
+    letter-spacing: calc(-0.012em * var(--track));
+  }
 }
 @utility diri-body {
   font-size: calc(14.5px - var(--text-shrink));
   line-height: 22px;
+  letter-spacing: calc(-0.006em * var(--track));
   @media (width < 48rem) {
-    font-size: 15px;
+    font-size: 17px;
     line-height: 23px;
+    letter-spacing: calc(-0.012em * var(--track));
   }
 }
 @utility diri-caption {
   font-size: calc(12.5px - var(--text-shrink) / 2);
   line-height: 18px;
+  letter-spacing: calc(-0.003em * var(--track));
   @media (width < 48rem) {
     font-size: 13px;
   }
@@ -400,6 +430,7 @@ body {
 @utility diri-micro {
   font-size: calc(11.5px - var(--text-shrink) / 2);
   line-height: 16px;
+  letter-spacing: 0;
   @media (width < 48rem) {
     font-size: 12px;
   }
@@ -518,7 +549,7 @@ body {
   line-height: 22px;
   transition: border-color 140ms, background-color 140ms;
   @media (width < 48rem) {
-    font-size: 16px;
+    font-size: 17px;
   }
   &:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--ink) 30%, transparent);
@@ -782,7 +813,7 @@ body {
 .account-view-wrapper [data-slot="card-title"] {
   font-size: calc(17px - var(--text-shrink));
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .account-view-wrapper :is([data-slot="card-description"], [data-slot="form-label"], [data-slot="button"]) {
   font-size: calc(14.5px - var(--text-shrink));
@@ -851,10 +882,10 @@ body {
 }
 @media (width < 48rem) {
   .account-view-wrapper :is([data-slot="card-description"], [data-slot="form-label"], [data-slot="button"]) {
-    font-size: 15px;
+    font-size: 17px;
   }
   .account-view-wrapper [data-slot="form-control"] {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 

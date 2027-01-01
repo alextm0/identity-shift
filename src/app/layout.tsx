@@ -10,6 +10,7 @@ import "./globals.css";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  axes: ["opsz"], // large text takes Inter's display cut, as San Francisco does
 });
 
 const jetbrainsMono = JetBrains_Mono({

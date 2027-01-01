@@ -25,7 +25,7 @@ export function LookBackNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "diri-body diri-focus flex h-11 items-center justify-center rounded-lg transition-colors duration-140",
+                  "diri-caption diri-focus flex h-11 font-medium items-center justify-center rounded-lg transition-colors duration-140",
                   active ? "bg-fill-active text-ink" : "text-ink-secondary active:bg-fill-pressed"
                 )}
               >
