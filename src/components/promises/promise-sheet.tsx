@@ -10,6 +10,7 @@ import { getPromiseNotesAction, setPromiseNoteAction } from '@/actions/notes';
 import { NOT_SAVED } from '@/components/today/loose-timer';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { PromiseIcon } from '@/components/today/promise-icon';
+import { QuestBar } from '@/components/experiments/quest';
 import { PromiseLookDialog } from '@/components/today/promise-look-dialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -36,6 +37,8 @@ interface PromiseSheetProps {
   /** Where its experiment is edited. Without it the page has a button for that of its own. */
   editHref?: string;
   showStreaks?: boolean;
+  /** Shows how far it is in its experiment, above its days. */
+  quest?: boolean;
 }
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -55,7 +58,7 @@ function Tool({ label, children }: { label: string; children: ReactElement }) {
 }
 
 /** Everything about one promise: how it goes, each of its days with a comment, and what can be done with it. */
-export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true }: PromiseSheetProps) {
+export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true, quest }: PromiseSheetProps) {
   const id = useId();
   const router = useRouter();
   const [notes, setNotes] = useState<Record<string, string> | null>(null);
@@ -193,6 +196,16 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
               </DialogDescription>
             </div>
           </DialogHeader>
+
+          {quest && card.plan && (
+            <div className="space-y-2">
+              <p className="diri-caption flex items-baseline justify-between gap-3 tabular-nums text-ink-secondary">
+                <span><span className="diri-display text-ink">{card.plan.kept}</span> of {card.plan.planned} {avoid ? 'clean' : 'kept'}</span>
+                <span>{format(new Date(`${card.plan.from}T00:00:00`), 'MMM d')} to {format(new Date(`${card.plan.to}T00:00:00`), 'MMM d')}</span>
+              </p>
+              <QuestBar done={card.plan.kept} of={card.plan.planned} label={card.label} />
+            </div>
+          )}
 
           {/* One row that leads to all numbers */}
           <Link

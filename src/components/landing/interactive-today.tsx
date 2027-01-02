@@ -42,9 +42,9 @@ interface DemoPromise {
   weeks: string[];
 }
 
-// A Friday, ten weeks after the first promise began
-const TODAY = new Date(2027, 0, 1);
-const START = new Date(2026, 9, 26);
+// A Friday late in a month, ten weeks after the first promise began, so that the grid has a month to show
+const TODAY = new Date(2027, 0, 22);
+const START = new Date(2026, 10, 16);
 const TODAY_INDEX = differenceInCalendarDays(TODAY, START);
 
 const INITIAL_PROMISES: DemoPromise[] = [
@@ -153,7 +153,7 @@ export function InteractiveToday() {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 space-y-0.5">
             <p className="text-[24px] leading-tight font-semibold tracking-[-0.025em] text-ink">Friday</p>
-            <p className="diri-caption text-ink-secondary">January 1</p>
+            <p className="diri-caption text-ink-secondary">January 22</p>
             <p className="diri-caption flex items-center gap-1.5 pt-1 tabular-nums text-ink-secondary">
               <Flame className="size-3.5 fill-status-waiting text-status-waiting" strokeWidth={2} aria-hidden />
               <span className="font-medium text-ink">{allKept ? '20 days' : '19 days'}</span>

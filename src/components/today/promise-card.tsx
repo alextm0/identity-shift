@@ -42,6 +42,8 @@ export interface PromiseCardData {
   /** Monday to Sunday */
   week: PromiseDay[];
   weeks: PromiseWeekBar[];
+  /** How far it is in its experiment. */
+  plan?: { kept: number; planned: number; from: string; to: string };
   streak: Streak & { unit: 'day' | 'week' };
   keptToday: boolean;
   /** Only for something to avoid: it happened. */
@@ -111,6 +113,7 @@ export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkVa
     ...(card.history && { history: withDay(card.history) }),
     week: withDay(card.week),
     weeks: card.weeks.map((w) => (w.isCurrent ? { ...w, kept: w.kept + change } : w)),
+    ...(card.plan && { plan: { ...card.plan, kept: card.plan.kept + change } }),
   };
 }
 

@@ -3,16 +3,19 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChevronRight, Flag, Flame } from 'lucide-react';
 import { toast } from 'sonner';
 import { archivePromiseAction, bringBackPromiseAction } from '@/actions/promises';
+import { QuestBadge } from '@/components/experiments/quest';
 import { PromiseSheet } from '@/components/promises/promise-sheet';
 import { NOT_SAVED } from '@/components/today/loose-timer';
 import type { PromiseCardData } from '@/components/today/promise-card';
+import { PromiseWeek } from '@/components/today/promise-days';
 import { PromiseIcon } from '@/components/today/promise-icon';
 import type { PromiseLook } from '@/lib/promise-look';
 import { cn } from '@/lib/utils';
 import type { ExperimentDayState } from '@/use-cases/experiment-record';
-import { shareNow, type PromiseDayState } from '@/use-cases/promise-days';
+import type { PromiseDayState } from '@/use-cases/promise-days';
 
 const MARKS: Record<PromiseDayState, string> = {
   kept: 'bg-hue',
@@ -54,15 +57,32 @@ function Face({ icon, label, days, detail, figure, word }: {
   );
 }
 
-function Row({ card, onOpen }: { card: PromiseCardData; onOpen: () => void }) {
-  const weekly = card.streak.unit === 'week';
-  const share = shareNow(card);
-  const figure = weekly ? `${card.unitsThisWeek} of ${card.weeklyTarget}` : share === null ? 'New' : `${share}%`;
-  const word = weekly ? 'this week' : share === null ? '' : card.kind === 'avoid' ? 'clean' : 'kept';
+/** A promise of the running experiment as a quest: how far it is, and this week, without opening it. */
+function Quest({ card, onOpen, showStreaks }: { card: PromiseCardData; onOpen: () => void; showStreaks: boolean }) {
+  const plan = card.plan ?? { kept: 0, planned: 0 };
+  const word = card.kind === 'avoid' ? 'clean' : 'kept';
 
   return (
-    <button type="button" onClick={onOpen} aria-label={`${card.label}: ${figure} ${word}`.trim()} className={ROW}>
-      <Face icon={card.look.icon} label={card.label} days={card.days} figure={figure} word={word} />
+    <button type="button" onClick={onOpen} aria-label={`${card.label}: ${plan.kept} of ${plan.planned} ${word}`} className={cn(ROW, 'block space-y-4 p-4')}>
+      <span className="flex items-center gap-3.5">
+        <QuestBadge done={plan.kept} of={plan.planned}>
+          <PromiseIcon name={card.look.icon} className="size-5.5" />
+        </QuestBadge>
+        <span className="min-w-0 flex-1">
+          <span className="diri-title block wrap-anywhere text-ink">{card.label}</span>
+          <span className="diri-caption mt-0.5 flex flex-wrap items-center gap-x-3 text-ink-secondary">
+            <span className="tabular-nums"><span className="diri-body font-bold text-ink">{plan.kept}</span> of {plan.planned} {word}</span>
+            {showStreaks && card.streak.current > 0 && (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Flame className="size-3.5 fill-hue text-hue" strokeWidth={2} aria-hidden />
+                {card.streak.current} {card.streak.unit === 'day' ? (card.streak.current === 1 ? 'day' : 'days') : (card.streak.current === 1 ? 'week' : 'weeks')}
+              </span>
+            )}
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
+      </span>
+      {card.week.length > 0 && <span aria-hidden className="block"><PromiseWeek label={card.label} days={card.week} /></span>}
     </button>
   );
 }
@@ -131,13 +151,24 @@ export function ExperimentPromises({ cards, day, showStreaks = true }: { cards: 
 
   return (
     <>
-      <ul className="space-y-2">
-        {shown.map((card) => (
-          <li key={card.key} data-hue={card.look.color}>
-            <Row card={card} onOpen={() => setSheet({ key: card.key, open: true })} />
-          </li>
-        ))}
-      </ul>
+      {/* Under the goal of the year that it is for */}
+      {[...new Set(shown.map((card) => card.yearGoal))].map((goal) => (
+        <div key={goal ?? ''} className="space-y-2">
+          {goal && (
+            <h3 className="diri-body flex items-start gap-2 px-1 pt-2 text-ink">
+              <Flag className="mt-1 size-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden />
+              <span className="min-w-0 wrap-anywhere"><span className="sr-only">For your goal: </span>{goal}</span>
+            </h3>
+          )}
+          <ul className="space-y-3">
+            {shown.filter((card) => card.yearGoal === goal).map((card) => (
+              <li key={card.key} data-hue={card.look.color}>
+                <Quest card={card} showStreaks={showStreaks} onOpen={() => setSheet({ key: card.key, open: true })} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
       {viewed && (
         <PromiseSheet
           key={viewed.key}
@@ -147,6 +178,7 @@ export function ExperimentPromises({ cards, day, showStreaks = true }: { cards: 
           onOpenChange={(open) => setSheet({ key: viewed.key, open })}
           onLook={(look) => setLooks((all) => ({ ...all, [viewed.key]: look }))}
           showStreaks={showStreaks}
+          quest
           onArchive={() => {
             setSheet({ key: viewed.key, open: false });
             return move(viewed.key, true);
