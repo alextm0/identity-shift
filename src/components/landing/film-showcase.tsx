@@ -13,10 +13,10 @@ interface Chapter {
 }
 
 const CHAPTERS: Chapter[] = [
-  { id: 'today', label: 'Today', sub: 'Two-minute check-in', time: 0, display: '0:00' },
-  { id: 'experiments', label: 'Experiments', sub: 'Run with a bet', time: 14, display: '0:14' },
-  { id: 'look-back', label: 'Look back', sub: 'Days, week & stats', time: 20.5, display: '0:20' },
-  { id: 'year-themes', label: 'Year & themes', sub: 'Wheel, modes & ⌘K', time: 39, display: '0:39' },
+  { id: 'year', label: 'Year', sub: 'Review and plan', time: 0, display: '0:00' },
+  { id: 'experiments', label: 'Experiments', sub: 'Run with a bet', time: 10, display: '0:10' },
+  { id: 'today', label: 'Today', sub: 'Two-minute check-in', time: 17, display: '0:17' },
+  { id: 'look-back', label: 'Look back', sub: 'Week, verdict, themes', time: 23, display: '0:23' },
 ];
 
 interface FilmShowcaseProps {
@@ -89,14 +89,14 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
           onTimeUpdate={handleTimeUpdate}
           className="block aspect-video w-full object-cover"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/60 via-black/20 to-transparent p-4">
-          <span className="diri-caption text-white/90">Two minutes a day, on desktop and phone.</span>
+        {/* No words here: the film draws its own captions in this corner. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end p-4 max-sm:p-2">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
               aria-label={muted ? 'Unmute video' : 'Mute video'}
               onClick={toggleMute}
-              className="diri-focus flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+              className="diri-focus flex size-9 max-md:size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
             >
               {muted ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}
             </button>
@@ -104,7 +104,7 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
               type="button"
               aria-label={playing ? 'Pause video' : 'Play video'}
               onClick={togglePlay}
-              className="diri-focus flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+              className="diri-focus flex size-9 max-md:size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
             >
               {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
             </button>

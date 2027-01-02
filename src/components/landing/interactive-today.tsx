@@ -221,7 +221,7 @@ export function InteractiveToday() {
                     aria-label={`Try marking: ${p.label}`}
                     onClick={() => toggle(p)}
                     className={cn(
-                      'diri-focus relative flex size-10 shrink-0 items-center justify-center rounded-full border-[1.75px] transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.9]',
+                      'diri-focus relative flex size-10 shrink-0 items-center justify-center rounded-full border-[1.75px] transition-[background-color,border-color,scale] duration-140 ease-diri active:scale-[0.9] max-md:size-11',
                       kept ? 'border-transparent bg-white text-hue-fill' : 'border-hue/75 text-ink hover:border-hue hover:bg-hue/14'
                     )}
                   >
@@ -257,7 +257,7 @@ export function InteractiveToday() {
                 aria-pressed={active}
                 onClick={() => selectPreset(s.id)}
                 className={cn(
-                  'diri-focus diri-caption inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 transition-colors duration-140',
+                  'diri-focus diri-caption inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-2.5 transition-colors duration-140 max-md:h-11 max-md:min-w-11',
                   active ? 'bg-fill-active text-ink font-medium' : 'text-ink-muted hover:bg-fill-hover hover:text-ink'
                 )}
               >
@@ -270,18 +270,18 @@ export function InteractiveToday() {
             type="button"
             aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             onClick={toggleMode}
-            className="diri-focus flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink"
+            className="diri-focus flex size-8 max-md:size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink"
           >
             {mode === 'dark' ? <Sun className="size-3.5" aria-hidden /> : <Moon className="size-3.5" aria-hidden />}
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
             aria-label={soundOn ? 'Mute demo sounds' : 'Unmute demo sounds'}
             onClick={() => setSoundOn((v) => !v)}
-            className="diri-focus flex size-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink"
+            className="diri-focus flex size-8 max-md:size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink"
           >
             {soundOn ? <Volume2 className="size-3.5" aria-hidden /> : <VolumeX className="size-3.5" aria-hidden />}
           </button>
@@ -289,7 +289,7 @@ export function InteractiveToday() {
             type="button"
             aria-label="Reset demo"
             onClick={reset}
-            className="diri-focus diri-caption inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink"
+            className="diri-focus diri-caption inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-ink-muted transition-colors hover:bg-fill-hover hover:text-ink max-md:h-11"
           >
             <RotateCcw className="size-3" aria-hidden />
             Reset

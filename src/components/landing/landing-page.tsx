@@ -13,7 +13,7 @@ import { Reveal } from './reveal';
 import { TermList } from './term-list';
 
 /** Every part of the page shares these two columns: words, then what they describe. */
-const columns = 'grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start';
+const columns = 'grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start';
 
 function Part({
   id,
@@ -91,7 +91,7 @@ export async function LandingPage() {
                 </Button>
               </div>
               <p className="diri-caption mt-6 max-w-sm text-ink-muted">
-                Try the board beside this: tap a promise, scrub a row of days, or switch themes.
+                Try the board: tap a promise, scrub a row of days, or switch themes.
               </p>
             </div>
             <InteractiveToday />
@@ -106,7 +106,7 @@ export async function LandingPage() {
                   Built for one hand on a phone, with keyboard shortcuts on desktop.
                 </p>
               </div>
-              <FilmShowcase src="/videos/showcase-desktop.mp4" poster="/videos/showcase-desktop-poster.png" />
+              <FilmShowcase src="/videos/demo-wide.mp4" poster="/videos/demo-poster.png" />
             </section>
           </Reveal>
 
