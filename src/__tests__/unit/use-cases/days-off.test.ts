@@ -191,7 +191,7 @@ describe("every screen that counts days", () => {
     const rest = sprint(off(14, 22));
     const records = buildDays({ ...input, sprints: [rest], logs: [log(12), log(13), log(23)], marks: [] });
     const period = { records, sprints: [rest], marks: [], today: TODAY };
-    expect(buildWeek(period, key(21)).total.target).toBe(5);
+    expect(buildWeek(period, key(21)).total.target).toBe(1); // off until the 22nd, and today is the 23rd
     const month = buildMonth(period, "2026-12");
     expect(month.total.target).toBe(14);
     expect(month.days[14].record).toMatchObject({ off: true, promises: [] });

@@ -35,12 +35,16 @@ const dayChoice = ({ type, scheduleDays }: PromiseDraft): DayChoice =>
   type === PromiseType.WEEKLY ? "times" : scheduleDays?.length === 7 ? "every" : "chosen";
 
 /** The card as it will stand on Today, filled in while the blocks are chosen. */
-export function PromisePreview({ promise, index, goal }: { promise: PromiseDraft; index: number; goal?: string }) {
+export function PromisePreview({ promise, index, goal, compact = false }: {
+  promise: PromiseDraft; index: number; goal?: string;
+  /** Lower, for a screen on which everything has to fit. */
+  compact?: boolean;
+}) {
   const look = promiseLook(promise, index);
   const avoid = isAvoid(promise);
   return (
-    <div data-hue={look.color} className="diri-hue-card flex items-start gap-3 rounded-2xl border p-4">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-hue/18 text-hue">
+    <div data-hue={look.color} className={cn("diri-hue-card flex gap-3 rounded-2xl border", compact ? "items-center p-2.5" : "items-start p-4")}>
+      <span className={cn("flex shrink-0 items-center justify-center rounded-xl bg-hue/18 text-hue", compact ? "size-9" : "size-11")}>
         <PromiseIcon name={look.icon} className="size-5.5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -54,7 +58,7 @@ export function PromisePreview({ promise, index, goal }: { promise: PromiseDraft
       {avoid ? (
         <span aria-hidden className="diri-caption flex h-9 shrink-0 items-center rounded-full border border-border-strong px-3 text-ink">It happened</span>
       ) : (
-        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-hue text-ink">
+        <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full border-2 border-hue text-ink", compact ? "size-9" : "size-12")}>
           <Plus className="size-6" strokeWidth={2} />
         </span>
       )}
@@ -72,6 +76,8 @@ interface PromiseBlocksProps {
   placeholder?: string;
   /** Promises from before that a new one may continue. */
   earlier?: EarlierPromise[];
+  /** Only what has to be answered: do or avoid, and the words. */
+  short?: boolean;
 }
 
 export type EarlierPromise = CreatePromiseData & { seriesId: string };
@@ -94,7 +100,7 @@ function EarlierChoice({ chosen, detail, onClick, children }: { chosen: boolean;
 }
 
 /** One promise, put together from blocks. */
-export function PromiseBlocks({ value, onChange, index, choices = [], placeholder, earlier = [] }: PromiseBlocksProps) {
+export function PromiseBlocks({ value, onChange, index, choices = [], placeholder, earlier = [], short = false }: PromiseBlocksProps) {
   const id = useId();
   const avoid = isAvoid(value);
   const look = promiseLook(value, index);
@@ -137,9 +143,9 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           placeholder={placeholder ?? (avoid ? "scrolling in bed" : "read 10 pages")}
           className="h-12"
         />
-        <p className="diri-caption text-ink-secondary">
+        {!short && <p className="diri-caption text-ink-secondary">
           {avoid ? "Each day counts as clean once you finish it on Today." : "Pick something you do, not a result you hope for."}
-        </p>
+        </p>}
         {continued && (
           // In sight, not only behind the block: rewritten words would otherwise inherit a record unnoticed
           <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +155,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         )}
       </div>
 
-      <div className="diri-surface-2 divide-y divide-border rounded-2xl">
+      {!short && <div className="diri-surface-2 divide-y divide-border rounded-2xl">
         {offered.length > 0 && (
           <Disclosure title="Continue an earlier one" detail={<Detail>{continued?.text ?? "No"}</Detail>}>
             <div className="space-y-2">
@@ -261,7 +267,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
 
-      </div>
+      </div>}
     </div>
   );
 }

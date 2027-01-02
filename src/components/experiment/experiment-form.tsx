@@ -9,6 +9,7 @@ import { usePersonNow } from "@/components/layout/person-now";
 import { startExperimentAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
+import { DisclosureChevron } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import type { GoalChoice } from "@/use-cases/year";
@@ -38,8 +39,10 @@ export interface ExperimentDraft {
 }
 
 /** Up to three promises, for a few weeks. One is open at a time, the others stand as their cards. */
-export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: {
+export function ExperimentForm({ initial, goalId, choices = [], earlier = [], first = false }: {
   initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[]; earlier?: EarlierPromise[];
+  /** A person's first one: only the words and the length, until they ask for the rest. */
+  first?: boolean;
 }) {
   const router = useRouter();
   const now = usePersonNow();
@@ -53,6 +56,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   const [why, setWhy] = useState(initial?.why ?? "");
   const [bet, setBet] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [short, setShort] = useState(first);
 
   const selected = ALL_DURATIONS.find((d) => d.key === durationKey) ?? SHORT_DURATIONS[1];
   const totalDays = selected.days ?? selected.weeks * 7;
@@ -101,15 +105,16 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className={short ? "space-y-4" : "space-y-8"}>
       <ol className="space-y-6">
         {promises.map((promise, i) => (
           <li key={i} className="space-y-3">
-            <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} />
+            <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} compact={short} />
             {open === i ? (
               <PromiseBlocks
                 value={promise}
                 index={i}
+                short={short}
                 choices={choices}
                 earlier={stillFree(earlier, promises.filter((_, j) => j !== i))}
                 placeholder={i > 0 && promise.kind !== "avoid" ? "walk for 20 minutes" : undefined}
@@ -127,7 +132,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         ))}
       </ol>
 
-      {promises.length < MAX_PROMISES && (
+      {!short && promises.length < MAX_PROMISES && (
         <Button type="button" variant="outline" size="lg" onClick={add} className="w-full">
           <Plus className="size-4" aria-hidden /> Add another promise
         </Button>
@@ -153,11 +158,27 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
             label: d.label,
           }))}
         />
-        <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
+        {!short && <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
           Last day: {format(lastDay, "EEEE, MMMM d")}. Then you decide: persist, pause or pivot.
-        </p>
+        </p>}
       </div>
 
+      {short && (
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setShort(false)}
+          className="diri-surface-2 diri-body diri-focus flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left text-ink active:bg-fill-pressed"
+        >
+          More choices
+          <span className="flex items-center gap-2 text-ink-secondary">
+            Days, amount, look
+            <DisclosureChevron open={false} />
+          </span>
+        </button>
+      )}
+
+      {!short && <>
       <div className="space-y-2">
         <label htmlFor="why" className="block diri-title text-ink">
           What do you want to find out? <span className="diri-body font-normal text-ink-muted">Optional</span>
@@ -192,6 +213,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
           className="h-12 w-28 tabular-nums"
         />
       </div>
+      </>}
 
       <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="w-full">
         {isPending && <DotLoader label="Starting" />}
