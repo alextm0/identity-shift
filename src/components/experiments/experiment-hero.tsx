@@ -22,44 +22,36 @@ interface ExperimentHeroProps {
   children?: ReactNode;
 }
 
-/** Where an experiment stands: a big day, a big share and a bar from its first day to its last. */
+/** Where an experiment stands: its day, a big share and a bar from its first day to its last. */
 export function ExperimentHero({ name, href, serves = [], day, length, from, to, kept, over, corner, children }: ExperimentHeroProps) {
   const at = length > 0 ? Math.min(100, Math.max(0, (day / length) * 100)) : 0;
 
   return (
-    <section className="diri-surface-2 space-y-4 rounded-2xl p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+    <section className="diri-surface-2 space-y-3 rounded-2xl p-5">
+      {/* The name, where it stands and the share in one row, so that the button leaves no hole under the name */}
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
           <h2 className="diri-title wrap-anywhere text-ink">
             <Link href={href} className="underline-offset-4 hover:underline">{name}</Link>
           </h2>
-          {serves.map((goal) => (
-            <p key={goal} className="diri-caption mt-1 flex items-start gap-1.5 text-ink-secondary">
-              <Flag className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="min-w-0 wrap-anywhere"><span className="sr-only">For your goal: </span>{goal}</span>
-            </p>
-          ))}
+          <p className="diri-caption tabular-nums text-ink-secondary">
+            {day === 0 ? `Starts ${from}` : over ? 'It is over' : `Day ${day} of ${length}`}
+          </p>
         </div>
+        {day > 0 && kept !== null && (
+          <p className="flex shrink-0 items-baseline gap-1.5">
+            <span className="diri-display tabular-nums text-ink">{kept}%</span>
+            <span className="diri-caption text-ink-secondary">kept</span>
+          </p>
+        )}
         {corner}
       </div>
-
-      {day === 0 ? <p className="diri-display text-ink">Starts {from}</p> : (
-        <div className="space-y-1">
-          {over && <p className="diri-body text-ink">It is over</p>}
-          <div className="flex items-end justify-between gap-4">
-            <p className="flex items-baseline gap-2">
-              <span className="text-[2.75rem] leading-none font-semibold tracking-tight tabular-nums text-ink">{day}</span>
-              <span className="diri-caption text-ink-secondary">of {length} days</span>
-            </p>
-            {kept !== null && (
-              <p className="flex items-baseline gap-1.5">
-                <span className="diri-display tabular-nums text-ink">{kept}%</span>
-                <span className="diri-caption text-ink-secondary">kept</span>
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      {serves.map((goal) => (
+        <p key={goal} className="diri-caption flex items-start gap-1.5 text-ink-secondary">
+          <Flag className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+          <span className="min-w-0 wrap-anywhere"><span className="sr-only">For your goal: </span>{goal}</span>
+        </p>
+      ))}
 
       <div>
         <div

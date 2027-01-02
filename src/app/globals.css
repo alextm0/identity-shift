@@ -927,9 +927,29 @@ body {
 }
 
 /* ── Widgets ─────────────────────────────────────────────────────────────────
- * The second look: black ground, solid tiles, large figures. It is on when the page holds
- * `data-look="widgets"` (see components/look). The classic look is everything above. */
+ * The second look: solid tiles and large figures on the theme's own background. It is on when the page
+ * holds `data-look="widgets"` or "dusk" (see components/look). The classic look is everything above. */
 body:has([data-look="widgets"], [data-look="dusk"]) {
+  .rounded-2xl, .rounded-3xl { border-radius: 28px; }
+  .diri-hue-card { background: var(--surface-2); }
+  .diri-display { font-weight: 700; }
+  /* The tiles of a page arrive one after another */
+  .diri-settle { animation: none; }
+  .diri-settle > * { animation: widget-rise 480ms var(--ease-diri) both; }
+  .diri-settle > :nth-child(2) { animation-delay: 50ms; }
+  .diri-settle > :nth-child(3) { animation-delay: 100ms; }
+  .diri-settle > :nth-child(4) { animation-delay: 150ms; }
+  .diri-settle > :nth-child(n + 5) { animation-delay: 200ms; }
+}
+@keyframes widget-rise {
+  from { opacity: 0; translate: 0 18px; scale: 0.98; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has([data-look="widgets"], [data-look="dusk"]) .diri-settle > * { animation: none; }
+}
+
+/* Widgets on a dusk sky: the same tiles and type over a landscape. It is dark whatever the theme says. */
+body:has([data-look="dusk"]) {
   --surface-0: #050506;
   --surface-1: #050506;
   --surface-2: #131316;
@@ -956,52 +976,7 @@ body:has([data-look="widgets"], [data-look="dusk"]) {
   background: var(--surface-1);
   color: var(--ink);
 }
-:root[data-mode="light"] body:has([data-look="widgets"]) {
-  --surface-0: #ececef;
-  --surface-1: #ececef;
-  --surface-2: #ffffff;
-  --surface-3: #ffffff;
-  --surface-4: #ffffff;
-  --surface-5: #e6e6ea;
-  --surface-6: #ffffff;
-  --surface-7: #ffffff;
-  --ink: #0d0d0f;
-  --ink-secondary: #4c4c54;
-  --ink-muted: #66666e;
-  --border: rgba(13, 13, 15, 0.06);
-  --border-strong: rgba(13, 13, 15, 0.16);
-  --fill-hover: rgba(13, 13, 15, 0.05);
-  --fill-active: rgba(13, 13, 15, 0.09);
-  --fill-pressed: rgba(13, 13, 15, 0.14);
-  --primary-bg: #0d0d0f;
-  --primary-fg: #ffffff;
-  --focus-ring: rgba(13, 13, 15, 0.4);
-  --focus-ring-solid: #0d0d0f;
-  --tooltip-bg: #0d0d0f;
-  --tooltip-fg: #ffffff;
-  --link: #0d0d0f;
-}
-body:has([data-look="widgets"], [data-look="dusk"]) {
-  .diri-glow { background-image: none; }
-  .rounded-2xl, .rounded-3xl { border-radius: 28px; }
-  .diri-hue-card { background: var(--surface-2); }
-  .diri-display { font-weight: 700; }
-  /* The tiles of a page arrive one after another */
-  .diri-settle { animation: none; }
-  .diri-settle > * { animation: widget-rise 480ms var(--ease-diri) both; }
-  .diri-settle > :nth-child(2) { animation-delay: 50ms; }
-  .diri-settle > :nth-child(3) { animation-delay: 100ms; }
-  .diri-settle > :nth-child(4) { animation-delay: 150ms; }
-  .diri-settle > :nth-child(n + 5) { animation-delay: 200ms; }
-}
-@keyframes widget-rise {
-  from { opacity: 0; translate: 0 18px; scale: 0.98; }
-}
-@media (prefers-reduced-motion: reduce) {
-  body:has([data-look="widgets"], [data-look="dusk"]) .diri-settle > * { animation: none; }
-}
-
-/* Widgets on a dusk sky: the same tiles and type over a landscape. It is dark whatever the theme says. */
+body:has([data-look="dusk"]) .diri-glow { background-image: none; }
 :root body:has([data-look="dusk"]) {
   color-scheme: dark;
   --surface-0: #14132280;
@@ -1045,4 +1020,14 @@ body:has([data-look="widgets"], [data-look="dusk"]) {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+}
+
+/* An iPhone gives a date field a width of its own, which pushes it out of the form */
+input[type="date"] {
+  appearance: none;
+  min-width: 0;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
 }

@@ -15,7 +15,7 @@ import type { Streak } from '@/use-cases/streaks';
 import type { PromiseWeekBar } from '@/use-cases/today';
 import { Amount } from './amount';
 import { Burst } from './burst';
-import { PromiseDays, PromiseWeek, PromiseWeeks } from './promise-days';
+import { PromiseDays, PromiseGrid, PromiseWeek, PromiseWeeks } from './promise-days';
 import { PromiseIcon } from './promise-icon';
 import { SwipeCard } from './swipe-card';
 
@@ -42,6 +42,8 @@ export interface PromiseCardData {
   /** Monday to Sunday */
   week: PromiseDay[];
   weeks: PromiseWeekBar[];
+  /** How far it is in its experiment. */
+  plan?: { kept: number; planned: number; from: string; to: string };
   streak: Streak & { unit: 'day' | 'week' };
   keptToday: boolean;
   /** Only for something to avoid: it happened. */
@@ -111,6 +113,7 @@ export function withMark(card: PromiseCardData, day: string, mark: PromiseMarkVa
     ...(card.history && { history: withDay(card.history) }),
     week: withDay(card.week),
     weeks: card.weeks.map((w) => (w.isCurrent ? { ...w, kept: w.kept + change } : w)),
+    ...(card.plan && { plan: { ...card.plan, kept: card.plan.kept + change } }),
   };
 }
 
@@ -275,6 +278,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           <Amount card={card} target={card.target} kept={kept} onAmount={onAmount} onAdd={onAdd} onTimer={card.unit === 'minutes' ? onTimer : undefined} timeLeft={timeLeft} />
         )}
         {view === 'days' && <PromiseDays label={card.label} days={card.days} filled={kept} trimFuture />}
+        {view === 'grid' && <PromiseGrid label={card.label} days={card.days} filled={kept} />}
         {view === 'weeks' && <PromiseWeeks label={card.label} weeks={card.weeks} filled={kept} />}
         {view === 'week' && <PromiseWeek label={card.label} days={card.week} filled={kept} />}
       </SwipeCard>

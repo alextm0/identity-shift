@@ -93,12 +93,13 @@ export function InteractiveRhythm() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           label="Preview a screen"
+          className="max-sm:w-full"
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'days', label: 'Daily proof' },
-            { value: 'week', label: 'Sunday week' },
-            { value: 'wheel', label: 'Yearly wheel' },
+            { value: 'days', label: 'Days' },
+            { value: 'week', label: 'Week' },
+            { value: 'wheel', label: 'Wheel' },
             { value: 'verdict', label: 'Verdict' },
           ]}
         />
@@ -154,8 +155,8 @@ export function InteractiveRhythm() {
               transition={{ duration: 0.18 }}
               className="p-5 sm:p-6"
             >
-              <div className="grid grid-cols-[minmax(0,1fr)_repeat(7,1.75rem)] items-center gap-x-1.5 pb-3 text-center">
-                <span className="diri-caption text-left text-ink-muted">Mon – Sun</span>
+              <div className="grid grid-cols-7 items-center gap-x-1.5 pb-3 text-center sm:grid-cols-[minmax(0,1fr)_repeat(7,1.75rem)]">
+                <span className="diri-caption text-left text-ink-muted max-sm:hidden">Mon – Sun</span>
                 {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
                   <span key={i} className="diri-micro text-ink-secondary">{d}</span>
                 ))}
@@ -165,9 +166,9 @@ export function InteractiveRhythm() {
                   <li
                     key={row.label}
                     data-hue={row.color}
-                    className="grid grid-cols-[minmax(0,1fr)_repeat(7,1.75rem)] items-center gap-x-1.5 py-3"
+                    className="grid grid-cols-7 items-center gap-x-1.5 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_repeat(7,1.75rem)]"
                   >
-                    <span className="diri-body truncate text-ink">{row.label}</span>
+                    <span className="diri-body truncate text-ink max-sm:col-span-7">{row.label}</span>
                     {row.cells.map((v, i) => (
                       <span key={i} className="flex justify-center">
                         {v ? (

@@ -89,7 +89,7 @@ export function IdentityLoop() {
                 <span className={cn('diri-subtitle block font-medium', isActive ? 'text-ink' : 'text-ink-secondary')}>
                   {step.title}
                 </span>
-                <span className="diri-body block text-pretty text-ink-secondary">
+                <span className={cn('diri-body block text-pretty text-ink-secondary', !isActive && 'max-lg:sr-only')}>
                   {step.description}
                 </span>
               </span>
@@ -98,7 +98,8 @@ export function IdentityLoop() {
         })}
       </div>
 
-      <figure className="space-y-3">
+      {/* On a phone it stands above the steps, where a tap on one is seen to change it */}
+      <figure className="space-y-3 max-lg:order-first">
         <div className="diri-shadow-2 relative overflow-hidden rounded-[22px] border border-border-strong bg-surface-0">
           <AnimatePresence mode="wait" initial={false}>
             <motion.img
@@ -111,7 +112,7 @@ export function IdentityLoop() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={SPRING_SHEET}
-              className="block aspect-video w-full object-cover"
+              className="block aspect-[3/4] w-full object-cover object-[71%_50%] sm:aspect-video sm:object-center"
             />
           </AnimatePresence>
         </div>

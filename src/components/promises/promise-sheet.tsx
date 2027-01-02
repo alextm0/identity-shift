@@ -10,6 +10,7 @@ import { getPromiseNotesAction, setPromiseNoteAction } from '@/actions/notes';
 import { NOT_SAVED } from '@/components/today/loose-timer';
 import type { PromiseCardData } from '@/components/today/promise-card';
 import { PromiseIcon } from '@/components/today/promise-icon';
+import { QuestBar } from '@/components/experiments/quest';
 import { PromiseLookDialog } from '@/components/today/promise-look-dialog';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -36,6 +37,8 @@ interface PromiseSheetProps {
   /** Where its experiment is edited. Without it the page has a button for that of its own. */
   editHref?: string;
   showStreaks?: boolean;
+  /** Shows how far it is in its experiment, above its days. */
+  quest?: boolean;
 }
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -55,7 +58,7 @@ function Tool({ label, children }: { label: string; children: ReactElement }) {
 }
 
 /** Everything about one promise: how it goes, each of its days with a comment, and what can be done with it. */
-export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true }: PromiseSheetProps) {
+export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, onTimer, onArchive, editHref, showStreaks = true, quest }: PromiseSheetProps) {
   const id = useId();
   const router = useRouter();
   const [notes, setNotes] = useState<Record<string, string> | null>(null);
@@ -74,7 +77,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || quest) return;
     let gone = false;
     void (async () => {
       try {
@@ -91,7 +94,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
       setFailed(true);
     })();
     return () => { gone = true; };
-  }, [open, card.key]);
+  }, [open, quest, card.key]);
 
   const selected = chosen ?? (card.days.some((d) => d.key === day) ? day : card.days.findLast((d) => d.state !== 'future')?.key ?? day);
   const saved = notes?.[selected] ?? '';
@@ -194,6 +197,16 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             </div>
           </DialogHeader>
 
+          {quest && card.plan && (
+            <div className="space-y-2">
+              <p className="diri-caption flex items-baseline justify-between gap-3 tabular-nums text-ink-secondary">
+                <span><span className="diri-display text-ink">{card.plan.kept}</span> of {card.plan.planned} {avoid ? 'clean' : 'kept'}</span>
+                <span>{format(new Date(`${card.plan.from}T00:00:00`), 'MMM d')} to {format(new Date(`${card.plan.to}T00:00:00`), 'MMM d')}</span>
+              </p>
+              <QuestBar done={card.plan.kept} of={card.plan.planned} label={card.label} />
+            </div>
+          )}
+
           {/* One row that leads to all numbers */}
           <Link
             href="/dashboard/statistics"
@@ -218,29 +231,32 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
           </Link>
 
-          <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
+          <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={quest ? undefined : selected} onSelect={quest ? undefined : setChosen} />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
-              <Button asChild variant="outline">
-                <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
-              </Button>
+          {/* Looking into an experiment is not the place to write: a day's comment is written from Today */}
+          {!quest && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
+                <Button asChild variant="outline">
+                  <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
+                </Button>
+              </div>
+              <Textarea
+                id={`${id}-comment`}
+                value={text}
+                maxLength={MAX_NOTE}
+                rows={2}
+                disabled={notes === null}
+                placeholder={failed ? 'Comments could not be loaded' : 'What happened?'}
+                onChange={(e) => setDrafts((all) => ({ ...all, [selected]: e.target.value }))}
+                className="resize-none max-md:scroll-mb-44"
+              />
+              {changed(selected) && (
+                <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto">Save comment</Button>
+              )}
             </div>
-            <Textarea
-              id={`${id}-comment`}
-              value={text}
-              maxLength={MAX_NOTE}
-              rows={2}
-              disabled={notes === null}
-              placeholder={failed ? 'Comments could not be loaded' : 'What happened?'}
-              onChange={(e) => setDrafts((all) => ({ ...all, [selected]: e.target.value }))}
-              className="resize-none max-md:scroll-mb-44"
-            />
-            {changed(selected) && (
-              <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto">Save comment</Button>
-            )}
-          </div>
+          )}
 
           <div className="flex items-center gap-2">
             {canMark && (

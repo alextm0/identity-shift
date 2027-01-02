@@ -13,19 +13,21 @@ interface Chapter {
 }
 
 const CHAPTERS: Chapter[] = [
-  { id: 'today', label: 'Today', sub: 'Two-minute check-in', time: 0, display: '0:00' },
-  { id: 'experiments', label: 'Experiments', sub: 'Run with a bet', time: 14, display: '0:14' },
-  { id: 'look-back', label: 'Look back', sub: 'Days, week & stats', time: 20.5, display: '0:20' },
-  { id: 'year-themes', label: 'Year & themes', sub: 'Wheel, modes & ⌘K', time: 39, display: '0:39' },
+  { id: 'year', label: 'Year', sub: 'Review and plan', time: 0, display: '0:00' },
+  { id: 'experiments', label: 'Experiments', sub: 'Run with a bet', time: 10, display: '0:10' },
+  { id: 'today', label: 'Today', sub: 'Two-minute check-in', time: 17, display: '0:17' },
+  { id: 'look-back', label: 'Look back', sub: 'Week, verdict, themes', time: 23, display: '0:23' },
 ];
 
 interface FilmShowcaseProps {
   src: string;
+  /** For a phone: the same film, cut upright. */
+  tall: string;
   poster?: string;
 }
 
 /** Studio product film in a quiet frame: muted loop by default, with chapter jumps and tactile foley audio toggle. */
-export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
+export function FilmShowcase({ src, tall, poster }: FilmShowcaseProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
@@ -77,7 +79,6 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
       <div className="diri-shadow-2 group relative overflow-hidden rounded-[22px] border border-border-strong bg-surface-0">
         <video
           ref={videoRef}
-          src={src}
           poster={poster}
           autoPlay
           loop
@@ -87,16 +88,20 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
-          className="block aspect-video w-full object-cover"
-        />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/60 via-black/20 to-transparent p-4">
-          <span className="diri-caption text-white/90">Two minutes a day, on desktop and phone.</span>
+          className="block aspect-[3/4] w-full object-cover object-[60%_50%] md:aspect-video md:object-center"
+        >
+          {/* The wide film's words are too small to read on a phone, which gets the phone in it alone */}
+          <source src={tall} media="(max-width: 767px)" type="video/mp4" />
+          <source src={src} type="video/mp4" />
+        </video>
+        {/* No words here: the film draws its own captions in this corner. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end p-4 max-sm:p-2">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
               aria-label={muted ? 'Unmute video' : 'Mute video'}
               onClick={toggleMute}
-              className="diri-focus flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+              className="diri-focus flex size-9 max-md:size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
             >
               {muted ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}
             </button>
@@ -104,7 +109,7 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
               type="button"
               aria-label={playing ? 'Pause video' : 'Play video'}
               onClick={togglePlay}
-              className="diri-focus flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+              className="diri-focus flex size-9 max-md:size-11 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
             >
               {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
             </button>
@@ -116,7 +121,7 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
       <div
         role="group"
         aria-label="Film chapters"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid grid-cols-4 gap-1.5 sm:gap-2"
       >
         {CHAPTERS.map((chapter) => {
           const active = activeId === chapter.id;
@@ -127,17 +132,17 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
               aria-pressed={active}
               onClick={() => jumpTo(chapter)}
               className={cn(
-                'diri-focus flex min-h-11 flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-140 ease-diri',
+                'diri-focus flex min-h-11 min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center sm:items-start sm:px-3.5 sm:py-2.5 sm:text-left transition-colors duration-140 ease-diri',
                 active
                   ? 'border-border-strong bg-fill-active text-ink'
                   : 'border-border bg-surface-1 text-ink-secondary hover:bg-fill-hover hover:text-ink'
               )}
             >
-              <span className="flex w-full items-baseline justify-between gap-2">
-                <span className="diri-body font-medium text-ink">{chapter.label}</span>
-                <span className="font-mono text-[11px] tabular-nums text-ink-muted">{chapter.display}</span>
+              <span className="flex items-baseline justify-between gap-2 sm:w-full">
+                <span className="diri-caption font-medium text-ink sm:diri-body">{chapter.label}</span>
+                <span className="font-mono text-[11px] tabular-nums text-ink-muted max-sm:hidden">{chapter.display}</span>
               </span>
-              <span className="diri-caption mt-0.5 text-ink-muted">{chapter.sub}</span>
+              <span className="diri-caption mt-0.5 text-ink-muted max-sm:hidden">{chapter.sub}</span>
             </button>
           );
         })}

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { iconLabel, PromiseIcon } from './promise-icon';
 
 /** What a card can show of its record. */
-const VIEW_LABELS: Record<PromiseView, string> = { days: 'Every day', week: 'This week', weeks: 'By week', none: 'Nothing' };
+const VIEW_LABELS: Record<PromiseView, string> = { days: 'Calendar', grid: 'Grid', weeks: 'Chart', week: 'This week', none: 'Nothing' };
 
 const choice = 'flex size-11 cursor-pointer items-center justify-center rounded-xl has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus';
 
@@ -74,11 +74,17 @@ const PREVIEWS: Record<PromiseView, ReactNode> = {
       {[...small, ...small.toReversed()].map((shade, i) => <span key={i} className={cn('size-2.5 rounded-[3px]', shade)} />)}
     </span>
   ),
+  grid: (
+    <span className="grid grid-flow-col grid-rows-3 gap-0.5">
+      {[...small, ...small.toReversed()].concat(small.slice(0, 4)).map((shade, i) => <span key={i} className={cn('size-1.5 rounded-[2px]', shade)} />)}
+    </span>
+  ),
   week: <span className="flex gap-1">{small.map((shade, i) => <span key={i} className={cn('size-2.5 rounded-full', shade)} />)}</span>,
   weeks: (
-    <span className="flex h-6 items-end gap-1">
-      {[40, 70, 55, 100, 85].map((height) => <span key={height} style={{ height: `${height}%` }} className="w-3 rounded-[3px] bg-hue" />)}
-    </span>
+    <svg viewBox="0 0 48 24" fill="none" className="h-6 w-12 overflow-visible">
+      <path d="M2 18L13 10L24 14L35 5L46 7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-hue" />
+      {[[2, 18], [13, 10], [24, 14], [35, 5], [46, 7]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.5" className="fill-hue" />)}
+    </svg>
   ),
   none: <span className="h-0.5 w-6 rounded-full bg-ink-muted" />,
 };
@@ -89,7 +95,7 @@ export function ViewPicker({ value, color, onChange }: { value: PromiseView; col
   return (
     <fieldset data-hue={color}>
       <legend className="diri-body mb-2 text-ink">On the card</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {PROMISE_VIEWS.map((view) => (
           <label
             key={view}

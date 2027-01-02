@@ -28,11 +28,12 @@ interface PromiseCalendarProps {
   days: PromiseDay[];
   /** The days that have a comment, YYYY-MM-DD. */
   commented: Set<string>;
-  selected: string;
-  onSelect: (key: string) => void;
+  selected?: string;
+  /** Without it the days are only shown. */
+  onSelect?: (key: string) => void;
 }
 
-/** The days of one promise, Monday first. A tap chooses the day to read or write about. */
+/** The days of one promise, Monday first. Where a day can be chosen, a tap picks the one to read or write about. */
 export function PromiseCalendar({ days, commented, selected, onSelect }: PromiseCalendarProps) {
   const [all, setAll] = useState(false);
   // Weeks that are all still to come only take room
@@ -51,14 +52,13 @@ export function PromiseCalendar({ days, commented, selected, onSelect }: Promise
       </div>
       <div className="grid grid-cols-7">
         {Array.from({ length: offset }, (_, i) => <span key={`before-${i}`} />)}
-        {shown.map(({ key, state }) => (
-          <button
+        {shown.map(({ key, state }) => {
+          const Day = onSelect ? 'button' : 'span';
+          return (
+          <Day
             key={key}
-            type="button"
-            disabled={state === 'future'}
-            aria-pressed={key === selected}
+            {...(onSelect ? { type: 'button' as const, disabled: state === 'future', 'aria-pressed': key === selected, onClick: () => onSelect(key) } : { role: 'img' })}
             aria-label={`${format(local(key), 'EEEE, MMMM d')}: ${WORDS[state]}${commented.has(key) ? ', with a comment' : ''}`}
-            onClick={() => onSelect(key)}
             className="diri-focus group relative flex h-12 items-center justify-center rounded-lg"
           >
             <span
@@ -71,8 +71,9 @@ export function PromiseCalendar({ days, commented, selected, onSelect }: Promise
               {local(key).getDate()}
             </span>
             {commented.has(key) && <span className="absolute bottom-0 size-1.5 rounded-full bg-ink" />}
-          </button>
-        ))}
+          </Day>
+          );
+        })}
       </div>
       {!all && past.length > RECENT && (
         <Button type="button" variant="outline" onClick={() => setAll(true)} className="mt-2">

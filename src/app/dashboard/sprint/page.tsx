@@ -101,7 +101,8 @@ export default async function SprintControlPage({ searchParams }: { searchParams
               <ExperimentHero
                 name={sprint.name}
                 href={href}
-                serves={serves}
+                // Each goal stands over its own quests
+                serves={cards.some((card) => card.yearGoal) ? [] : serves}
                 day={stands.day}
                 length={stands.length}
                 from={formatDay(stands.first, 'MMM d')}
@@ -157,7 +158,7 @@ export default async function SprintControlPage({ searchParams }: { searchParams
         </section>
       )}
 
-      <SprintHistory sprints={allSprints} choices={choices} canStart={activeSprints.length === 0}
+      <SprintHistory sprints={allSprints} choices={activeSprints.length === 0 ? choices : []} canStart={activeSprints.length === 0}
         kept={Object.fromEntries(allSprints.map((sprint) => [sprint.id, shares[sprint.id].kept]))} />
 
       {allSprints.length > 0 && (

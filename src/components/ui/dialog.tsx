@@ -71,7 +71,7 @@ const DialogContent = React.forwardRef<
         }}
         className={cn(
           "diri-surface-5 diri-shadow-3 fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl p-5 text-ink outline-none [--sheet-pad:1.25rem] sm:p-6 sm:[--sheet-pad:1.5rem] md:diri-dialog",
-          "max-md:diri-sheet max-md:inset-x-0 max-md:bottom-[var(--kb-inset,0px)] max-md:top-auto max-md:mx-auto max-md:max-h-[calc(100dvh-var(--kb-inset,0px)-3rem)] max-md:w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[calc(var(--sheet-pad)+env(safe-area-inset-bottom))]",
+          "max-md:diri-sheet max-md:inset-x-0 max-md:bottom-[var(--kb-inset,0px)] max-md:top-auto max-md:mx-auto max-md:max-h-[calc(100dvh-var(--kb-inset,0px)-3rem)] max-md:w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:pb-[calc(var(--sheet-pad)+max(0px,env(safe-area-inset-bottom)-var(--kb-inset,0px)))]",
           className
         )}
         {...props}
