@@ -49,11 +49,11 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const isFirst = all.length === 0;
 
   return (
-    <Page className="max-w-xl md:pt-8">
+    <Page className={isFirst ? "max-w-xl space-y-4 md:pt-8" : "max-w-xl md:pt-8"}>
       <div>
         <PageHeader
           title={isFirst ? MANIFESTO_TITLE : "What will you try next?"}
-          description={isFirst && `Start with one tiny experiment. ${RHYTHM[0].when.replace("Today, ", "It takes ")} a day.`}
+          description={isFirst && `${RHYTHM[0].when.replace("Today, ", "It takes ")} a day.`}
         />
       </div>
       <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} earlier={earlierPromises(all)} first={isFirst} />

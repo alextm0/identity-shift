@@ -9,6 +9,7 @@ import { usePersonNow } from "@/components/layout/person-now";
 import { startExperimentAction } from "@/actions/sprints";
 import { DotLoader } from "@/components/motion/dot-loader";
 import { Button } from "@/components/ui/button";
+import { DisclosureChevron } from "@/components/ui/disclosure";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import type { GoalChoice } from "@/use-cases/year";
@@ -104,11 +105,11 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [], fi
   }
 
   return (
-    <form onSubmit={handleSubmit} className={short ? "space-y-6" : "space-y-8"}>
+    <form onSubmit={handleSubmit} className={short ? "space-y-4" : "space-y-8"}>
       <ol className="space-y-6">
         {promises.map((promise, i) => (
           <li key={i} className="space-y-3">
-            {!short && <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} />}
+            <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} compact={short} />
             {open === i ? (
               <PromiseBlocks
                 value={promise}
@@ -157,10 +158,25 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [], fi
             label: d.label,
           }))}
         />
-        <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
-          Last day: {format(lastDay, "EEEE, MMMM d")}.{!short && " Then you decide: persist, pause or pivot."}
-        </p>
+        {!short && <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
+          Last day: {format(lastDay, "EEEE, MMMM d")}. Then you decide: persist, pause or pivot.
+        </p>}
       </div>
+
+      {short && (
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setShort(false)}
+          className="diri-surface-2 diri-body diri-focus flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left text-ink active:bg-fill-pressed"
+        >
+          More choices
+          <span className="flex items-center gap-2 text-ink-secondary">
+            Days, amount, look
+            <DisclosureChevron open={false} />
+          </span>
+        </button>
+      )}
 
       {!short && <>
       <div className="space-y-2">
@@ -203,12 +219,6 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [], fi
         {isPending && <DotLoader label="Starting" />}
         Start the experiment
       </Button>
-
-      {short && (
-        <Button type="button" variant="ghost" size="lg" onClick={() => setShort(false)} className="!mt-2 w-full">
-          More choices
-        </Button>
-      )}
     </form>
   );
 }
