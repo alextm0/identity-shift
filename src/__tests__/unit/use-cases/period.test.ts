@@ -35,13 +35,19 @@ describe("a week", () => {
   it("has seven days, and a row for each promise", () => {
     expect(week.days.map(({ key }) => key)).toEqual([21, 22, 23, 24, 25, 26, 27].map((d) => `2026-12-${d}`));
     expect(week.days.map(({ record }) => Boolean(record))).toEqual([true, true, true, false, false, false, false]);
-    expect(week.promises.map(({ id, kept, target }) => [id, kept, target])).toEqual([["read", 2, 7], ["gym", 0, 2], ["phone", 1, 7]]);
+    expect(week.promises.map(({ id, kept, target }) => [id, kept, target])).toEqual([["read", 2, 3], ["gym", 0, 2], ["phone", 1, 3]]);
     expect(week.promises[0].cells.map(({ state }) => state)).toEqual(["kept", "kept", "open", "future", "future", "future", "future"]);
     expect(week.promises[2].cells[1].state).toBe("missed");
   });
 
   it("knows the energy, the wins and the days in a row, which today does not end", () => {
-    expect(week).toMatchObject({ energy: 2.5, bestRun: 2, wins: [{ key: "2026-12-21", win: "Slept well" }], total: { kept: 3, target: 16 } });
+    expect(week).toMatchObject({ energy: 2.5, bestRun: 2, wins: [{ key: "2026-12-21", win: "Slept well" }], total: { kept: 3, target: 8 } });
+  });
+
+  it("owes nothing yet for the days still to come", () => {
+    const first = buildWeek({ ...input, today: "2026-12-21" }, "2026-12-21");
+    expect(first.promises.find(({ id }) => id === "read")).toMatchObject({ kept: 1, target: 1, percent: 100 });
+    expect(buildWeek(input, "2026-12-14").promises.find(({ id }) => id === "read")).toMatchObject({ target: 7 });
   });
 
   it("ends a row of days at a day on which nothing was kept", () => {
