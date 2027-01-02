@@ -72,6 +72,8 @@ interface PromiseBlocksProps {
   placeholder?: string;
   /** Promises from before that a new one may continue. */
   earlier?: EarlierPromise[];
+  /** Only what has to be answered: do or avoid, and the words. */
+  short?: boolean;
 }
 
 export type EarlierPromise = CreatePromiseData & { seriesId: string };
@@ -94,7 +96,7 @@ function EarlierChoice({ chosen, detail, onClick, children }: { chosen: boolean;
 }
 
 /** One promise, put together from blocks. */
-export function PromiseBlocks({ value, onChange, index, choices = [], placeholder, earlier = [] }: PromiseBlocksProps) {
+export function PromiseBlocks({ value, onChange, index, choices = [], placeholder, earlier = [], short = false }: PromiseBlocksProps) {
   const id = useId();
   const avoid = isAvoid(value);
   const look = promiseLook(value, index);
@@ -149,7 +151,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
         )}
       </div>
 
-      <div className="diri-surface-2 divide-y divide-border rounded-2xl">
+      {!short && <div className="diri-surface-2 divide-y divide-border rounded-2xl">
         {offered.length > 0 && (
           <Disclosure title="Continue an earlier one" detail={<Detail>{continued?.text ?? "No"}</Detail>}>
             <div className="space-y-2">
@@ -261,7 +263,7 @@ export function PromiseBlocks({ value, onChange, index, choices = [], placeholde
           </div>
         </Disclosure>
 
-      </div>
+      </div>}
     </div>
   );
 }

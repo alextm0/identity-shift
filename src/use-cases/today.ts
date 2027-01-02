@@ -84,6 +84,8 @@ export interface StripDay {
   due: number;
   /** The person has this day off. */
   off?: boolean;
+  /** Before anything of theirs began, so there is nothing to show. */
+  before?: boolean;
 }
 
 /** The last days, oldest first, with what was kept on each. */
@@ -92,6 +94,8 @@ export function stripDays(count: number, logs: { date: Date | string }[], marks:
   const keptOn = keptOf(parts, marks);
   const brokenOn = brokenDays(marks);
   const keptCount = keptOnDay(parts, marks);
+  // The first day with anything in it: an experiment, or something logged or imported from before one
+  const began = [...logged, ...marks.map((m) => dayKey(m.date)), ...parts.map(({ sprint }) => localKey(localWindow(sprint).startDate))].sort()[0];
   const promises = samePromises(parts).map((same) => ({ same, ids: same.map(({ promise }) => promise.id) }));
   return Array.from({ length: count }, (_, i) => {
     const date = subDays(now, count - 1 - i);
@@ -110,6 +114,7 @@ export function stripDays(count: number, logs: { date: Date | string }[], marks:
       kept,
       due: kept + missed,
       ...(isDayOff(parts[0]?.sprint.daysOff, key) && { off: true }),
+      ...(began && key < began && i < count - 1 && { before: true }),
     };
   });
 }

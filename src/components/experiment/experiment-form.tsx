@@ -38,8 +38,10 @@ export interface ExperimentDraft {
 }
 
 /** Up to three promises, for a few weeks. One is open at a time, the others stand as their cards. */
-export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: {
+export function ExperimentForm({ initial, goalId, choices = [], earlier = [], first = false }: {
   initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[]; earlier?: EarlierPromise[];
+  /** A person's first one: only the words and the length, until they ask for the rest. */
+  first?: boolean;
 }) {
   const router = useRouter();
   const now = usePersonNow();
@@ -53,6 +55,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   const [why, setWhy] = useState(initial?.why ?? "");
   const [bet, setBet] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [short, setShort] = useState(first);
 
   const selected = ALL_DURATIONS.find((d) => d.key === durationKey) ?? SHORT_DURATIONS[1];
   const totalDays = selected.days ?? selected.weeks * 7;
@@ -101,15 +104,16 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className={short ? "space-y-6" : "space-y-8"}>
       <ol className="space-y-6">
         {promises.map((promise, i) => (
           <li key={i} className="space-y-3">
-            <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} />
+            {!short && <PromisePreview promise={promise} index={i} goal={goalOf(promise.goalId)?.text} />}
             {open === i ? (
               <PromiseBlocks
                 value={promise}
                 index={i}
+                short={short}
                 choices={choices}
                 earlier={stillFree(earlier, promises.filter((_, j) => j !== i))}
                 placeholder={i > 0 && promise.kind !== "avoid" ? "walk for 20 minutes" : undefined}
@@ -127,7 +131,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         ))}
       </ol>
 
-      {promises.length < MAX_PROMISES && (
+      {!short && promises.length < MAX_PROMISES && (
         <Button type="button" variant="outline" size="lg" onClick={add} className="w-full">
           <Plus className="size-4" aria-hidden /> Add another promise
         </Button>
@@ -154,10 +158,11 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
           }))}
         />
         <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
-          Last day: {format(lastDay, "EEEE, MMMM d")}. Then you decide: persist, pause or pivot.
+          Last day: {format(lastDay, "EEEE, MMMM d")}.{!short && " Then you decide: persist, pause or pivot."}
         </p>
       </div>
 
+      {!short && <>
       <div className="space-y-2">
         <label htmlFor="why" className="block diri-title text-ink">
           What do you want to find out? <span className="diri-body font-normal text-ink-muted">Optional</span>
@@ -192,11 +197,18 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
           className="h-12 w-28 tabular-nums"
         />
       </div>
+      </>}
 
       <Button type="submit" size="lg" disabled={isPending} aria-busy={isPending} className="w-full">
         {isPending && <DotLoader label="Starting" />}
         Start the experiment
       </Button>
+
+      {short && (
+        <Button type="button" variant="ghost" size="lg" onClick={() => setShort(false)} className="!mt-2 w-full">
+          More choices
+        </Button>
+      )}
     </form>
   );
 }

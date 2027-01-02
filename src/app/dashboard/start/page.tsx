@@ -53,18 +53,15 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
       <div>
         <PageHeader
           title={isFirst ? MANIFESTO_TITLE : "What will you try next?"}
-          description={
-            isFirst &&
-            `Start with one tiny experiment. ${RHYTHM[0].when.replace("Today, ", "It takes ")} a day: ${RHYTHM[0].what.charAt(0).toLowerCase()}${RHYTHM[0].what.slice(1)}`
-          }
+          description={isFirst && `Start with one tiny experiment. ${RHYTHM[0].when.replace("Today, ", "It takes ")} a day.`}
         />
-        {isFirst && (
-          <Link href="/docs" className="diri-body inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline">
-            The ideas behind it
-          </Link>
-        )}
       </div>
-      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} earlier={earlierPromises(all)} />
+      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} earlier={earlierPromises(all)} first={isFirst} />
+      {isFirst && (
+        <Link href="/docs" className="diri-body inline-flex min-h-11 items-center text-link underline-offset-4 hover:underline">
+          The ideas behind it
+        </Link>
+      )}
     </Page>
   );
 }

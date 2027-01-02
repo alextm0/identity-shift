@@ -211,11 +211,15 @@ function DayName({ day }: { day: PromiseDay }) {
 }
 
 function KeptCount({ days, filled }: { days: PromiseDay[]; filled?: boolean }) {
+  const kept = days.filter((d) => d.state === "kept").length;
+  const counted = days.filter((d) => d.state === "kept" || d.state === "missed" || d.state === "unknown").length;
+  // On the first day there is nothing to count yet
+  if (counted === 0) return null;
   return (
     <p aria-hidden className={cn("diri-caption mt-3 tabular-nums", filled ? "text-white" : "text-ink-secondary")}>
-      <span className={cn("diri-body font-bold", !filled && "text-ink")}>{days.filter((d) => d.state === "kept").length}</span>
+      <span className={cn("diri-body font-bold", !filled && "text-ink")}>{kept}</span>
       {" of "}
-      {days.filter((d) => d.state === "kept" || d.state === "missed" || d.state === "unknown").length} days kept
+      {counted} {counted === 1 ? "day" : "days"} kept
     </p>
   );
 }
