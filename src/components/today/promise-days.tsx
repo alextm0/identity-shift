@@ -136,7 +136,7 @@ export function PromiseDays({ label, days, filled, marked, trimFuture }: Promise
           </span>
         ))}
       </div>
-      {widgets && (
+      {widgets && trimFuture && (
         <p aria-hidden className={cn("diri-caption mt-3 tabular-nums", filled ? "text-white" : "text-ink-secondary")}>
           <span className={cn("diri-body font-bold", !filled && "text-ink")}>{days.filter((d) => d.state === "kept").length}</span>
           {" of "}
