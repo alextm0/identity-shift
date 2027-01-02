@@ -5,6 +5,13 @@ import { isDayOff } from "./days-off";
 import { brokenDays, daysSinceKept, isOwedOn, localDay, localKey, localWindow, type PromiseMark } from "./promise-days";
 import { keptOf, keptOnDay, keptTogether, owedTogether, samePromises, type Kept, type PromisePart } from "./streaks";
 
+/**
+ * The last day of this week that a count on Today may ask for. Days still to come are not owed yet, as on the week page.
+ * A promise of some times a week is owed on no day in particular, so its whole number stands from Monday.
+ */
+const countedUpTo = (parts: PromisePart[], sunday: Date, now: Date) =>
+  parts.at(-1)?.promise.type === "weekly" || now > sunday ? sunday : now;
+
 /** How often one promise, with all its parts, was kept from Monday to Sunday, counted the same way as on the week page. */
 export function weekProgress(parts: PromisePart[], keptOn: Kept, now: Date) {
   const monday = startOfWeek(now, { weekStartsOn: 1 });
@@ -13,7 +20,9 @@ export function weekProgress(parts: PromisePart[], keptOn: Kept, now: Date) {
   const kept = [...keptTogether(parts, keptOn)].filter((key) => key >= first && key <= last).length;
   const target = owedTogether(parts, monday, sunday);
 
-  return { kept, target, progress: target > 0 ? Math.min(100, (kept / target) * 100) : 0 };
+  const soFar = owedTogether(parts, monday, countedUpTo(parts, sunday, now));
+
+  return { kept, target, soFar, progress: target > 0 ? Math.min(100, (kept / target) * 100) : 0 };
 }
 
 export interface PromiseWeekBar {
@@ -38,7 +47,7 @@ export function promiseWeeks(parts: PromisePart[], sprint: SprintWindow, keptOn:
     bars.push({
       key: first,
       kept: kept.filter((key) => key >= first && key <= end).length,
-      target: owedTogether(parts, monday, addDays(monday, 6)),
+      target: owedTogether(parts, monday, countedUpTo(parts, addDays(monday, 6), today)),
       isCurrent: localKey(thisMonday) === first,
     });
   }

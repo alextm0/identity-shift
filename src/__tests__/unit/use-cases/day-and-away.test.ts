@@ -44,7 +44,7 @@ describe('something to do', () => {
     it('has one bar for each week, the first one only as long as it ran', () => {
         const ran = { startDate: day(17), endDate: day(31) };
         const bars = promiseWeeks([{ promise: read, sprint: ran }], ran, new Map([['read', new Set([key(17), key(18), key(21)])]]), now);
-        expect(bars.map(({ kept, target, isCurrent }) => [kept, target, isCurrent])).toEqual([[2, 4, false], [1, 7, true]]);
+        expect(bars.map(({ kept, target, isCurrent }) => [kept, target, isCurrent])).toEqual([[2, 4, false], [1, 2, true]]);
     });
 });
 

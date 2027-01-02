@@ -128,7 +128,7 @@ describe("the record of a promise", () => {
   });
 
   it("has a smaller target in weeks with days off", () => {
-    expect(promiseWeeks([{ promise: write, sprint: sprint(off(12, 22)) }], sprint(off(12, 22)), new Map(), now).map((w) => w.target)).toEqual([6, 5, 0, 5]);
+    expect(promiseWeeks([{ promise: write, sprint: sprint(off(12, 22)) }], sprint(off(12, 22)), new Map(), now).map((w) => w.target)).toEqual([6, 5, 0, 1]); // this week: off until the 22nd, and today is the 23rd
   });
 });
 

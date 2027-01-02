@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keptDays, type PromiseMark } from '@/use-cases/promise-days';
-import { stripDays, weekProgress } from '@/use-cases/today';
+import { promiseWeeks, stripDays, weekProgress } from '@/use-cases/today';
 
 // Tuesday
 const now = new Date(2026, 11, 22, 21, 0);
@@ -49,5 +49,21 @@ describe('a person who has just begun', () => {
     it('keeps what was logged earlier, and never quiets today', () => {
         expect(before([{ promise: daily, sprint: { startDate: day(22), endDate: day(31) } }], [{ date: day(21) }])).toEqual([true, false, false]);
         expect(before([{ promise: daily, sprint: { startDate: day(23), endDate: day(31) } }])).toEqual([true, true, false]);
+    });
+});
+
+describe('the count on a card', () => {
+    const parts = (promise: typeof daily & { weeklyTarget?: number }) => [{ promise, sprint }];
+
+    it('does not ask for tomorrow yet, as the week page does not', () => {
+        // Tuesday: Monday and today are owed, the other five days are not
+        expect(weekProgress(parts(daily), keptDays([mark(21), mark(22)]), now)).toMatchObject({ kept: 2, target: 7, soFar: 2 });
+        expect(promiseWeeks(parts(daily), sprint, keptDays([mark(22)]), now).at(-1)).toMatchObject({ kept: 1, target: 2 });
+        expect(promiseWeeks(parts(daily), sprint, keptDays([]), now)[0].target).toBe(6); // a past week is whole
+    });
+
+    it('keeps the whole number of a promise of some times a week', () => {
+        const gym = { ...daily, type: 'weekly', weeklyTarget: 3 };
+        expect(weekProgress(parts(gym), keptDays([]), now)).toMatchObject({ target: 3, soFar: 3 });
     });
 });

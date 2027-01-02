@@ -37,6 +37,8 @@ export interface PromiseCardData {
   howOften: string;
   unitsThisWeek: number;
   weeklyTarget: number;
+  /** What the week asks for up to today. The whole week when left out. */
+  owedSoFar?: number;
   isComplete: boolean;
   days: PromiseDay[];
   /** Monday to Sunday */
@@ -72,9 +74,14 @@ function lapse({ kind, lastKept, keptToday, owedToday }: PromiseCardData) {
   return lastKept.ever ? `Last kept ${lastKept.days} days ago` : 'Not kept yet';
 }
 
-/** Compact weekly count: "3/7", or "off" when the whole week is off. */
-const weekCount = ({ unitsThisWeek: kept, weeklyTarget: target }: PromiseCardData) =>
-  target === 0 && kept === 0 ? 'off' : target > 0 ? `${kept}/${target}` : `${kept}`;
+/**
+ * Compact weekly count: "3/4" of what was owed up to today, or "off" when the whole week is off.
+ * Nothing while the first day of it is still to come.
+ */
+const weekCount = ({ unitsThisWeek: kept, weeklyTarget: target, owedSoFar = target }: PromiseCardData) => {
+  if (target === 0) return kept === 0 ? 'off' : `${kept}`;
+  return owedSoFar > 0 ? `${Math.min(kept, owedSoFar)}/${owedSoFar}` : null;
+};
 
 /** Where a card stands today, as a tap changes it. */
 export const stateOf = (card: Pick<PromiseCardData, 'keptToday' | 'brokenToday' | 'amountToday'>) => `${markOf(card)} ${card.amountToday ?? 0}`;
@@ -213,7 +220,7 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
                   <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
                 </>
               )}
-              <span>{weekCount(card)}</span>
+              <span>{weekCount(card) ?? card.howOften}</span>
               {settings.showStreaks && card.streak.current > 1 && (
                 <>
                   <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
