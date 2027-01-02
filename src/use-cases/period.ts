@@ -92,18 +92,22 @@ function buildPeriod({ records, sprints, marks, today }: PeriodInput, from: Date
   };
 }
 
-/** Monday to Sunday. The whole week is what was promised, so the ring fills as the week goes on. */
-export function buildWeek(input: PeriodInput, monday: string): Period {
-  const from = local(monday);
-  return buildPeriod(input, from, addDays(from, 6), addDays(from, 6));
-}
-
-/** One month (YYYY-MM), measured up to today while it runs. */
-export function buildMonth(input: PeriodInput, month: string): Period {
-  const from = local(`${month}-01`);
-  const to = endOfMonth(from);
+/** While it runs, a week or a month is measured up to today: days still to come are not owed yet. */
+const measured = (input: PeriodInput, from: Date, to: Date) => {
   const today = local(input.today);
   return buildPeriod(input, from, to, to > today ? today : to);
+};
+
+/** Monday to Sunday. */
+export function buildWeek(input: PeriodInput, monday: string): Period {
+  const from = local(monday);
+  return measured(input, from, addDays(from, 6));
+}
+
+/** One month (YYYY-MM). */
+export function buildMonth(input: PeriodInput, month: string): Period {
+  const from = local(`${month}-01`);
+  return measured(input, from, endOfMonth(from));
 }
 
 interface Around {

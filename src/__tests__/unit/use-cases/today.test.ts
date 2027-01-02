@@ -38,3 +38,16 @@ describe('the last days on Today', () => {
         ]);
     });
 });
+
+describe('a person who has just begun', () => {
+    const before = (parts: Parameters<typeof stripDays>[4], logs: { date: Date }[] = []) => stripDays(3, logs, [], now, parts).map((d) => Boolean(d.before));
+
+    it('has quiet days before their first experiment', () => {
+        expect(before([{ promise: daily, sprint: { startDate: day(22), endDate: day(31) } }])).toEqual([true, true, false]);
+    });
+
+    it('keeps what was logged earlier, and never quiets today', () => {
+        expect(before([{ promise: daily, sprint: { startDate: day(22), endDate: day(31) } }], [{ date: day(21) }])).toEqual([true, false, false]);
+        expect(before([{ promise: daily, sprint: { startDate: day(23), endDate: day(31) } }])).toEqual([true, true, false]);
+    });
+});

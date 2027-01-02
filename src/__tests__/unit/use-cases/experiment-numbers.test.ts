@@ -24,7 +24,7 @@ describe('the week', () => {
     it('counts every experiment that ran in it', () => {
         const week = buildWeek({ records: [], sprints: [read, stretch], marks: [kept('stretch', 21), kept('read', 23)], today: '2026-12-23' }, '2026-12-21');
         expect(week.promises.map((p) => p.id).sort()).toEqual(['read', 'stretch']);
-        expect(week.total).toMatchObject({ kept: 2, target: 2 + 5 }); // two stretches, and reading from Wednesday to Sunday
+        expect(week.total).toMatchObject({ kept: 2, target: 2 + 1 }); // two stretches, and reading today
     });
 });
 

@@ -22,6 +22,15 @@ export function DayStrip({ days }: { days: StripDay[] }) {
       <ol className="grid grid-cols-7">
         {days.map((day) => {
           const date = new Date(`${day.key}T00:00:00`);
+          // Days from before the person began hold their place and say nothing
+          if (day.before) {
+            return (
+              <li key={day.key} className="flex flex-col items-center gap-1.5 py-1.5">
+                <span aria-hidden className="diri-micro text-ink-muted">{format(date, 'EEE')}</span>
+                <span aria-hidden className="diri-caption flex size-10 items-center justify-center tabular-nums text-ink-muted">{format(date, 'd')}</span>
+              </li>
+            );
+          }
           return (
             <li key={day.key}>
               <Link
