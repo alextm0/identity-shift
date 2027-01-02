@@ -1,18 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { env } from '@/env';
 
 export const dynamic = 'force-dynamic';
 
 export default function robots(): MetadataRoute.Robots {
-    if (!env.ALLOW_SEARCH_INDEXING) {
-        return {
-            rules: {
-                userAgent: '*',
-                disallow: '/',
-            },
-        };
-    }
-
+    // Always allow crawling `/` so Slack, Discord, iMessage, and other social
+    // link-preview unfurlers can fetch metadata and OG images. Search engine
+    // de-indexing when ALLOW_SEARCH_INDEXING is false is enforced via
+    // `<meta name="robots" content="noindex, nofollow">` in src/app/layout.tsx.
     return {
         rules: {
             userAgent: '*',

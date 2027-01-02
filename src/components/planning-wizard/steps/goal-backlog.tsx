@@ -7,19 +7,20 @@ import { AreaSelect, AreaTile } from "@/components/ui/area-tile";
 import { EntryList } from "@/components/ui/entry-list";
 import { areaLook } from "@/lib/life-areas";
 import { cn } from "@/lib/utils";
-import { LIFE_DIMENSIONS, type LifeDimension } from "@/lib/validators/yearly-review";
+import { dimensionsForPreset, type AnyLifeDimension } from "@/lib/validators/yearly-review";
 
 export function GoalBacklogStep() {
-    const { goals, addGoal, removeGoal, updateGoal, updateGoalCategory, year } = usePlanningStore();
-    const [area, setArea] = useState<LifeDimension | undefined>();
+    const { wheelPreset, goals, addGoal, removeGoal, updateGoal, updateGoalCategory, year } = usePlanningStore();
+    const [area, setArea] = useState<AnyLifeDimension | undefined>();
+    const dims = dimensionsForPreset(wheelPreset);
 
     return (
         <>
             <PageHeader title={`What do you want from ${year}?`} />
 
             {/* Pick a part of life, then say what you want in it */}
-            <div role="group" aria-label="Part of life" className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                {LIFE_DIMENSIONS.map((dim) => {
+            <div role="group" aria-label="Part of life" className={cn("grid grid-cols-4 gap-2", dims.length === 10 ? "sm:grid-cols-5" : "sm:grid-cols-8")}>
+                {dims.map((dim) => {
                     const { icon: Icon, short, label } = areaLook(dim);
                     const count = goals.filter((goal) => goal.category === dim).length;
                     const isOn = dim === area;
@@ -56,7 +57,7 @@ export function GoalBacklogStep() {
                 onUpdate={(id, text) => updateGoal(id, { text })}
                 onRemove={removeGoal}
                 mark={(goal) => goal
-                    ? <AreaSelect area={goal.category} label={`Part of life for: ${goal.text}`} onChange={(next) => updateGoalCategory(goal.id, next)} />
+                    ? <AreaSelect area={goal.category} preset={wheelPreset} label={`Part of life for: ${goal.text}`} onChange={(next) => updateGoalCategory(goal.id, next)} />
                     : <AreaTile area={area} className="size-11" />}
             />
         </>

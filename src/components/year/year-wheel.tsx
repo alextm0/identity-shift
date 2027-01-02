@@ -1,7 +1,7 @@
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
 import { areaLook } from "@/lib/life-areas";
 import { cn } from "@/lib/utils";
-import { LIFE_DIMENSIONS, type LifeDimension } from "@/lib/validators/yearly-review";
+import { detectWheelPreset, dimensionsForPreset, type AnyLifeDimension } from "@/lib/validators/yearly-review";
 
 type Wheel = Record<string, number>;
 
@@ -22,8 +22,9 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
   const now = end ?? start;
   if (!now) return null;
 
-  const values = Object.fromEntries(LIFE_DIMENSIONS.map((d) => [d, now[d] ?? 5]));
-  const targets = target ? Object.fromEntries(LIFE_DIMENSIONS.map((d) => [d, target[d] ?? values[d]])) : undefined;
+  const dims = dimensionsForPreset(detectWheelPreset(now));
+  const values = Object.fromEntries(dims.map((d) => [d, now[d] ?? 5]));
+  const targets = target ? Object.fromEntries(dims.map((d) => [d, target[d] ?? values[d]])) : undefined;
 
   return (
     <section aria-labelledby="wheel-title" className="space-y-3">
@@ -35,7 +36,7 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
         {/* The picture shows where it stands and where it should go. How far it came needs a second look. */}
         {start && end && (
           <ul className="mt-4 space-y-3 border-t border-border pt-4">
-            {LIFE_DIMENSIONS.map((d) => <Moved key={d} area={d} from={start[d] ?? 5} to={end[d] ?? 5} />)}
+            {dims.map((d) => <Moved key={d} area={d} from={start[d] ?? 5} to={end[d] ?? 5} />)}
           </ul>
         )}
       </div>
@@ -46,7 +47,7 @@ export function YearWheel({ start: rawStart, end: rawEnd, target: rawTarget }: Y
 const percent = (score: number) => `${((score - 1) / 9) * 100}%`;
 
 /** From where an area began to where it ended, on a line from 1 to 10. */
-function Moved({ area, from, to }: { area: LifeDimension; from: number; to: number }) {
+function Moved({ area, from, to }: { area: AnyLifeDimension; from: number; to: number }) {
   const { icon: Icon, label } = areaLook(area);
   return (
     <li className="flex items-center gap-3">

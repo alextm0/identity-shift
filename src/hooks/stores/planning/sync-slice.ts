@@ -5,6 +5,7 @@ import { PlanningStatus } from "@/lib/validators/planning";
 import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
 import type { SimplifiedGoal, AnnualGoal, AntiGoal, PlanningFormData } from "@/lib/validators/planning";
 import { changedFields } from "@/lib/unsaved";
+import { detectWheelPreset } from "@/lib/validators/yearly-review";
 
 const hasText = (item: { text: string }) => item.text.trim() !== "";
 
@@ -39,14 +40,20 @@ export const createPlanningSyncSlice: StateCreator<
 > = (set, get) => ({
     planningId: null,
     year: getCurrentReviewAndPlanningYears().planningYear,
+    wheelPreset: "classic",
     status: PlanningStatus.DRAFT,
     isDirty: false,
     isSaving: false,
     saved: {},
 
-    loadFromServer: (data) => {
+    loadFromServer: (data, defaultPreset) => {
         // Words that never reached the server are kept, all else is what the server has now
         const unsaved = get().planningId === data.id && get().isDirty ? get().getChanges() : {};
+        const wheelSource =
+            data.targetWheelOfLife && Object.keys(data.targetWheelOfLife).length
+                ? data.targetWheelOfLife
+                : data.wheelOfLife;
+        const wheelPreset = detectWheelPreset(wheelSource, defaultPreset ?? "classic");
 
         // Load all fields from server data
         const goals: SimplifiedGoal[] = (data.goals || []).map((g) => ({
@@ -81,6 +88,7 @@ export const createPlanningSyncSlice: StateCreator<
         set({
             planningId: data.id,
             year: data.year,
+            wheelPreset,
             currentStep: data.currentStep || 1,
             status: (data.status as PlanningStatus) || PlanningStatus.DRAFT,
             brainDump: data.brainDump || "",
@@ -110,6 +118,7 @@ export const createPlanningSyncSlice: StateCreator<
             planningId: null,
             currentStep: 1,
             year: getCurrentReviewAndPlanningYears().planningYear,
+            wheelPreset: "classic",
             isDirty: false,
             isSaving: false,
             saved: {},

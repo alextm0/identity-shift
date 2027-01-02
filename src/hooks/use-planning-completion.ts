@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { completePlanningAction } from "@/actions/planning";
 import { usePlanningStore } from "@/hooks/stores/use-planning-store";
 import { PlanningStatus, type CompletePlanningData } from "@/lib/validators/planning";
-import { LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
+import { dimensionsForPreset } from "@/lib/validators/yearly-review";
 
 const FAILED = "Your plan could not be finished. Check your connection and try again.";
 
@@ -17,8 +17,8 @@ export function usePlanningCompletion(planningId: string) {
   const complete = useCallback(async (): Promise<boolean> => {
     setError(null);
     // The wheel shows a target for every area. One that was never touched is saved as it was shown.
-    const { targetWheelOfLife, wheelOfLife, signatureImage, signedAt, getFormData, getChanges } = usePlanningStore.getState();
-    const targets = Object.fromEntries(LIFE_DIMENSIONS.map((dim) => [dim, targetWheelOfLife[dim] ?? wheelOfLife[dim] ?? 5]));
+    const { wheelPreset, targetWheelOfLife, wheelOfLife, signatureImage, signedAt, getFormData, getChanges } = usePlanningStore.getState();
+    const targets = Object.fromEntries(dimensionsForPreset(wheelPreset).map((dim) => [dim, targetWheelOfLife[dim] ?? wheelOfLife[dim] ?? 5]));
     const data = {
       ...getFormData(),
       ...getChanges(),

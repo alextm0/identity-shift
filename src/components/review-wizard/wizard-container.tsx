@@ -12,7 +12,7 @@ import { useKeepSaved } from "@/hooks/use-keep-saved";
 import { REVIEW_STEP_NAMES } from "@/lib/constants/review";
 import { handleReviewCompletion } from "@/lib/review/completion-handler";
 import type { YearlyReviewWithTypedFields } from "@/lib/types";
-import type { YearlyReviewFormData } from "@/lib/validators/yearly-review";
+import type { WheelPreset, YearlyReviewFormData } from "@/lib/validators/yearly-review";
 import { StepWheelRating } from "./step-wheel-rating";
 import { StepWins } from "./step-wins";
 import { StepYearSnapshot } from "./step-year-snapshot";
@@ -27,11 +27,12 @@ const QUESTIONS: Record<number, (year: number) => { title: string; description?:
 interface ReviewWizardContainerProps {
     initialReview: YearlyReviewWithTypedFields;
     year: number;
+    defaultWheelPreset?: WheelPreset;
     /** The first step: the plan and the record of the year. */
     lookBack: ReactNode;
 }
 
-export function ReviewWizardContainer({ initialReview, year, lookBack }: ReviewWizardContainerProps) {
+export function ReviewWizardContainer({ initialReview, year, defaultWheelPreset, lookBack }: ReviewWizardContainerProps) {
     const router = useRouter();
     const { currentStep, reviewId, isDirty, isSaving, loadFromServer, setStep, markSaving, markAsSaved } = useReviewStore();
     const [isFinishing, setIsFinishing] = useState(false);
@@ -41,10 +42,10 @@ export function ReviewWizardContainer({ initialReview, year, lookBack }: ReviewW
 
     useEffect(() => {
         if (initialReview && !hasLoadedRef.current) {
-            loadFromServer(initialReview);
+            loadFromServer(initialReview, defaultWheelPreset);
             hasLoadedRef.current = true;
         }
-    }, [initialReview, loadFromServer]);
+    }, [initialReview, defaultWheelPreset, loadFromServer]);
 
     const id = initialReview.id;
     const getDraft = useCallback(() => {

@@ -14,6 +14,7 @@ import { usePlanningCompletion } from "@/hooks/use-planning-completion";
 import { PLANNING_STEPS } from "@/lib/constants/planning";
 import type { PlanningWithTypedFields } from "@/lib/types";
 import { PlanningStatus, type PlanningFormData } from "@/lib/validators/planning";
+import type { WheelPreset } from "@/lib/validators/yearly-review";
 
 const STEP_LOADERS: Record<number, () => Promise<{ default: React.ComponentType }>> = {
     1: () => import('./steps/brain-dump').then(module => ({ default: module.BrainDumpStep })),
@@ -31,7 +32,7 @@ const STEP_COMPONENTS = Object.fromEntries(
     Object.entries(STEP_LOADERS).map(([step, load]) => [step, lazy(load)])
 );
 
-export function PlanningWizardContainer({ initialPlanning }: { initialPlanning: PlanningWithTypedFields }) {
+export function PlanningWizardContainer({ initialPlanning, defaultWheelPreset }: { initialPlanning: PlanningWithTypedFields; defaultWheelPreset?: WheelPreset }) {
     const router = useRouter();
     const id = initialPlanning.id;
     const initial = useRef(initialPlanning);
@@ -54,8 +55,8 @@ export function PlanningWizardContainer({ initialPlanning }: { initialPlanning: 
 
     // Every visit starts from what the server has. Not after each save: that would change the text under the cursor.
     useEffect(() => {
-        loadFromServer(initial.current);
-    }, [loadFromServer]);
+        loadFromServer(initial.current, defaultWheelPreset);
+    }, [loadFromServer, defaultWheelPreset]);
 
     // Every step is there before it is asked for, whichever way someone goes
     useEffect(() => {

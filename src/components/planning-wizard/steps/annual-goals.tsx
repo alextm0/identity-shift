@@ -8,10 +8,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
 import { areaLook } from "@/lib/life-areas";
 import { cn } from "@/lib/utils";
-import { LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
+import { dimensionsForPreset } from "@/lib/validators/yearly-review";
 import { wheelScores } from "../ui/wheel-scores";
 
 export function AnnualGoalsStep() {
+    const wheelPreset = usePlanningStore((state) => state.wheelPreset);
     const goals = usePlanningStore((state) => state.goals);
     const annualGoalIds = usePlanningStore((state) => state.annualGoalIds);
     const targetWheelOfLife = usePlanningStore((state) => state.targetWheelOfLife);
@@ -19,13 +20,16 @@ export function AnnualGoalsStep() {
     const toggleAnnualGoal = usePlanningStore((state) => state.toggleAnnualGoal);
     const setStep = usePlanningStore((state) => state.setStep);
 
-    // Same order as the wheel, goals without a category last
+    // Same order as the wheel, goals from another preset before uncategorized goals so none are hidden
+    const dims = dimensionsForPreset(wheelPreset);
+    const dimSet = new Set<string>(dims);
     const sortedGoals = [
-        ...LIFE_DIMENSIONS.flatMap((dim) => goals.filter((g) => g.category === dim)),
+        ...dims.flatMap((dim) => goals.filter((g) => g.category === dim)),
+        ...goals.filter((g) => g.category && !dimSet.has(g.category)),
         ...goals.filter((g) => !g.category),
     ];
     const hasTargets = Object.keys(targetWheelOfLife).length > 0;
-    const { current, target } = wheelScores(wheelOfLife, targetWheelOfLife);
+    const { current, target } = wheelScores(wheelOfLife, targetWheelOfLife, wheelPreset);
 
     return (
         <>

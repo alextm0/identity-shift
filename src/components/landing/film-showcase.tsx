@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -26,22 +26,51 @@ interface FilmShowcaseProps {
   poster?: string;
 }
 
-/** Studio product film in a quiet frame: muted loop by default, with chapter jumps and tactile foley audio toggle. */
+/** Studio product film in a quiet frame: lazy-loaded muted loop with chapter jumps and tactile foley audio toggle. */
 export function FilmShowcase({ src, tall, poster }: FilmShowcaseProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
+  const userPausedRef = useRef(false);
+  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const [activeId, setActiveId] = useState<string>(CHAPTERS[0].id);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const video = videoRef.current;
+    if (!container || !video || typeof IntersectionObserver === 'undefined') return;
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          if (!reducedMotion && !userPausedRef.current) {
+            video.play().catch(() => {});
+          }
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: '200px 0px', threshold: 0.25 }
+    );
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
     if (v.paused) {
-      void v.play();
-      setPlaying(true);
+      userPausedRef.current = false;
+      v.play().catch(() => {});
     } else {
+      userPausedRef.current = true;
       v.pause();
-      setPlaying(false);
     }
   };
 
@@ -55,11 +84,11 @@ export function FilmShowcase({ src, tall, poster }: FilmShowcaseProps) {
   const jumpTo = (chapter: Chapter) => {
     const v = videoRef.current;
     if (!v) return;
+    userPausedRef.current = false;
     v.currentTime = chapter.time;
     setActiveId(chapter.id);
     if (v.paused) {
-      void v.play();
-      setPlaying(true);
+      v.play().catch(() => {});
     }
   };
 
@@ -76,15 +105,14 @@ export function FilmShowcase({ src, tall, poster }: FilmShowcaseProps) {
 
   return (
     <div className="space-y-3">
-      <div className="diri-shadow-2 group relative overflow-hidden rounded-[22px] border border-border-strong bg-surface-0">
+      <div ref={containerRef} className="diri-shadow-2 group relative overflow-hidden rounded-[22px] border border-border-strong bg-surface-0">
         <video
           ref={videoRef}
           poster={poster}
-          autoPlay
           loop
           muted={muted}
           playsInline
-          preload="metadata"
+          preload="none"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}

@@ -16,7 +16,7 @@ const PARTS = [
     },
     {
         title: "Who can reach it",
-        text: "Other people using the app cannot see it. Whoever runs this app can reach the database behind it, so do not write what that person must never read.",
+        text: "Other people using the app cannot see your record. Like most web apps, it is not end-to-end encrypted, so the person running the app can access the database for maintenance and support — please avoid storing sensitive secrets like passwords or banking details.",
     },
     {
         title: "Where it is",

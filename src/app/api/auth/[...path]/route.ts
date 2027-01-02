@@ -16,12 +16,38 @@ function clientIp(request: NextRequest): string {
     return request.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
+const EMAIL_RATE_LIMITED_SUFFIXES = [
+    '/sign-in/email',
+    '/sign-up/email',
+    '/forget-password',
+    '/request-password-reset',
+    '/reset-password',
+    '/send-verification-email',
+];
+
+function isEmailRateLimitedPath(pathname: string): boolean {
+    return EMAIL_RATE_LIMITED_SUFFIXES.some((suffix) => pathname.endsWith(suffix));
+}
+
+async function readEmailFromBody(request: NextRequest): Promise<string | undefined> {
+    try {
+        const body = (await request.clone().json()) as { email?: unknown };
+        if (typeof body?.email === 'string') {
+            return body.email;
+        }
+    } catch {
+        // Invalid or non-JSON body: let validation or auth handler reject it
+    }
+    return undefined;
+}
+
 export async function POST(
     request: NextRequest,
     context: { params: Promise<{ path: string[] }> }
 ) {
+    const pathname = request.nextUrl.pathname;
     const ip = clientIp(request);
-    const limit = await checkRateLimit(`auth-post:${ip}`, 30, 5 * 60_000);
+    const limit = await checkRateLimit(`auth-post:${ip}`, 150, 5 * 60_000);
     if (!limit.allowed) {
         return NextResponse.json(
             {
@@ -32,16 +58,43 @@ export async function POST(
         );
     }
 
-    if (request.nextUrl.pathname.endsWith('/sign-up/email') && isSignupRestricted()) {
-        let email: string | undefined;
-        try {
-            const body = (await request.clone().json()) as { email?: unknown };
-            if (typeof body?.email === 'string') {
-                email = body.email;
+    const isSignUpEmail = pathname.endsWith('/sign-up/email');
+    const isSocialSignIn = pathname.endsWith('/sign-in/social');
+    const checkEmailLimit = isEmailRateLimitedPath(pathname);
+    const signupRestricted = isSignupRestricted();
+
+    if (signupRestricted && isSocialSignIn) {
+        return NextResponse.json(
+            {
+                code: 'SIGNUP_RESTRICTED',
+                message: 'Social sign-in is disabled while sign-up is restricted.',
+            },
+            { status: 403 }
+        );
+    }
+
+    let email: string | undefined;
+    if (checkEmailLimit || (signupRestricted && isSignUpEmail)) {
+        email = await readEmailFromBody(request);
+    }
+
+    if (checkEmailLimit && email) {
+        const normalizedEmail = email.trim().toLowerCase();
+        if (normalizedEmail) {
+            const emailLimit = await checkRateLimit(`auth-email:${ip}:${normalizedEmail}`, 20, 5 * 60_000);
+            if (!emailLimit.allowed) {
+                return NextResponse.json(
+                    {
+                        code: 'RATE_LIMIT',
+                        message: 'Too many attempts. Please wait a few minutes.',
+                    },
+                    { status: 429 }
+                );
             }
-        } catch {
-            // Invalid or non-JSON body: let validation or auth handler reject it
         }
+    }
+
+    if (signupRestricted && isSignUpEmail) {
         const inviteCode = request.headers.get('x-invite-code');
         const access = validateSignupAccess({ email, inviteCode });
         if (!access.allowed) {

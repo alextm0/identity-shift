@@ -4,12 +4,13 @@ import { updateWheelRatingsAction } from "@/actions/yearly-reviews";
 import { WheelOfLife } from "@/components/ui/WheelOfLife";
 import { useEditableSection } from "@/hooks/use-editable-section";
 import { prepareWheelValues, type DimensionInfo } from "@/lib/utils/dimension-analysis";
-import type { WheelRatings } from "@/lib/validators/yearly-review";
+import { detectWheelPreset, type WheelPreset, type WheelRatings } from "@/lib/validators/yearly-review";
 import { EditableSection } from "./editable-section";
 
 interface EditableWheelSectionProps {
     reviewId: string;
     initialRatings: WheelRatings;
+    defaultPreset?: WheelPreset;
     showWeakStrong?: boolean;
     highlightedArea?: string | null;
     weakDimensions?: DimensionInfo[];
@@ -36,6 +37,7 @@ function Areas({ title, areas }: { title: string; areas: DimensionInfo[] }) {
 export function EditableWheelSection({
     reviewId,
     initialRatings,
+    defaultPreset,
     showWeakStrong = false,
     highlightedArea = null,
     weakDimensions = [],
@@ -56,6 +58,8 @@ export function EditableWheelSection({
         errorMessage: "Failed to update ratings"
     });
 
+    const preset = detectWheelPreset(ratings, defaultPreset);
+
     return (
         <EditableSection
             title="Wheel of life"
@@ -69,7 +73,7 @@ export function EditableWheelSection({
             <div className="diri-surface-2 rounded-2xl">
                 <div className="mx-auto max-w-lg p-2">
                     <WheelOfLife
-                        values={prepareWheelValues(ratings)}
+                        values={prepareWheelValues(ratings, preset)}
                         onChange={(dimension, value) => {
                             if (isEditing) {
                                 setRatings(prev => ({ ...prev, [dimension]: value }));

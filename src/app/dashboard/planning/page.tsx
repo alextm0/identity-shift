@@ -1,5 +1,6 @@
 import { verifySession } from "@/lib/auth/server";
 import { getOrCreatePlanning } from "@/data-access/planning";
+import { getSettings } from "@/data-access/settings";
 import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
 import { getUserNow } from "@/lib/user-time-zone";
 import { GoTo } from "@/components/layout/go-to";
@@ -18,8 +19,12 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
     const editMode = params.edit === 'true';
 
     // Get or create planning for user
-    const { planningYear } = getCurrentReviewAndPlanningYears(await getUserNow(userId));
-    const planning = await getOrCreatePlanning(userId, planningYear);
+    const [userNow, settings] = await Promise.all([
+        getUserNow(userId),
+        getSettings(userId),
+    ]);
+    const { planningYear } = getCurrentReviewAndPlanningYears(userNow);
+    const planning = await getOrCreatePlanning(userId, planningYear, settings.wheelPreset);
 
     // If planning is completed and not in edit mode, redirect to view page
     if (planning.status === 'completed' && !editMode) {
@@ -29,6 +34,7 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
     return (
         <PlanningWizardContainer
             initialPlanning={planning}
+            defaultWheelPreset={settings.wheelPreset}
         />
     );
 }

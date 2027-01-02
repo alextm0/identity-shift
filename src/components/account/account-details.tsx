@@ -70,7 +70,7 @@ export function AccountDetails({
                 <div className="space-y-1">
                     <h2 id="security-title" className="diri-title text-ink">Security</h2>
                     <p className="diri-body text-ink-secondary">
-                        Only you can see your record in the app. Whoever runs this app can reach the database behind it.
+                        Only you can see your record in the app. Like most web apps, it is not end-to-end encrypted — avoid storing sensitive secrets here.
                     </p>
                 </div>
                 <SessionsList currentId={sessionId} />

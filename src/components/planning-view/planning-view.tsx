@@ -10,7 +10,7 @@ import { PlanningSummarySections } from "@/components/planning-view/planning-sum
 import type { PlanningWithTypedFields } from "@/lib/types";
 import type { SimplifiedGoal } from "@/lib/validators";
 import { yearGoals } from "@/use-cases/year";
-import { LIFE_DIMENSIONS } from "@/lib/validators/yearly-review";
+import { detectWheelPreset, dimensionsForPreset } from "@/lib/validators/yearly-review";
 
 export function PlanningView({ planning, canEdit, next }: { planning: PlanningWithTypedFields; canEdit: boolean; next: PlanStep | null }) {
     const { annualGoals, backlogGoals } = useMemo(() => {
@@ -21,9 +21,14 @@ export function PlanningView({ planning, canEdit, next }: { planning: PlanningWi
     }, [planning]);
 
     const { currentWheel, targetWheel } = useMemo(() => {
+        const preset = detectWheelPreset(
+            planning.targetWheelOfLife && Object.keys(planning.targetWheelOfLife).length
+                ? planning.targetWheelOfLife
+                : planning.wheelOfLife
+        );
         const current: Record<string, number> = {};
         const target: Record<string, number> = {};
-        for (const dim of LIFE_DIMENSIONS) {
+        for (const dim of dimensionsForPreset(preset)) {
             current[dim] = planning.wheelOfLife?.[dim] || 5;
             target[dim] = planning.targetWheelOfLife?.[dim] || current[dim];
         }

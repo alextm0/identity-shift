@@ -42,6 +42,8 @@ export function proxy(request: NextRequest) {
     const isPublicPath = request.nextUrl.pathname.startsWith('/auth')
         || request.nextUrl.pathname.startsWith('/videos/')
         || request.nextUrl.pathname.startsWith('/images/')
+        || request.nextUrl.pathname.startsWith('/opengraph-image')
+        || request.nextUrl.pathname.startsWith('/twitter-image')
         || ['/', '/docs', '/privacy'].includes(request.nextUrl.pathname);
 
     if (!token && !isPublicPath) {
@@ -73,7 +75,7 @@ export const config = {
          * - favicon.ico, icons and the web app manifest (fetched without cookies)
          */
         {
-            source: '/((?!api|_next/static|_next/image|videos/|images/|favicon.ico|robots.txt|manifest.webmanifest|icon-|apple-icon).*)',
+            source: '/((?!api|_next/static|_next/image|videos/|images/|favicon.ico|robots.txt|manifest.webmanifest|icon-|apple-icon|opengraph-image|twitter-image).*)',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },

@@ -38,6 +38,44 @@ export type SparkDimension = typeof SPARK_DIMENSIONS[number];
 export const ALL_DIMENSIONS = [...new Set([...LIFE_DIMENSIONS, ...SPARK_DIMENSIONS])] as const;
 export type AnyLifeDimension = (typeof ALL_DIMENSIONS)[number];
 
+export type WheelPreset = "classic" | "spark";
+
+export const SPARK_ONLY_DIMENSIONS = [
+    "body",
+    "mind",
+    "soul",
+    "family",
+    "friends",
+    "mission",
+    "money",
+    "growth",
+    "joy",
+] as const;
+
+export const CLASSIC_ONLY_DIMENSIONS = [
+    "health",
+    "mental_clarity",
+    "career",
+    "learning_building",
+    "family_friends",
+    "finances",
+    "recreation",
+] as const;
+
+export function dimensionsForPreset(preset: WheelPreset): readonly AnyLifeDimension[] {
+    return preset === "spark" ? SPARK_DIMENSIONS : LIFE_DIMENSIONS;
+}
+
+export function detectWheelPreset(
+    ratings?: Record<string, number> | null,
+    fallback: WheelPreset = "classic"
+): WheelPreset {
+    if (!ratings) return fallback;
+    if (SPARK_ONLY_DIMENSIONS.some((k) => k in ratings)) return "spark";
+    if (CLASSIC_ONLY_DIMENSIONS.some((k) => k in ratings)) return "classic";
+    return fallback;
+}
+
 /**
  * Dimension labels for display
  */

@@ -18,6 +18,7 @@ vi.mock('@/data-access/sprints', () => ({ getSprints: mocks.sprints }));
 vi.mock('@/data-access/daily-logs', () => ({ getDailyLogsBetween: async () => [] }));
 vi.mock('@/data-access/promises', () => ({ getPromiseLogsForDateRange: async () => [] }));
 vi.mock('@/data-access/yearly-reviews', () => ({ getYearlyReviews: async () => [] }));
+vi.mock('@/data-access/settings', () => ({ getSettings: async () => ({ wheelPreset: 'classic' }) }));
 vi.mock('@/components/planning-wizard/wizard-container', () => ({ PlanningWizardContainer: () => null }));
 vi.mock('@/components/planning-view/planning-view', () => ({ PlanningView: () => null }));
 
@@ -47,8 +48,8 @@ describe('an experiment for a goal of the coming year', () => {
 it('plans the year of the person, not of the server', async () => {
   mocks.now.mockResolvedValue(new Date(2026, 11, 1, 0, 30));
   await PlanningPage({ searchParams: Promise.resolve({ edit: 'true' }) });
-  expect(mocks.plan).toHaveBeenLastCalledWith('u1', 2027);
+  expect(mocks.plan).toHaveBeenLastCalledWith('u1', 2027, 'classic');
   mocks.now.mockResolvedValue(new Date(2026, 10, 30, 23));
   await PlanningPage({ searchParams: Promise.resolve({ edit: 'true' }) });
-  expect(mocks.plan).toHaveBeenLastCalledWith('u1', 2026);
+  expect(mocks.plan).toHaveBeenLastCalledWith('u1', 2026, 'classic');
 });

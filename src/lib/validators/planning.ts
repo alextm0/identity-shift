@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIFE_DIMENSIONS, type LifeDimension } from "./yearly-review";
+import { ALL_DIMENSIONS, type AnyLifeDimension } from "./yearly-review";
 import { sanitizeText } from "@/lib/sanitize";
 
 /**
@@ -13,7 +13,7 @@ export enum PlanningStatus {
 /**
  * Wheel of Life Category (for goal categorization)
  */
-export const WheelOfLifeCategorySchema = z.enum(LIFE_DIMENSIONS as unknown as [LifeDimension, ...LifeDimension[]]);
+export const WheelOfLifeCategorySchema = z.enum(ALL_DIMENSIONS as unknown as [AnyLifeDimension, ...AnyLifeDimension[]]);
 export type WheelOfLifeCategory = z.infer<typeof WheelOfLifeCategorySchema>;
 
 /** How a goal ended, answered in the yearly review. */

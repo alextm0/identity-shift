@@ -38,8 +38,8 @@ export interface ExperimentDraft {
 }
 
 /** Up to three promises, for a few weeks. One is open at a time, the others stand as their cards. */
-export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: {
-  initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[]; earlier?: EarlierPromise[];
+export function ExperimentForm({ initial, goalId, choices = [], earlier = [], defaultQuestLengths = false }: {
+  initial?: ExperimentDraft; goalId?: string; choices?: GoalChoice[]; earlier?: EarlierPromise[]; defaultQuestLengths?: boolean;
 }) {
   const router = useRouter();
   const now = usePersonNow();
@@ -49,7 +49,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
   );
   const [open, setOpen] = useState(0);
   const [durationKey, setDurationKey] = useState<DurationKey>("4w");
-  const [showQuestLengths, setShowQuestLengths] = useState(false);
+  const [showQuestLengths, setShowQuestLengths] = useState(defaultQuestLengths);
   const [why, setWhy] = useState(initial?.why ?? "");
   const [bet, setBet] = useState("");
   const [isPending, setIsPending] = useState(false);

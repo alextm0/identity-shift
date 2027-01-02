@@ -14,8 +14,8 @@ interface StepYearSnapshotProps {
 }
 
 export function StepYearSnapshot({ year }: StepYearSnapshotProps) {
-    const { wheelRatings, wins, otherDetails, setOtherDetails } = useReviewStore();
-    const wheelValues = useMemo(() => prepareWheelValues(wheelRatings), [wheelRatings]);
+    const { wheelPreset, wheelRatings, wins, otherDetails, setOtherDetails } = useReviewStore();
+    const wheelValues = useMemo(() => prepareWheelValues(wheelRatings, wheelPreset), [wheelRatings, wheelPreset]);
     const nonEmptyWins = useMemo(() => wins.filter(w => w && w.trim()), [wins]);
 
     return (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getRequiredSession } from "@/lib/auth/server";
 import { getActiveSprints, getSprints } from "@/data-access/sprints";
+import { getSettings } from "@/data-access/settings";
 import { Page, PageHeader } from "@/components/layout/page";
 import { Button } from "@/components/ui/button";
 import { ExperimentForm, type ExperimentDraft } from "@/components/experiment/experiment-form";
@@ -26,7 +27,12 @@ function toDraft(sprint: SprintWithDetails, yearGoals: string[]): ExperimentDraf
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ from?: string; goal?: string }> }) {
   const { user } = await getRequiredSession();
   const { from, goal } = await searchParams;
-  const [[open], all, choices] = await Promise.all([getActiveSprints(user.id), getSprints(user.id), getMyGoalChoices()]);
+  const [[open], all, choices, settings] = await Promise.all([
+    getActiveSprints(user.id),
+    getSprints(user.id),
+    getMyGoalChoices(),
+    getSettings(user.id),
+  ]);
 
   if (open) {
     return (
@@ -64,7 +70,13 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </div>
-      <ExperimentForm initial={draft?.promises.length ? draft : undefined} goalId={forGoal} choices={choices} earlier={earlierPromises(all)} />
+      <ExperimentForm
+        initial={draft?.promises.length ? draft : undefined}
+        goalId={forGoal}
+        choices={choices}
+        earlier={earlierPromises(all)}
+        defaultQuestLengths={settings.questLengths}
+      />
     </Page>
   );
 }

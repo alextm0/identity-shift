@@ -8,6 +8,7 @@ import type {
     PlanningStatus,
 } from "@/lib/validators/planning";
 import type { PlanningWithTypedFields } from "@/lib/types";
+import type { WheelPreset } from "@/lib/validators/yearly-review";
 
 // --- Navigation Slice ---
 export interface PlanningNavigationState {
@@ -24,6 +25,7 @@ export type PlanningNavigationSlice = PlanningNavigationState & PlanningNavigati
 export interface PlanningSyncState {
     planningId: string | null;
     year: number;
+    wheelPreset: WheelPreset;
     status: PlanningStatus;
     isDirty: boolean;
     isSaving: boolean;
@@ -31,7 +33,7 @@ export interface PlanningSyncState {
     saved: Partial<PlanningFormData>;
 }
 export interface PlanningSyncActions {
-    loadFromServer: (data: PlanningWithTypedFields) => void;
+    loadFromServer: (data: PlanningWithTypedFields, defaultPreset?: WheelPreset) => void;
     reset: () => void;
     getFormData: () => Partial<PlanningFormData>;
     markSaving: (saving: boolean) => void;

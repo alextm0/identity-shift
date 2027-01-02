@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { verifySession } from "@/lib/auth/server";
 import { getOrCreateYearlyReview } from "@/data-access/yearly-reviews";
+import { getSettings } from "@/data-access/settings";
 import { toYearlyReviewWithTypedFields } from "@/lib/type-helpers";
 import { GoTo } from '@/components/layout/go-to';
 import { Page } from "@/components/layout/page";
@@ -37,7 +38,10 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
     const yearParam = params.year ? parseInt(params.year, 10) : CURRENT_YEAR;
     const reviewYear = isNaN(yearParam) ? CURRENT_YEAR : yearParam;
 
-    const review = await getOrCreateYearlyReview(userId, reviewYear);
+    const [review, settings] = await Promise.all([
+        getOrCreateYearlyReview(userId, reviewYear),
+        getSettings(userId),
+    ]);
 
     if (!review) {
         return <GoTo href="/dashboard" />;
@@ -55,7 +59,7 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
         return (
             <Page>
                 <ReviewHeader description={reviewYear} />
-                <EditableWheelSection reviewId={serializableReview.id} initialRatings={serializableReview.wheelRatings} />
+                <EditableWheelSection reviewId={serializableReview.id} initialRatings={serializableReview.wheelRatings} defaultPreset={settings.wheelPreset} />
                 <EditableWinsSection reviewId={serializableReview.id} initialWins={serializableReview.wins} />
                 <EditableDetailsSection reviewId={serializableReview.id} initialDetails={serializableReview.otherDetails ?? null} />
             </Page>
@@ -69,6 +73,7 @@ export default async function ReviewPage({ searchParams }: ReviewPageProps) {
         <ReviewWizardContainer
             initialReview={serializableReview}
             year={reviewYear}
+            defaultWheelPreset={settings.wheelPreset}
             lookBack={<LookBack year={reviewYear} plan={plan} record={record} />}
         />
     );

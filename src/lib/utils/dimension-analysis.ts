@@ -1,4 +1,11 @@
-import { DIMENSION_LABELS, LIFE_DIMENSIONS, SPARK_DIMENSIONS, type AnyLifeDimension } from "@/lib/validators/yearly-review";
+import {
+  DIMENSION_LABELS,
+  LIFE_DIMENSIONS,
+  detectWheelPreset,
+  dimensionsForPreset,
+  type AnyLifeDimension,
+  type WheelPreset,
+} from "@/lib/validators/yearly-review";
 import { STRONG_DIMENSION_THRESHOLD, WEAK_DIMENSION_THRESHOLD, DEFAULT_RATING } from "@/lib/constants/review";
 
 export interface DimensionInfo {
@@ -20,7 +27,9 @@ export interface DimensionAnalysis {
  * @returns Analysis object with weak, strong, and sorted dimensions
  */
 export function analyzeDimensions(ratings: Record<string, number>): DimensionAnalysis {
-  const dimensions = Object.entries(ratings) as [AnyLifeDimension, number][];
+  const activeDims = new Set<string>(dimensionsForPreset(detectWheelPreset(ratings)));
+  const filtered = Object.entries(ratings).filter(([dim]) => activeDims.has(dim));
+  const dimensions = (filtered.length > 0 ? filtered : Object.entries(ratings)) as [AnyLifeDimension, number][];
   const sortedDimensions = dimensions
     .sort((a, b) => a[1] - b[1])
     .map(([dim, score]) => ({
@@ -53,9 +62,10 @@ export function analyzeDimensions(ratings: Record<string, number>): DimensionAna
  */
 export function prepareWheelValues(
   ratings: Record<string, number>,
-  preset: "classic" | "spark" = "classic"
+  preset?: WheelPreset
 ): Record<string, number> {
-  const dims = preset === "spark" ? SPARK_DIMENSIONS : LIFE_DIMENSIONS;
+  const activePreset = preset ?? detectWheelPreset(ratings);
+  const dims = dimensionsForPreset(activePreset);
   const wheelValues: Record<string, number> = {};
   dims.forEach((dim) => {
     wheelValues[dim] = ratings[dim] || DEFAULT_RATING;

@@ -40,6 +40,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".claude/**",
+    ".video-work/**",
+    "public/**",
     "scripts/**",  // One-time migration scripts
     // Ignore test files during build
     "src/__tests__/**/*",

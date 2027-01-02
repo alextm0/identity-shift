@@ -9,6 +9,7 @@ import { toPlanningWithTypedFields } from "@/lib/type-helpers";
 import { PlanningWithTypedFields } from "@/lib/types";
 import { NotFoundError } from "@/lib/errors";
 import { getCurrentReviewAndPlanningYears } from "@/lib/date-utils";
+import { dimensionsForPreset, type WheelPreset } from "@/lib/validators/yearly-review";
 
 /**
  * Data Access Layer for Planning
@@ -95,7 +96,7 @@ export async function getPlanningById(id: string, userId: string): Promise<Plann
  * Get or create planning for a user for a specific year
  * Defaults to next year (planning is typically for the upcoming year)
  */
-export async function getOrCreatePlanning(userId: string, year?: number): Promise<PlanningWithTypedFields> {
+export async function getOrCreatePlanning(userId: string, year?: number, wheelPreset: WheelPreset = "classic"): Promise<PlanningWithTypedFields> {
     // Default to the correct planning year based on current date
     const { planningYear: defaultYear } = getCurrentReviewAndPlanningYears();
     const planningYear = year ?? defaultYear;
@@ -118,16 +119,7 @@ export async function getOrCreatePlanning(userId: string, year?: number): Promis
                 .limit(1)
                 .then(res => res[0]);
 
-            const defaultWheel = {
-                health: 5,
-                mental_clarity: 5,
-                career: 5,
-                learning_building: 5,
-                family_friends: 5,
-                romance: 5,
-                finances: 5,
-                recreation: 5
-            };
+            const defaultWheel = Object.fromEntries(dimensionsForPreset(wheelPreset).map((d) => [d, 5]));
 
             const seedWheel = previousReview?.wheelRatings || defaultWheel;
 

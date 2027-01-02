@@ -7,23 +7,15 @@ import { Segmented } from "@/components/ui/segmented";
 import { Input } from "@/components/ui/input";
 import { useReviewStore } from "@/hooks/stores/use-review-store";
 import { prepareWheelValues } from "@/lib/utils/dimension-analysis";
-import { DIMENSION_LABELS, LIFE_DIMENSIONS, SPARK_DIMENSIONS, type AnyLifeDimension } from "@/lib/validators/yearly-review";
+import { DIMENSION_LABELS, dimensionsForPreset, type AnyLifeDimension } from "@/lib/validators/yearly-review";
 import { cn } from "@/lib/utils";
 
-type WheelPreset = "classic" | "spark";
-
-function detectPreset(ratings: Record<string, number>): WheelPreset {
-    const sparkOnly = ["body", "mind", "soul", "mission", "joy"];
-    return sparkOnly.some((k) => k in ratings) ? "spark" : "classic";
-}
-
 export function StepWheelRating() {
-    const { wheelRatings, wheelWins, wheelGaps, setWheelRating, setWheelWin, setWheelGap } = useReviewStore();
-    const [preset, setPreset] = useState<WheelPreset>(() => detectPreset(wheelRatings));
+    const { wheelPreset, wheelRatings, wheelWins, wheelGaps, setWheelPreset, setWheelRating, setWheelWin, setWheelGap } = useReviewStore();
     const [openArea, setOpenArea] = useState<AnyLifeDimension | null>(null);
 
-    const dimensions = preset === "spark" ? SPARK_DIMENSIONS : LIFE_DIMENSIONS;
-    const wheelValues = useMemo(() => prepareWheelValues(wheelRatings, preset), [wheelRatings, preset]);
+    const dimensions = dimensionsForPreset(wheelPreset);
+    const wheelValues = useMemo(() => prepareWheelValues(wheelRatings, wheelPreset), [wheelRatings, wheelPreset]);
 
     return (
         <div className="mx-auto max-w-lg space-y-6">
@@ -31,8 +23,8 @@ export function StepWheelRating() {
                 <span id="wheel-preset-label" className="diri-caption text-ink-secondary">Areas</span>
                 <Segmented
                     labelledBy="wheel-preset-label"
-                    value={preset}
-                    onChange={setPreset}
+                    value={wheelPreset}
+                    onChange={setWheelPreset}
                     options={[
                         { value: "classic", label: "Classic (8)" },
                         { value: "spark", label: "Spark (10)" },
