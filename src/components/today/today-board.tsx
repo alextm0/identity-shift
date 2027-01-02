@@ -10,6 +10,7 @@ import { playSound, prepareSound } from '@/lib/sound/player';
 import { toneFor } from '@/lib/sound/sounds';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { UserSettings } from '@/lib/user-settings';
+import { cn } from '@/lib/utils';
 import { firstDayBack, isDayOff } from '@/use-cases/days-off';
 import type { Streak } from '@/use-cases/streaks';
 import type { StripDay } from '@/use-cases/today';
@@ -233,8 +234,9 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
     w: () => router.push('/dashboard/finish'),
   });
 
+  // Two columns only when something stands beside the promises: the front page's example has nothing there
   return (
-    <div className="space-y-5 md:space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
+    <div className={cn('space-y-5 md:space-y-8', children && 'xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0')}>
       <div className="space-y-5 md:space-y-8">
       <TodayHero
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: isKept(c) }))}
@@ -331,9 +333,11 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
         />
       )}
       </div>
-      <div className="space-y-5 md:space-y-8">
-      {children}
-      </div>
+      {children && (
+        <div className="space-y-5 md:space-y-8">
+        {children}
+        </div>
+      )}
     </div>
   );
 }
