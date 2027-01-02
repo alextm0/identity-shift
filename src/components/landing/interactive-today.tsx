@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { addDays, format } from 'date-fns';
+import { addDays, differenceInCalendarDays, format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { Check, Flame, Moon, Plus, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
 import { Burst } from '@/components/today/burst';
-import { PromiseDays } from '@/components/today/promise-days';
+import { PromiseDays, PromiseGrid, PromiseWeek, PromiseWeeks } from '@/components/today/promise-days';
+import { Segmented } from '@/components/ui/segmented';
 import { PromiseIcon } from '@/components/today/promise-icon';
 import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import { PROMISE_COLORS, type PromiseColor, type PromiseIconName } from '@/lib/promise-look';
@@ -13,7 +14,17 @@ import { playSound } from '@/lib/sound/player';
 import { DEFAULT_TONES } from '@/lib/sound/sounds';
 import { selectResolvedMode, useThemeStore } from '@/lib/theme/use-theme-store';
 import type { PromiseDay } from '@/use-cases/promise-days';
+import type { PromiseWeekBar } from '@/use-cases/today';
 import { cn } from '@/lib/utils';
+
+type DemoView = 'days' | 'grid' | 'weeks' | 'week';
+
+const VIEWS: { value: DemoView; label: string }[] = [
+  { value: 'days', label: 'Calendar' },
+  { value: 'grid', label: 'Grid' },
+  { value: 'weeks', label: 'Chart' },
+  { value: 'week', label: 'Week' },
+];
 
 interface DemoPromise {
   id: string;
@@ -21,15 +32,20 @@ interface DemoPromise {
   cue: string;
   color: PromiseColor;
   icon: PromiseIconName;
-  keptWeek: number;
+  view: DemoView;
+  /** Times a week. The first days of each week are the ones that count. */
   targetWeek: number;
-  streak: number;
+  /** Days in a row, shown for the daily one. */
+  streak?: number;
   initialKept: boolean;
-  keptIndices: number[];
+  /** Days kept in each week, oldest first, one character a day from Monday: x kept, . not. */
+  weeks: string[];
 }
 
+// A Friday, ten weeks after the first promise began
 const TODAY = new Date(2027, 0, 1);
-const START = addDays(TODAY, -19);
+const START = new Date(2026, 9, 26);
+const TODAY_INDEX = differenceInCalendarDays(TODAY, START);
 
 const INITIAL_PROMISES: DemoPromise[] = [
   {
@@ -38,45 +54,50 @@ const INITIAL_PROMISES: DemoPromise[] = [
     cue: 'Phone in kitchen',
     color: 'green',
     icon: 'book',
-    keptWeek: 4,
+    view: 'days',
     targetWeek: 7,
-    streak: 4,
+    streak: 9,
     initialKept: true,
-    keptIndices: [0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19],
-  },
-  {
-    id: 'walk',
-    label: 'Walk outside for 20 minutes',
-    cue: 'After lunch',
-    color: 'blue',
-    icon: 'walk',
-    keptWeek: 3,
-    targetWeek: 5,
-    streak: 2,
-    initialKept: false,
-    keptIndices: [1, 3, 5, 6, 8, 10, 12, 14, 16, 18],
+    weeks: ['xx.xx..', 'x.xxx.x', 'xxx.xx.', 'xxxx.x.', 'x.xxxxx', 'xxxxx.x', 'xxx.xxx', 'xxxxxx.', 'x.xxxxx', 'xxxx'],
   },
   {
     id: 'write',
     label: 'Write 250 words',
-    cue: 'First thing, after coffee',
+    cue: 'After the first coffee',
     color: 'violet',
     icon: 'pen',
-    keptWeek: 4,
+    view: 'grid',
     targetWeek: 5,
-    streak: 5,
     initialKept: false,
-    keptIndices: [0, 2, 3, 4, 6, 7, 9, 11, 13, 15, 16, 17, 18],
+    weeks: ['x..x...', 'x.x.x..', '.xx.x..', 'xx.xx..', 'xxx.x..', 'xx.xxx.', 'xxxxx..', 'xxxx.x.', 'xxxxx..', 'xxxx'],
+  },
+  {
+    id: 'gym',
+    label: 'Strength training',
+    cue: 'Bag packed the night before',
+    color: 'orange',
+    icon: 'dumbbell',
+    view: 'weeks',
+    targetWeek: 4,
+    initialKept: false,
+    weeks: ['x......', 'x..x...', '.x.....', 'x..x...', 'x.x.x..', 'x..x...', 'x.x.x..', 'xx.x.x.', 'x.x.xx.', 'x.x'],
   },
 ];
 
-function buildDays(indices: number[], keptToday: boolean): PromiseDay[] {
-  const set = new Set(keptToday ? [...indices, 19] : indices.filter((n) => n !== 19));
-  return Array.from({ length: 28 }, (_, i) => {
+function buildDays(weeks: string[], keptToday: boolean): PromiseDay[] {
+  const marks = weeks.map((week) => week.padEnd(7, '.')).join('');
+  return Array.from({ length: 70 }, (_, i) => {
     const key = format(addDays(START, i), 'yyyy-MM-dd');
-    if (i > 19) return { key, state: 'future' };
-    if (i === 19) return { key, state: keptToday ? 'kept' : 'today' };
-    return { key, state: set.has(i) ? 'kept' : i === 8 ? 'unknown' : 'missed' };
+    if (i > TODAY_INDEX) return { key, state: 'future' };
+    if (i === TODAY_INDEX) return { key, state: keptToday ? 'kept' : 'today' };
+    return { key, state: marks[i] === 'x' ? 'kept' : 'missed' };
+  });
+}
+
+function buildWeeks(days: PromiseDay[], target: number): PromiseWeekBar[] {
+  return Array.from({ length: 8 }, (_, i) => {
+    const week = days.slice((i + 2) * 7, (i + 3) * 7);
+    return { key: week[0].key, kept: week.filter((d) => d.state === 'kept').length, target, isCurrent: i === 7 };
   });
 }
 
@@ -92,6 +113,9 @@ export function InteractiveToday() {
   );
   const [burst, setBurst] = useState<{ id: string; colors: PromiseColor[] } | null>(null);
   const [soundOn, setSoundOn] = useState(true);
+  const [views, setViews] = useState<Record<string, DemoView>>(() =>
+    Object.fromEntries(INITIAL_PROMISES.map((p) => [p.id, p.view]))
+  );
   const mode = useThemeStore(selectResolvedMode);
   const toggleMode = useThemeStore((s) => s.toggleMode);
 
@@ -115,6 +139,7 @@ export function InteractiveToday() {
   const reset = () => {
     setKeptMap(Object.fromEntries(INITIAL_PROMISES.map((p) => [p.id, p.initialKept])));
     setBurst(null);
+    setViews(Object.fromEntries(INITIAL_PROMISES.map((p) => [p.id, p.view])));
   };
 
   const slot = RING_C / INITIAL_PROMISES.length;
@@ -128,7 +153,7 @@ export function InteractiveToday() {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0 space-y-0.5">
             <p className="text-[24px] leading-tight font-semibold tracking-[-0.025em] text-ink">Friday</p>
-            <p className="diri-caption text-ink-secondary">January 1 · Day 20 of 28</p>
+            <p className="diri-caption text-ink-secondary">January 1</p>
             <p className="diri-caption flex items-center gap-1.5 pt-1 tabular-nums text-ink-secondary">
               <Flame className="size-3.5 fill-status-waiting text-status-waiting" strokeWidth={2} aria-hidden />
               <span className="font-medium text-ink">{allKept ? '20 days' : '19 days'}</span>
@@ -166,9 +191,11 @@ export function InteractiveToday() {
           {INITIAL_PROMISES.map((p) => {
             const kept = Boolean(keptMap[p.id]);
             const delta = Number(kept) - Number(p.initialKept);
-            const weekKept = p.keptWeek + delta;
-            const streak = p.streak + delta;
-            const days = buildDays(p.keptIndices, kept);
+            const streak = p.streak && p.streak + delta;
+            const days = buildDays(p.weeks, kept);
+            const week = days.slice(63, 70);
+            const weekKept = week.filter((d) => d.state === 'kept').length;
+            const view = views[p.id];
 
             return (
               <motion.li
@@ -198,11 +225,15 @@ export function InteractiveToday() {
                       <span>{p.cue}</span>
                       <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
                       <span>{weekKept}/{p.targetWeek}</span>
-                      <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
-                      <span className={cn('inline-flex items-center gap-0.5', kept ? 'text-white' : 'text-ink')}>
-                        <Flame className={cn('size-3', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
-                        {streak}d
-                      </span>
+                      {streak && (
+                        <>
+                        <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
+                        <span className={cn('inline-flex items-center gap-0.5', kept ? 'text-white' : 'text-ink')}>
+                          <Flame className={cn('size-3', kept ? 'fill-white' : 'fill-hue text-hue')} strokeWidth={2} aria-hidden />
+                          {streak}d
+                        </span>
+                        </>
+                      )}
                     </p>
                   </div>
                   <button
@@ -227,7 +258,16 @@ export function InteractiveToday() {
                     )}
                   </button>
                 </div>
-                <PromiseDays label={p.label} days={days} filled={kept} trimFuture weeks={2} />
+                {view === 'days' && <PromiseDays label={p.label} days={days} filled={kept} trimFuture weeks={3} />}
+                {view === 'grid' && <PromiseGrid label={p.label} days={days} filled={kept} />}
+                {view === 'weeks' && <PromiseWeeks label={p.label} weeks={buildWeeks(days, p.targetWeek)} filled={kept} />}
+                {view === 'week' && <PromiseWeek label={p.label} days={week} filled={kept} />}
+                <Segmented
+                  label={`How to show ${p.label}`}
+                  value={view}
+                  options={VIEWS}
+                  onChange={(next) => setViews((all) => ({ ...all, [p.id]: next }))}
+                />
               </motion.li>
             );
           })}
