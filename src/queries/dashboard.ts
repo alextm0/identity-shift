@@ -179,6 +179,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             type: promise.type,
             unitsThisWeek: week.kept,
             weeklyTarget: week.target,
+            owedSoFar: week.soFar,
             progress: week.progress,
             isComplete: week.target > 0 && week.kept >= week.target,
             howOften: howOften(promise),
