@@ -30,7 +30,7 @@ interface EntryListProps<T extends Entry> {
   onDraft?: (text: string) => void;
 }
 
-const words = "diri-body col-start-1 row-start-1 w-full py-[11px] max-md:text-base max-md:leading-[22px]";
+const words = "diri-body col-start-1 row-start-1 w-full py-[11px] max-md:text-[17px] max-md:leading-[22px]";
 
 /** Grows with its text: the hidden copy gives it its height. */
 function GrowingText({ value, ref, ...props }: ComponentProps<"textarea"> & { value: string }) {

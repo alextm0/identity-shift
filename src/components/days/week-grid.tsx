@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Minus, Trophy, X } from "lucide-react";
+import { useWidgets } from "@/components/look/look-provider";
 import { formatDay } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import type { CellState, Period, PeriodPromise } from "@/use-cases/period";
@@ -52,11 +53,45 @@ function PromiseRow({ promise, today }: { promise: PeriodPromise; today: string 
   );
 }
 
+/** A promise's week as its own tile: a pillar for each day, marked above and dated below. */
+function PromiseTile({ promise, today }: { promise: PeriodPromise; today: string }) {
+  const { text, avoid, kept, target, cells } = promise;
+  return (
+    <li data-hue={promise.color} className="diri-surface-2 space-y-3 rounded-2xl p-4">
+      <div className="flex items-center gap-3">
+        <PromiseChip color={promise.color} icon={promise.icon} />
+        <h3 className="diri-title min-w-0 flex-1 truncate text-ink">{text}</h3>
+        {target > 0 && (
+          <span className="diri-title shrink-0 tabular-nums text-ink"><span className="sr-only">kept </span>{kept}<span className="text-ink-muted">/{target}</span></span>
+        )}
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {cells.map(({ key, state }) => {
+          const done = state === "kept";
+          const lost = state === "missed" || (state === "unknown" && !avoid);
+          const open = state === "open" && key === today && !(target > 0 && kept >= target);
+          return (
+            <span key={key} className="flex flex-col items-center gap-1.5">
+              <span aria-hidden className="flex h-4 items-center text-ink">
+                {done ? <Check className="size-4" strokeWidth={3} /> : lost ? <X className="size-3.5 text-ink-muted" strokeWidth={2.5} /> : null}
+              </span>
+              <span aria-hidden className={cn("h-16 w-full rounded-xl", done ? "diri-grow bg-hue" : open ? "border-2 border-hue" : key > today ? "border border-dashed border-border-strong" : "bg-fill-active")} />
+              <span className={cn("diri-micro tabular-nums", key === today ? "font-semibold text-ink" : "text-ink-secondary")}>{formatDay(key, "EEEEE d")}</span>
+              {SPOKEN[state] && <span className="sr-only">{formatDay(key, "EEEE")}: {SPOKEN[state]}</span>}
+            </span>
+          );
+        })}
+      </div>
+    </li>
+  );
+}
+
 /** One week as a table of pictures: each day as a ring, and each promise with its seven days under them. */
 export function WeekGrid({ week, today }: { week: Period; today: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const known = week.days.flatMap(({ record }) => record ?? []);
   const hasEnergy = known.some((day) => day.energy !== null);
+  const widgets = useWidgets();
 
   return (
     <>
@@ -88,9 +123,9 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
           })}
         </div>
 
-        {(week.promises.length > 0 || hasEnergy) && (
+        {(widgets ? hasEnergy : week.promises.length > 0 || hasEnergy) && (
           <ul className="divide-y divide-border border-t border-border">
-            {week.promises.map((promise) => <PromiseRow key={promise.id} promise={promise} today={today} />)}
+            {!widgets && week.promises.map((promise) => <PromiseRow key={promise.id} promise={promise} today={today} />)}
             {hasEnergy && (
               <li className={cn(ROW, "py-3")}>
                 <span className="diri-caption hidden truncate text-ink-secondary md:block">Energy</span>
@@ -99,6 +134,7 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
                     {record?.energy ? (
                       <>
                         <EnergyBattery level={record.energy} className="h-6" />
+                        {widgets && <span aria-hidden className="diri-micro ml-1 tabular-nums text-ink-secondary">{record.energy}</span>}
                         <span className="sr-only">{formatDay(key, "EEEE")}: {ENERGY_WORDS[record.energy - 1]}</span>
                       </>
                     ) : <span className="size-1.5 rounded-full bg-fill-pressed" />}
@@ -109,6 +145,12 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
           </ul>
         )}
       </section>
+
+      {widgets && week.promises.length > 0 && (
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {week.promises.map((promise) => <PromiseTile key={promise.id} promise={promise} today={today} />)}
+        </ul>
+      )}
 
       {week.wins.length > 0 && (
         <section aria-labelledby="week-wins" className="space-y-3">

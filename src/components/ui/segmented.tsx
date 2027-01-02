@@ -63,7 +63,7 @@ export function Segmented<T extends string | number>({
           <label
             key={option.value}
             className={cn(
-              "diri-body relative flex h-[calc(var(--control-h)-6px)] items-center justify-center rounded-lg px-3 text-center whitespace-nowrap transition-colors duration-140 pointer-coarse:h-11",
+              "diri-caption relative flex h-[calc(var(--control-h)-6px)] items-center justify-center rounded-lg px-3 text-center font-medium whitespace-nowrap transition-colors duration-140 pointer-coarse:h-11",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
               option.value === shown ? "text-ink" : "text-ink-secondary hover:text-ink",
               disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"

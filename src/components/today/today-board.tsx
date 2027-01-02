@@ -22,6 +22,8 @@ import { FinishEntry } from './finish-entry';
 import { addMinutes, NOT_SAVED, TimerNotice } from './loose-timer';
 import { countsToday, isKept, markOf, PromiseCard, stateOf, withMark, type PromiseCardData } from './promise-card';
 import { TimerScreen, type TimerSubject } from './timer-screen';
+import { cn } from '@/lib/utils';
+import { useWidgets } from '@/components/look/look-provider';
 import { TodayHero } from './today-hero';
 import { useFocusTimer } from './use-focus-timer';
 import { useTodayKeys } from './use-today-keys';
@@ -226,6 +228,9 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
     setShowTimer(true);
   };
 
+  // Widgets fill a wide screen with tiles side by side. The look before keeps its column at the side.
+  const widgets = useWidgets();
+
   // 1 to 9 keep the things to do, in the order they were written, and W goes to the end of the day
   const numbered = cards.filter((c) => c.kind !== 'avoid').slice(0, 9);
   useTodayKeys({
@@ -234,8 +239,9 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
   });
 
   return (
-    <div className="space-y-5 md:space-y-8 xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0">
+    <div className={cn('space-y-5 md:space-y-8', !widgets && 'xl:grid xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-10 xl:space-y-0')}>
       <div className="space-y-5 md:space-y-8">
+      <div className={cn('space-y-5 md:space-y-8', widgets && 'xl:grid xl:grid-cols-2 xl:items-end xl:gap-6 xl:space-y-0')}>
       <TodayHero
         parts={cards.filter(countsToday).map((c) => ({ id: c.key, color: c.look.color, kept: isKept(c) }))}
         streak={{ before: streak.before, current, best: Math.max(streak.best, current) }}
@@ -245,6 +251,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
         day={showDateHeading ? day : undefined}
       />
       <DayStrip days={shownStrip} />
+      </div>
       <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line) && open.length === 0} open={open.length} />
       <TimerNotice
         ended={saving ? null : ended}
@@ -264,7 +271,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
                 <span className="diri-caption tabular-nums text-ink-secondary">{groupLine(items.filter(countsToday))}</span>
               </h3>
             )}
-        <ul className="space-y-3">
+        <ul className={cn('space-y-3', widgets && 'xl:grid xl:grid-cols-2 xl:items-start xl:gap-3 xl:space-y-0')}>
           {items.map((card) => (
             <PromiseCard
               key={card.key}
@@ -331,7 +338,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, showD
         />
       )}
       </div>
-      <div className="space-y-5 md:space-y-8">
+      <div className={cn('space-y-5 md:space-y-8', widgets && 'xl:grid xl:grid-cols-2 xl:items-start xl:gap-3 xl:space-y-0')}>
       {children}
       </div>
     </div>

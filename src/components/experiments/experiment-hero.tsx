@@ -48,7 +48,7 @@ export function ExperimentHero({ name, href, serves = [], day, length, from, to,
           {over && <p className="diri-body text-ink">It is over</p>}
           <div className="flex items-end justify-between gap-4">
             <p className="flex items-baseline gap-2">
-              <span className="text-[2.75rem] leading-none font-medium tabular-nums text-ink">{day}</span>
+              <span className="text-[2.75rem] leading-none font-semibold tracking-tight tabular-nums text-ink">{day}</span>
               <span className="diri-caption text-ink-secondary">of {length} days</span>
             </p>
             {kept !== null && (

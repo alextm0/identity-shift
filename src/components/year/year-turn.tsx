@@ -41,7 +41,7 @@ export function YearTurn({ steps, className }: { steps: YearSteps; className?: s
       {tiles.map(({ label, icon, share, href }) => (
         <Link key={href} href={href} className={TILE}>
           <StepRing icon={icon} share={share} />
-          <span className="diri-body min-w-0 font-medium whitespace-nowrap text-ink">{label}<span className="sr-only">, {spoken(share)}</span></span>
+          <span className="diri-caption min-w-0 font-medium whitespace-nowrap text-ink min-[23.4rem]:diri-body">{label}<span className="sr-only">, {spoken(share)}</span></span>
         </Link>
       ))}
       {plan >= 1 && attach && (

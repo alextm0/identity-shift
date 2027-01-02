@@ -1,6 +1,7 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
+import { useSetLook } from '@/components/look/look-provider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SettingRow, Switch } from '@/components/ui/setting-row';
 import { LATEST_DAY_START, type UserSettings } from '@/lib/user-settings';
@@ -26,11 +27,26 @@ const hourLabel = (hour: number) => (hour === 0 ? 'Midnight' : `${String(hour).p
 export function TodaySettings({ initial }: { initial: UserSettings }) {
     const id = useId();
     const { settings, change } = useSettings(initial);
+    const setLook = useSetLook();
+    // At once on this screen, and back again if it could not be saved
+    useEffect(() => setLook(settings.look), [settings.look, setLook]);
 
     return (
         <section aria-labelledby={`${id}-title`} className="space-y-3">
             <h2 id={`${id}-title`} className="sr-only">Today</h2>
             <div className="diri-surface-2 divide-y divide-border rounded-2xl">
+                <SettingRow id={`${id}-look`} label="Look" hint="Widgets, on black or on a dusk sky, or the design before.">
+                    <Select value={settings.look} onValueChange={(value) => change('look', value as UserSettings['look'])}>
+                        <SelectTrigger aria-labelledby={`${id}-look`} aria-describedby={`${id}-look-hint`} className="w-32">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="widgets">Widgets</SelectItem>
+                            <SelectItem value="dusk">Dusk sky</SelectItem>
+                            <SelectItem value="classic">Classic</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </SettingRow>
                 <SettingRow id={`${id}-start`} label="Day starts at" hint="Until then, what you log counts for the day before.">
                     <Select value={String(settings.dayStartsAt)} onValueChange={(value) => change('dayStartsAt', Number(value))}>
                         <SelectTrigger aria-labelledby={`${id}-start`} aria-describedby={`${id}-start-hint`} className="w-32">

@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useWidgets } from '@/components/look/look-provider';
 import { format } from 'date-fns';
 import { Check } from 'lucide-react';
 import { DayRing } from '@/components/days/day-ring';
@@ -13,8 +16,9 @@ function stateOf({ hasLog, kept, due, off }: StripDay) {
 
 /** The last days at a glance. */
 export function DayStrip({ days }: { days: StripDay[] }) {
+  const widgets = useWidgets();
   return (
-    <nav aria-label={`Last ${days.length} days`}>
+    <nav aria-label={`Last ${days.length} days`} className={widgets ? 'diri-surface-2 rounded-2xl px-2 py-2' : undefined}>
       <ol className="grid grid-cols-7">
         {days.map((day) => {
           const date = new Date(`${day.key}T00:00:00`);
@@ -33,6 +37,9 @@ export function DayStrip({ days }: { days: StripDay[] }) {
                 <DayRing kept={day.kept} due={day.due} isToday={day.isToday} written={day.hasLog}>
                   {day.due > 0 && day.kept >= day.due ? <Check className="size-5" strokeWidth={3} aria-hidden /> : format(date, 'd')}
                 </DayRing>
+                {widgets && (
+                  <span aria-hidden className="diri-micro tabular-nums text-ink-secondary">{day.due > 0 ? `${day.kept}/${day.due}` : '–'}</span>
+                )}
               </Link>
             </li>
           );

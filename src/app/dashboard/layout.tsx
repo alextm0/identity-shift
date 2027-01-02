@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { LookProvider } from '@/components/look/look-provider';
 import { DashboardShell } from '@/components/layout/dashboard-shell';
 import { PersonClockProvider } from '@/components/layout/person-now';
 import { getSettings } from '@/data-access/settings';
@@ -12,10 +13,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const shell = <DashboardShell>{children}</DashboardShell>;
   if (!session) return shell;
 
-  const [{ dayStartsAt }, now] = await Promise.all([getSettings(session.user.id), getUserNow(session.user.id)]);
+  const [{ dayStartsAt, look }, now] = await Promise.all([getSettings(session.user.id), getUserNow(session.user.id)]);
   return (
     <PersonClockProvider drawnAt={format(now, "yyyy-MM-dd'T'HH:mm:ss")} dayStartsAt={dayStartsAt}>
-      {shell}
+      <LookProvider initial={look}>{shell}</LookProvider>
     </PersonClockProvider>
   );
 }
