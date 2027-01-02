@@ -133,12 +133,17 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
   const { read, readAt, letGo, slide } = useReadDays();
   const day = read === null ? undefined : days[read];
   const ink = filled ? "text-white/75" : "text-ink-muted";
-  const month = (week: number) => {
+  // The month that today is in has a line around its days
+  const now = days.findLast((d) => d.state !== "future") ?? days[0];
+  const thisMonth = now.key.slice(0, 7);
+  const first = lead + days.findIndex((d) => d.key.startsWith(thisMonth));
+  const last = lead + days.findLastIndex((d) => d.key.startsWith(thisMonth));
+  const named = (week: number) => {
     const first = days[Math.max(0, week * 7 - lead)];
     const before = week > 0 ? days[Math.max(0, (week - 1) * 7 - lead)] : undefined;
     // A month with only its last week on the left would run into the next one's name
     const cut = week === 0 && weeks > 1 && days[7 - lead]?.key.slice(0, 7) !== first.key.slice(0, 7);
-    return cut || before?.key.slice(0, 7) === first.key.slice(0, 7) ? "" : format(new Date(`${first.key}T00:00:00`), "MMM");
+    return cut || before?.key.slice(0, 7) === first.key.slice(0, 7) ? null : first;
   };
 
   return (
@@ -146,7 +151,14 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
       <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_auto] gap-x-2 gap-y-1">
         <span />
         <span aria-hidden className="grid auto-cols-[1.125rem] grid-flow-col gap-1">
-          {Array.from({ length: weeks }, (_, week) => <span key={week} className={cn("diri-micro w-0 whitespace-nowrap", ink)}>{month(week)}</span>)}
+          {Array.from({ length: weeks }, (_, week) => {
+            const day = named(week);
+            return (
+              <span key={week} className={cn("diri-micro w-0 whitespace-nowrap", day?.key.startsWith(thisMonth) ? cn("font-bold", filled ? "text-white" : "text-ink") : ink)}>
+                {day && format(new Date(`${day.key}T00:00:00`), "MMM")}
+              </span>
+            );
+          })}
         </span>
         <span aria-hidden className="grid grid-rows-7 gap-1">
           {WEEKDAYS.map((name, i) => <span key={i} className={cn("diri-micro flex h-4.5 items-center", ink)}>{name}</span>)}
@@ -160,8 +172,9 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
             readAt(event.clientX, event.clientY, event.currentTarget);
             letGo();
           }}
-          className="grid touch-pan-y touch-pinch-zoom grid-flow-col grid-rows-7 gap-1 select-none auto-cols-[1.125rem]"
+          className="relative grid touch-pan-y touch-pinch-zoom grid-flow-col grid-rows-7 gap-1 select-none auto-cols-[1.125rem]"
         >
+          <MonthLine first={first} last={last} weeks={weeks} filled={filled} />
           {days.map((day, i) => (
             <span
               key={day.key}
@@ -176,6 +189,25 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
       <KeptCount days={days} filled={filled} />
       {day && <DayName day={day} />}
     </div>
+  );
+}
+
+/**
+ * A line around one month in the grid. Its days run down the columns, so the shape has a step at the top left
+ * and one at the bottom right. A cell and the gap after it are 22px; the line runs in the middle of the gaps.
+ */
+function MonthLine({ first, last, weeks, filled }: { first: number; last: number; weeks: number; filled?: boolean }) {
+  const [x0, y0] = [Math.floor(first / 7) * 22, (first % 7) * 22];
+  const [x1, y1] = [Math.floor(last / 7) * 22, (last % 7) * 22 + 22];
+  const d = x0 === x1
+    ? `M${x0} ${y0}H${x0 + 22}V${y1}H${x0}Z`
+    : `M${x0} ${y0}H${x0 + 22}V0H${x1 + 22}V${y1}H${x1}V154H${x0}Z`;
+  return (
+    <svg aria-hidden data-month viewBox={`0 0 ${weeks * 22} 154`} fill="none" strokeWidth="1.75" strokeLinejoin="round"
+      className={cn("pointer-events-none absolute -top-0.5 -left-0.5 h-[9.625rem] overflow-visible", filled ? "stroke-white" : "stroke-ink")}
+      style={{ width: `${weeks * 1.375}rem` }}>
+      <path d={d} />
+    </svg>
   );
 }
 
@@ -244,24 +276,54 @@ export function PromiseWeek({ label, days, filled }: PromiseDaysProps) {
   );
 }
 
-/** One bar per week, as high as the share that was kept. */
+/**
+ * A line through the weeks: how often it was kept in each, against how often it was promised (the dashed line).
+ * Every point carries its number and every week the date of its Monday.
+ */
 export function PromiseWeeks({ label, weeks, filled }: { label: string; weeks: PromiseWeekBar[]; filled?: boolean }) {
   const spoken = weeks.map((w) => `${w.kept} of ${w.target}`).join(", ");
+  const top = Math.max(1, ...weeks.map((w) => Math.max(w.kept, w.target)));
+  const x = (i: number) => ((i + 0.5) / weeks.length) * 100;
+  const y = (value: number) => 100 - (value / top) * 100;
+  const line = weeks.map((w, i) => `${i ? "L" : "M"}${x(i)} ${y(w.kept)}`).join("");
+  const goal = weeks.map((w, i) => `${i ? "H" : "M"}${i ? x(i) - 50 / weeks.length : 0} ${i ? `V${y(w.target)}` : y(w.target)}`).join("") + "H100";
+  const soft = filled ? "text-white/75" : "text-ink-muted";
+  const strong = filled ? "text-white" : "text-ink";
   return (
-    <div role="img" aria-label={`${label}, week by week: ${spoken}`} className="flex justify-center gap-2">
-      {weeks.map((week) => (
-        <span key={week.key} className="flex max-w-12 min-w-0 flex-1 flex-col items-center gap-1">
-          <span className={cn("flex h-12 w-full items-end overflow-hidden rounded-md", filled ? "bg-white/20" : "bg-fill-active")}>
-            <span
-              className={cn("w-full rounded-md transition-[height] duration-280 ease-diri", filled ? "bg-white" : "bg-hue")}
-              style={{ height: `${week.target > 0 ? Math.min(100, (week.kept / week.target) * 100) : 0}%` }}
-            />
+    <div role="img" aria-label={`${label}, week by week: ${spoken}`} className="select-none">
+      <div aria-hidden className="relative mt-5 h-24">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full overflow-visible">
+          <path d={goal} vectorEffect="non-scaling-stroke" strokeWidth="1.5" strokeDasharray="4 5" className={filled ? "stroke-white/60" : "stroke-hue/60"} />
+          <path d="M0 100H100" vectorEffect="non-scaling-stroke" strokeWidth="1" className={filled ? "stroke-white/30" : "stroke-border-strong"} />
+          {weeks.length > 1 && (
+            <>
+              <path d={`${line}L${x(weeks.length - 1)} 100L${x(0)} 100Z`} className={filled ? "fill-white/18" : "fill-hue/16"} />
+              <path d={line} vectorEffect="non-scaling-stroke" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" className={filled ? "stroke-white" : "stroke-hue"} />
+            </>
+          )}
+        </svg>
+        {weeks.map((week, i) => (
+          <span key={week.key} className="absolute size-0" style={{ left: `${x(i)}%`, top: `${y(week.kept)}%` }}>
+            <span className={cn(
+              "absolute -translate-1/2 rounded-full",
+              week.isCurrent ? cn("size-3.5 border-[3px]", filled ? "border-white bg-hue-fill" : "border-hue bg-surface-2") : cn("size-2", filled ? "bg-white" : "bg-hue")
+            )} />
+            <span className={cn("diri-micro absolute bottom-2 -translate-x-1/2 tabular-nums", week.isCurrent ? cn("font-bold", strong) : soft)}>{week.kept}</span>
           </span>
-          <span className={cn("diri-micro tabular-nums", filled ? "text-white" : week.isCurrent ? "text-ink" : "text-ink-secondary")}>
-            {week.kept}/{week.target}
-          </span>
-        </span>
-      ))}
+        ))}
+      </div>
+      <div aria-hidden className="mt-2 grid auto-cols-fr grid-flow-col">
+        {weeks.map((week, i) => {
+          const monday = new Date(`${week.key}T00:00:00`);
+          const newMonth = i === 0 || weeks[i - 1].key.slice(0, 7) !== week.key.slice(0, 7);
+          return (
+            <span key={week.key} className={cn("diri-micro flex flex-col items-center tabular-nums", week.isCurrent ? cn("font-bold", strong) : soft)}>
+              {Number(week.key.slice(8))}
+              <span className="h-4">{newMonth && format(monday, "MMM")}</span>
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

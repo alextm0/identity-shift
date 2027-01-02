@@ -22,6 +22,7 @@ const card: PromiseCardData = {
     key: 'read', label: 'Read 10 pages', kind: 'do', look: promiseLook({ text: 'Read' }, 0), howOften: 'Every day', unitsThisWeek: 2, weeklyTarget: 7,
     isComplete: false, week: [], weeks: [], streak: { current: 3, best: 4, unit: 'day' }, keptToday: false, brokenToday: false,
     owedToday: true, dueToday: true, lastKept: { days: 1, ever: true }, sprintName: 'Calm evenings',
+    plan: { kept: 12, planned: 28, from: '2026-12-11', to: '2027-01-07' }, yearGoal: 'Sleep well',
     days: [
         { key: '2026-12-21', state: 'kept' }, { key: '2026-12-22', state: 'missed' }, { key: '2026-12-23', state: 'kept' },
         { key: '2026-12-24', state: 'today' }, { key: '2026-12-25', state: 'future' },
@@ -70,10 +71,11 @@ describe('the promises of the running experiment', () => {
     beforeEach(() => vi.clearAllMocks());
 
     it('shows each one with how it goes, and opens it when pressed', async () => {
-        render(<ExperimentPromises cards={[card, { ...card, key: 'run', label: 'Run', streak: { current: 1, best: 1, unit: 'week' }, unitsThisWeek: 2, weeklyTarget: 3 }]} day="2026-12-24" />);
-        expect(screen.getByRole('button', { name: 'Read 10 pages: 67% kept' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Run: 2 of 3 this week' })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Read 10 pages: 67% kept' }));
+        render(<ExperimentPromises cards={[card, { ...card, key: 'run', label: 'Run', streak: { current: 1, best: 1, unit: 'week' }, plan: { kept: 2, planned: 12, from: '2026-12-11', to: '2027-01-07' } }]} day="2026-12-24" />);
+        expect(screen.getByRole('button', { name: 'Read 10 pages: 12 of 28 kept' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Run: 2 of 12 kept' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /Sleep well/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Read 10 pages: 12 of 28 kept' }));
         expect(await screen.findByRole('dialog', { name: 'Read 10 pages' })).toBeInTheDocument();
         // Days are marked on Today
         expect(screen.queryByRole('button', { name: 'Keep today' })).toBeNull();
@@ -82,7 +84,7 @@ describe('the promises of the running experiment', () => {
     it('archives from the sheet and asks the page again', async () => {
         vi.mocked(archivePromiseAction).mockResolvedValue({ success: true, data: { archivedOn: '2026-12-25' } } as never);
         render(<ExperimentPromises cards={[card]} day="2026-12-24" />);
-        fireEvent.click(screen.getByRole('button', { name: 'Read 10 pages: 67% kept' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Read 10 pages: 12 of 28 kept' }));
         fireEvent.click(await screen.findByRole('button', { name: 'Archive' }));
         await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Archive it' })));
         expect(archivePromiseAction).toHaveBeenCalledWith({ promiseId: 'read' });

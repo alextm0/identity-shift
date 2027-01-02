@@ -143,6 +143,21 @@ export function owedTogether(parts: PromisePart[], start: Date, end: Date): numb
   return newest ? Math.min(days, owed.reduce((a, b) => a + b, 0), newest.promise.weeklyTarget || 3) : 0;
 }
 
+/** How far one promise is in its experiment: how often it was kept, of all the times it is promised from start to end. */
+export function questPlan(parts: PromisePart[], sprint: SprintWindow, kept: Kept) {
+  const { startDate, endDate } = localWindow(sprint);
+  const [from, to] = [localKey(startDate), localKey(endDate)];
+  const done = [...keptTogether(parts, kept)].filter((key) => key >= from && key <= to).length;
+  if (parts.at(-1)?.promise.type !== "weekly") return { kept: done, planned: owedTogether(parts, startDate, endDate), from, to };
+  // A "3 times a week" is counted week by week: owed over a longer time, it would still say three
+  let planned = 0;
+  for (let monday = startOfWeek(startDate, { weekStartsOn: 1 }); monday <= endDate; monday = addWeeks(monday, 1)) {
+    const sunday = addDays(monday, 6);
+    planned += owedTogether(parts, monday, sunday);
+  }
+  return { kept: done, planned, from, to };
+}
+
 /** What says most about a day comes first. */
 const STATES: PromiseDayState[] = ["kept", "missed", "today", "unknown", "future", "off"];
 

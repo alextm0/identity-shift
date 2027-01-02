@@ -45,6 +45,7 @@ How it fits together:
 - `components/days/` holds what every page about days shares: a day is a `DayRing` (full when all was kept), a promise is a `PromiseChip`, energy is an `EnergyBattery`, and a tap on a day opens `DaySheet`. Use them instead of a new drawing for the same thing.
 - Finish the day and the form of one day share `KeepTile`, `EnergyPicker`, `WordRow` and `BlockerPicker`. Both have their own bar at the bottom.
 - Each promise has its own card view (`look.view`), and each action its own sound (`toneFor` in `src/lib/sound/`).
+- The Experiment page shows each promise of the running experiment as a quest under its yearly goal: a ring, how often it was kept of all that is promised (`questPlan`) and this week. A press opens the promise sheet with the way to the end. Alex likes Grit's challenges: take ideas, never its design.
 - Days are listed one by one, also those without a log. Days with nothing kept are marked on the charts in Statistics, not in a section of their own.
 - A new default for a setting reaches people who have saved settings only under a new key (see `goalOnCard`).
 - A constant that a server page needs must not be exported from a "use client" file: it arrives there as a reference (see `day-marks.ts`).

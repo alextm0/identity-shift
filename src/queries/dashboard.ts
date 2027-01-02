@@ -16,7 +16,7 @@ import { getSettings } from "@/data-access/settings";
 import { promiseLook } from "@/lib/promise-look";
 import { getUserTimeZone } from "@/lib/user-time-zone";
 import { howOften, isAvoid } from "@/use-cases/commitments";
-import { daysTogether, dayStreak, keptOf, promiseHistory, promiseStreak } from "@/use-cases/streaks";
+import { daysTogether, dayStreak, keptOf, promiseHistory, questPlan, promiseStreak } from "@/use-cases/streaks";
 import { planShare, reviewShare, type YearSteps } from "@/use-cases/year-steps";
 import { promiseWeeks, standsToday, stripDays } from "@/use-cases/today";
 import { brokenDays, shownWindow, localKey, localWindow } from "@/use-cases/promise-days";
@@ -187,6 +187,7 @@ const fetchDashboardData = async (userId: string, timeZone: string, dayStartsAt:
             since: localKey(localWindow(sprint).startDate),
             week: daysTogether(same, keptOn, startOfWeek(now, { weekStartsOn: 1 }), 7, now, known),
             weeks: promiseWeeks(same, sprint, keptOn, now),
+            plan: questPlan(same, sprint, keptOn),
             streak: promiseStreak(promise, parts, keptOn, now),
             keptToday: keptOn.get(promise.id)?.has(todayKey) ?? false,
             brokenToday: isAvoid(promise) && (brokenOn.get(promise.id)?.has(todayKey) ?? false),
