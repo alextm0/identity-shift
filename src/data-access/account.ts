@@ -1,7 +1,7 @@
 import { eq, like, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
-    auditLog, authUser, dailyLog, feeling, habitDay, monthlyReview, planning, promiseAmount, promiseLog,
+    auditLog, authUser, dailyLog, feedback, feeling, habitDay, monthlyReview, planning, promiseAmount, promiseLog,
     promiseNote, rateLimit, sprint, users, verification, weeklyReview, yearlyReview,
 } from "@/lib/db/schema";
 
@@ -13,7 +13,7 @@ export async function deleteAccountData(userId: string, email: string): Promise<
     await db.transaction(async (tx) => {
         // Children first: most of these tables only refuse to lose their parent
         const owned = [
-            promiseNote, promiseAmount, promiseLog, habitDay, feeling, dailyLog,
+            feedback, promiseNote, promiseAmount, promiseLog, habitDay, feeling, dailyLog,
             weeklyReview, monthlyReview, sprint, planning, yearlyReview, auditLog,
         ];
         for (const table of owned) await tx.delete(table).where(eq(table.userId, userId));

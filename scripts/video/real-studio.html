@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Identity Shifter — Real App 56s Studio Showcase</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0E0E15;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<script type="module">
+import * as THREE from '/three/build/three.module.js';
+
+const params = new URLSearchParams(location.search);
+const MODE = params.get('mode') === 'mobile' ? 'mobile' : 'desktop';
+const IS_MOBILE = MODE === 'mobile';
+const W = Number(params.get('w') || (IS_MOBILE ? 720 : 1280));
+const H = Number(params.get('h') || (IS_MOBILE ? 1280 : 720));
+const FPS = 60;
+const TOTAL_SEC = 56.0;
+
+const glCanvas = document.getElementById('gl');
+glCanvas.width = W; glCanvas.height = H;
+const hudCanvas = document.getElementById('hud');
+hudCanvas.width = W; hudCanvas.height = H;
+const hctx = hudCanvas.getContext('2d');
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutExpo = (t) => clamp(t) >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOut = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const range = (t, a, b) => clamp((t - a) / Math.max(1e-5, b - a));
+
+// ── Real Retina Capture Manifest ────────────────────────────────────────────
+const CAPTURE_FILES = [
+  '01-today-1',
+  '02-today-2',
+  '03-today-3',
+  '04-finish-1',
+  '05-finish-2',
+  '06-sprint',
+  '07-start',
+  '08-days',
+  '09-days-sheet',
+  '10-weekly',
+  '11-monthly',
+  '12-statistics',
+  '13-year',
+  '14-settings-light',
+  '15-settings-dark',
+  '16-settings-theme',
+  IS_MOBILE ? '17-settings-main' : '17-palette',
+];
+
+const IMGS = {};
+let META = {};
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load ${src}`));
+    img.src = src;
+  });
+}
+
+// ── Offscreen Screen Canvas (matches captured aspect ratio at crisp Retina) ─
+const SW = IS_MOBILE ? 860 : 1920;
+const SH = IS_MOBILE ? 1864 : 1200; // 16:10 for desktop (1440x900@2x = 2880x1800)
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = SW;
+screenCanvas.height = SH;
+const sctx = screenCanvas.getContext('2d');
+
+function drawCoverImage(img, { offsetX = 0, scrollP = 0, alpha = 1, bg = '#FBFAFF', chrome = false, mobileTopFill = null } = {}) {
+  if (!img || alpha <= 0.001) return;
+  const topInset = chrome ? 52 : (IS_MOBILE ? 64 : 0);
+  const viewH = SH - topInset;
+
+  sctx.save();
+  sctx.globalAlpha = alpha;
+  sctx.translate(offsetX, 0);
+
+  // Fill background
+  sctx.fillStyle = bg;
+  sctx.fillRect(0, 0, SW, SH);
+
+  if (IS_MOBILE && topInset > 0) {
+    sctx.fillStyle = mobileTopFill || (bg === LIGHT_BG ? '#E8E2FA' : bg);
+    sctx.fillRect(0, 0, SW, topInset + 2);
+  }
+
+  // Clip content area below macOS chrome bar (desktop) or status bar (mobile)
+  sctx.save();
+  sctx.beginPath();
+  sctx.rect(0, topInset, SW, viewH);
+  sctx.clip();
+
+  // Compute draw dimensions: match width, allow vertical scroll on tall fullPage captures
+  const scale = SW / img.naturalWidth;
+  const drawW = SW;
+  const drawH = img.naturalHeight * scale;
+  const maxScroll = Math.max(0, drawH - viewH);
+  const drawY = topInset - maxScroll * clamp(scrollP);
+
+  sctx.drawImage(img, 0, drawY, drawW, drawH);
+  sctx.restore();
+
+  if (chrome) {
+    // Subtle dark/light macOS window header bar
+    const isDark = bg === '#141122' || bg === '#101018' || bg === '#0E0E15';
+    sctx.fillStyle = isDark ? '#1A162B' : '#F2EFFA';
+    sctx.fillRect(0, 0, SW, topInset);
+    sctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(28,22,55,0.08)';
+    sctx.fillRect(0, topInset - 1, SW, 1);
+
+    // Traffic lights
+    const dots = ['#FF5F57', '#FEBC2E', '#28C840'];
+    dots.forEach((col, i) => {
+      sctx.beginPath();
+      sctx.arc(28 + i * 24, topInset / 2, 7.5, 0, Math.PI * 2);
+      sctx.fillStyle = col;
+      sctx.fill();
+    });
+
+    // Minimal address pill
+    const pillW = 360;
+    const pillH = 30;
+    const pillX = (SW - pillW) / 2;
+    const pillY = (topInset - pillH) / 2;
+    sctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(28,22,55,0.06)';
+    sctx.beginPath();
+    sctx.roundRect(pillX, pillY, pillW, pillH, 9);
+    sctx.fill();
+    sctx.fillStyle = isDark ? 'rgba(244,242,253,0.68)' : 'rgba(28,22,55,0.58)';
+    sctx.font = '500 14px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.fillText('identityshifter.app', SW / 2, topInset / 2 + 0.5);
+  }
+
+  sctx.restore();
+}
+
+function drawInteractionRipple(nx, ny, p, isDark = false) {
+  if (p <= 0 || p >= 1) return;
+  const x = nx * SW;
+  const y = ny * SH;
+  const alpha = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
+  const baseR = IS_MOBILE ? 36 : 26;
+  const expandR = IS_MOBILE ? 84 : 62;
+  const r = lerp(baseR, expandR, easeOut(p));
+
+  sctx.save();
+  sctx.globalAlpha = alpha * 0.92;
+  sctx.beginPath();
+  sctx.arc(x, y, r, 0, Math.PI * 2);
+  sctx.fillStyle = isDark ? 'rgba(196, 181, 253, 0.24)' : 'rgba(109, 59, 224, 0.18)';
+  sctx.fill();
+  sctx.lineWidth = IS_MOBILE ? 4 : 3;
+  sctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.88)' : 'rgba(109, 59, 224, 0.78)';
+  sctx.stroke();
+
+  // Inner crisp dot
+  sctx.beginPath();
+  sctx.arc(x, y, (IS_MOBILE ? 10 : 7) * (1 - p * 0.35), 0, Math.PI * 2);
+  sctx.fillStyle = isDark ? '#FFFFFF' : '#6D3BE0';
+  sctx.fill();
+  sctx.restore();
+}
+
+function getTapPoint(key, fallbackX, fallbackY) {
+  const pt = META?.taps?.[key];
+  if (pt && typeof pt.x === 'number' && typeof pt.y === 'number') {
+    const topFrac = IS_MOBILE ? 64 / SH : 52 / SH;
+    return { x: pt.x, y: topFrac + pt.y * (1 - topFrac) };
+  }
+  return { x: fallbackX, y: fallbackY };
+}
+
+// ── 56.0s Continuous Zero-Gap Screen Choreography ───────────────────────────
+const DARK_BG = '#141122';
+const LIGHT_BG = '#FBFAFF';
+
+function renderDeviceScreen(t) {
+  const chrome = !IS_MOBILE;
+  sctx.clearRect(0, 0, SW, SH);
+
+  // Act transitions
+  const toFinish = easeInOut(range(t, 8.2, 8.8));
+  const toSprint = easeInOut(range(t, 13.7, 14.3));
+  const toStart = easeInOut(range(t, 17.3, 17.9));
+  const toDays = easeInOut(range(t, 20.2, 20.8));
+  const toWeekly = easeInOut(range(t, 26.2, 26.8));
+  const toMonthly = easeInOut(range(t, 29.7, 30.3));
+  const toStats = easeInOut(range(t, 33.2, 33.8));
+  const toYear = easeInOut(range(t, 38.7, 39.3));
+  const toSettings = easeInOut(range(t, 46.2, 46.8));
+  const toLast = easeInOut(range(t, 51.5, 52.1));
+
+  if (t < 8.8) {
+    // Act 1: Today (01 -> 02 -> 03 Everything kept!)
+    const f12 = easeOut(range(t, 2.75, 3.05));
+    const f23 = easeOut(range(t, 5.15, 5.45));
+    drawCoverImage(IMGS['01-today-1'], { bg: LIGHT_BG, chrome, offsetX: -toFinish * SW });
+    if (f12 > 0) drawCoverImage(IMGS['02-today-2'], { bg: LIGHT_BG, chrome, alpha: f12, offsetX: -toFinish * SW });
+    if (f23 > 0) drawCoverImage(IMGS['03-today-3'], { bg: LIGHT_BG, chrome, alpha: f23, offsetX: -toFinish * SW });
+
+    const r1 = range(t, 2.55, 3.15);
+    if (r1 > 0 && r1 < 1) {
+      const p = getTapPoint('promise2', IS_MOBILE ? 0.84 : 0.62, IS_MOBILE ? 0.44 : 0.42);
+      drawInteractionRipple(p.x, p.y, r1, false);
+    }
+    const r2 = range(t, 4.95, 5.55);
+    if (r2 > 0 && r2 < 1) {
+      const p = getTapPoint('promise3', IS_MOBILE ? 0.84 : 0.62, IS_MOBILE ? 0.60 : 0.56);
+      drawInteractionRipple(p.x, p.y, r2, false);
+    }
+    if (toFinish > 0) {
+      drawCoverImage(IMGS['04-finish-1'], { bg: LIGHT_BG, chrome, offsetX: (1 - toFinish) * SW });
+    }
+  } else if (t < 14.3) {
+    // Act 2: Finish the day (04 -> 05)
+    const f45 = easeOut(range(t, 10.55, 10.9));
+    drawCoverImage(IMGS['04-finish-1'], { bg: LIGHT_BG, chrome, offsetX: -toSprint * SW });
+    if (f45 > 0) drawCoverImage(IMGS['05-finish-2'], { bg: LIGHT_BG, chrome, alpha: f45, offsetX: -toSprint * SW });
+
+    const r = range(t, 10.35, 10.95);
+    if (r > 0 && r < 1) {
+      const p = getTapPoint('energy4', IS_MOBILE ? 0.68 : 0.56, IS_MOBILE ? 0.34 : 0.34);
+      drawInteractionRipple(p.x, p.y, r, false);
+    }
+    if (toSprint > 0) {
+      drawCoverImage(IMGS['06-sprint'], { bg: LIGHT_BG, chrome, scrollP: 0, offsetX: (1 - toSprint) * SW });
+    }
+  } else if (t < 20.8) {
+    // Act 3: Tiny experiments (06-sprint scroll -> 07-start)
+    const sprintScroll = easeInOut(range(t, 14.6, 17.0));
+    drawCoverImage(IMGS['06-sprint'], { bg: LIGHT_BG, chrome, scrollP: sprintScroll, offsetX: -toStart * SW });
+    if (toStart > 0) {
+      const startScroll = easeInOut(range(t, 18.2, 20.0));
+      drawCoverImage(IMGS['07-start'], { bg: LIGHT_BG, chrome, scrollP: startScroll, offsetX: (1 - toStart) * SW - toDays * SW });
+    }
+    if (toDays > 0) {
+      drawCoverImage(IMGS['08-days'], { bg: LIGHT_BG, chrome, offsetX: (1 - toDays) * SW });
+    }
+  } else if (t < 26.8) {
+    // Act 4: Days & proof (08-days -> tap day -> 09-days-sheet)
+    const f89 = easeOut(range(t, 22.95, 23.3));
+    drawCoverImage(IMGS['08-days'], { bg: LIGHT_BG, chrome, offsetX: -toWeekly * SW });
+    if (f89 > 0) drawCoverImage(IMGS['09-days-sheet'], { bg: LIGHT_BG, chrome, alpha: f89, offsetX: -toWeekly * SW });
+
+    const r = range(t, 22.75, 23.35);
+    if (r > 0 && r < 1) {
+      const p = getTapPoint('dayRow', IS_MOBILE ? 0.50 : 0.45, IS_MOBILE ? 0.36 : 0.35);
+      drawInteractionRipple(p.x, p.y, r, false);
+    }
+    if (toWeekly > 0) {
+      drawCoverImage(IMGS['10-weekly'], { bg: LIGHT_BG, chrome, offsetX: (1 - toWeekly) * SW });
+    }
+  } else if (t < 33.8) {
+    // Act 5: Week & Month (10-weekly -> 11-monthly)
+    const wScroll = easeInOut(range(t, 27.1, 29.4));
+    const mScroll = easeInOut(range(t, 30.6, 32.9));
+    drawCoverImage(IMGS['10-weekly'], { bg: LIGHT_BG, chrome, scrollP: wScroll, offsetX: -toMonthly * SW });
+    if (toMonthly > 0) {
+      drawCoverImage(IMGS['11-monthly'], { bg: LIGHT_BG, chrome, scrollP: mScroll, offsetX: (1 - toMonthly) * SW - toStats * SW });
+    }
+    if (toStats > 0) {
+      drawCoverImage(IMGS['12-statistics'], { bg: LIGHT_BG, chrome, scrollP: 0, offsetX: (1 - toStats) * SW });
+    }
+  } else if (t < 39.3) {
+    // Act 6: Honest Statistics (12-statistics smooth vertical scroll glide)
+    const sScroll = easeInOut(range(t, 34.1, 38.4));
+    drawCoverImage(IMGS['12-statistics'], { bg: LIGHT_BG, chrome, scrollP: sScroll, offsetX: -toYear * SW });
+    if (toYear > 0) {
+      drawCoverImage(IMGS['13-year'], { bg: LIGHT_BG, chrome, scrollP: 0, offsetX: (1 - toYear) * SW });
+    }
+  } else if (t < 46.8) {
+    // Act 7: Year & Wheel of Life (13-year: hold on Identity + Wheel, then scroll to Goals + YearDays)
+    const yScroll = easeInOut(range(t, 41.2, 45.7));
+    drawCoverImage(IMGS['13-year'], { bg: LIGHT_BG, chrome, scrollP: yScroll, offsetX: -toSettings * SW });
+    if (toSettings > 0) {
+      drawCoverImage(IMGS['14-settings-light'], { bg: LIGHT_BG, chrome, offsetX: (1 - toSettings) * SW });
+    }
+  } else {
+    // Act 8: Make it yours (Light -> Dark Dusk -> OKLCH theme -> Palette / Settings main)
+    const fDark = easeInOut(range(t, 48.1, 48.55));
+    const fTheme = easeInOut(range(t, 50.05, 50.5));
+    drawCoverImage(IMGS['14-settings-light'], { bg: LIGHT_BG, chrome, offsetX: -toLast * SW });
+    if (fDark > 0) drawCoverImage(IMGS['15-settings-dark'], { bg: DARK_BG, chrome, alpha: fDark, offsetX: -toLast * SW });
+    if (fTheme > 0) drawCoverImage(IMGS['16-settings-theme'], { bg: '#101018', chrome, alpha: fTheme, offsetX: -toLast * SW });
+
+    const rDark = range(t, 47.95, 48.5);
+    if (rDark > 0 && rDark < 1) {
+      const p = getTapPoint('darkBtn', IS_MOBILE ? 0.72 : 0.56, IS_MOBILE ? 0.25 : 0.26);
+      drawInteractionRipple(p.x, p.y, rDark, fDark > 0.4);
+    }
+    const rTheme = range(t, 49.85, 50.45);
+    if (rTheme > 0 && rTheme < 1) {
+      const p = getTapPoint('themeBtn', IS_MOBILE ? 0.62 : 0.48, IS_MOBILE ? 0.42 : 0.44);
+      drawInteractionRipple(p.x, p.y, rTheme, true);
+    }
+
+    if (toLast > 0) {
+      const lastKey = IS_MOBILE ? '17-settings-main' : '17-palette';
+      drawCoverImage(IMGS[lastKey], { bg: DARK_BG, chrome, offsetX: (1 - toLast) * SW });
+    }
+  }
+
+  // Subtle Dynamic Island & iOS time on mobile
+  if (IS_MOBILE) {
+    const diW = 240, diH = 56;
+    const isDarkNow = t >= 48.2 && t < 53.3;
+    sctx.save();
+    sctx.fillStyle = '#050507';
+    sctx.beginPath();
+    sctx.roundRect((SW - diW) / 2, 16, diW, diH, diH / 2);
+    sctx.fill();
+    sctx.fillStyle = isDarkNow ? 'rgba(255,255,255,0.88)' : 'rgba(28,22,55,0.82)';
+    sctx.font = '600 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.textAlign = 'left';
+    sctx.textBaseline = 'middle';
+    sctx.fillText('9:41', 56, 44);
+    sctx.restore();
+  }
+}
+
+// ── Three.js WebGL2 Dark Graphite Studio Scene ──────────────────────────────
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0E0E15);
+
+const backdropMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uTall: { value: IS_MOBILE ? 1.0 : 0.0 },
+  },
+  depthWrite: false,
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }`,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uTall;
+    varying vec2 vUv;
+    void main() {
+      vec3 topCol = vec3(0.088, 0.086, 0.122);
+      vec3 botCol = vec3(0.044, 0.042, 0.064);
+      vec3 col = mix(botCol, topCol, smoothstep(0.0, 1.0, vUv.y));
+
+      vec2 center = uTall > 0.5 ? vec2(0.50, 0.50) : vec2(0.52, 0.54);
+      float d = length((vUv - center) * vec2(uTall > 0.5 ? 1.0 : 1.5, 1.0));
+      col += vec3(0.11, 0.085, 0.19) * exp(-d * 3.0);
+      col += vec3(0.04, 0.055, 0.09) * exp(-d * 1.4);
+
+      float gobo = sin((vUv.x * 2.2 + vUv.y * 1.5) * 2.1 - uTime * 0.12);
+      col += vec3(0.02, 0.02, 0.03) * smoothstep(0.2, 0.95, gobo);
+
+      float vig = length((vUv - 0.5) * 1.42);
+      col *= (1.0 - smoothstep(0.52, 1.38, vig) * 0.36);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
+backdropMesh.frustumCulled = false;
+scene.add(backdropMesh);
+
+const camera = new THREE.PerspectiveCamera(IS_MOBILE ? 34 : 28, W / H, 0.1, 40);
+
+const floorMat = new THREE.ShaderMaterial({
+  uniforms: { uPos: { value: new THREE.Vector3(0, 0, 0) } },
+  transparent: true,
+  vertexShader: `varying vec3 vPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `
+    uniform vec3 uPos;
+    varying vec3 vPos;
+    void main() {
+      float d = length(vPos.xz - uPos.xz);
+      gl_FragColor = vec4(0.015, 0.015, 0.028, exp(-d * (1.2)) * 0.6);
+    }
+  `,
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = IS_MOBILE ? -2.25 : -1.85;
+scene.add(floor);
+
+scene.add(new THREE.AmbientLight(0xdcd8f2, 1.0));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+keyLight.position.set(3.5, 5.2, 5.6);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0xb89cff, 3.0);
+rimLight.position.set(-4.5, 2.8, -2.5);
+scene.add(rimLight);
+
+const fillLight = new THREE.PointLight(0x93c5fd, 1.6, 18);
+fillLight.position.set(3.5, -1.2, 3.6);
+scene.add(fillLight);
+
+function makeRoundedShape(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+const deviceGroup = new THREE.Group();
+scene.add(deviceGroup);
+
+const DW = IS_MOBILE ? 1.64 : 4.24;
+const DH = IS_MOBILE ? 3.46 : 2.66;
+const DR = IS_MOBILE ? 0.25 : 0.14;
+const DD = IS_MOBILE ? 0.14 : 0.10;
+const BEZEL_PAD = IS_MOBILE ? 0.065 : 0.055;
+
+const bodyGeo = new THREE.ExtrudeGeometry(makeRoundedShape(DW, DH, DR), {
+  depth: DD, bevelEnabled: true, bevelSegments: 5, steps: 1,
+  bevelSize: 0.022, bevelThickness: 0.022, curveSegments: 24,
+});
+bodyGeo.translate(0, 0, -DD / 2);
+const bodyMesh = new THREE.Mesh(
+  bodyGeo,
+  new THREE.MeshStandardMaterial({ color: 0x5c5870, metalness: 0.80, roughness: 0.22 })
+);
+deviceGroup.add(bodyMesh);
+
+const bezelGeo = new THREE.ShapeGeometry(makeRoundedShape(DW - 0.04, DH - 0.04, DR - 0.02), 24);
+const bezelMesh = new THREE.Mesh(
+  bezelGeo,
+  new THREE.MeshStandardMaterial({ color: 0x07070b, metalness: 0.2, roughness: 0.16 })
+);
+bezelMesh.position.z = DD / 2 + 0.023;
+deviceGroup.add(bezelMesh);
+
+const screenTex = new THREE.CanvasTexture(screenCanvas);
+screenTex.colorSpace = THREE.NoColorSpace; // keep exact sRGB UI colors!
+screenTex.minFilter = THREE.LinearFilter;
+screenTex.magFilter = THREE.LinearFilter;
+
+const SCR_W = DW - BEZEL_PAD * 2;
+const SCR_H = DH - BEZEL_PAD * 2;
+const screenMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uMap: { value: screenTex },
+    uSize: { value: new THREE.Vector2(SCR_W, SCR_H) },
+    uRadius: { value: Math.max(0.06, DR - 0.055) },
+    uTime: { value: 0 },
+  },
+  transparent: true,
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    uniform vec2 uSize;
+    uniform float uRadius;
+    uniform float uTime;
+    varying vec2 vUv;
+    float sdRoundBox(vec2 p, vec2 b, float r) {
+      vec2 q = abs(p) - b + r;
+      return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+    }
+    void main() {
+      vec2 p = (vUv - 0.5) * uSize;
+      float d = sdRoundBox(p, uSize * 0.5, uRadius);
+      float mask = 1.0 - smoothstep(-0.004, 0.004, d);
+      if (mask < 0.01) discard;
+      vec3 col = texture2D(uMap, vUv).rgb;
+      float sweep = sin((vUv.x * 1.35 - vUv.y * 0.75) * 3.14 - uTime * 0.18);
+      col += vec3(0.014, 0.013, 0.022) * smoothstep(0.62, 1.0, sweep);
+      gl_FragColor = vec4(col, mask);
+    }
+  `,
+});
+const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SCR_W, SCR_H), screenMat);
+screenMesh.position.z = DD / 2 + 0.025;
+deviceGroup.add(screenMesh);
+
+// ── Editorial HUD Chapters (8 Chapters, Zero Overlap) + Outro ───────────────
+const ACTS = [
+  { start: 0.0,  end: 8.5,  title: 'Today',               sub: 'Tap once. Watch every promise fill.' },
+  { start: 8.5,  end: 14.0, title: 'Finish the day',      sub: 'Energy level, one win, and real proof.' },
+  { start: 14.0, end: 20.5, title: 'Tiny experiments',    sub: '4 weeks, 12 weeks, or 100 days with a bet.' },
+  { start: 20.5, end: 26.5, title: 'Days & proof',        sub: 'Open any day to see what actually happened.' },
+  { start: 26.5, end: 33.5, title: 'Week & month',        sub: 'Every promise and every ring at a glance.' },
+  { start: 33.5, end: 39.0, title: 'Honest statistics',   sub: 'Trends, energy, and missed days in the open.' },
+  { start: 39.0, end: 46.5, title: 'Year & wheel of life',sub: 'Compare 2026 to 2027 goals and identity.' },
+  { start: 46.5, end: 53.5, title: 'Make it yours',       sub: IS_MOBILE ? 'Light, dark, and OKLCH themes.' : 'Themes, dark mode, and ⌘K search.' },
+];
+
+function renderHud(t) {
+  hctx.clearRect(0, 0, W, H);
+  const outroMix = easeInOut(range(t, 53.3, 54.0));
+
+  if (outroMix < 0.99) {
+    let idx = 0;
+    for (let i = ACTS.length - 1; i >= 0; i--) {
+      if (t >= ACTS[i].start) { idx = i; break; }
+    }
+    const act = ACTS[idx];
+    const aIn = easeOut(range(t, act.start, act.start + 0.32));
+    const aOut = idx === ACTS.length - 1 ? 1 : 1 - smooth(range(t, act.end - 0.22, act.end));
+    const alpha = Math.min(aIn, aOut) * (1 - outroMix);
+
+    if (!IS_MOBILE) {
+      // Desktop: clean low-profile bottom-left editorial pill bar (never covers the display!)
+      const barY = H - 38;
+      hctx.save();
+      hctx.globalAlpha = 1 - outroMix;
+      const grad = hctx.createLinearGradient(0, H - 105, 0, H);
+      grad.addColorStop(0, 'rgba(14,14,21,0)');
+      grad.addColorStop(1, 'rgba(14,14,21,0.88)');
+      hctx.fillStyle = grad;
+      hctx.fillRect(0, H - 105, W, 105);
+      hctx.restore();
+
+      hctx.save();
+      hctx.globalAlpha = alpha;
+      hctx.textAlign = 'left';
+      hctx.textBaseline = 'alphabetic';
+      hctx.fillStyle = '#FFFFFF';
+      hctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.title, 44, barY - 18 + (1 - aIn) * 6);
+      hctx.fillStyle = '#CFC8EC';
+      hctx.font = '400 15px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.sub, 44, barY + 6 + (1 - aIn) * 6);
+      hctx.restore();
+
+      // 8-dot progress indicator bottom-right
+      hctx.save();
+      hctx.globalAlpha = 1 - outroMix;
+      const startX = W - 44 - (ACTS.length - 1) * 18;
+      ACTS.forEach((_, i) => {
+        hctx.beginPath();
+        hctx.arc(startX + i * 18, barY - 6, i === idx ? 4.2 : 2.6, 0, Math.PI * 2);
+        hctx.fillStyle = i === idx ? '#C4B5FD' : 'rgba(244,242,253,0.28)';
+        hctx.fill();
+      });
+      hctx.restore();
+    } else {
+      // Mobile: crisp top editorial title/subtitle + bottom chapter dots
+      hctx.save();
+      hctx.globalAlpha = alpha;
+      hctx.textAlign = 'center';
+      hctx.textBaseline = 'alphabetic';
+      hctx.fillStyle = '#FFFFFF';
+      hctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.title, W / 2, 82 + (1 - aIn) * 8);
+      hctx.fillStyle = '#D5CEEE';
+      hctx.font = '400 18px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.sub, W / 2, 114 + (1 - aIn) * 8);
+      hctx.restore();
+
+      hctx.save();
+      hctx.globalAlpha = 1 - outroMix;
+      const totalDotW = (ACTS.length - 1) * 20;
+      const startX = W / 2 - totalDotW / 2;
+      ACTS.forEach((_, i) => {
+        hctx.beginPath();
+        hctx.arc(startX + i * 20, H - 68, i === idx ? 4.8 : 3.0, 0, Math.PI * 2);
+        hctx.fillStyle = i === idx ? '#C4B5FD' : 'rgba(244,242,253,0.28)';
+        hctx.fill();
+      });
+      hctx.restore();
+    }
+  }
+
+  // Outro (53.3 -> 56.0s)
+  if (outroMix > 0.001) {
+    hctx.save();
+    hctx.globalAlpha = outroMix;
+    hctx.fillStyle = '#0C0B14';
+    hctx.fillRect(0, 0, W, H);
+
+    const g = hctx.createRadialGradient(W / 2, H * 0.44, 16, W / 2, H * 0.44, W * 0.55);
+    g.addColorStop(0, 'rgba(167, 139, 250, 0.20)');
+    g.addColorStop(1, 'rgba(12, 11, 20, 0)');
+    hctx.fillStyle = g;
+    hctx.fillRect(0, 0, W, H);
+
+    const drawP = easeOutExpo(range(t, 53.55, 54.65));
+    const mcx = W / 2;
+    const mcy = H / 2 - (IS_MOBILE ? 96 : 86);
+    const mrad = IS_MOBILE ? 44 : 40;
+    const cols = ['#4ADE80', '#60A5FA', '#A78BFA'];
+    const span = (Math.PI * 2) / 3 - 0.34;
+    for (let i = 0; i < 3; i++) {
+      const a0 = -Math.PI / 2 + i * ((Math.PI * 2) / 3) + 0.17;
+      hctx.beginPath();
+      hctx.arc(mcx, mcy, mrad, a0, a0 + span * drawP);
+      hctx.strokeStyle = cols[i];
+      hctx.lineWidth = 8;
+      hctx.lineCap = 'round';
+      hctx.stroke();
+    }
+
+    hctx.textAlign = 'center';
+    hctx.fillStyle = '#FFFFFF';
+    hctx.font = (IS_MOBILE ? '600 44px' : '600 54px') + ' -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('See what you actually did.', W / 2, H / 2 + 12);
+
+    hctx.fillStyle = '#C4B5FD';
+    hctx.font = (IS_MOBILE ? '600 22px' : '600 22px') + ' -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('Identity Shifter', W / 2, H / 2 + 56);
+
+    hctx.fillStyle = '#D8D2F2';
+    hctx.font = (IS_MOBILE ? '400 17px' : '400 18px') + ' -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('Two minutes a day · Tiny experiments · Honest data', W / 2, H / 2 + 92);
+    hctx.restore();
+  }
+}
+
+// ── Continuous 3D Camera Choreography (Smooth, Zero Cuts) ───────────────────
+function updateCamera(t) {
+  const baseY = IS_MOBILE ? -0.18 : 0.22;
+  const enter = easeOut(range(t, 0.0, 1.3));
+  const outroPull = easeInOut(range(t, 53.2, 55.6));
+
+  const floatY = Math.sin(t * 0.72) * (IS_MOBILE ? 0.022 : 0.018);
+  let rotY = Math.sin(t * 0.24) * (IS_MOBILE ? 0.10 : 0.058);
+  let rotX = Math.cos(t * 0.19) * (IS_MOBILE ? 0.022 : 0.016) + 0.018;
+
+  let camZ = IS_MOBILE ? 8.12 : 7.08;
+  let camX = 0;
+  let camY = baseY;
+
+  if (t < 1.3) {
+    camZ = lerp(IS_MOBILE ? 9.1 : 8.1, IS_MOBILE ? 8.12 : 7.08, enter);
+    rotY = lerp(IS_MOBILE ? 0.22 : 0.13, rotY, enter);
+  } else if (t < 8.5) {
+    // Subtle push-in as promises get checked off
+    const z = Math.sin(range(t, 2.2, 7.6) * Math.PI);
+    camZ -= z * (IS_MOBILE ? 0.42 : 0.34);
+  } else if (t < 14.0) {
+    camX = lerp(0.18, -0.14, easeInOut(range(t, 8.5, 14.0)));
+    rotY += 0.03;
+  } else if (t < 20.5) {
+    camZ -= Math.sin(range(t, 14.3, 19.8) * Math.PI) * 0.28;
+    rotY = lerp(-0.06, 0.05, easeInOut(range(t, 14.0, 20.5)));
+  } else if (t < 26.5) {
+    // Slight macro lean for DaySheet opening
+    const z = easeInOut(range(t, 22.8, 23.6)) * (1 - easeInOut(range(t, 25.4, 26.3)));
+    camZ -= z * (IS_MOBILE ? 0.48 : 0.38);
+  } else if (t < 33.5) {
+    rotY = lerp(0.06, -0.06, easeInOut(range(t, 26.5, 33.5)));
+  } else if (t < 39.0) {
+    camZ -= Math.sin(range(t, 33.8, 38.4) * Math.PI) * 0.32;
+  } else if (t < 46.5) {
+    // Year & Wheel of Life gentle glide
+    rotY = lerp(-0.05, 0.06, easeInOut(range(t, 39.0, 46.5)));
+    camZ -= Math.sin(range(t, 39.5, 45.8) * Math.PI) * 0.30;
+  } else {
+    rotY = lerp(0.05, -0.04, easeInOut(range(t, 46.5, 53.2)));
+    camZ += outroPull * 2.6;
+  }
+
+  deviceGroup.position.set(0, baseY + floatY, 0);
+  deviceGroup.rotation.set(rotX, rotY, 0);
+
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(0, baseY - (IS_MOBILE ? 0.0 : 0.05), 0);
+
+  floorMat.uniforms.uPos.value.copy(deviceGroup.position);
+  backdropMat.uniforms.uTime.value = t;
+  screenMat.uniforms.uTime.value = t;
+}
+
+window.__renderFrame = function(frame) {
+  const t = Math.min(TOTAL_SEC, Math.max(0, frame / FPS));
+  renderDeviceScreen(t);
+  screenTex.needsUpdate = true;
+  updateCamera(t);
+  renderer.render(scene, camera);
+  renderHud(t);
+  return true;
+};
+
+async function init() {
+  try {
+    const metaRes = await fetch(`/captures/${MODE}/meta.json`);
+    if (metaRes.ok) META = await metaRes.json();
+  } catch {
+    META = {};
+  }
+  await Promise.all(
+    CAPTURE_FILES.map(async (name) => {
+      IMGS[name] = await loadImage(`/captures/${MODE}/${name}.png`);
+    })
+  );
+  window.__renderFrame(0);
+  window.__ready = true;
+}
+
+init().catch((err) => {
+  console.error(err);
+  window.__initError = String(err);
+});
+</script>
+</body>
+</html>

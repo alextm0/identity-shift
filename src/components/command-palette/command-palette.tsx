@@ -10,6 +10,7 @@ import { useRovingList } from '@/components/motion/use-roving-list';
 import { ThemeDot } from '@/components/theme/theme-swatch';
 import { useModKey } from '@/hooks/use-mod-key';
 import { EASE_DIRI, SPRING_HOVER } from '@/lib/motion/springs';
+import { useFeedbackStore } from '@/lib/feedback/use-feedback-store';
 import { selectResolvedMode, useThemeStore } from '@/lib/theme/use-theme-store';
 import type { PalettePage } from '@/lib/theme/types';
 import { cn } from '@/lib/utils';
@@ -100,6 +101,11 @@ function PageView({ frame, direction, onQuery, onOpenPage, onBack }: PageViewPro
         const { action } = row;
         if (action.type === 'page') return onOpenPage(action.page, index);
         if (action.type === 'new-theme') return store.openEditor(-1);
+        if (action.type === 'feedback') {
+            store.closePalette();
+            useFeedbackStore.getState().openFeedback();
+            return;
+        }
         if (action.type === 'go') router.push(action.href);
         if (action.type === 'mode') store.toggleMode();
         if (action.type === 'density') store.setDensity(action.tier);

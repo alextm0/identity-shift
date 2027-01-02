@@ -5,6 +5,7 @@ import { SIDEBAR_BOOTSTRAP } from "@/components/layout/sidebar-bootstrap";
 import { TimeZoneSync } from "@/components/layout/time-zone-sync";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { buildThemeBootstrapScript } from "@/lib/theme/storage";
+import { env } from "@/env";
 import "./globals.css";
 
 const inter = Inter({
@@ -51,17 +52,26 @@ export const metadata: Metadata = {
     title: 'Identity Shifter',
     description: 'Do less. Record it. Learn from it.',
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
+  robots: env.ALLOW_SEARCH_INDEXING
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          'max-video-preview': -1,
+          'max-image-preview': 'large',
+          'max-snippet': -1,
+        },
+      }
+    : {
+        index: false,
+        follow: false,
+        googleBot: {
+          index: false,
+          follow: false,
+        },
+      },
   appleWebApp: {
     capable: true,
     title: 'Identity',

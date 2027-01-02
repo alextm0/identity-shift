@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const PARTS = [
     {
         title: "What is kept",
-        text: "Your name, your email and a scrambled form of your password. Everything you write or tap: promises, days, notes, plans and reviews. Anything you import from another app. Each sign-in also notes the browser and network address.",
+        text: "Your name, your email and a scrambled form of your password. Everything you write or tap: promises, days, notes, plans and reviews. Anything you import from another app. Feedback messages and screenshots you choose to send. Each sign-in also notes the browser and network address.",
     },
     {
         title: "Who can reach it",

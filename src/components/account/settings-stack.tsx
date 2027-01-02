@@ -24,6 +24,8 @@ export interface SettingsData {
     name: string;
     email: string;
     sessionId: string;
+    supportId?: string;
+    isAdmin?: boolean;
 }
 
 const ROOT = '/account/settings';
@@ -33,7 +35,7 @@ const PAGES: Record<string, { title: string; body: (data: SettingsData) => React
     [`${ROOT}/appearance`]: { title: 'Appearance', body: () => <AppearanceSettings /> },
     [`${ROOT}/sounds`]: { title: 'Sounds', body: (data) => <SoundSettings initial={data.settings} /> },
     [`${ROOT}/vacations`]: { title: 'Vacations', body: (data) => <DaysOffSettings initial={data.settings.daysOff} today={data.today} /> },
-    [`${ROOT}/account`]: { title: 'Account', body: (data) => <AccountDetails name={data.name} email={data.email} sessionId={data.sessionId} /> },
+    [`${ROOT}/account`]: { title: 'Account', body: (data) => <AccountDetails name={data.name} email={data.email} sessionId={data.sessionId} supportId={data.supportId} /> },
 };
 
 /** A finger this close to the edge belongs to the browser's own gesture back. */
@@ -130,6 +132,11 @@ function SubPage({ href, active, instant, enters, lift, data, onBack, onPull }: 
             </div>
         </motion.section>
     );
+}
+
+function MenuAdminFlag({ data }: { data: Promise<SettingsData | null> }) {
+    const loaded = use(data);
+    return <SettingsMenu isAdmin={loaded?.isAdmin} />;
 }
 
 /**
@@ -234,7 +241,9 @@ export function SettingsStack({ data }: { data: Promise<SettingsData | null> }) 
             >
                 <div className={COLUMN}>
                     <PageHeader title="Settings" />
-                    <SettingsMenu />
+                    <Suspense fallback={<SettingsMenu />}>
+                        <MenuAdminFlag data={data} />
+                    </Suspense>
                 </div>
             </motion.div>
             {visited.map((href) => (

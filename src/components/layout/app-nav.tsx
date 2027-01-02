@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { PanelLeft, Search } from "lucide-react";
+import { MessageSquare, PanelLeft, Search } from "lucide-react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { useScrub } from "@/components/motion/use-scrub";
 import { Tooltip } from "@/components/ui/tooltip";
 import { GO_KEYS, useGoShortcuts } from "@/hooks/use-go-shortcuts";
 import { useModKey } from "@/hooks/use-mod-key";
+import { useFeedbackStore } from "@/lib/feedback/use-feedback-store";
 import { indexAt, tick } from "@/lib/motion/gestures";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
 import { cn } from "@/lib/utils";
@@ -110,6 +111,19 @@ function Sidebar({ pathname }: { pathname: string }) {
         </nav>
         <nav aria-label="More" className="mt-auto pt-4">
           <ul className="space-y-0.5">
+            <li>
+              <RailTip label="Feedback">
+                <FluidHoverItem
+                  as="button"
+                  type="button"
+                  onClick={() => useFeedbackStore.getState().openFeedback()}
+                  className={cn(sideRow, "text-ink-secondary hover:text-ink")}
+                >
+                  <MessageSquare className={sideIcon} strokeWidth={1.75} aria-hidden />
+                  <span className="truncate rail:sr-only">Feedback</span>
+                </FluidHoverItem>
+              </RailTip>
+            </li>
             {sideItems.map((item) => (
               <SideLink key={item.href} item={item} pathname={pathname} />
             ))}

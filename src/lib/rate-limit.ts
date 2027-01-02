@@ -7,7 +7,7 @@
 import { RateLimitError } from "@/lib/errors";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/db/schema";
-import { sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { env } from "@/env";
 
 /**
@@ -52,6 +52,11 @@ export async function checkRateLimit(
         const entry = result[0];
         const allowed = entry.count <= limit;
         const remaining = Math.max(0, limit - entry.count);
+
+        // Opportunistically purge expired rows to keep the table bounded
+        if (Math.random() < 0.01) {
+            void db.delete(rateLimit).where(lt(rateLimit.resetAt, now)).catch(() => {});
+        }
 
         return {
             allowed,

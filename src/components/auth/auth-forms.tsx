@@ -7,9 +7,10 @@ import { Field, FormError, FormLink, SubmitButton } from './form-parts';
 
 interface AuthFormProps {
     type: 'sign-in' | 'sign-up';
+    inviteRequired?: boolean;
 }
 
-export function AuthForm({ type }: AuthFormProps) {
+export function AuthForm({ type, inviteRequired = false }: AuthFormProps) {
     const router = useRouter();
     const [isLoading, setIsLoading] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
@@ -25,6 +26,7 @@ export function AuthForm({ type }: AuthFormProps) {
         const email = formData.get('email') as string;
         const password = formData.get('password') as string;
         const name = formData.get('name') as string;
+        const inviteCode = formData.get('inviteCode') as string | null;
 
         try {
             if (isSignIn) {
@@ -44,11 +46,13 @@ export function AuthForm({ type }: AuthFormProps) {
                     setError(result.error.message || "Invalid email or password.");
                 }
             } else {
+                const headers = inviteCode?.trim() ? { 'x-invite-code': inviteCode.trim() } : undefined;
                 await authClient.signUp.email({
                     email,
                     password,
                     name,
                 }, {
+                    headers,
                     onSuccess: () => {
                         router.push('/dashboard');
                         router.refresh();
@@ -97,6 +101,16 @@ export function AuthForm({ type }: AuthFormProps) {
                     autoComplete={isSignIn ? "current-password" : "new-password"}
                     required
                 />
+                {type === 'sign-up' && inviteRequired && (
+                    <Field
+                        id="inviteCode"
+                        label="Invite code"
+                        name="inviteCode"
+                        autoComplete="off"
+                        placeholder="Enter your invite code"
+                        required
+                    />
+                )}
                 <FormError message={error} />
                 <SubmitButton pending={isLoading}>{isSignIn ? 'Sign in' : 'Create account'}</SubmitButton>
             </form>

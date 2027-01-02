@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-    BookOpen, Bot, ChevronRight, Download, FileUp, House, Palette, Search, ShieldCheck, TreePalm, UserRound, Volume2, type LucideIcon,
+    BookOpen, Bot, ChevronRight, Download, FileUp, House, Inbox, MessageSquare, Palette, Search, ShieldCheck, TreePalm, UserRound, Volume2, type LucideIcon,
 } from 'lucide-react';
 import { DotLoader } from '@/components/motion/dot-loader';
+import { useFeedbackStore } from '@/lib/feedback/use-feedback-store';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
 import { cn } from '@/lib/utils';
 import { useBackup } from './use-backup';
@@ -17,9 +18,11 @@ interface Item {
     tone: string;
     /** What else finds it. */
     keywords: string;
-    /** Without one it is a button: it searches the app, or downloads the backup. */
+    /** Without one it is a button: it searches the app, opens feedback, or downloads the backup. */
     href?: string;
     searches?: boolean;
+    feedback?: boolean;
+    adminOnly?: boolean;
 }
 
 const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
@@ -47,6 +50,8 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
         named: true,
         items: [
             { label: 'Search the app', icon: Search, tone: 'bg-(--chart-1)', searches: true, keywords: 'command palette find jump' },
+            { label: 'Send feedback', icon: MessageSquare, tone: 'bg-(--chart-2)', feedback: true, keywords: 'bug report issue problem idea screenshot help' },
+            { label: 'Feedback inbox', icon: Inbox, tone: 'bg-(--chart-1)', href: '/account/feedback', adminOnly: true, keywords: 'reports bugs triage admin' },
             { label: 'Manifesto', icon: BookOpen, tone: 'bg-(--chart-3)', href: '/docs', keywords: 'ideas about help principles' },
             { label: 'Privacy', icon: ShieldCheck, tone: 'bg-(--chart-4)', href: '/privacy', keywords: 'data delete account cookies who can see' },
             { label: 'Account', icon: UserRound, tone: 'bg-(--chart-2)', href: '/account/settings/account', keywords: 'profile name email password security sign out sessions' },
@@ -57,22 +62,27 @@ const GROUPS: { title: string; named: boolean; items: Item[] }[] = [
 const ROW = 'diri-focus flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-140 hover:bg-fill-hover active:bg-fill-pressed active:duration-0 [-webkit-tap-highlight-color:transparent] focus-visible:rounded-2xl focus-visible:-outline-offset-2';
 
 /** Every setting and side page in groups, with a field that finds them. */
-export function SettingsMenu() {
+export function SettingsMenu({ isAdmin = false }: { isAdmin?: boolean } = {}) {
     const [query, setQuery] = useState('');
     const { busy, download } = useBackup();
     const wanted = query.trim().toLowerCase();
     const groups = GROUPS
-        .map((group) => ({ ...group, items: group.items.filter((item) => `${item.label} ${item.keywords}`.toLowerCase().includes(wanted)) }))
+        .map((group) => ({
+            ...group,
+            items: group.items.filter(
+                (item) => (!item.adminOnly || isAdmin) && `${item.label} ${item.keywords}`.toLowerCase().includes(wanted)
+            ),
+        }))
         .filter((group) => group.items.length > 0);
 
-    const inside = ({ label, icon: Icon, tone, href, searches }: Item) => (
+    const inside = ({ label, icon: Icon, tone, href, searches, feedback }: Item) => (
         <>
             <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg text-surface-1', tone)}>
                 <Icon className="size-4.5" strokeWidth={2} />
             </span>
             <span className="diri-body min-w-0 flex-1 text-ink">{label}</span>
             {href ? <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
-                : !searches && busy && <DotLoader label="Working" />}
+                : !searches && !feedback && busy && <DotLoader label="Working" />}
         </>
     );
 
@@ -100,7 +110,9 @@ export function SettingsMenu() {
                                     ? <Link href={item.href} prefetch={item.href.startsWith('/account/') ? false : undefined} className={ROW}>{inside(item)}</Link>
                                     : item.searches
                                         ? <button type="button" onClick={() => useThemeStore.getState().openPalette('root')} className={ROW}>{inside(item)}</button>
-                                        : <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={ROW}>{inside(item)}</button>}
+                                        : item.feedback
+                                            ? <button type="button" onClick={() => useFeedbackStore.getState().openFeedback()} className={ROW}>{inside(item)}</button>
+                                            : <button type="button" onClick={download} disabled={busy} aria-busy={busy} className={ROW}>{inside(item)}</button>}
                             </li>
                         ))}
                     </ul>

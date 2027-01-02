@@ -109,6 +109,7 @@ describe('CommandPalette', () => {
         key('End');
         key('ArrowUp');
         key('ArrowUp');
+        key('ArrowUp');
         expect(active()).toHaveTextContent('Color theme');
         key('Enter');
         key('Backspace');

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Page, PageHeader } from '@/components/layout/page';
 import { Button } from '@/components/ui/button';
+import { useFeedbackStore } from '@/lib/feedback/use-feedback-store';
 
 /**
  * Error boundary for dashboard page.
@@ -54,12 +55,24 @@ export default function DashboardError({
                     {error.message}
                 </pre>
             )}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 <Button onClick={reset}>Try again</Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => useFeedbackStore.getState().openFeedback({ kind: 'bug', errorDigest: error.digest })}
+                >
+                    Report this
+                </Button>
                 <Button asChild variant="ghost">
                     <Link href="/dashboard">Go to Today</Link>
                 </Button>
             </div>
+            {error.digest && (
+                <p className="diri-caption text-ink-muted">
+                    Error ID: <code className="font-mono">{error.digest}</code>
+                </p>
+            )}
         </Page>
     );
 }

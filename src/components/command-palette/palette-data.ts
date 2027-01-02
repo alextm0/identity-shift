@@ -1,5 +1,5 @@
 import {
-    ChartNoAxesColumn, Moon, MoonStar, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon, Target } from 'lucide-react';
+    ChartNoAxesColumn, MessageSquare, Moon, MoonStar, Palette, Plus, Rows3, Settings, Sparkles, Sun, type LucideIcon, Target } from 'lucide-react';
 import { mainItems, quietItems } from '@/components/layout/nav-items';
 import { customChoices, presetChoices, type ThemeChoice } from '@/components/theme/theme-choices';
 import { MAX_CUSTOM_THEMES } from '@/lib/theme/storage';
@@ -13,7 +13,8 @@ export type PaletteAction =
     | { type: 'mode' }
     | { type: 'density'; tier: DensityTier }
     | { type: 'theme'; preview: ThemePreview }
-    | { type: 'new-theme' };
+    | { type: 'new-theme' }
+    | { type: 'feedback' };
 
 export interface PaletteRow {
     id: string;
@@ -137,6 +138,14 @@ function rootRows(prefs: ThemePreferences, mode: ResolvedMode): PaletteRow[] {
             group: 'Appearance',
             keywords: 'compact default size spacing',
             action: { type: 'density', tier: compact ? 'default' : 'compact' },
+        },
+        {
+            id: 'feedback',
+            label: 'Send feedback',
+            icon: MessageSquare,
+            group: 'Help',
+            keywords: 'bug report problem issue idea screenshot help',
+            action: { type: 'feedback' },
         },
     ];
 }

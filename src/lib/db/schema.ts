@@ -444,6 +444,24 @@ export const rateLimit = pgTable('rateLimit', {
     resetAt: bigint('resetAt', { mode: 'number' }).notNull(),
 });
 
+// FEEDBACK (In-app feedback & issue reports)
+export const feedback = pgTable('feedback', {
+    id: text('id').primaryKey(),
+    userId: text('userId').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    supportId: text('supportId').notNull(),
+    kind: text('kind').notNull(), // 'bug' | 'idea' | 'other'
+    message: text('message').notNull(),
+    pagePath: text('pagePath'),
+    context: json('context').$type<Record<string, unknown> | null>(),
+    screenshot: text('screenshot'), // compressed WebP/JPEG data URL
+    status: text('status').notNull().default('new'), // 'new' | 'reviewed' | 'resolved'
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+}, (table) => ({
+    feedbackCreatedAtIdx: index('feedback_createdAt_idx').on(table.createdAt),
+    feedbackUserIdIdx: index('feedback_userId_idx').on(table.userId),
+    feedbackStatusIdx: index('feedback_status_idx').on(table.status),
+}));
+
 // RELATIONS
 
 export const usersRelations = relations(users, ({ one, many }) => ({

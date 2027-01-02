@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { GlobalOverlays } from '@/components/theme/global-overlays';
+import { installClientErrorCapture } from '@/lib/feedback/client-errors';
 import { themeToCssVars } from '@/lib/theme/derive';
 import { colorOver } from '@/lib/theme/oklch';
 import {
@@ -99,6 +100,7 @@ function useThemeShortcuts() {
 export function ThemeProvider({ children }: { children: ReactNode }) {
     useThemeOnDocument();
     useThemeShortcuts();
+    useEffect(() => installClientErrorCapture(), []);
     const mode = useThemeStore(selectResolvedMode);
 
     return (
