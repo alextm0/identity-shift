@@ -115,7 +115,7 @@ describe('a day', () => {
     await user.click(screen.getByRole('button', { name: 'Energy 4 of 5' }));
     await user.type(screen.getByLabelText('What did you notice?'), 'good walk');
     await user.click(screen.getByRole('button', { name: 'Finish the day' }));
-    await screen.findByRole('heading', { name: 'Today is finished' });
+    await screen.findByRole('img', { name: 'Finished' });
     expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), energy: 4, noticed: 'good walk' });
     expect(onFinished).toHaveBeenCalledOnce();
   });
@@ -139,7 +139,7 @@ describe('a day', () => {
     // Kept after all: what was chosen stays in sight
     rerender(<FinishDay day="2026-12-22" saved={saved} />);
     await user.click(screen.getByRole('button', { name: 'Finish the day' }));
-    await screen.findByRole('heading', { name: 'Today is finished' });
+    await screen.findByRole('img', { name: 'Finished' });
     expect(finishDayAction).toHaveBeenLastCalledWith({ date: new Date('2026-12-22T10:00:00Z'), blockerTag: 'motivation' });
 
     await user.click(screen.getByRole('button', { name: 'Motivation' }));
@@ -155,7 +155,7 @@ describe('a day', () => {
     expect(screen.getByLabelText('What is the proof?')).toHaveFocus();
     await user.type(screen.getByLabelText('What is the proof?'), ' page 40 ');
     await user.click(screen.getByRole('button', { name: 'Finish the day' }));
-    await screen.findByRole('heading', { name: 'Today is finished' });
+    await screen.findByRole('img', { name: 'Finished' });
     expect(finishDayAction).toHaveBeenCalledWith({ date: new Date('2026-12-22T10:00:00Z'), proof: 'page 40' });
   });
 

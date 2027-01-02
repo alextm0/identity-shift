@@ -8,7 +8,8 @@ import type { Tone } from '@/lib/sound/sounds';
 import type { PromiseMarkValue } from '@/lib/validators';
 import type { DayLine } from '@/use-cases/day-line';
 import { FinishDay } from './finish-day';
-import { KEEP_TILES, KeepTile } from './keep-tile';
+import { DayRing } from '@/components/days/day-ring';
+import { KEEP_ROWS, KeepRow } from './keep-row';
 import { NOT_SAVED } from './loose-timer';
 import { countsToday, isKept, markOf, withMark, type PromiseCardData } from './promise-card';
 
@@ -54,41 +55,44 @@ export function FinishScreen({ promises, day, dateName, line, tone = 'none' }: F
       unkept={cards.some((c) => c.kind === 'do' && c.dueToday && !c.keptToday)}
       tone={tone}
       dateName={dateName}
+      aside={counted.length > 0 && (
+        <DayRing kept={counted.filter(isKept).length} due={counted.length} isToday className="size-14 font-semibold">
+          <span aria-hidden>{counted.filter(isKept).length}/{counted.length}</span>
+          <span className="sr-only">{counted.filter(isKept).length} of {counted.length} kept</span>
+        </DayRing>
+      )}
       onFinished={() => {
         router.push('/dashboard');
         router.refresh();
       }}
     >
       {cards.length > 0 && (
-        <section aria-labelledby="today-asked" className="space-y-4">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="today-asked" className="diri-title text-ink">Promises</h2>
-            {counted.length > 0 && <p className="diri-body tabular-nums text-ink-secondary">{counted.filter(isKept).length} of {counted.length} kept</p>}
-          </div>
-          <ul className={KEEP_TILES}>
-            {cards.map((card) => {
-              const kept = isKept(card);
-              const happened = card.brokenToday || card.earlier === 'broken';
-              const avoid = card.kind === 'avoid';
-              return (
-                <li key={card.key}>
-                  <KeepTile
-                    name={card.label}
-                    look={card.look}
-                    state={happened ? 'slipped' : kept ? 'kept' : 'open'}
-                    answer={avoid ? (happened ? 'It happened' : kept ? 'Clean' : 'Clean so far') : undefined}
-                    showAnswer
-                    aria-pressed={avoid ? happened : card.keptToday}
-                    aria-label={`${avoid ? 'It happened' : 'Kept today'}: ${card.label}`}
-                    // What happened before it went on in a new experiment is not taken back here
-                    disabled={avoid && happened && !card.brokenToday}
-                    onClick={() => mark(card, avoid ? (card.brokenToday ? 'none' : 'broken') : card.keptToday ? 'none' : 'kept')}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <ul aria-label="Promises" className={KEEP_ROWS}>
+          {cards.map((card) => {
+            const kept = isKept(card);
+            const happened = card.brokenToday || card.earlier === 'broken';
+            const avoid = card.kind === 'avoid';
+            const toggle = () => mark(card, avoid ? (card.brokenToday ? 'none' : 'broken') : card.keptToday ? 'none' : 'kept');
+            return (
+              <li key={card.key}>
+                <KeepRow
+                  name={card.label}
+                  look={card.look}
+                  state={happened ? 'slipped' : kept ? 'kept' : 'open'}
+                  answer={avoid ? (happened ? 'It happened' : kept ? 'Clean' : 'Clean so far') : card.cue ?? undefined}
+                  showAnswer
+                  pill={avoid ? (card.brokenToday ? 'Undo' : 'It happened') : undefined}
+                  onSwipe={avoid ? undefined : toggle}
+                  aria-pressed={avoid ? happened : card.keptToday}
+                  aria-label={`${avoid ? 'It happened' : 'Kept today'}: ${card.label}`}
+                  // What happened before it went on in a new experiment is not taken back here
+                  disabled={avoid && happened && !card.brokenToday}
+                  onClick={toggle}
+                />
+              </li>
+            );
+          })}
+        </ul>
       )}
     </FinishDay>
   );
