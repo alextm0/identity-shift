@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { format } from "date-fns";
 import { useWidgets } from "@/components/look/look-provider";
 import { useScrub } from "@/components/motion/use-scrub";
@@ -125,43 +125,24 @@ export function PromiseDays({ label, days, filled, marked, trimFuture, weeks = 5
   );
 }
 
-/** A column for each week, Monday at the top, with the months named above. */
+/**
+ * A column for each week, Monday at the top. Every month stands on its own, and the one that today is in has its
+ * full colour while the ones before it step back.
+ */
 export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
   const looks = filled ? ON_FILL : ON_SURFACE;
-  const lead = days.length ? (new Date(`${days[0].key}T00:00:00`).getDay() + 6) % 7 : 0;
-  const weeks = Math.ceil((lead + days.length) / 7);
   const { read, readAt, letGo, slide } = useReadDays();
   const day = read === null ? undefined : days[read];
   const ink = filled ? "text-white/75" : "text-ink-muted";
-  // The month that today is in has a line around its days
-  const now = days.findLast((d) => d.state !== "future") ?? days[0];
-  const thisMonth = now.key.slice(0, 7);
-  const first = lead + days.findIndex((d) => d.key.startsWith(thisMonth));
-  const last = lead + days.findLastIndex((d) => d.key.startsWith(thisMonth));
-  const named = (week: number) => {
-    const first = days[Math.max(0, week * 7 - lead)];
-    const before = week > 0 ? days[Math.max(0, (week - 1) * 7 - lead)] : undefined;
-    // A month with only its last week on the left would run into the next one's name
-    const cut = week === 0 && weeks > 1 && days[7 - lead]?.key.slice(0, 7) !== first.key.slice(0, 7);
-    return cut || before?.key.slice(0, 7) === first.key.slice(0, 7) ? null : first;
-  };
-
+  const thisMonth = (days.findLast((d) => d.state !== "future") ?? days[0]).key.slice(0, 7);
+  const months = byMonth(days);
+  // The squares give way on a narrow phone
+  const cell = cellSize(months, 18, 20);
   return (
-    <div className="relative">
-      <div className="mx-auto grid w-fit max-w-full grid-cols-[auto_auto] gap-x-2 gap-y-1">
-        <span />
-        <span aria-hidden className="grid auto-cols-[1.125rem] grid-flow-col gap-1">
-          {Array.from({ length: weeks }, (_, week) => {
-            const day = named(week);
-            return (
-              <span key={week} className={cn("diri-micro w-0 whitespace-nowrap", day?.key.startsWith(thisMonth) ? cn("font-bold", filled ? "text-white" : "text-ink") : ink)}>
-                {day && format(new Date(`${day.key}T00:00:00`), "MMM")}
-              </span>
-            );
-          })}
-        </span>
-        <span aria-hidden className="grid grid-rows-7 gap-1">
-          {WEEKDAYS.map((name, i) => <span key={i} className={cn("diri-micro flex h-4.5 items-center", ink)}>{name}</span>)}
+    <div className="@container relative" style={cell}>
+      <div className="flex justify-center gap-2">
+        <span aria-hidden className="mt-5 grid grid-rows-7 gap-1">
+          {WEEKDAYS.map((name, i) => <span key={i} className={cn("diri-micro flex h-(--cell) w-3 items-center", ink)}>{name}</span>)}
         </span>
         <div
           role="img"
@@ -172,17 +153,25 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
             readAt(event.clientX, event.clientY, event.currentTarget);
             letGo();
           }}
-          className="relative grid touch-pan-y touch-pinch-zoom grid-flow-col grid-rows-7 gap-1 select-none auto-cols-[1.125rem]"
+          className="flex touch-pan-y touch-pinch-zoom gap-2.5 select-none"
         >
-          <MonthLine first={first} last={last} weeks={weeks} filled={filled} />
-          {days.map((day, i) => (
-            <span
-              key={day.key}
-              data-day
-              title={day.key}
-              style={i === 0 ? { gridRowStart: lead + 1 } : undefined}
-              className={cn("size-4.5 rounded-[5px] transition-[background-color,scale] duration-140", looks[day.state], i === read && "scale-135")}
-            />
+          {months.map(({ month, days: own }) => (
+            <span key={month} data-month={month} className="flex flex-col items-center gap-1">
+              <span aria-hidden className={cn("diri-micro h-4 whitespace-nowrap", month === thisMonth ? cn("font-bold", filled ? "text-white" : "text-ink") : ink)}>
+                {format(new Date(`${own[0].key}T00:00:00`), "MMM")}
+              </span>
+              <span className={cn("grid grid-flow-col grid-rows-7 gap-1 auto-cols-(--cell)", month !== thisMonth && "opacity-50")}>
+                {own.map((day, i) => (
+                  <span
+                    key={day.key}
+                    data-day
+                    title={day.key}
+                    style={i === 0 ? { gridRowStart: weekday(day.key) + 1 } : undefined}
+                    className={cn("size-(--cell) rounded-[5px] transition-[background-color,scale] duration-140", looks[day.state], day.i === read && "scale-135")}
+                  />
+                ))}
+              </span>
+            </span>
           ))}
         </div>
       </div>
@@ -192,22 +181,40 @@ export function PromiseGrid({ label, days, filled }: PromiseDaysProps) {
   );
 }
 
-/**
- * A line around one month in the grid. Its days run down the columns, so the shape has a step at the top left
- * and one at the bottom right. A cell and the gap after it are 22px; the line runs in the middle of the gaps.
- */
-function MonthLine({ first, last, weeks, filled }: { first: number; last: number; weeks: number; filled?: boolean }) {
-  const [x0, y0] = [Math.floor(first / 7) * 22, (first % 7) * 22];
-  const [x1, y1] = [Math.floor(last / 7) * 22, (last % 7) * 22 + 22];
-  const d = x0 === x1
-    ? `M${x0} ${y0}H${x0 + 22}V${y1}H${x0}Z`
-    : `M${x0} ${y0}H${x0 + 22}V0H${x1 + 22}V${y1}H${x1}V154H${x0}Z`;
+function byMonth(days: PromiseDay[]) {
+  return [...new Set(days.map((d) => d.key.slice(0, 7)))].map((month) => ({
+    month,
+    days: days.map((d, i) => ({ ...d, i })).filter((d) => d.key.startsWith(month)),
+  }));
+}
+
+const weekday = (key: string) => (new Date(`${key}T00:00:00`).getDay() + 6) % 7;
+
+/** A square: at most `most` pixels, less when the columns and the gaps would not fit beside what else takes `beside`. */
+function cellSize(months: ReturnType<typeof byMonth>, most: number, beside: number): CSSProperties {
+  const columns = months.reduce((sum, { days }) => sum + Math.ceil((weekday(days[0].key) + days.length) / 7), 0);
+  const gaps = beside + (columns - months.length) * 4 + (months.length - 1) * 10;
+  return { "--cell": `min(${most / 16}rem, (100cqw - ${gaps}px) / ${columns})` } as CSSProperties;
+}
+
+/** The whole of a period in small squares, only to be looked at. It is all spans, so that it can stand inside a button. */
+export function PromiseSpan({ days }: { days: PromiseDay[] }) {
+  const months = byMonth(days);
   return (
-    <svg aria-hidden data-month viewBox={`0 0 ${weeks * 22} 154`} fill="none" strokeWidth="1.75" strokeLinejoin="round"
-      className={cn("pointer-events-none absolute -top-0.5 -left-0.5 h-[9.625rem] overflow-visible", filled ? "stroke-white" : "stroke-ink")}
-      style={{ width: `${weeks * 1.375}rem` }}>
-      <path d={d} />
-    </svg>
+    <span aria-hidden className="@container block" style={cellSize(months, 14, 0)}>
+      <span className="flex justify-center gap-2.5">
+        {months.map(({ month, days: own }) => (
+          <span key={month} data-month={month} className="flex flex-col items-center gap-1">
+            <span className="diri-micro h-4 whitespace-nowrap text-ink-muted">{format(new Date(`${own[0].key}T00:00:00`), "MMM")}</span>
+            <span className="grid grid-flow-col grid-rows-7 gap-1 auto-cols-(--cell)">
+              {own.map((day, i) => (
+                <span key={day.key} style={i === 0 ? { gridRowStart: weekday(day.key) + 1 } : undefined} className={cn("size-(--cell) rounded-[3px]", day.state === "future" ? "bg-fill-active/70" : ON_SURFACE[day.state])} />
+              ))}
+            </span>
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
 

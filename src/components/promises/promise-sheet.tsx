@@ -77,7 +77,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || quest) return;
     let gone = false;
     void (async () => {
       try {
@@ -94,7 +94,7 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
       setFailed(true);
     })();
     return () => { gone = true; };
-  }, [open, card.key]);
+  }, [open, quest, card.key]);
 
   const selected = chosen ?? (card.days.some((d) => d.key === day) ? day : card.days.findLast((d) => d.state !== 'future')?.key ?? day);
   const saved = notes?.[selected] ?? '';
@@ -231,29 +231,32 @@ export function PromiseSheet({ card, day, open, onOpenChange, onLook, onToggle, 
             <ChevronRight className="size-4 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
           </Link>
 
-          <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={selected} onSelect={setChosen} />
+          <PromiseCalendar days={card.history ?? card.days} commented={new Set(Object.keys(notes ?? {}))} selected={quest ? undefined : selected} onSelect={quest ? undefined : setChosen} />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
-              <Button asChild variant="outline">
-                <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
-              </Button>
+          {/* Looking into an experiment is not the place to write: a day's comment is written from Today */}
+          {!quest && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor={`${id}-comment`} className="diri-body text-ink">Comment for {dayName}</label>
+                <Button asChild variant="outline">
+                  <Link href={`/dashboard/daily?date=${selected}`} onClick={openDay}>Open this day</Link>
+                </Button>
+              </div>
+              <Textarea
+                id={`${id}-comment`}
+                value={text}
+                maxLength={MAX_NOTE}
+                rows={2}
+                disabled={notes === null}
+                placeholder={failed ? 'Comments could not be loaded' : 'What happened?'}
+                onChange={(e) => setDrafts((all) => ({ ...all, [selected]: e.target.value }))}
+                className="resize-none max-md:scroll-mb-44"
+              />
+              {changed(selected) && (
+                <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto">Save comment</Button>
+              )}
             </div>
-            <Textarea
-              id={`${id}-comment`}
-              value={text}
-              maxLength={MAX_NOTE}
-              rows={2}
-              disabled={notes === null}
-              placeholder={failed ? 'Comments could not be loaded' : 'What happened?'}
-              onChange={(e) => setDrafts((all) => ({ ...all, [selected]: e.target.value }))}
-              className="resize-none max-md:scroll-mb-44"
-            />
-            {changed(selected) && (
-              <Button type="button" onClick={() => void save(selected, drafts[selected])} className="w-full sm:w-auto">Save comment</Button>
-            )}
-          </div>
+          )}
 
           <div className="flex items-center gap-2">
             {canMark && (

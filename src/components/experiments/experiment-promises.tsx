@@ -10,7 +10,7 @@ import { QuestBadge } from '@/components/experiments/quest';
 import { PromiseSheet } from '@/components/promises/promise-sheet';
 import { NOT_SAVED } from '@/components/today/loose-timer';
 import type { PromiseCardData } from '@/components/today/promise-card';
-import { PromiseWeek } from '@/components/today/promise-days';
+import { PromiseSpan } from '@/components/today/promise-days';
 import { PromiseIcon } from '@/components/today/promise-icon';
 import type { PromiseLook } from '@/lib/promise-look';
 import { cn } from '@/lib/utils';
@@ -57,10 +57,12 @@ function Face({ icon, label, days, detail, figure, word }: {
   );
 }
 
-/** A promise of the running experiment as a quest: how far it is, and this week, without opening it. */
+/** A promise of the running experiment as a quest: how far it is and all of its days, without opening it. */
 function Quest({ card, onOpen, showStreaks }: { card: PromiseCardData; onOpen: () => void; showStreaks: boolean }) {
   const plan = card.plan ?? { kept: 0, planned: 0 };
   const word = card.kind === 'avoid' ? 'clean' : 'kept';
+  // The whole of its experiment, and nothing from the ones before
+  const period = (card.history ?? card.days).filter((d) => !card.plan || (d.key >= card.plan.from && d.key <= card.plan.to));
 
   return (
     <button type="button" onClick={onOpen} aria-label={`${card.label}: ${plan.kept} of ${plan.planned} ${word}`} className={cn(ROW, 'block space-y-4 p-4')}>
@@ -82,7 +84,7 @@ function Quest({ card, onOpen, showStreaks }: { card: PromiseCardData; onOpen: (
         </span>
         <ChevronRight className="size-5 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden />
       </span>
-      {card.week.length > 0 && <span aria-hidden className="block"><PromiseWeek label={card.label} days={card.week} /></span>}
+      {period.length > 0 && <PromiseSpan days={period} />}
     </button>
   );
 }
