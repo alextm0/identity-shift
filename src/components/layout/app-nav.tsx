@@ -8,6 +8,7 @@ import { PanelLeft, Search } from "lucide-react";
 import { FluidHoverItem, FluidHoverList } from "@/components/motion/fluid-hover-list";
 import { useScrub } from "@/components/motion/use-scrub";
 import { Tooltip } from "@/components/ui/tooltip";
+import { GO_KEYS, useGoShortcuts } from "@/hooks/use-go-shortcuts";
 import { useModKey } from "@/hooks/use-mod-key";
 import { indexAt, tick } from "@/lib/motion/gestures";
 import { useThemeStore } from "@/lib/theme/use-theme-store";
@@ -34,6 +35,7 @@ function RailTip({ label, children }: { label: string; children: React.ReactNode
 
 function SideLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(item, pathname);
+  const letter = Object.keys(GO_KEYS).find((key) => GO_KEYS[key] === item.href)?.toUpperCase();
   return (
     <li>
       <RailTip label={item.label}>
@@ -41,10 +43,12 @@ function SideLink({ item, pathname }: { item: NavItem; pathname: string }) {
           as={Link}
           href={item.href}
           aria-current={active ? "page" : undefined}
+          aria-keyshortcuts={letter}
           className={cn(sideRow, active ? "bg-fill-active text-ink" : "text-ink-secondary hover:text-ink")}
         >
           <item.icon className={sideIcon} strokeWidth={1.75} aria-hidden />
-          <span className="truncate rail:sr-only">{item.label}</span>
+          <span className="flex-1 truncate rail:sr-only">{item.label}</span>
+          {letter && <kbd className="diri-kbd hidden pointer-fine:inline-flex items-center justify-center min-w-5 rail:!hidden after:content-[attr(data-key)]" data-key={letter} aria-hidden />}
         </FluidHoverItem>
       </RailTip>
     </li>
@@ -236,6 +240,7 @@ function PhoneTabs({ pathname }: { pathname: string }) {
 
 export function AppNav() {
   const pathname = usePathname();
+  useGoShortcuts();
 
   return (
     <>

@@ -5,7 +5,7 @@ import { DashboardShell } from '@/components/layout/dashboard-shell';
 import { useThemeStore } from '@/lib/theme/use-theme-store';
 
 const route = vi.hoisted(() => ({ pathname: '/dashboard/weekly' }));
-vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => route.pathname, useRouter: () => ({ push: vi.fn() }) }));
 
 const OLD_LOOK = /bg-blooms|bloom-|animate-pulse|backdrop-blur|focus-violet|font-bold|font-serif|uppercase/;
 

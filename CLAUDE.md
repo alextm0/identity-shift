@@ -43,7 +43,8 @@ How it fits together:
 - Alex does not want words that repeat a drawing ("2 to keep today" beside the ring). Today's title is the weekday with the date and the run, and the ring beside it. It says words only for a day off, everything kept, or clean so far.
 - One main thing per page, then details. Week, Month and Statistics start with `KeptHero` (the ring, what was kept, a few facts). `buildWeek` and `buildMonth` in `use-cases/period.ts` count for them.
 - `components/days/` holds what every page about days shares: a day is a `DayRing` (full when all was kept), a promise is a `PromiseChip`, energy is an `EnergyBattery`, and a tap on a day opens `DaySheet`. Use them instead of a new drawing for the same thing.
-- Finish the day and the form of one day share `KeepTile`, `EnergyPicker`, `WordRow` and `BlockerPicker`. Both have their own bar at the bottom.
+- Finish the day and the form of one day share `KeepRow` (a promise as a row that fills with its colour, swiped or tapped), `EnergyPicker`, `WordRow` (each field is its own card) and `BlockerPicker`. Both have their own bar at the bottom.
+- One letter goes to a page (`GO_KEYS` in `use-go-shortcuts.ts`): T Today, E Experiment, Y Year, D Days, W Week, M Month, S Statistics, F Finish. Not from a field, a sheet or a page with something unsaved.
 - Each promise has its own card view (`look.view`), and each action its own sound (`toneFor` in `src/lib/sound/`).
 - The Experiment page shows each promise of the running experiment as a quest under its yearly goal: a ring, how often it was kept of all that is promised (`questPlan`) and every day of the experiment as a small grid (`PromiseSpan`). A press opens the promise sheet with the way to the end, without comments. Alex likes Grit's challenges: take ideas, never its design.
 - Days are listed one by one, also those without a log. Days with nothing kept are marked on the charts in Statistics, not in a section of their own.
