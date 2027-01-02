@@ -17,7 +17,20 @@ import { stillFree } from "@/use-cases/series";
 import { MAX_PROMISES } from "@/lib/validators";
 import { newPromise, PromiseBlocks, promiseProblem, PromisePreview, type EarlierPromise, type PromiseDraft } from "./promise-blocks";
 
-const WEEK_CHOICES = [2, 4, 6, 8];
+const SHORT_DURATIONS = [
+  { key: "2w", label: "2 weeks", weeks: 2, days: undefined },
+  { key: "4w", label: "4 weeks", weeks: 4, days: undefined },
+  { key: "6w", label: "6 weeks", weeks: 6, days: undefined },
+  { key: "8w", label: "8 weeks", weeks: 8, days: undefined },
+] as const;
+
+const QUEST_DURATIONS = [
+  { key: "12w", label: "12 weeks (Quarter)", weeks: 12, days: undefined },
+  { key: "100d", label: "100 days", weeks: 15, days: 100 },
+] as const;
+
+type DurationKey = (typeof SHORT_DURATIONS)[number]["key"] | (typeof QUEST_DURATIONS)[number]["key"];
+const ALL_DURATIONS = [...SHORT_DURATIONS, ...QUEST_DURATIONS];
 
 export interface ExperimentDraft {
   promises: PromiseDraft[];
@@ -35,13 +48,16 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
     () => initial?.promises.map((p) => ({ ...p, goalId: goalOf(p.goalId)?.id ?? null })) ?? [{ ...newPromise(), goalId: goalOf(goalId)?.id ?? null }]
   );
   const [open, setOpen] = useState(0);
-  const [weeks, setWeeks] = useState(4);
+  const [durationKey, setDurationKey] = useState<DurationKey>("4w");
+  const [showQuestLengths, setShowQuestLengths] = useState(false);
   const [why, setWhy] = useState(initial?.why ?? "");
   const [bet, setBet] = useState("");
   const [isPending, setIsPending] = useState(false);
 
-  const lastDay = addDays(now, weeks * 7 - 1);
-  const outOf = betScale(promises, weeks, now);
+  const selected = ALL_DURATIONS.find((d) => d.key === durationKey) ?? SHORT_DURATIONS[1];
+  const totalDays = selected.days ?? selected.weeks * 7;
+  const lastDay = addDays(now, totalDays - 1);
+  const outOf = betScale(promises, selected.weeks, now, selected.days);
   const words = goalOf(promises[open]?.goalId)?.why;
 
   const add = () => {
@@ -65,7 +81,11 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
     setIsPending(true);
     try {
       const result = await startExperimentAction({
-        promises, weeks, why: why.trim() || undefined, bet: bet === "" ? undefined : Math.min(Number(bet), outOf),
+        promises,
+        weeks: selected.weeks,
+        ...(selected.days ? { days: selected.days } : {}),
+        why: why.trim() || undefined,
+        bet: bet === "" ? undefined : Math.min(Number(bet), outOf),
       });
       if (result.success) {
         toast.success("Experiment started");
@@ -113,13 +133,25 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
         </Button>
       )}
 
-      <div className="space-y-2">
-        <p id="weeks-label" className="diri-title text-ink">For how long</p>
+      <div className="space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <p id="weeks-label" className="diri-title text-ink">For how long</p>
+          <button
+            type="button"
+            onClick={() => setShowQuestLengths((v) => !v)}
+            className="diri-caption diri-focus rounded-md px-1.5 py-0.5 text-link hover:underline"
+          >
+            {showQuestLengths ? "Standard (2–8w)" : "Quarter / 100 days"}
+          </button>
+        </div>
         <Segmented
           labelledBy="weeks-label"
-          value={weeks}
-          onChange={setWeeks}
-          options={WEEK_CHOICES.map((w) => ({ value: w, label: `${w} weeks` }))}
+          value={durationKey}
+          onChange={setDurationKey}
+          options={(showQuestLengths ? [...SHORT_DURATIONS.slice(1, 2), ...QUEST_DURATIONS] : SHORT_DURATIONS).map((d) => ({
+            value: d.key,
+            label: d.label,
+          }))}
         />
         <p className="diri-caption text-ink-secondary" suppressHydrationWarning>
           Last day: {format(lastDay, "EEEE, MMMM d")}. Then you decide: persist, pause or pivot.
@@ -155,7 +187,7 @@ export function ExperimentForm({ initial, goalId, choices = [], earlier = [] }: 
           value={bet}
           inputMode="numeric"
           autoComplete="off"
-          onChange={(e) => setBet(e.target.value.replace(/\D/g, "").slice(0, 2))}
+          onChange={(e) => setBet(e.target.value.replace(/\D/g, "").slice(0, 3))}
           onBlur={() => bet !== "" && Number(bet) > outOf && setBet(String(outOf))}
           className="h-12 w-28 tabular-nums"
         />

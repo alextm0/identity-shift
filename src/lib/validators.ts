@@ -234,9 +234,11 @@ export const ExperimentFormSchema = z.object({
         text: z.string().trim().min(3, "Say what you will do").max(200),
         goalId: z.string().uuid().nullish(), // the yearly goal it serves
     }).refine(hasDays, { message: "Choose at least one day" })).min(1).max(MAX_PROMISES, `At most ${MAX_PROMISES} promises at a time`),
-    weeks: z.number().int().min(1).max(12),
+    weeks: z.number().int().min(1).max(16),
+    /** Optional exact day count (e.g. 100-day consistency challenge). Overrides `weeks * 7` when set. */
+    days: z.number().int().min(7).max(112).optional(),
     why: z.string().trim().max(200).optional(),
-    bet: z.number().int().min(0).max(84).optional(), // on how many days they think they will keep it
+    bet: z.number().int().min(0).max(112).optional(), // on how many days they think they will keep it
 });
 
 /** Attaches a goal of an experiment to a yearly goal, or lets it stand alone again. */

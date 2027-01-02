@@ -17,6 +17,7 @@ const SWITCHES: { key: SwitchKey; label: string; hint: string }[] = [
     { key: 'showWords', label: 'Your own words', hint: 'The reason you wrote for this year, at the end of Today.' },
     { key: 'keptLast', label: 'Move kept promises down', hint: 'What is still open stays on top.' },
     { key: 'celebrate', label: 'Celebrate', hint: 'Squares fly when you keep a promise, more when the day is done.' },
+    { key: 'questLengths', label: 'Quarterly & 100-day lengths', hint: 'Add 12-week quest and 100-day challenge options when starting an experiment.' },
 ];
 
 const hourLabel = (hour: number) => (hour === 0 ? 'Midnight' : `${String(hour).padStart(2, '0')}:00`);
@@ -51,6 +52,17 @@ export function TodaySettings({ initial }: { initial: UserSettings }) {
                             {FINISH_HOURS.map((hour) => (
                                 <SelectItem key={hour} value={String(hour)}>{hourLabel(hour)}</SelectItem>
                             ))}
+                        </SelectContent>
+                    </Select>
+                </SettingRow>
+                <SettingRow id={`${id}-wheel`} label="Wheel of life areas" hint="Classic (8 areas) or Spark / Reset (10 areas).">
+                    <Select value={settings.wheelPreset} onValueChange={(value) => change('wheelPreset', value as UserSettings['wheelPreset'])}>
+                        <SelectTrigger aria-labelledby={`${id}-wheel`} aria-describedby={`${id}-wheel-hint`} className="w-36">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="classic">Classic (8)</SelectItem>
+                            <SelectItem value="spark">Spark (10)</SelectItem>
                         </SelectContent>
                     </Select>
                 </SettingRow>

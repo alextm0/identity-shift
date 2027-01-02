@@ -1,0 +1,1685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Identity Shifter — 90s Studio Cinema</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0F0F16;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<script type="module">
+import * as THREE from '/three/build/three.module.js';
+
+const params = new URLSearchParams(location.search);
+const W = Number(params.get('w') || 1280);
+const H = Number(params.get('h') || 720);
+const TALL = H > W;
+const FPS = 60;
+
+const glCanvas = document.getElementById('gl');
+glCanvas.width = W; glCanvas.height = H;
+const hudCanvas = document.getElementById('hud');
+hudCanvas.width = W; hudCanvas.height = H;
+const hctx = hudCanvas.getContext('2d');
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+const easeOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutExpo = (t) => clamp(t) >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t));
+const easeInOut = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const range = (t, a, b) => clamp((t - a) / Math.max(1e-5, b - a));
+
+// Color interpolation helper for smooth Light <-> Dark live theme switch!
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function mixHex(a, b, t) {
+  const ca = hexToRgb(a), cb = hexToRgb(b);
+  const r = Math.round(lerp(ca[0], cb[0], t));
+  const g = Math.round(lerp(ca[1], cb[1], t));
+  const bl = Math.round(lerp(ca[2], cb[2], t));
+  return `rgb(${r},${g},${bl})`;
+}
+
+// Live Theme Palette (Light Dusk default -> switches smoothly to Dark Dusk & Neutral in Settings!)
+function getPalette(darkMix, neutralMix = 0) {
+  const light = {
+    glowTop: '#EAE4FB',
+    bg: '#FBFAFF',
+    card: '#FFFFFF',
+    cardSoft: '#F3F0FD',
+    border: 'rgba(28, 22, 55, 0.11)',
+    borderStrong: 'rgba(28, 22, 55, 0.20)',
+    ink: '#1C1637',
+    inkSec: '#494268',
+    inkMuted: '#635C84',
+    primary: '#6D3BE0',
+    primaryFg: '#FFFFFF',
+    active: '#15803D',
+    waiting: '#B45309',
+    waitingBg: 'rgba(217, 119, 6, 0.14)',
+    dockBg: 'rgba(255, 255, 255, 0.84)',
+    dockBorder: 'rgba(28, 22, 55, 0.12)',
+    dockFade0: 'rgba(251, 250, 255, 0)',
+    dockFade1: 'rgba(251, 250, 255, 0.96)',
+    homeBar: 'rgba(28, 22, 55, 0.26)',
+    chipBg: 'rgba(28, 22, 55, 0.06)',
+  };
+  const darkDusk = {
+    glowTop: '#3C2F70',
+    bg: '#231D3F',
+    card: '#2F2854',
+    cardSoft: '#3B3368',
+    border: 'rgba(244, 242, 253, 0.22)',
+    borderStrong: 'rgba(244, 242, 253, 0.34)',
+    ink: '#FFFFFF',
+    inkSec: '#E2DCF8',
+    inkMuted: '#BEB6E2',
+    primary: '#B79DFF',
+    primaryFg: '#16112C',
+    active: '#4ADE80',
+    waiting: '#FCD34D',
+    waitingBg: 'rgba(252, 211, 77, 0.22)',
+    dockBg: 'rgba(54, 46, 94, 0.86)',
+    dockBorder: 'rgba(255, 255, 255, 0.24)',
+    dockFade0: 'rgba(35, 29, 63, 0)',
+    dockFade1: 'rgba(35, 29, 63, 0.98)',
+    homeBar: 'rgba(255, 255, 255, 0.44)',
+    chipBg: 'rgba(244, 242, 253, 0.13)',
+  };
+  const darkNeutral = {
+    glowTop: '#2D2D36',
+    bg: '#222229',
+    card: '#2E2E37',
+    cardSoft: '#3A3A46',
+    primary: '#F5F5F7',
+    primaryFg: '#141418',
+  };
+
+  const dGlow = neutralMix > 0.01 ? mixHex(darkDusk.glowTop, darkNeutral.glowTop, neutralMix) : darkDusk.glowTop;
+  const dBg = neutralMix > 0.01 ? mixHex(darkDusk.bg, darkNeutral.bg, neutralMix) : darkDusk.bg;
+  const dCard = neutralMix > 0.01 ? mixHex(darkDusk.card, darkNeutral.card, neutralMix) : darkDusk.card;
+  const dCardSoft = neutralMix > 0.01 ? mixHex(darkDusk.cardSoft, darkNeutral.cardSoft, neutralMix) : darkDusk.cardSoft;
+  const dPrimary = neutralMix > 0.01 ? mixHex(darkDusk.primary, darkNeutral.primary, neutralMix) : darkDusk.primary;
+
+  if (darkMix <= 0.001) return { ...light, isDark: false };
+  return {
+    isDark: darkMix > 0.5,
+    glowTop: mixHex(light.glowTop, dGlow, darkMix),
+    bg: mixHex(light.bg, dBg, darkMix),
+    card: mixHex(light.card, dCard, darkMix),
+    cardSoft: mixHex(light.cardSoft, dCardSoft, darkMix),
+    border: darkMix > 0.5 ? darkDusk.border : light.border,
+    borderStrong: darkMix > 0.5 ? darkDusk.borderStrong : light.borderStrong,
+    ink: mixHex(light.ink, darkDusk.ink, darkMix),
+    inkSec: mixHex(light.inkSec, darkDusk.inkSec, darkMix),
+    inkMuted: mixHex(light.inkMuted, darkDusk.inkMuted, darkMix),
+    primary: mixHex(light.primary, dPrimary, darkMix),
+    primaryFg: mixHex(light.primaryFg, darkDusk.primaryFg, darkMix),
+    active: mixHex(light.active, darkDusk.active, darkMix),
+    waiting: mixHex(light.waiting, darkDusk.waiting, darkMix),
+    waitingBg: darkMix > 0.5 ? darkDusk.waitingBg : light.waitingBg,
+    dockBg: darkMix > 0.5 ? darkDusk.dockBg : light.dockBg,
+    dockBorder: darkMix > 0.5 ? darkDusk.dockBorder : light.dockBorder,
+    dockFade0: darkMix > 0.5 ? darkDusk.dockFade0 : light.dockFade0,
+    dockFade1: darkMix > 0.5 ? darkDusk.dockFade1 : light.dockFade1,
+    homeBar: darkMix > 0.5 ? darkDusk.homeBar : light.homeBar,
+    chipBg: darkMix > 0.5 ? darkDusk.chipBg : light.chipBg,
+  };
+}
+
+// ── Offscreen Retina iPhone Screen Canvas (860 x 1864) ──────────────────────
+const SW = 860, SH = 1864;
+const screenCanvas = document.createElement('canvas');
+screenCanvas.width = SW; screenCanvas.height = SH;
+const sctx = screenCanvas.getContext('2d');
+
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawCardBox(x, y, w, h, r, pal, fillOverride = null, borderOverride = null) {
+  sctx.save();
+  if (!pal.isDark && !fillOverride) {
+    sctx.shadowColor = 'rgba(28, 22, 55, 0.06)';
+    sctx.shadowBlur = 18;
+    sctx.shadowOffsetY = 5;
+  }
+  rr(sctx, x, y, w, h, r);
+  sctx.fillStyle = fillOverride || pal.card;
+  sctx.fill();
+  sctx.restore();
+  rr(sctx, x, y, w, h, r);
+  sctx.strokeStyle = borderOverride || pal.border;
+  sctx.lineWidth = 2;
+  sctx.stroke();
+}
+
+function drawCheck(c, cx, cy, size, color, lw = 5) {
+  c.save();
+  c.strokeStyle = color;
+  c.lineWidth = lw;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(cx - size * 0.42, cy + size * 0.04);
+  c.lineTo(cx - size * 0.1, cy + size * 0.36);
+  c.lineTo(cx + size * 0.44, cy - size * 0.32);
+  c.stroke();
+  c.restore();
+}
+
+function drawPlus(c, cx, cy, size, color, lw = 4) {
+  c.save();
+  c.strokeStyle = color;
+  c.lineWidth = lw;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx - size * 0.4, cy); c.lineTo(cx + size * 0.4, cy);
+  c.moveTo(cx, cy - size * 0.4); c.lineTo(cx, cy + size * 0.4);
+  c.stroke();
+  c.restore();
+}
+
+function drawFlame(c, cx, cy, r, color) {
+  c.save();
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(cx, cy - r);
+  c.bezierCurveTo(cx + r * 0.9, cy - r * 0.2, cx + r * 0.85, cy + r * 0.75, cx, cy + r);
+  c.bezierCurveTo(cx - r * 0.85, cy + r * 0.75, cx - r * 0.9, cy - r * 0.2, cx, cy - r);
+  c.fill();
+  c.restore();
+}
+
+function drawBattery(c, x, y, w, h, level, pal) {
+  const col = level >= 4 ? (pal.isDark ? '#4ADE80' : '#15803D') : level === 3 ? (pal.isDark ? '#FBBF24' : '#D97706') : (pal.isDark ? '#F87171' : '#DC2626');
+  c.save();
+  rr(c, x, y, w, h, 5);
+  c.strokeStyle = pal.borderStrong;
+  c.lineWidth = 2.5;
+  c.stroke();
+  const fillH = Math.max(4, ((h - 8) * level) / 5);
+  rr(c, x + 4, y + h - 4 - fillH, w - 8, fillH, 3);
+  c.fillStyle = col;
+  c.fill();
+  c.restore();
+}
+
+function drawSwitch(x, y, on, pal) {
+  const w = 96, h = 54;
+  rr(sctx, x, y, w, h, h / 2);
+  sctx.fillStyle = on ? pal.primary : pal.chipBg;
+  sctx.fill();
+  if (!on) {
+    sctx.strokeStyle = pal.borderStrong;
+    sctx.lineWidth = 2;
+    sctx.stroke();
+  }
+  const knobX = on ? x + w - h / 2 : x + h / 2;
+  sctx.beginPath();
+  sctx.arc(knobX, y + h / 2, h / 2 - 6, 0, Math.PI * 2);
+  sctx.fillStyle = '#FFFFFF';
+  sctx.fill();
+}
+
+function drawScreenPuck(x, y, p, pal) {
+  const alpha = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8;
+  const r = lerp(32, 66, easeOut(p));
+  sctx.save();
+  sctx.globalAlpha = alpha * 0.92;
+  sctx.beginPath();
+  sctx.arc(x, y, r, 0, Math.PI * 2);
+  sctx.fillStyle = pal.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(109,59,224,0.18)';
+  sctx.fill();
+  sctx.strokeStyle = pal.isDark ? 'rgba(255,255,255,0.88)' : 'rgba(109,59,224,0.82)';
+  sctx.lineWidth = 4.5;
+  sctx.stroke();
+  sctx.restore();
+}
+
+// ── Shared Chrome: Status Bar & Floating Glass Bottom Dock ──────────────────
+function drawStatusBar(pal) {
+  const glow = sctx.createLinearGradient(0, 0, 0, 520);
+  glow.addColorStop(0, pal.glowTop);
+  glow.addColorStop(1, pal.bg);
+  sctx.fillStyle = glow;
+  sctx.fillRect(0, 0, SW, SH);
+
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 30px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.textAlign = 'left';
+  sctx.fillText('9:41', 64, 72);
+
+  // Dynamic Island
+  rr(sctx, SW / 2 - 126, 30, 252, 64, 32);
+  sctx.fillStyle = '#07060B';
+  sctx.fill();
+
+  rr(sctx, SW - 118, 50, 48, 24, 6);
+  sctx.strokeStyle = pal.borderStrong;
+  sctx.lineWidth = 2.5;
+  sctx.stroke();
+  rr(sctx, SW - 113, 55, 34, 14, 3);
+  sctx.fillStyle = pal.ink;
+  sctx.fill();
+}
+
+function drawGlassDock(activeIdxFloat, heldMix, pal, puckX = null) {
+  const fade = sctx.createLinearGradient(0, SH - 250, 0, SH);
+  fade.addColorStop(0, pal.dockFade0);
+  fade.addColorStop(0.55, pal.dockFade1);
+  fade.addColorStop(1, pal.dockFade1);
+  sctx.fillStyle = fade;
+  sctx.fillRect(0, SH - 250, SW, 250);
+
+  const dw = 700, dh = 116;
+  const dx = (SW - dw) / 2, dy = SH - dh - 52;
+
+  sctx.save();
+  if (!pal.isDark) {
+    sctx.shadowColor = 'rgba(28, 22, 55, 0.14)';
+    sctx.shadowBlur = 28;
+    sctx.shadowOffsetY = 10;
+  }
+  rr(sctx, dx, dy, dw, dh, dh / 2);
+  sctx.fillStyle = pal.dockBg;
+  sctx.fill();
+  sctx.restore();
+
+  rr(sctx, dx, dy, dw, dh, dh / 2);
+  sctx.strokeStyle = pal.dockBorder;
+  sctx.lineWidth = 2.5;
+  sctx.stroke();
+
+  // Gliding glass lens (lifts & scales slightly when finger holds/drags!)
+  const slotW = (dw - 18) / 5;
+  const lx = dx + 9 + activeIdxFloat * slotW;
+  const lcx = lx + slotW / 2;
+  const lcy = dy + dh / 2;
+  sctx.save();
+  sctx.translate(lcx, lcy);
+  sctx.scale(1 + heldMix * 0.12, 1 + heldMix * 0.16);
+  rr(sctx, -slotW / 2, -(dh - 18) / 2, slotW, dh - 18, (dh - 18) / 2);
+  sctx.fillStyle = pal.primary;
+  sctx.fill();
+  sctx.restore();
+
+  const labels = ['Today', 'Quest', 'Data', 'Year', 'Settings'];
+  for (let i = 0; i < 5; i++) {
+    const cx = dx + 9 + (i + 0.5) * slotW;
+    const cy = dy + dh / 2 - 4;
+    const isLit = Math.abs(i - activeIdxFloat) < 0.45;
+    sctx.save();
+    sctx.strokeStyle = isLit ? pal.primaryFg : pal.ink;
+    sctx.lineWidth = 4;
+    sctx.lineCap = 'round';
+    sctx.lineJoin = 'round';
+    sctx.beginPath();
+    if (i === 0) { // Home (Today)
+      sctx.moveTo(cx - 17, cy + 2); sctx.lineTo(cx, cy - 15); sctx.lineTo(cx + 17, cy + 2);
+      sctx.moveTo(cx - 12, cy + 2); sctx.lineTo(cx - 12, cy + 15); sctx.lineTo(cx + 12, cy + 15); sctx.lineTo(cx + 12, cy + 2);
+    } else if (i === 1) { // Flask (Experiments)
+      sctx.moveTo(cx - 7, cy - 15); sctx.lineTo(cx + 7, cy - 15);
+      sctx.moveTo(cx - 5, cy - 15); sctx.lineTo(cx - 5, cy - 4); sctx.lineTo(cx - 15, cy + 13);
+      sctx.lineTo(cx + 15, cy + 13); sctx.lineTo(cx + 5, cy - 4); sctx.lineTo(cx + 5, cy - 15);
+    } else if (i === 2) { // Calendar (Data)
+      rr(sctx, cx - 14, cy - 12, 28, 26, 6);
+      sctx.moveTo(cx - 14, cy - 3); sctx.lineTo(cx + 14, cy - 3);
+    } else if (i === 3) { // Flag (Year)
+      sctx.moveTo(cx - 11, cy + 15); sctx.lineTo(cx - 11, cy - 15);
+      sctx.lineTo(cx + 13, cy - 9); sctx.lineTo(cx - 11, cy + 1);
+    } else { // Gear / Sliders (Settings)
+      sctx.moveTo(cx - 14, cy - 7); sctx.lineTo(cx + 14, cy - 7);
+      sctx.moveTo(cx - 14, cy + 7); sctx.lineTo(cx + 14, cy + 7);
+      sctx.stroke();
+      sctx.beginPath();
+      sctx.arc(cx - 5, cy - 7, 5, 0, Math.PI * 2);
+      sctx.arc(cx + 6, cy + 7, 5, 0, Math.PI * 2);
+      sctx.fillStyle = isLit ? pal.primary : pal.bg;
+      sctx.fill();
+    }
+    sctx.stroke();
+    // Subtle micro label under icon during dock zoom so viewers immediately learn each tab!
+    if (heldMix > 0.05) {
+      sctx.globalAlpha = heldMix;
+      sctx.fillStyle = isLit ? pal.primaryFg : pal.inkSec;
+      sctx.font = '600 16px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.textAlign = 'center';
+      sctx.fillText(labels[i], cx, cy + 33);
+    }
+    sctx.restore();
+  }
+
+  // Frosted touch puck sliding along the dock when switching pages
+  if (puckX !== null && heldMix > 0.05) {
+    sctx.save();
+    sctx.globalAlpha = heldMix * 0.9;
+    sctx.beginPath();
+    sctx.arc(puckX, dy + dh / 2, 46, 0, Math.PI * 2);
+    sctx.fillStyle = pal.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(109,59,224,0.18)';
+    sctx.fill();
+    sctx.strokeStyle = pal.isDark ? 'rgba(255,255,255,0.88)' : 'rgba(109,59,224,0.82)';
+    sctx.lineWidth = 4;
+    sctx.stroke();
+    sctx.restore();
+  }
+
+  rr(sctx, SW / 2 - 140, SH - 24, 280, 9, 4.5);
+  sctx.fillStyle = pal.homeBar;
+  sctx.fill();
+}
+
+// ── ACT 1 (0–15s) & ACT 2 (15–30s): 2026 Review -> 2027 Plan & Comparison ───
+function drawYearReviewAndPlan(t, pal, offsetX = 0) {
+  sctx.save();
+  sctx.translate(offsetX, 0);
+
+  // Switch from 2026 Review -> 2027 Plan & Comparison at t = 5.2s
+  const planMix = easeInOut(range(t, 5.1, 5.7));
+  const is2027 = planMix > 0.5;
+
+  // Header + Year Segmented Switcher (2026 | 2027)
+  sctx.textAlign = 'left';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 58px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(is2027 ? '2027 Plan' : '2026 Review', 48, 200);
+
+  rr(sctx, SW - 260, 148, 212, 66, 20);
+  sctx.fillStyle = pal.cardSoft;
+  sctx.fill();
+  sctx.strokeStyle = pal.border;
+  sctx.lineWidth = 2;
+  sctx.stroke();
+
+  rr(sctx, SW - 252 + planMix * 100, 154, 98, 54, 15);
+  sctx.fillStyle = pal.card;
+  sctx.fill();
+  sctx.strokeStyle = pal.borderStrong;
+  sctx.stroke();
+
+  sctx.font = '600 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.textAlign = 'center';
+  sctx.fillStyle = !is2027 ? pal.ink : pal.inkMuted;
+  sctx.fillText('2026', SW - 203, 189);
+  sctx.fillStyle = is2027 ? pal.ink : pal.inkMuted;
+  sctx.fillText('2027', SW - 103, 189);
+
+  // Wheel of Life Comparison Card (Spark 10 areas!)
+  drawCardBox(48, 242, SW - 96, 670, 32, pal);
+
+  sctx.textAlign = 'left';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 31px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(is2027 ? '2026 vs 2027 Wheel of life' : '2026 Wheel of life', 84, 304);
+
+  // Legend badges (2026 Now amber + 2027 Target violet)
+  sctx.textAlign = 'right';
+  sctx.font = '600 21px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillStyle = pal.waiting;
+  sctx.fillText('● 2026', is2027 ? SW - 252 : SW - 84, 302);
+  if (planMix > 0.05) {
+    sctx.save();
+    sctx.globalAlpha = planMix;
+    sctx.fillStyle = pal.primary;
+    sctx.fillText('● 2027 Target', SW - 84, 302);
+    sctx.restore();
+  }
+
+  const areas = [
+    { name: 'Body',    v26: 5, v27: 8 },
+    { name: 'Mind',    v26: 6, v27: 8 },
+    { name: 'Soul',    v26: 5, v27: 7 },
+    { name: 'Romance', v26: 7, v27: 9 },
+    { name: 'Family',  v26: 6, v27: 8 },
+    { name: 'Friends', v26: 6, v27: 8 },
+    { name: 'Mission', v26: 7, v27: 9 },
+    { name: 'Money',   v26: 6, v27: 8 },
+    { name: 'Growth',  v26: 7, v27: 9 },
+    { name: 'Joy',     v26: 5, v27: 8 },
+  ];
+
+  const wcx = SW / 2, wcy = 612, wr = 212;
+  const introGrow = easeOutExpo(range(t, 0.1, 1.3));
+  const targetGrow = easeOutExpo(range(t, 5.4, 7.1));
+
+  // Concentric grid rings
+  for (const lvl of [2, 4, 6, 8, 10]) {
+    sctx.beginPath();
+    sctx.arc(wcx, wcy, (lvl / 10) * wr, 0, Math.PI * 2);
+    sctx.strokeStyle = lvl === 10 ? pal.borderStrong : pal.border;
+    sctx.lineWidth = 2;
+    sctx.stroke();
+  }
+
+  const pts = areas.map((a, i) => {
+    const ang = (i * Math.PI * 2) / areas.length - Math.PI / 2;
+    const s26 = lerp(2.5, a.v26, introGrow);
+    const s27 = lerp(a.v26, a.v27, targetGrow);
+    return {
+      ...a, ang,
+      x26: wcx + Math.cos(ang) * (s26 / 10) * wr,
+      y26: wcy + Math.sin(ang) * (s26 / 10) * wr,
+      x27: wcx + Math.cos(ang) * (s27 / 10) * wr,
+      y27: wcy + Math.sin(ang) * (s27 / 10) * wr,
+      lx: wcx + Math.cos(ang) * (wr + 48),
+      ly: wcy + Math.sin(ang) * (wr + 48),
+    };
+  });
+
+  for (const p of pts) {
+    sctx.beginPath();
+    sctx.moveTo(wcx, wcy);
+    sctx.lineTo(wcx + Math.cos(p.ang) * wr, wcy + Math.sin(p.ang) * wr);
+    sctx.strokeStyle = pal.border;
+    sctx.lineWidth = 1.8;
+    sctx.stroke();
+  }
+
+  // 2026 Baseline Polygon (Amber)
+  sctx.beginPath();
+  pts.forEach((p, i) => (i === 0 ? sctx.moveTo(p.x26, p.y26) : sctx.lineTo(p.x26, p.y26)));
+  sctx.closePath();
+  sctx.fillStyle = pal.isDark ? 'rgba(251,191,36,0.18)' : 'rgba(217,119,6,0.14)';
+  sctx.fill();
+  sctx.strokeStyle = pal.waiting;
+  sctx.lineWidth = 3.5;
+  sctx.stroke();
+
+  // 2027 Target Polygon (Violet — expands smoothly out from 2026!)
+  if (targetGrow > 0.01) {
+    sctx.save();
+    sctx.globalAlpha = clamp(targetGrow * 1.4);
+    sctx.beginPath();
+    pts.forEach((p, i) => (i === 0 ? sctx.moveTo(p.x27, p.y27) : sctx.lineTo(p.x27, p.y27)));
+    sctx.closePath();
+    sctx.fillStyle = pal.isDark ? 'rgba(167,139,250,0.20)' : 'rgba(109,59,224,0.15)';
+    sctx.fill();
+    sctx.strokeStyle = pal.primary;
+    sctx.lineWidth = 4;
+    sctx.stroke();
+    sctx.restore();
+  }
+
+  // Dots + Labels
+  for (const p of pts) {
+    sctx.beginPath();
+    sctx.arc(p.x26, p.y26, 6.5, 0, Math.PI * 2);
+    sctx.fillStyle = pal.waiting;
+    sctx.fill();
+    if (targetGrow > 0.05) {
+      sctx.beginPath();
+      sctx.arc(p.x27, p.y27, 7.5, 0, Math.PI * 2);
+      sctx.fillStyle = pal.primary;
+      sctx.fill();
+    }
+    sctx.textAlign = 'center';
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '600 21px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(p.name, p.lx, p.ly + 4);
+    sctx.fillStyle = targetGrow > 0.5 ? pal.primary : pal.waiting;
+    sctx.font = '600 18px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(targetGrow > 0.5 ? `${p.v26}→${p.v27}` : `${p.v26}`, p.lx, p.ly + 26);
+  }
+
+  // Interactive reflection highlight in Act 1 (t = 1.6s -> 4.6s) so screen is actively alive!
+  if (planMix < 0.99) {
+    const reflPop = easeOut(range(t, 1.4, 2.0));
+    sctx.save();
+    sctx.globalAlpha = (1 - planMix) * reflPop;
+    sctx.translate(0, (1 - reflPop) * 20);
+    drawCardBox(48, 944, SW - 96, 290, 30, pal, null, reflPop > 0.5 ? pal.waiting : null);
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.waiting;
+    sctx.font = '600 23px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('2026 Spark reflection · Body (5/10)', 84, 1002);
+
+    sctx.fillStyle = pal.inkMuted;
+    sctx.font = '500 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('One small win', 84, 1054);
+    sctx.fillStyle = pal.ink;
+    sctx.font = '500 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Finished my first 10k in October.', 84, 1094);
+
+    sctx.fillStyle = pal.inkMuted;
+    sctx.font = '500 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('If I could change one thing', 84, 1152);
+    sctx.fillStyle = pal.ink;
+    sctx.font = '500 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Keep my phone out of the bedroom.', 84, 1192);
+
+    // 2026 Wins summary card
+    drawCardBox(48, 1264, SW - 96, 224, 30, pal);
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('2026 Highlights', 84, 1322);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 25px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('• Shipped first solo side project', 84, 1378);
+    sctx.fillText('• 184 days logged across 6 experiments', 84, 1422);
+    sctx.fillText('• Learned consistency beats intensity', 84, 1466);
+    sctx.restore();
+  }
+
+  if (planMix > 0.01) {
+    sctx.save();
+    sctx.globalAlpha = planMix;
+
+    // 2027 Identity Card
+    const idGrad = sctx.createLinearGradient(48, 944, SW - 48, 1190);
+    idGrad.addColorStop(0, pal.isDark ? 'rgba(167,139,250,0.22)' : '#F1ECFE');
+    idGrad.addColorStop(1, pal.card);
+    drawCardBox(48, 944, SW - 96, 244, 30, pal, idGrad);
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.primary;
+    sctx.font = '600 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('In December 2027, I’m the kind of person who…', 84, 1004);
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 38px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Someone who keeps the', 84, 1068);
+    sctx.fillText('small promises, every day.', 84, 1118);
+
+    // Linked 2027 Quests / Annual Goals
+    const goals = [
+      { title: 'Feel strong & energized', area: 'Body 5 → 8', col: '#15803D' },
+      { title: 'Ship one meaningful product', area: 'Mission 7 → 9', col: '#6D3BE0' },
+    ];
+    goals.forEach((g, i) => {
+      const gy = 1218 + i * 136;
+      drawCardBox(48, gy, SW - 96, 114, 26, pal);
+      rr(sctx, 76, gy + 27, 60, 60, 16);
+      sctx.fillStyle = g.col + '20';
+      sctx.fill();
+      sctx.beginPath(); sctx.arc(106, gy + 57, 12, 0, Math.PI * 2); sctx.fillStyle = g.col; sctx.fill();
+      sctx.textAlign = 'left';
+      sctx.fillStyle = pal.ink;
+      sctx.font = '600 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(g.title, 158, gy + 56);
+      sctx.fillStyle = pal.inkMuted;
+      sctx.font = '500 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(g.area, 158, gy + 90);
+    });
+    sctx.restore();
+  }
+
+  // Touch pucks: tap Body reflection at 1.4s, tap "2027" at 5.05s, drag Body spoke at 6.0s
+  const pBody = range(t, 1.35, 1.9);
+  if (pBody > 0 && pBody < 1) drawScreenPuck(SW / 2, 1060, pBody, pal);
+  const p27 = range(t, 5.0, 5.55);
+  if (p27 > 0 && p27 < 1) drawScreenPuck(SW - 103, 181, p27, pal);
+  const pDrag = range(t, 5.8, 6.8);
+  if (pDrag > 0 && pDrag < 1) drawScreenPuck(wcx, lerp(wcy - wr * 0.5, wcy - wr * 0.8, easeOut(pDrag)), pDrag, pal);
+
+  sctx.restore();
+}
+
+// ── ACT 3 (31–44s): Start a Tiny Experiment / Quarterly Quest / 100d ────────
+function drawExperimentScreen(localT, pal, offsetX = 0) {
+  sctx.save();
+  sctx.translate(offsetX, 0);
+
+  sctx.textAlign = 'left';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 54px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Start an experiment', 48, 200);
+  sctx.fillStyle = pal.inkSec;
+  sctx.font = '400 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Up to three small promises. Test them in real life.', 48, 248);
+
+  const items = [
+    { label: 'Read 10 pages before bed', sub: 'Every day · Phone in kitchen', hue: '#15803D' },
+    { label: 'Walk outside for 20 minutes', sub: '5 times a week · After lunch', hue: '#2563EB' },
+    { label: 'Write 250 words', sub: 'Every day · After coffee', hue: '#6D3BE0' },
+  ];
+  items.forEach((it, i) => {
+    const iy = 304 + i * 164;
+    const appear = easeOut(range(localT, i * 0.35, i * 0.35 + 0.6));
+    sctx.save();
+    sctx.globalAlpha = appear;
+    sctx.translate(0, (1 - appear) * 24);
+    drawCardBox(48, iy, SW - 96, 140, 28, pal);
+    rr(sctx, 76, iy + 34, 72, 72, 20);
+    sctx.fillStyle = it.hue + '1F';
+    sctx.fill();
+    sctx.beginPath(); sctx.arc(112, iy + 70, 14, 0, Math.PI * 2); sctx.fillStyle = it.hue; sctx.fill();
+
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 31px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(it.label, 174, iy + 64);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(it.sub, 174, iy + 104);
+    sctx.restore();
+  });
+
+  // Configurable duration segmented bar: 4w -> 12w (Quarter) -> 100 days
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('For how long', 48, 848);
+
+  const durY = 876;
+  rr(sctx, 48, durY, SW - 96, 86, 22);
+  sctx.fillStyle = pal.cardSoft;
+  sctx.fill();
+  sctx.strokeStyle = pal.border;
+  sctx.lineWidth = 2;
+  sctx.stroke();
+
+  const durOpts = ['4 weeks', '12w Quarter', '100 days'];
+  const step1 = easeInOut(range(localT, 1.2, 1.65));
+  const step2 = easeInOut(range(localT, 2.6, 3.05));
+  const selPos = step1 + step2;
+  const segW = (SW - 112) / 3;
+  drawCardBox(56 + selPos * segW, durY + 8, segW, 70, 16, pal, pal.card, pal.primary);
+
+  durOpts.forEach((lbl, i) => {
+    sctx.textAlign = 'center';
+    const active = Math.abs(selPos - i) < 0.5;
+    sctx.fillStyle = active ? pal.ink : pal.inkMuted;
+    sctx.font = (active ? '600' : '500') + ' 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(lbl, 56 + (i + 0.5) * segW, durY + 51);
+  });
+
+  // Your bet card
+  sctx.textAlign = 'left';
+  drawCardBox(48, 1004, SW - 96, 178, 28, pal);
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 30px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Your bet', 82, 1064);
+  sctx.fillStyle = pal.inkSec;
+  sctx.font = '400 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  const betHint = selPos > 1.5 ? 'How many of the 100 days will you keep it?' : selPos > 0.5 ? 'How many of the 84 days will you keep it?' : 'How many of the 28 days will you keep it?';
+  const betVal = selPos > 1.5 ? '85 / 100 days' : selPos > 0.5 ? '72 / 84 days' : '24 / 28 days';
+  sctx.fillText(betHint, 82, 1106);
+  sctx.fillStyle = pal.primary;
+  sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(betVal, 82, 1154);
+
+  // Start experiment CTA
+  const press = Math.sin(clamp(range(localT, 4.1, 4.45)) * Math.PI);
+  sctx.save();
+  sctx.translate(SW / 2, 1300);
+  sctx.scale(1 - press * 0.035, 1 - press * 0.035);
+  rr(sctx, -(SW - 96) / 2, -52, SW - 96, 104, 26);
+  sctx.fillStyle = pal.primary;
+  sctx.fill();
+  sctx.fillStyle = pal.primaryFg;
+  sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('Start experiment', 0, 12);
+  sctx.restore();
+
+  const p1 = range(localT, 1.15, 1.7);
+  if (p1 > 0 && p1 < 1) drawScreenPuck(56 + 1.5 * segW, durY + 43, p1, pal);
+  const p2 = range(localT, 2.55, 3.1);
+  if (p2 > 0 && p2 < 1) drawScreenPuck(56 + 2.5 * segW, durY + 43, p2, pal);
+  const p3 = range(localT, 4.05, 4.55);
+  if (p3 > 0 && p3 < 1) drawScreenPuck(SW / 2, 1300, p3, pal);
+
+  sctx.restore();
+}
+
+// ── ACT 4 (45–59s): Two Minutes a Day (Today) ───────────────────────────────
+function drawTodayScreen(localT, pal, offsetX = 0) {
+  sctx.save();
+  sctx.translate(offsetX, 0);
+
+  const kept2 = easeOut(range(localT, 1.1, 1.55));
+  const kept3 = easeOut(range(localT, 2.7, 3.15));
+  const count = 1 + (kept2 > 0.5 ? 1 : 0) + (kept3 > 0.5 ? 1 : 0);
+
+  sctx.textAlign = 'left';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 62px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Friday', 48, 206);
+  sctx.fillStyle = pal.inkSec;
+  sctx.font = '400 30px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('January 1 · Day 20 of 28', 48, 250);
+
+  drawFlame(sctx, 60, 296, 14, pal.waiting);
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(count === 3 ? '20 days' : '19 days', 84, 306);
+  sctx.fillStyle = pal.inkMuted;
+  sctx.font = '400 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(count === 3 ? ' · Everything kept' : ' · best 20', 194, 306);
+
+  // 3-segment animated ring
+  const rcx = SW - 122, rcy = 224, rrRad = 68;
+  const ringColors = ['#15803D', '#2563EB', '#6D3BE0'];
+  const ringVals = [1.0, kept2, kept3];
+  const segSpan = (Math.PI * 2) / 3 - 0.32;
+  for (let i = 0; i < 3; i++) {
+    const a0 = -Math.PI / 2 + i * ((Math.PI * 2) / 3) + 0.16;
+    sctx.beginPath();
+    sctx.arc(rcx, rcy, rrRad, a0, a0 + segSpan);
+    sctx.strokeStyle = ringColors[i] + '30';
+    sctx.lineWidth = 16;
+    sctx.lineCap = 'round';
+    sctx.stroke();
+    if (ringVals[i] > 0.02) {
+      sctx.beginPath();
+      sctx.arc(rcx, rcy, rrRad, a0, a0 + segSpan * ringVals[i]);
+      sctx.strokeStyle = ringColors[i];
+      sctx.stroke();
+    }
+  }
+  sctx.textAlign = 'center';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 38px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText(`${count}/3`, rcx, rcy + 14);
+
+  // 7-day strip
+  const stripLabels = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Today'];
+  const stripDays = ['26', '27', '28', '29', '30', '31', '1'];
+  for (let i = 0; i < 7; i++) {
+    const cx = 92 + i * 112;
+    const cy = 418;
+    sctx.fillStyle = i === 6 ? pal.ink : pal.inkMuted;
+    sctx.font = (i === 6 ? '600' : '400') + ' 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(stripLabels[i], cx, cy - 44);
+    sctx.beginPath();
+    sctx.arc(cx, cy, 30, 0, Math.PI * 2);
+    const done = i < 6 ? i !== 2 : count === 3;
+    if (done) {
+      sctx.fillStyle = '#15803D';
+      sctx.fill();
+      drawCheck(sctx, cx, cy, 24, '#FFFFFF', 5);
+    } else {
+      sctx.fillStyle = pal.cardSoft;
+      sctx.fill();
+      sctx.strokeStyle = i === 6 ? pal.primary : pal.borderStrong;
+      sctx.lineWidth = i === 6 ? 4 : 2;
+      sctx.stroke();
+      sctx.fillStyle = pal.ink;
+      sctx.font = '600 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(stripDays[i], cx, cy + 8);
+    }
+  }
+
+  const cards = [
+    {
+      title: 'Read 10 pages before bed',
+      meta: 'Phone in kitchen · 5/7 · 5d',
+      hue: '#15803D', fill: '#15803D', progress: 1.0,
+      kept: [0,1,2,4,5,6,7,9,10,12,13,14,15,17,18,19],
+    },
+    {
+      title: 'Walk outside for 20 minutes',
+      meta: kept2 > 0.5 ? 'After lunch · 4/5 · 3d' : 'After lunch · 3/5 · 2d',
+      hue: '#2563EB', fill: '#2563EB', progress: kept2,
+      kept: [1,3,5,6,8,10,12,14,16,18],
+    },
+    {
+      title: 'Write 250 words',
+      meta: kept3 > 0.5 ? 'After coffee · 5/5 · 6d' : 'After coffee · 4/5 · 5d',
+      hue: '#6D3BE0', fill: '#6D3BE0', progress: kept3,
+      kept: [0,2,3,4,6,7,9,11,13,15,16,17,18],
+    },
+  ];
+
+  cards.forEach((card, idx) => {
+    const cy = 500 + idx * 334;
+    const ch = 304;
+    const p = card.progress;
+
+    drawCardBox(48, cy, SW - 96, ch, 32, pal);
+    if (p > 0.01) {
+      sctx.save();
+      sctx.globalAlpha = p;
+      rr(sctx, 48, cy, SW - 96, ch, 32);
+      sctx.fillStyle = card.fill;
+      sctx.fill();
+      sctx.restore();
+    }
+
+    rr(sctx, 78, cy + 32, 76, 76, 22);
+    sctx.fillStyle = p > 0.5 ? 'rgba(255,255,255,0.22)' : card.hue + '1B';
+    sctx.fill();
+    sctx.beginPath();
+    sctx.arc(116, cy + 70, 15, 0, Math.PI * 2);
+    sctx.fillStyle = p > 0.5 ? '#FFFFFF' : card.hue;
+    sctx.fill();
+
+    sctx.textAlign = 'left';
+    sctx.fillStyle = p > 0.5 ? '#FFFFFF' : pal.ink;
+    sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(card.title, 178, cy + 66);
+    sctx.fillStyle = p > 0.5 ? 'rgba(255,255,255,0.9)' : pal.inkSec;
+    sctx.font = '400 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(card.meta, 178, cy + 104);
+
+    const bx = SW - 122, by = cy + 70;
+    sctx.beginPath();
+    sctx.arc(bx, by, 40, 0, Math.PI * 2);
+    if (p > 0.5) {
+      sctx.fillStyle = '#FFFFFF';
+      sctx.fill();
+      drawCheck(sctx, bx, by, 32, card.fill, 6);
+    } else {
+      sctx.strokeStyle = card.hue;
+      sctx.lineWidth = 4;
+      sctx.stroke();
+      drawPlus(sctx, bx, by, 30, pal.ink, 4.5);
+    }
+
+    // 28-day pixel matrix
+    const sq = 42, gap = 10, startX = 78;
+    for (let d = 0; d < 28; d++) {
+      const col = d % 14, row = Math.floor(d / 14);
+      const sx = startX + col * (sq + gap);
+      const sy = cy + 144 + row * (sq + gap);
+      const isToday = d === 19;
+      const isKept = card.kept.includes(d) || (isToday && p > 0.5);
+      const isFuture = d > 19;
+      rr(sctx, sx, sy, sq, sq, 9);
+      if (isKept) {
+        sctx.fillStyle = p > 0.5 ? '#FFFFFF' : card.hue;
+        sctx.fill();
+      } else if (isToday) {
+        sctx.strokeStyle = pal.ink;
+        sctx.lineWidth = 3;
+        sctx.stroke();
+      } else if (isFuture) {
+        sctx.fillStyle = p > 0.5 ? 'rgba(255,255,255,0.16)' : pal.chipBg;
+        sctx.fill();
+      } else {
+        sctx.strokeStyle = p > 0.5 ? 'rgba(255,255,255,0.5)' : pal.borderStrong;
+        sctx.lineWidth = 2;
+        sctx.stroke();
+      }
+    }
+
+    // Confetti burst on 3/3 completion
+    if (idx === 2) {
+      const bp = range(localT, 2.75, 4.05);
+      if (bp > 0 && bp < 1) {
+        const bColors = ['#4ADE80', '#60A5FA', '#A78BFA', '#FBBF24', '#F472B6', '#2DD4BF'];
+        for (let k = 0; k < 24; k++) {
+          const ang = (k / 24) * Math.PI * 2 + 0.2;
+          const dist = easeOut(bp) * (95 + (k % 4) * 48);
+          const px = bx + Math.cos(ang) * dist;
+          const py = by + Math.sin(ang) * dist + bp * bp * 70;
+          sctx.save();
+          sctx.globalAlpha = 1 - bp;
+          sctx.translate(px, py);
+          sctx.rotate(bp * 4 + k);
+          sctx.fillStyle = bColors[k % bColors.length];
+          sctx.fillRect(-7, -7, 14, 14);
+          sctx.restore();
+        }
+      }
+    }
+  });
+
+  const tp1 = range(localT, 1.05, 1.6);
+  if (tp1 > 0 && tp1 < 1) drawScreenPuck(SW - 122, 500 + 334 + 70, tp1, pal);
+  const tp2 = range(localT, 2.65, 3.2);
+  if (tp2 > 0 && tp2 < 1) drawScreenPuck(SW - 122, 500 + 668 + 70, tp2, pal);
+
+  sctx.restore();
+}
+
+// ── ACT 5 (61–73s): Gather Honest Data -> Persist / Pause / Pivot ──────────
+function drawDataAndReassessScreen(localT, pal, offsetX = 0) {
+  sctx.save();
+  sctx.translate(offsetX, 0);
+
+  // Smooth sub-transition from Week & Daily Proof -> Experiment Finished (Persist/Pause/Pivot) at localT = 4.3s
+  const reassessMix = easeInOut(range(localT, 4.3, 4.85));
+
+  if (reassessMix < 0.99) {
+    sctx.save();
+    sctx.globalAlpha = 1 - reassessMix;
+    sctx.translate(-reassessMix * 80, 0);
+
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 54px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('This week', 48, 200);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Dec 28 to Jan 3 · 85% kept', 48, 246);
+
+    drawCardBox(48, 286, SW - 96, 560, 32, pal);
+
+    const daysLbl = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    daysLbl.forEach((d, i) => {
+      sctx.textAlign = 'center';
+      sctx.fillStyle = i === 4 ? pal.ink : pal.inkMuted;
+      sctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(d, 114 + i * 104, 344);
+    });
+
+    const rows = [
+      { name: 'Read 10 pages', hue: '#15803D', data: [1, 0, 1, 1, 1, 1, 1], ratio: '6/7' },
+      { name: 'Walk outside', hue: '#2563EB', data: [1, 1, 0, 1, 1, 1, 0], ratio: '5/5' },
+      { name: 'Write 250 words', hue: '#6D3BE0', data: [1, 1, 1, 0, 1, 1, 1], ratio: '6/7' },
+    ];
+    rows.forEach((r, ri) => {
+      const ry = 396 + ri * 124;
+      sctx.textAlign = 'left';
+      sctx.fillStyle = pal.ink;
+      sctx.font = '600 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(r.name, 84, ry);
+      sctx.textAlign = 'right';
+      sctx.fillStyle = pal.active;
+      sctx.font = '600 25px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(r.ratio, SW - 84, ry);
+
+      r.data.forEach((v, ci) => {
+        const cx = 114 + ci * 104, cy = ry + 48;
+        sctx.beginPath();
+        sctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        if (v) {
+          sctx.fillStyle = r.hue;
+          sctx.fill();
+          drawCheck(sctx, cx, cy, 20, '#FFFFFF', 4.5);
+        } else {
+          sctx.fillStyle = pal.chipBg;
+          sctx.fill();
+        }
+      });
+    });
+
+    const energy = [4, 2, 4, 5, 4, 5, 4];
+    energy.forEach((lvl, i) => drawBattery(sctx, 98 + i * 104, 774, 32, 46, lvl, pal));
+
+    const logs = [
+      { day: 'Monday', kept: true, energy: 4, proof: 'Chapter 3, 14 pages.', noticed: 'Easy when the phone stays in the kitchen.' },
+      { day: 'Tuesday', kept: false, blocker: 'Late night', energy: 2, proof: 'Fell asleep on the sofa.', noticed: 'Late dinner, then one more episode.' },
+    ];
+    logs.forEach((lg, i) => {
+      const ly = 880 + i * 316;
+      drawCardBox(48, ly, SW - 96, 286, 30, pal);
+
+      sctx.textAlign = 'left';
+      sctx.fillStyle = pal.ink;
+      sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(lg.day, 84, ly + 62);
+      drawBattery(sctx, 240, ly + 32, 26, 38, lg.energy, pal);
+
+      sctx.textAlign = 'right';
+      if (lg.kept) {
+        sctx.fillStyle = pal.active;
+        sctx.font = '600 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+        sctx.fillText('Kept', SW - 84, ly + 60);
+      } else {
+        rr(sctx, SW - 360, ly + 30, 152, 44, 12);
+        sctx.fillStyle = pal.waitingBg;
+        sctx.fill();
+        sctx.textAlign = 'center';
+        sctx.fillStyle = pal.waiting;
+        sctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+        sctx.fillText(lg.blocker, SW - 284, ly + 59);
+        sctx.textAlign = 'right';
+        sctx.fillStyle = pal.inkMuted;
+        sctx.font = '500 25px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+        sctx.fillText('Not kept', SW - 84, ly + 60);
+      }
+
+      sctx.textAlign = 'left';
+      sctx.fillStyle = pal.inkMuted;
+      sctx.font = '500 23px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText('Proof', 84, ly + 132);
+      sctx.fillStyle = pal.ink;
+      sctx.font = '400 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(lg.proof, 212, ly + 132);
+
+      sctx.fillStyle = pal.inkMuted;
+      sctx.font = '500 23px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText('Noticed', 84, ly + 196);
+      sctx.fillStyle = pal.inkSec;
+      sctx.font = '400 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(lg.noticed, 212, ly + 196);
+    });
+    sctx.restore();
+  }
+
+  if (reassessMix > 0.01) {
+    sctx.save();
+    sctx.globalAlpha = reassessMix;
+    sctx.translate((1 - reassessMix) * 80, 0);
+
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 54px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Experiment finished', 48, 200);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 28px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('28 days · What did the record show?', 48, 248);
+
+    drawCardBox(48, 296, SW - 96, 350, 32, pal);
+    const cx = 186, cy = 470, rad = 90;
+    sctx.beginPath(); sctx.arc(cx, cy, rad, 0, Math.PI * 2);
+    sctx.strokeStyle = 'rgba(21,128,61,0.16)'; sctx.lineWidth = 20; sctx.stroke();
+    sctx.beginPath(); sctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 0.86);
+    sctx.strokeStyle = '#15803D'; sctx.lineCap = 'round'; sctx.stroke();
+    sctx.textAlign = 'center';
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 46px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('86%', cx, cy + 16);
+
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 36px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('24 of 28 days', 330, 428);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 26px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Your bet was 24 days', 330, 474);
+    sctx.fillStyle = pal.active;
+    sctx.font = '600 25px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('Exact match · Honest calibration', 330, 522);
+
+    drawCardBox(48, 680, SW - 96, 214, 30, pal);
+    sctx.fillStyle = pal.inkMuted;
+    sctx.font = '500 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('What you learned', 84, 738);
+    sctx.fillStyle = pal.ink;
+    sctx.font = '500 30px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('“Leaving the phone in the kitchen', 84, 796);
+    sctx.fillText('made reading automatic.”', 84, 838);
+
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText('What happens next?', 48, 968);
+
+    const picked = easeOut(range(localT, 5.1, 5.5));
+    const opts = [
+      { name: 'Persist', desc: 'Keep these promises going for another cycle', active: picked },
+      { name: 'Pause', desc: 'Take a break without losing your record', active: 0 },
+      { name: 'Pivot', desc: 'Adjust one thing and run a new experiment', active: 0 },
+    ];
+    opts.forEach((o, i) => {
+      const oy = 1004 + i * 158;
+      drawCardBox(48, oy, SW - 96, 134, 28, pal, o.active > 0.5 ? '#15803D' : null, o.active > 0.5 ? '#15803D' : null);
+      sctx.fillStyle = o.active > 0.5 ? '#FFFFFF' : pal.ink;
+      sctx.font = '600 32px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(o.name, 84, oy + 60);
+      sctx.fillStyle = o.active > 0.5 ? 'rgba(255,255,255,0.9)' : pal.inkSec;
+      sctx.font = '400 24px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(o.desc, 84, oy + 100);
+      if (o.active > 0.5) {
+        sctx.beginPath();
+        sctx.arc(SW - 110, oy + 67, 28, 0, Math.PI * 2);
+        sctx.fillStyle = '#FFFFFF';
+        sctx.fill();
+        drawCheck(sctx, SW - 110, oy + 67, 24, '#15803D', 5);
+      }
+    });
+
+    const tp = range(localT, 5.05, 5.55);
+    if (tp > 0 && tp < 1) drawScreenPuck(SW / 2, 1004 + 67, tp, pal);
+    sctx.restore();
+  }
+
+  sctx.restore();
+}
+
+// ── ACT 6 (74–86s): Settings & Configurability (Live Light -> Dark Switch!) ─
+function drawSettingsScreen(localT, pal, darkOn, neutralOn, offsetX = 0) {
+  sctx.save();
+  sctx.translate(offsetX, 0);
+
+  sctx.textAlign = 'left';
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 58px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Settings', 48, 200);
+  sctx.fillStyle = pal.inkSec;
+  sctx.font = '400 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Make the app fit your own routine and workshop.', 48, 248);
+
+  // Appearance Card: Light / Dark + OKLCH Theme Swatches
+  drawCardBox(48, 292, SW - 96, 370, 32, pal);
+  sctx.fillStyle = pal.inkMuted;
+  sctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('APPEARANCE', 84, 344);
+
+  // Dark mode row
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 30px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Dark mode', 84, 412);
+  sctx.fillStyle = pal.inkSec;
+  sctx.font = '400 23px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('Light by default · Switch anytime', 84, 446);
+  drawSwitch(SW - 180, 386, darkOn, pal);
+
+  // Divider
+  sctx.fillStyle = pal.border;
+  sctx.fillRect(84, 488, SW - 168, 2);
+
+  // Theme swatches
+  sctx.fillStyle = pal.ink;
+  sctx.font = '600 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('OKLCH Themes', 84, 536);
+
+  const themes = [
+    { name: 'Dusk', col: '#A78BFA', active: !neutralOn },
+    { name: 'Neutral', col: '#8E8E93', active: neutralOn },
+    { name: 'Rosé Pine', col: '#EBBCBA', active: false },
+    { name: 'Tokyo', col: '#7AA2F7', active: false },
+  ];
+  themes.forEach((th, i) => {
+    const tx = 84 + i * 176;
+    rr(sctx, tx, 560, 162, 68, 18);
+    sctx.fillStyle = th.active ? (pal.isDark ? 'rgba(167,139,250,0.2)' : '#F1ECFE') : pal.cardSoft;
+    sctx.fill();
+    sctx.strokeStyle = th.active ? pal.primary : pal.border;
+    sctx.lineWidth = th.active ? 3 : 2;
+    sctx.stroke();
+    sctx.beginPath(); sctx.arc(tx + 28, 594, 11, 0, Math.PI * 2); sctx.fillStyle = th.col; sctx.fill();
+    sctx.fillStyle = pal.ink;
+    sctx.font = (th.active ? '600' : '500') + ' 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(th.name, tx + 50, 602);
+  });
+
+  // Configurable Preferences Card
+  drawCardBox(48, 694, SW - 96, 800, 32, pal);
+  sctx.fillStyle = pal.inkMuted;
+  sctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+  sctx.fillText('CONFIGURABLE WORKFLOW', 84, 748);
+
+  const rows = [
+    { label: 'Wheel of life areas', sub: 'Classic (8) or Spark / Reset (10)', pill: 'Spark (10)' },
+    { label: 'Quarterly & 100-day lengths', sub: '12-week quest & 100-day challenge', toggle: true },
+    { label: 'Day starts at', sub: 'Late-night logs count for yesterday', pill: '04:00' },
+    { label: 'Vacations & days off', sub: 'Pause streaks without guilt', pill: '2 trips' },
+    { label: 'Tactile sounds & streaks', sub: 'Custom chime per action', toggle: true },
+    { label: 'Export everything', sub: 'JSON & Markdown for AI reflection', pill: 'Export' },
+  ];
+
+  rows.forEach((r, i) => {
+    const ry = 780 + i * 116;
+    if (i > 0) {
+      sctx.fillStyle = pal.border;
+      sctx.fillRect(84, ry - 12, SW - 168, 2);
+    }
+    sctx.textAlign = 'left';
+    sctx.fillStyle = pal.ink;
+    sctx.font = '600 27px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(r.label, 84, ry + 36);
+    sctx.fillStyle = pal.inkSec;
+    sctx.font = '400 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    sctx.fillText(r.sub, 84, ry + 70);
+
+    if (r.toggle) {
+      drawSwitch(SW - 180, ry + 20, true, pal);
+    } else {
+      rr(sctx, SW - 236, ry + 20, 152, 54, 15);
+      sctx.fillStyle = pal.cardSoft;
+      sctx.fill();
+      sctx.strokeStyle = pal.borderStrong;
+      sctx.lineWidth = 2;
+      sctx.stroke();
+      sctx.textAlign = 'center';
+      sctx.fillStyle = pal.ink;
+      sctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      sctx.fillText(r.pill, SW - 160, ry + 55);
+    }
+  });
+
+  // Touch pucks: tap Dark mode (localT = 1.0s) and Neutral swatch (localT = 2.4s)
+  const pDark = range(localT, 0.95, 1.5);
+  if (pDark > 0 && pDark < 1) drawScreenPuck(SW - 132, 413, pDark, pal);
+  const pNeut = range(localT, 2.35, 2.9);
+  if (pNeut > 0 && pNeut < 1) drawScreenPuck(84 + 176 + 81, 594, pNeut, pal);
+
+  sctx.restore();
+}
+
+// ── Nonstop Zero-Gap Timeline (36.0 seconds = 2,160 frames @ 60fps) ─────────
+// Act 1: 0.0  - 5.2   Review 2026 (Light Mode, wheel grows + Body reflection taps)
+// Act 2: 5.2  - 9.6   Plan 2027 & Compare 2026 vs 2027 (live wheel drag + identity)
+// [Dock Zoom 1: 9.4 - 11.2 -> slides dock 3 (Year) -> 1 (Quest)]
+// Act 3: 11.0 - 16.0  Start Tiny Experiment (4w -> 12w Quarter -> 100d -> Start)
+// [Dock Zoom 2: 15.8 - 17.5 -> slides dock 1 (Quest) -> 0 (Today)]
+// Act 4: 17.3 - 22.3  Two Minutes a Day — Today taps 1/3 -> 2/3 -> 3/3 + confetti
+// [Dock Zoom 3: 22.1 - 23.7 -> slides dock 0 (Today) -> 2 (Data)]
+// Act 5: 23.5 - 29.3  3rd Menu Close-Up: Week Grid -> Daily Proof -> Persist/Pause/Pivot
+// [Dock Zoom 4: 29.1 - 30.6 -> slides dock 2 (Data) -> 4 (Settings)]
+// Act 6: 30.4 - 34.4  Settings: Light -> Luminous Dark Dusk -> Neutral
+// Outro: 34.4 - 36.0  Identity Shifter brand mark
+
+const DOCK_ZOOMS = [
+  { start: 9.4,  mid: 10.3, end: 11.2, from: 3, to: 1 },
+  { start: 15.8, mid: 16.65, end: 17.5, from: 1, to: 0 },
+  { start: 22.1, mid: 22.9, end: 23.7, from: 0, to: 2 },
+  { start: 29.1, mid: 29.85, end: 30.6, from: 2, to: 4 },
+];
+
+function getDockZoomState(t) {
+  for (const dz of DOCK_ZOOMS) {
+    if (t >= dz.start && t <= dz.end) {
+      const zoomIn = easeInOut(range(t, dz.start, dz.start + 0.5));
+      const zoomOut = easeInOut(range(t, dz.end - 0.5, dz.end));
+      const zoom = zoomIn * (1 - zoomOut);
+      const slide = easeInOut(range(t, dz.mid - 0.3, dz.mid + 0.3));
+      const dockPos = lerp(dz.from, dz.to, slide);
+      const dw = 700, dx = (SW - dw) / 2, slotW = (dw - 18) / 5;
+      const puckX = dx + 9 + (dockPos + 0.5) * slotW;
+      return { active: true, zoom, slide, dockPos, puckX };
+    }
+  }
+  return { active: false, zoom: 0, slide: 0, dockPos: null, puckX: null };
+}
+
+function renderPhoneScreen(t) {
+  const darkMix = easeInOut(range(t, 31.35, 31.95));
+  const neutralMix = easeInOut(range(t, 32.75, 33.25));
+  const pal = getPalette(darkMix, neutralMix);
+
+  drawStatusBar(pal);
+
+  const tr23 = easeInOut(range(t, 10.0, 10.6));
+  const tr34 = easeInOut(range(t, 16.35, 16.95));
+  const tr45 = easeInOut(range(t, 22.6, 23.2));
+  const tr56 = easeInOut(range(t, 29.55, 30.15));
+
+  let dockPos = 3;
+  if (t < 10.6) {
+    drawYearReviewAndPlan(t, pal, -tr23 * SW);
+    if (tr23 > 0) drawExperimentScreen(t - 10.6, pal, (1 - tr23) * SW);
+    dockPos = lerp(3, 1, tr23);
+  } else if (t < 16.95) {
+    drawExperimentScreen(t - 10.6, pal, -tr34 * SW);
+    if (tr34 > 0) drawTodayScreen(t - 16.95, pal, (1 - tr34) * SW);
+    dockPos = lerp(1, 0, tr34);
+  } else if (t < 23.2) {
+    drawTodayScreen(t - 16.95, pal, -tr45 * SW);
+    if (tr45 > 0) drawDataAndReassessScreen(t - 23.2, pal, (1 - tr45) * SW);
+    dockPos = lerp(0, 2, tr45);
+  } else if (t < 30.15) {
+    drawDataAndReassessScreen(t - 23.2, pal, -tr56 * SW);
+    if (tr56 > 0) drawSettingsScreen(t - 30.15, pal, darkMix > 0.5, neutralMix > 0.5, (1 - tr56) * SW);
+    dockPos = lerp(2, 4, tr56);
+  } else {
+    drawSettingsScreen(t - 30.15, pal, darkMix > 0.5, neutralMix > 0.5, 0);
+    dockPos = 4;
+  }
+
+  const dz = getDockZoomState(t);
+  drawGlassDock(dz.active ? dz.dockPos : dockPos, dz.zoom, pal, dz.puckX);
+}
+
+// ── Three.js WebGL2 Dark Graphite Studio Scene (Kept!) ──────────────────────
+const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111118);
+
+const backdropMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uTall: { value: TALL ? 1.0 : 0.0 },
+  },
+  depthWrite: false,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.999, 1.0); }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uTall;
+    varying vec2 vUv;
+    void main() {
+      vec3 topCol = vec3(0.092, 0.092, 0.125);
+      vec3 botCol = vec3(0.050, 0.048, 0.072);
+      vec3 col = mix(botCol, topCol, smoothstep(0.0, 1.0, vUv.y));
+
+      vec2 center = uTall > 0.5 ? vec2(0.50, 0.48) : vec2(0.67, 0.50);
+      float d = length((vUv - center) * vec2(uTall > 0.5 ? 1.0 : 1.55, 1.0));
+      col += vec3(0.11, 0.09, 0.19) * exp(-d * 3.1);
+      col += vec3(0.045, 0.055, 0.085) * exp(-d * 1.4);
+
+      float gobo = sin((vUv.x * 2.4 + vUv.y * 1.6) * 2.2 - uTime * 0.15);
+      col += vec3(0.022, 0.022, 0.032) * smoothstep(0.15, 0.95, gobo);
+
+      float vig = length((vUv - 0.5) * 1.4);
+      col *= (1.0 - smoothstep(0.55, 1.35, vig) * 0.35);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
+backdropMesh.frustumCulled = false;
+scene.add(backdropMesh);
+
+const camera = new THREE.PerspectiveCamera(TALL ? 36 : 30, W / H, 0.1, 40);
+
+const floorMat = new THREE.ShaderMaterial({
+  uniforms: { uPhonePos: { value: new THREE.Vector3(0, 0, 0) } },
+  transparent: true,
+  vertexShader: `
+    varying vec3 vPos;
+    void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }
+  `,
+  fragmentShader: `
+    uniform vec3 uPhonePos;
+    varying vec3 vPos;
+    void main() {
+      float d = length(vPos.xz - uPhonePos.xz);
+      gl_FragColor = vec4(0.02, 0.02, 0.035, exp(-d * 1.6) * 0.65);
+    }
+  `,
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2.25;
+scene.add(floor);
+
+scene.add(new THREE.AmbientLight(0xd8d4f0, 0.95));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+keyLight.position.set(3.5, 5.0, 5.5);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0xb89cff, 3.2);
+rimLight.position.set(-4.2, 2.8, -2.5);
+scene.add(rimLight);
+
+const fillLight = new THREE.PointLight(0x93c5fd, 1.8, 16);
+fillLight.position.set(3.2, -1.0, 3.5);
+scene.add(fillLight);
+
+// 3D Titanium iPhone 16 Pro Mesh
+const phoneGroup = new THREE.Group();
+scene.add(phoneGroup);
+
+function makeRoundedShape(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+const PW = 1.62, PH = 3.44, PR = 0.25, PD = 0.14;
+const bodyGeo = new THREE.ExtrudeGeometry(makeRoundedShape(PW, PH, PR), {
+  depth: PD, bevelEnabled: true, bevelSegments: 5, steps: 1,
+  bevelSize: 0.025, bevelThickness: 0.025, curveSegments: 24,
+});
+bodyGeo.translate(0, 0, -PD / 2);
+const bodyMesh = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0x625e78, metalness: 0.78, roughness: 0.24 }));
+phoneGroup.add(bodyMesh);
+
+const bezelGeo = new THREE.ShapeGeometry(makeRoundedShape(PW - 0.05, PH - 0.05, PR - 0.02), 24);
+const bezelMesh = new THREE.Mesh(bezelGeo, new THREE.MeshStandardMaterial({ color: 0x060609, metalness: 0.2, roughness: 0.15 }));
+bezelMesh.position.z = PD / 2 + 0.026;
+phoneGroup.add(bezelMesh);
+
+const screenTex = new THREE.CanvasTexture(screenCanvas);
+screenTex.colorSpace = THREE.NoColorSpace; // ShaderMaterial outputs sRGB directly (prevents dark gamma crush!)
+screenTex.minFilter = THREE.LinearFilter;
+screenTex.magFilter = THREE.LinearFilter;
+
+const SCR_W = PW - 0.13, SCR_H = PH - 0.13;
+const screenMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uMap: { value: screenTex },
+    uSize: { value: new THREE.Vector2(SCR_W, SCR_H) },
+    uRadius: { value: PR - 0.06 },
+    uTime: { value: 0 },
+  },
+  transparent: true,
+  vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D uMap;
+    uniform vec2 uSize;
+    uniform float uRadius;
+    uniform float uTime;
+    varying vec2 vUv;
+    float sdRoundBox(vec2 p, vec2 b, float r) {
+      vec2 q = abs(p) - b + r;
+      return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+    }
+    void main() {
+      vec2 p = (vUv - 0.5) * uSize;
+      float d = sdRoundBox(p, uSize * 0.5, uRadius);
+      float mask = 1.0 - smoothstep(-0.004, 0.004, d);
+      if (mask < 0.01) discard;
+      vec3 col = texture2D(uMap, vUv).rgb;
+      float sweep = sin((vUv.x * 1.4 - vUv.y * 0.8) * 3.14 - uTime * 0.22);
+      col += vec3(0.024, 0.022, 0.036) * smoothstep(0.55, 1.0, sweep);
+      gl_FragColor = vec4(col, mask);
+    }
+  `,
+});
+const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(SCR_W, SCR_H), screenMat);
+screenMesh.position.z = PD / 2 + 0.028;
+phoneGroup.add(screenMesh);
+
+// ── Descriptive, User-Focused Left Panel (Zero Fluff, Zero Overlap) + Outro ─
+const ACTS = [
+  { start: 0.0,  end: 5.2,  title: 'Review 2026',          sub1: 'Rate each area of life,',       sub2: 'note one real win and one gap.' },
+  { start: 5.2,  end: 10.3, title: 'Plan 2027',            sub1: 'Overlay 2027 targets on 2026',  sub2: 'and define who you are becoming.' },
+  { start: 10.3, end: 16.65,title: 'Run tiny experiments', sub1: 'Pick up to 3 promises, set',    sub2: '4 weeks to 100 days, place a bet.' },
+  { start: 16.65,end: 22.9, title: 'Two minutes a day',    sub1: 'Tap once to mark it kept.',     sub2: 'Watch your streak and grid fill.' },
+  { start: 22.9, end: 27.6, title: 'Honest weekly data',   sub1: 'See kept days, energy levels,', sub2: 'written proof, and blockers.' },
+  { start: 27.6, end: 29.85,title: 'Persist, pause, pivot',sub1: 'Compare your bet to reality,',  sub2: 'then decide what stays.' },
+  { start: 29.85,end: 34.4, title: 'Make it yours',        sub1: 'Switch to dark mode, choose a', sub2: 'theme, and tune your schedule.' },
+];
+
+function renderHud(t) {
+  hctx.clearRect(0, 0, W, H);
+  const outroMix = easeInOut(range(t, 34.2, 34.9));
+  const dz = getDockZoomState(t);
+
+  if (outroMix < 0.99) {
+    let actIdx = 0;
+    for (let i = ACTS.length - 1; i >= 0; i--) {
+      if (t >= ACTS[i].start) { actIdx = i; break; }
+    }
+    const act = ACTS[actIdx];
+    const actIn = easeOut(range(t, act.start, act.start + 0.3));
+    const actOut = 1 - smooth(range(t, act.end - 0.22, act.end));
+    const alpha = (dz.active ? 1.0 : Math.min(actIn, actIdx === ACTS.length - 1 ? 1 : actOut)) * (1 - outroMix);
+
+    if (!TALL) {
+      const rx = 76;
+      const ty = H * 0.44 + (1 - actIn) * 10;
+
+      hctx.save();
+      hctx.globalAlpha = alpha;
+      hctx.textAlign = 'left';
+      hctx.fillStyle = '#FFFFFF';
+      hctx.font = '600 38px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.title, rx, ty);
+
+      hctx.fillStyle = '#E2DCF8';
+      hctx.font = '400 19px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+      hctx.fillText(act.sub1, rx, ty + 38);
+      hctx.fillText(act.sub2, rx, ty + 64);
+      hctx.restore();
+
+      hctx.save();
+      hctx.globalAlpha = 1 - outroMix;
+      ACTS.forEach((_, i) => {
+        hctx.beginPath();
+        hctx.arc(rx + i * 20 + 4, ty + 106, i === actIdx ? 4.5 : 2.8, 0, Math.PI * 2);
+        hctx.fillStyle = i === actIdx ? '#C4B5FD' : 'rgba(244,242,253,0.26)';
+        hctx.fill();
+      });
+      hctx.restore();
+    }
+  }
+
+  // Editorial Outro (34.2s -> 36.0s)
+  if (outroMix > 0.001) {
+    hctx.save();
+    hctx.globalAlpha = outroMix;
+    hctx.fillStyle = '#0C0B14';
+    hctx.fillRect(0, 0, W, H);
+
+    const g = hctx.createRadialGradient(W / 2, H * 0.44, 16, W / 2, H * 0.44, W * 0.5);
+    g.addColorStop(0, 'rgba(167, 139, 250, 0.18)');
+    g.addColorStop(1, 'rgba(12, 11, 20, 0)');
+    hctx.fillStyle = g;
+    hctx.fillRect(0, 0, W, H);
+
+    const drawP = easeOutExpo(range(t, 34.35, 35.35));
+    const mcx = W / 2, mcy = H / 2 - 86, mrad = 40;
+    const cols = ['#4ADE80', '#60A5FA', '#A78BFA'];
+    const span = (Math.PI * 2) / 3 - 0.34;
+    for (let i = 0; i < 3; i++) {
+      const a0 = -Math.PI / 2 + i * ((Math.PI * 2) / 3) + 0.17;
+      hctx.beginPath();
+      hctx.arc(mcx, mcy, mrad, a0, a0 + span * drawP);
+      hctx.strokeStyle = cols[i];
+      hctx.lineWidth = 7.5;
+      hctx.lineCap = 'round';
+      hctx.stroke();
+    }
+
+    hctx.textAlign = 'center';
+    hctx.fillStyle = '#FFFFFF';
+    hctx.font = '600 54px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('See what you actually did.', W / 2, H / 2 + 12);
+
+    hctx.fillStyle = '#C4B5FD';
+    hctx.font = '600 22px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('Identity Shifter', W / 2, H / 2 + 54);
+
+    hctx.fillStyle = '#D8D2F2';
+    hctx.font = '400 18px -apple-system, BlinkMacSystemFont, Inter, sans-serif';
+    hctx.fillText('Review 2026 · Plan 2027 · Tiny experiments · Honest data', W / 2, H / 2 + 90);
+    hctx.restore();
+  }
+}
+
+// ── Continuous 3D Perspective Camera + Close-Up on 3rd Menu (Data) & Dock ───
+function updateCameraAndPhone(t) {
+  const baseX = 0.74;
+  const baseY = 0.0;
+
+  let camX = 0, camY = 0, camZ = 6.55;
+  let lookX = 0.06, lookY = baseY;
+  let rotY = -0.15, rotX = 0.03;
+
+  if (t < 5.2) {
+    const p = easeOut(range(t, 0.0, 1.3));
+    const drift = smooth(range(t, 1.3, 5.2));
+    camX = lerp(-1.1, -0.20, p) + drift * 0.25;
+    camY = lerp(-0.6, 0.08, p);
+    camZ = lerp(5.7, 6.50, p);
+    rotY = lerp(0.22, -0.14, p) - drift * 0.04;
+    rotX = lerp(-0.10, 0.03, p);
+  } else if (t < 10.3) {
+    const p = easeInOut(range(t, 5.2, 9.4));
+    camX = lerp(-0.20, 0.42, p);
+    camY = lerp(0.08, 0.16, Math.sin(p * Math.PI));
+    camZ = lerp(6.50, 5.95, Math.sin(p * Math.PI) * 0.75);
+    rotY = lerp(-0.18, 0.14, p);
+    rotX = 0.04;
+  } else if (t < 16.65) {
+    const p = easeInOut(range(t, 10.3, 15.8));
+    camX = lerp(0.42, -0.24, p);
+    camY = 0.0;
+    camZ = 6.48;
+    rotY = lerp(0.14, -0.15, p);
+    rotX = 0.04;
+  } else if (t < 22.9) {
+    const zIn = easeInOut(range(t, 17.5, 18.4));
+    const zOut = easeInOut(range(t, 20.8, 22.0));
+    const zoom = zIn * (1 - zOut);
+    camX = lerp(-0.24, 0.70, zIn) * (1 - zOut) + (-0.18) * zOut;
+    camY = lerp(0.0, -0.08, zoom);
+    camZ = lerp(6.48, 5.82, zoom);
+    rotY = lerp(-0.15, 0.10, zIn) - zOut * 0.10;
+    rotX = 0.04;
+    lookY = lerp(baseY, -0.06, zoom);
+  } else if (t < 29.85) {
+    // 3rd Menu (Data) Macro Close-Up Glide: Week Grid -> Daily Proof -> Persist!
+    const closeIn = easeInOut(range(t, 23.5, 24.3));
+    const panDown = easeInOut(range(t, 25.4, 26.4));
+    const pullOut = easeInOut(range(t, 27.4, 28.1));
+    const closeMix = closeIn * (1 - pullOut);
+
+    const targetY = lerp(baseY + 0.56, baseY - 0.52, panDown);
+    const closeLookX = baseX - 0.44;
+    camX = lerp(baseX * 0.4, closeLookX, closeMix);
+    camY = lerp(0.0, targetY, closeMix);
+    camZ = lerp(6.42, 4.45, closeMix);
+    lookX = lerp(0.06, closeLookX, closeMix);
+    lookY = lerp(baseY, targetY, closeMix);
+    rotY = lerp(-0.14, 0.03, closeMix) + pullOut * 0.12;
+    rotX = lerp(0.04, 0.0, closeMix);
+  } else {
+    const p = easeInOut(range(t, 29.85, 34.1));
+    const out = easeInOut(range(t, 34.2, 35.8));
+    camX = lerp(0.28, -0.10, p);
+    camY = 0.02;
+    camZ = lerp(6.42, 6.55, p) + out * 2.8;
+    rotY = lerp(0.12, -0.10, p) - out * 0.22;
+    rotX = 0.03;
+  }
+
+  // Snappy Bottom Navigation Zoom-In on every page switch!
+  const dz = getDockZoomState(t);
+  if (dz.active && dz.zoom > 0.001) {
+    const z = dz.zoom;
+    camX = lerp(camX, baseX - 0.22, z * 0.85);
+    camY = lerp(camY, baseY - 1.38, z);
+    camZ = lerp(camZ, 4.05, z);
+    lookX = lerp(lookX, baseX - 0.22, z * 0.9);
+    lookY = lerp(lookY, baseY - 1.36, z);
+    rotY = lerp(rotY, 0.0, z * 0.8);
+    rotX = lerp(rotX, -0.06, z);
+  }
+
+  phoneGroup.position.set(baseX, baseY + Math.sin(t * 0.95) * 0.025, 0);
+  phoneGroup.rotation.set(rotX, rotY, 0);
+
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(lookX, lookY, 0);
+
+  floorMat.uniforms.uPhonePos.value.copy(phoneGroup.position);
+  backdropMat.uniforms.uTime.value = t;
+  screenMat.uniforms.uTime.value = t;
+}
+
+window.__renderFrame = function(frame) {
+  const t = frame / FPS;
+  renderPhoneScreen(t);
+  screenTex.needsUpdate = true;
+  updateCameraAndPhone(t);
+  renderer.render(scene, camera);
+  renderHud(t);
+  return true;
+};
+
+window.__renderFrame(0);
+window.__ready = true;
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { remove, revalidateTag, cleared } = vi.hoisted(() => ({ remove: vi.fn(), revalidateTag: vi.fn(), cleared: [] as string[] }));
+const { remove, revalidateTag, cleared } = vi.hoisted(() => ({ remove: vi.fn(), revalidateTag: vi.fn(), cleared: [] as [string, object][] }));
 
 vi.mock("@/data-access/account", () => ({ deleteAccountData: remove }));
 vi.mock("next/cache", () => ({ revalidateTag, revalidatePath: vi.fn() }));
@@ -9,7 +9,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({
     getAll: () => [{ name: "__Secure-neon-auth.session_token" }, { name: "neon-auth.session_data" }, { name: "tz" }],
-    set: (name: string) => cleared.push(name),
+    set: (name: string, _value: string, options: object) => cleared.push([name, options]),
   }),
 }));
 vi.mock("@/lib/auth/server", () => ({
@@ -43,7 +43,14 @@ describe("deleteAccountAction", () => {
   it("signs the browser out and keeps nothing of theirs cached", async () => {
     await deleteAccountAction("ana@example.com");
 
-    expect(cleared).toEqual(["__Secure-neon-auth.session_token", "neon-auth.session_data"]);
+    expect(cleared.map(([name]) => name)).toEqual(["__Secure-neon-auth.session_token", "neon-auth.session_data"]);
     expect(revalidateTag).toHaveBeenCalledWith("daily-logs", { expire: 0 });
+  });
+
+  // Neon Auth sets its secure cookies as partitioned, and a browser keeps one unless it is cleared as partitioned
+  it("clears a secure cookie the way it was set", async () => {
+    await deleteAccountAction("ana@example.com");
+
+    expect(cleared[0][1]).toMatchObject({ maxAge: 0, secure: true, sameSite: "none", partitioned: true });
   });
 });

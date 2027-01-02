@@ -35,10 +35,8 @@ interface TodayBoardProps {
   settings: UserSettings;
   /** What was written about today. */
   line: DayLine;
-  /** The board starts the page with the day as its title. */
-  heading?: boolean;
-  /** What cannot wait, right under the title. */
-  notice?: ReactNode;
+  /** Show the weekday and date in TodayHero (used on the main Today page, omitted in compact embeds). */
+  showDateHeading?: boolean;
   /** What stands under the end of the day, beside the promises on a wide screen. */
   children?: ReactNode;
 }
@@ -63,7 +61,7 @@ const amountDone = (card: PromiseCardData) => (card.keptToday ? Math.max(card.am
 const groupLine = (due: PromiseCardData[]) => (due.length ? `${due.filter(isKept).length} of ${due.length}` : '');
 
 /** Today: how far it is, the last days, and each promise with one button to say it was kept. */
-export function TodayBoard({ promises, strip, streak, day, settings, line, children, heading, notice }: TodayBoardProps) {
+export function TodayBoard({ promises, strip, streak, day, settings, line, showDateHeading, children }: TodayBoardProps) {
   const router = useRouter();
   const [taps, setTaps] = useState<Record<string, Tap>>({});
   const [looks, setLooks] = useState<Record<string, PromiseLook>>({});
@@ -244,9 +242,8 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         showStreak={settings.showStreaks}
         open={open.length}
         backOn={dayOff ? firstDayBack(settings.daysOff, day) : undefined}
-        day={heading ? day : undefined}
+        day={showDateHeading ? day : undefined}
       />
-      {notice}
       <DayStrip days={shownStrip} />
       <FinishEntry finishFrom={settings.finishFrom} finished={isWritten(line) && open.length === 0} open={open.length} />
       <TimerNotice
@@ -258,8 +255,7 @@ export function TodayBoard({ promises, strip, streak, day, settings, line, child
         onStop={stop}
         onDiscard={discard}
       />
-      <section aria-labelledby="promises-title" className="space-y-3">
-        <h2 id="promises-title" className="sr-only">Promises</h2>
+      <section aria-label="Promises" className="space-y-3">
         {byGroup(shown).map(({ name, items }) => (
           <div key={name ?? ''} className="space-y-3">
             {name !== null && (

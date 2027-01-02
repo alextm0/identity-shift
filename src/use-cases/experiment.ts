@@ -43,12 +43,13 @@ export function buildExperiment(input: ExperimentFormData, today: Date, goalText
         promises,
     }));
 
+    const totalDays = input.days ?? input.weeks * 7;
     return {
         name,
         question: input.why || null,
         betDays: input.bet ?? null,
         startDate: toStoredDay(today),
-        endDate: toStoredDay(addDays(today, input.weeks * 7 - 1)), // the last day counts
+        endDate: toStoredDay(addDays(today, totalDays - 1)), // the last day counts
         goals,
     };
 }

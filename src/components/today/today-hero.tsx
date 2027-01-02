@@ -4,12 +4,12 @@ import { formatDay } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
 import type { Streak } from '@/use-cases/streaks';
 
-const SIZE = 72;
-const STROKE = 8;
+const SIZE = 78;
+const STROKE = 8.5;
 const RADIUS = (SIZE - STROKE) / 2;
 const LENGTH = 2 * Math.PI * RADIUS;
 /** Room between two parts of the ring, round ends included. */
-const GAP = STROKE + 5;
+const GAP = STROKE + 4;
 
 export interface RingPart {
   id: string;
@@ -24,7 +24,7 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
   const length = parts.length > 1 ? Math.max(1, slot - GAP) : LENGTH;
 
   return (
-    <div className="relative size-18 shrink-0" role="img" aria-label={off && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
+    <div className="relative size-[78px] shrink-0" role="img" aria-label={off && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" fill="none" strokeWidth={STROKE} strokeLinecap="round" aria-hidden>
         {parts.length === 0 && <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} className="stroke-fill-active" />}
         {parts.map((part, i) => {
@@ -43,10 +43,10 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
         })}
       </svg>
       <span aria-hidden className="absolute inset-0 flex items-center justify-center">
-        {off && parts.length === 0 && <TreePalm className="size-8 text-ink-secondary" strokeWidth={1.5} />}
+        {off && parts.length === 0 && <TreePalm className="size-8 shrink-0 text-ink-secondary" strokeWidth={1.5} />}
         {parts.length > 0 && (
-          <span className="diri-title tabular-nums text-ink">
-            {kept}<span className="text-ink-secondary">/{parts.length}</span>
+          <span className="text-[20px] font-semibold tracking-[-0.02em] tabular-nums text-ink">
+            {kept}<span className="font-normal text-ink-muted">/{parts.length}</span>
           </span>
         )}
       </span>
@@ -54,11 +54,11 @@ function Ring({ parts, off }: { parts: RingPart[]; off: boolean }) {
   );
 }
 
-const run = (count: number, unit = 'day') => `${count} ${unit}${count === 1 ? '' : 's'}`;
+const run = (count: number) => (count === 1 ? '1 day' : `${count} days`);
 
-/** Words only where the ring cannot say it. */
 function message(parts: RingPart[], streak: Streak, showStreak: boolean, open: number): { title?: string; text?: string } {
-  const left = parts.filter((p) => !p.kept).length;
+  const kept = parts.filter((p) => p.kept).length;
+  const left = parts.length - kept;
   // What should be avoided can only be counted once the day is over
   if (left === 0 && open > 0) {
     return { title: parts.length > 0 ? 'All done, clean so far' : 'Clean so far', text: 'Finish the day tonight to count it.' };
@@ -97,19 +97,26 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn, day }: 
             <span className="diri-body block text-ink-secondary">{formatDay(day, 'MMMM d')}</span>
           </h1>
         )}
-        <div aria-live="polite">
-          {title && <p className="diri-title text-ink">{title}</p>}
-          {text && <p className="diri-body text-ink-secondary">{text}</p>}
-        </div>
+        {(title || text) && (
+          <div aria-live="polite">
+            {title && <p className="diri-subtitle text-ink">{title}</p>}
+            {text && <p className="diri-caption text-ink-secondary">{text}</p>}
+          </div>
+        )}
         {showStreak && streak.best > 0 && (
-          <p className="diri-body flex flex-wrap items-center gap-x-1.5 tabular-nums text-ink-secondary">
+          <p className="diri-caption flex flex-wrap items-center gap-x-1.5 tabular-nums text-ink-secondary">
             <Flame
-              className={cn('size-4', streak.current > 0 ? 'fill-status-waiting text-status-waiting' : 'text-ink-muted')}
+              className={cn('size-3.5', streak.current > 0 ? 'fill-status-waiting text-status-waiting' : 'text-ink-muted')}
               strokeWidth={2}
               aria-hidden
             />
             {streak.current > 0 && <span className="font-medium text-ink">{run(streak.current)}</span>}
-            {streak.best > streak.current && <span>best {streak.best}</span>}
+            {streak.best > streak.current && (
+              <>
+                {streak.current > 0 && <span aria-hidden className="text-ink-muted">·</span>}
+                <span>best {streak.best}</span>
+              </>
+            )}
           </p>
         )}
       </div>

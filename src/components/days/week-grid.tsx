@@ -62,7 +62,7 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
     <>
       <section aria-label="Day by day" className="diri-surface-2 rounded-2xl px-3 pt-3 pb-1 md:px-4">
         <div className={cn(ROW, "pb-3")}>
-          <span className="max-md:hidden" />
+          <span className="hidden md:block" />
           {week.days.map(({ key, record }) => {
             const name = (
               <span className={cn("diri-micro", key === today ? "font-medium text-ink" : "text-ink-secondary")}>{formatDay(key, "EEE")}</span>
@@ -93,7 +93,7 @@ export function WeekGrid({ week, today }: { week: Period; today: string }) {
             {week.promises.map((promise) => <PromiseRow key={promise.id} promise={promise} today={today} />)}
             {hasEnergy && (
               <li className={cn(ROW, "py-3")}>
-                <span className="diri-caption truncate text-ink-secondary max-md:sr-only">Energy</span>
+                <span className="diri-caption hidden truncate text-ink-secondary md:block">Energy</span>
                 {week.days.map(({ key, record }) => (
                   <span key={key} className="flex h-7 items-center justify-center">
                     {record?.energy ? (

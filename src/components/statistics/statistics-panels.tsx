@@ -32,7 +32,7 @@ export function PromiseRecords({ promises, empty }: { promises: PromiseStatistic
         ))}
       </ul>
       <ul className="diri-caption flex flex-wrap items-center gap-x-4 gap-y-1.5 text-ink-secondary">
-        <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-ink-secondary" />Kept</li>
+        <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 shrink-0 rounded-[3px] bg-ink-secondary" />Kept</li>
         <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ink-muted" />Missed</li>
         {promises.some((promise) => promise.notRecorded > 0) && (
           <li className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-ink-muted/60" />Missed, not logged</li>

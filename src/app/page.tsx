@@ -3,7 +3,8 @@ import { LandingPage } from '@/components/landing/landing-page';
 
 export const metadata: Metadata = {
   title: 'Identity Shifter: see what you actually did',
-  description: 'Pick one small thing, do it for a few weeks, and mark each day kept or not kept. It takes two minutes a day.',
+  description:
+    'Do less. Record it. Learn from it. Run tiny experiments, gather honest daily data in two minutes, and reassess with evidence.',
 };
 
 export default function HomePage() {
