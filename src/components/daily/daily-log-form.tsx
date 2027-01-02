@@ -9,14 +9,14 @@ import { saveDailyAuditAction, deleteDailyLogAction } from "@/actions/daily-logs
 import { PageHeader } from "@/components/layout/page";
 import { BlockerPicker } from "./blocker-picker";
 import { EnergyPicker } from "./energy-picker";
-import { WORD_CARD, WordRow } from "./word-row";
+import { WORD_CARDS, WordRow } from "./word-row";
 import { promiseLook } from "@/lib/promise-look";
 import { isAvoid } from "@/use-cases/commitments";
 import { askedOnDay } from "@/use-cases/day";
 import { isDayOff } from "@/use-cases/days-off";
 import { dayKey } from "@/lib/date-utils";
 import { DotLoader } from "@/components/motion/dot-loader";
-import { KEEP_TILES, KeepTile } from "@/components/today/keep-tile";
+import { KEEP_ROWS, KeepRow } from "@/components/today/keep-row";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -377,14 +377,14 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
           </div>
 
           {scheduledPromises.length > 0 ? (
-            <div className={cn(KEEP_TILES, "pt-1")}>
+            <div className={KEEP_ROWS}>
               {scheduledPromises.map((promise) => (
                 <Controller
                   key={promise.id}
                   control={form.control}
                   name={`promiseCompletions.${promise.id}`}
                   render={({ field }) => (
-                    <KeepTile
+                    <KeepRow
                       name={promise.text}
                       look={looks.get(promise.id)!}
                       state={field.value ? "kept" : isAvoid(promise) ? "slipped" : "open"}
@@ -393,6 +393,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
                       role="checkbox"
                       aria-checked={!!field.value}
                       onClick={() => field.onChange(!field.value)}
+                      onSwipe={isAvoid(promise) ? undefined : () => field.onChange(!field.value)}
                       className={CLEAR_OF_BARS}
                     />
                   )}
@@ -417,7 +418,7 @@ export function DailyLogForm({ activeSprint, endedSprints, initialData, targetDa
         </div>
 
         {/* Notes came before proof and noticed, and are still there on older days */}
-        <div className={WORD_CARD}>
+        <div className={WORD_CARDS}>
           <WordRow id="win" icon={Trophy} label="Win of the day" {...form.register("win")} maxLength={MAX_WIN} />
           <WordRow id="noticed" icon={Lightbulb} label="What did you notice?" {...form.register("noticed")} maxLength={280} />
           <WordRow id="proof" icon={BadgeCheck} label="What is the proof?" {...form.register("proof")} maxLength={280} />

@@ -4,7 +4,7 @@ import { AppNav } from '@/components/layout/app-nav';
 import { drag, inARow } from '@/__tests__/utils/drag';
 
 const route = vi.hoisted(() => ({ pathname: '/dashboard/statistics' }));
-vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => route.pathname, useRouter: () => ({ push: vi.fn() }) }));
 
 const scrollTo = (y: number) => act(() => {
     Object.defineProperty(window, 'scrollY', { value: y, configurable: true });

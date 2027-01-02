@@ -10,10 +10,10 @@ interface WordRowProps extends Omit<ComponentProps<'textarea'>, 'id'> {
   children?: ReactNode;
 }
 
-/** One line to write, led by its picture. Several stand together on one card. */
+/** One line to write, led by its picture, on a card of its own: the ring of the field is the edge of the card. */
 export function WordRow({ id, icon: Icon, label, className, children, ...props }: WordRowProps) {
   return (
-    <div className="flex items-start gap-1 px-2 has-[textarea:focus-visible]:rounded-2xl has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:-outline-offset-2 has-[textarea:focus-visible]:outline-(--focus-ring-solid)">
+    <div className="diri-surface-2 flex items-start gap-1 rounded-2xl px-2 transition-[border-color,box-shadow] duration-140 has-[textarea:focus-visible]:border-(--focus-ring-solid) has-[textarea:focus-visible]:shadow-[0_0_0_1px_var(--focus-ring-solid)]">
       <label htmlFor={id} className="flex h-13 w-10 shrink-0 cursor-text items-center justify-center text-ink-secondary">
         <Icon className="size-5" strokeWidth={1.75} aria-hidden />
         <span className="sr-only">{label}</span>
@@ -32,4 +32,4 @@ export function WordRow({ id, icon: Icon, label, className, children, ...props }
   );
 }
 
-export const WORD_CARD = 'diri-surface-2 divide-y divide-border overflow-hidden rounded-2xl';
+export const WORD_CARDS = 'space-y-2';

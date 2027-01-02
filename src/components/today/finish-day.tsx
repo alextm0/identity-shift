@@ -2,13 +2,13 @@
 
 import type { Tone } from '@/lib/sound/sounds';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { BadgeCheck, Lightbulb, Plus, Trophy, X } from 'lucide-react';
+import { BadgeCheck, Check, Lightbulb, Plus, Trophy, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { finishDayAction } from '@/actions/daily-logs';
 import { BlockerPicker } from '@/components/daily/blocker-picker';
 import { isWritten, type DayLine } from '@/use-cases/day-line';
 import { EnergyPicker } from '@/components/daily/energy-picker';
-import { WORD_CARD, WordRow } from '@/components/daily/word-row';
+import { WORD_CARDS, WordRow } from '@/components/daily/word-row';
 import { DotLoader } from '@/components/motion/dot-loader';
 import { Button } from '@/components/ui/button';
 import { playSound, prepareSound } from '@/lib/sound/player';
@@ -28,6 +28,8 @@ interface FinishDayProps {
   onFinished?: () => void;
   /** "Wednesday, December 23" */
   dateName?: string;
+  /** The drawing beside the heading. */
+  aside?: ReactNode;
   /** What stands between the heading and the questions. */
   children?: ReactNode;
 }
@@ -35,7 +37,7 @@ interface FinishDayProps {
 export type { DayLine };
 
 /** The whole end of the day: energy, the win, one line and the proof. */
-export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone = 'none', onFinished, dateName, children }: FinishDayProps) {
+export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone = 'none', onFinished, dateName, aside, children }: FinishDayProps) {
   const id = useId();
   const mod = useModKey();
   const [saved, setSaved] = useState(initial);
@@ -103,16 +105,27 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
         void finish();
       }}
     >
-      <div>
-        <h1 id={`${id}-title`} className="diri-display text-ink">{finished ? 'Today is finished' : 'Finish the day'}</h1>
-        {dateName && <p className="diri-body mt-0.5 text-ink-secondary">{dateName}</p>}
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            {/* "Wednesday, December 23": the weekday is the title, as on Today */}
+            <h1 id={`${id}-title`} className="diri-display text-ink">{dateName?.split(', ')[0] ?? 'Today'}</h1>
+            {finished && (
+              <span role="img" aria-label="Finished" className="flex size-6 items-center justify-center rounded-full bg-status-active text-status-active-fg">
+                <Check className="size-3.5" strokeWidth={3.5} aria-hidden />
+              </span>
+            )}
+          </div>
+          {dateName && <p className="diri-body mt-0.5 text-ink-secondary">{dateName.split(', ')[1]}</p>}
+        </div>
+        {aside}
       </div>
       {children}
       <div className="space-y-3">
         <h2 id={`${id}-energy`} className="diri-title text-ink">Energy</h2>
         <EnergyPicker labelledBy={`${id}-energy`} value={energy} onChange={setEnergy} />
       </div>
-      <div className={WORD_CARD}>
+      <div className={WORD_CARDS}>
         <WordRow
           id={`${id}-win`}
           icon={Trophy}
@@ -154,9 +167,9 @@ export function FinishDay({ day, saved: initial, open = 0, unkept = false, tone 
           <button
             type="button"
             onClick={() => setWithProof(true)}
-            className="diri-body flex h-13 w-full items-center gap-2 px-2 text-left text-ink-secondary transition-colors duration-140 hover:bg-fill-hover hover:text-ink focus-visible:-outline-offset-2"
+            className="diri-body diri-focus flex h-11 items-center gap-2 rounded-full px-4 text-ink-secondary transition-colors duration-140 hover:bg-fill-hover hover:text-ink"
           >
-            <span aria-hidden className="flex w-10 justify-center"><Plus className="size-5" strokeWidth={1.75} /></span>
+            <Plus className="size-4" strokeWidth={1.75} aria-hidden />
             Add proof
           </button>
         )}
