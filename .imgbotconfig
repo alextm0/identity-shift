@@ -1,0 +1,14 @@
+{
+  "schedule": "weekly",
+  "aggressiveCompression": "false",
+  "ignoredFiles": [
+    ".github/pr-images/**",
+    ".next/**",
+    "node_modules/**",
+    "e2e/**",
+    "playwright-report/**",
+    "test-results/**",
+    ".video-work/**"
+  ],
+  "minKBReduced": 1
+}

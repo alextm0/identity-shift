@@ -1,0 +1,54 @@
+name: Bug report
+description: Report something that broke or behaved unexpectedly.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If this is a security issue, report it privately at https://github.com/alextm0/identity-shift/security/advisories/new instead of opening a public issue.
+
+        Remove personal journal notes, promises, emails, and session cookies from any text or screenshots before submitting.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe the actual behavior and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to see the bug again.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include phone or desktop, OS version, and browser or installed PWA.
+      placeholder: |
+        Device:
+        OS:
+        Browser or PWA:
+    validations:
+      required: true
+  - type: input
+    id: support-id
+    attributes:
+      label: Support ID
+      description: Optional. Copy the Support ID shown in Settings, if available.
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or console errors
+      description: Optional. Redact personal notes, promises, emails, and cookies.
+    validations:
+      required: false

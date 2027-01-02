@@ -9,19 +9,25 @@
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "typecheck": "tsc --noEmit",
+    "typecheck:all": "tsc -p tsconfig.typecheck.json --noEmit",
+    "check:invariants": "node scripts/check-invariants.mjs",
+    "check:invariants:test": "node --test scripts/__tests__/check-invariants.test.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
     "test": "vitest",
+    "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:smoke": "playwright test e2e/smoke.spec.ts --project=smoke-desktop --project=smoke-mobile",
+    "verify": "npm run typecheck && npm run typecheck:all && npm run lint && npm run check:invariants && npm run check:invariants:test && npm run test:run && npm run build && npm run check:bundle",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --fix",
-      "bash -c 'npx tsc --noEmit'"
+      "eslint --fix"
     ],
-    "*.{js,jsx,json,md}": [
+    "*.{js,jsx,mjs}": [
       "eslint --fix"
     ]
   },

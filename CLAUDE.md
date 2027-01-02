@@ -56,6 +56,12 @@ The look is inspired by [Diri](https://github.com/cristicretu/diri), which is AG
 
 ## Checks
 
-`npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`. If types fail inside `.next/types`, delete that folder and run `npx next typegen`.
+`npm run verify` runs `typecheck`, `typecheck:all`, `lint`, `check:invariants`, `check:invariants:test`, `test -- --run`, `build`, and `check:bundle`. `npm run test:smoke` runs the unauthenticated Playwright smoke suite. If types fail inside `.next/types`, delete that folder and run `npx next typegen`.
+
+## Workflow & repo hygiene
+
+- Operational skills live under `.claude/skills/`: `changelog/SKILL.md`, `release/SKILL.md`, and `triage-feedback/SKILL.md`.
+- Attach PR screenshots and recordings with `gh pr create --attach` / `gh pr edit --attach` (or a shared `pr-images` branch). Do not add new files under `.github/pr-images/` on `main`.
+- Add production dependencies only when they materially reduce risk; explain the tradeoff in the PR.
 
 Merging to `main` deploys to production.

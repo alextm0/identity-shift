@@ -1,0 +1,32 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next",
+    "src/__tests__/integration/actions/daily-logs.test.ts",
+    "src/__tests__/integration/actions/planning.test.ts",
+    "src/__tests__/integration/actions/sprints.test.ts",
+    "src/__tests__/integration/actions/yearly-reviews.test.ts",
+    "src/__tests__/unit/components/account/days-off.test.tsx",
+    "src/__tests__/unit/components/experiments/experiments.test.tsx",
+    "src/__tests__/unit/components/promises/promise-sheet.test.tsx",
+    "src/__tests__/unit/components/today/board.test.tsx",
+    "src/__tests__/unit/components/today/card-swipe.test.tsx",
+    "src/__tests__/unit/components/today/day-form.test.tsx",
+    "src/__tests__/unit/components/today/finish-screen.test.tsx",
+    "src/__tests__/unit/components/today/look-preview.test.tsx",
+    "src/__tests__/unit/components/today/sounds.test.tsx",
+    "src/__tests__/unit/lib/rate-limit.test.ts",
+    "src/__tests__/unit/lib/theme/harmony.test.ts",
+    "src/__tests__/unit/use-cases/archive.test.ts",
+    "src/__tests__/unit/use-cases/year.test.ts"
+  ]
+}
