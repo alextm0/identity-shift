@@ -11,8 +11,7 @@ import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import { PROMISE_COLORS, type PromiseColor, type PromiseIconName } from '@/lib/promise-look';
 import { playSound } from '@/lib/sound/player';
 import { DEFAULT_TONES } from '@/lib/sound/sounds';
-import { selectActiveThemeId, selectResolvedMode, useThemeStore } from '@/lib/theme/use-theme-store';
-import type { ThemePresetId } from '@/lib/theme/types';
+import { selectResolvedMode, useThemeStore } from '@/lib/theme/use-theme-store';
 import type { PromiseDay } from '@/use-cases/promise-days';
 import { cn } from '@/lib/utils';
 
@@ -71,13 +70,6 @@ const INITIAL_PROMISES: DemoPromise[] = [
   },
 ];
 
-const THEME_SWATCHES: { id: ThemePresetId; label: string; dot: string }[] = [
-  { id: 'dusk', label: 'Dusk', dot: '#A78BFA' },
-  { id: 'neutral', label: 'Neutral', dot: '#8E8E93' },
-  { id: 'rose-pine', label: 'Rosé Pine', dot: '#EBBCBA' },
-  { id: 'tokyo-night', label: 'Tokyo', dot: '#7AA2F7' },
-];
-
 function buildDays(indices: number[], keptToday: boolean): PromiseDay[] {
   const set = new Set(keptToday ? [...indices, 19] : indices.filter((n) => n !== 19));
   return Array.from({ length: 28 }, (_, i) => {
@@ -100,9 +92,7 @@ export function InteractiveToday() {
   );
   const [burst, setBurst] = useState<{ id: string; colors: PromiseColor[] } | null>(null);
   const [soundOn, setSoundOn] = useState(true);
-  const preset = useThemeStore(selectActiveThemeId);
   const mode = useThemeStore(selectResolvedMode);
-  const selectPreset = useThemeStore((s) => s.selectPreset);
   const toggleMode = useThemeStore((s) => s.toggleMode);
 
   const keptCount = INITIAL_PROMISES.filter((p) => keptMap[p.id]).length;
@@ -201,11 +191,11 @@ export function InteractiveToday() {
                     <PromiseIcon name={p.icon} className="size-4.5" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className={cn('text-[15px] leading-snug font-semibold tracking-[-0.01em] truncate', kept ? 'text-white' : 'text-ink')}>
+                    <p className={cn('text-[15px] leading-snug font-semibold tracking-[-0.01em] text-pretty', kept ? 'text-white' : 'text-ink')}>
                       {p.label}
                     </p>
-                    <p className={cn('diri-caption mt-0.5 flex items-center gap-1.5 tabular-nums', kept ? 'text-white/90' : 'text-ink-secondary')}>
-                      <span className="truncate">{p.cue}</span>
+                    <p className={cn('diri-caption mt-0.5 flex flex-wrap items-center gap-x-1.5 tabular-nums', kept ? 'text-white/90' : 'text-ink-secondary')}>
+                      <span>{p.cue}</span>
                       <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
                       <span>{weekKept}/{p.targetWeek}</span>
                       <span aria-hidden className={kept ? 'text-white/50' : 'text-ink-muted'}>·</span>
@@ -237,7 +227,7 @@ export function InteractiveToday() {
                     )}
                   </button>
                 </div>
-                <PromiseDays label={p.label} days={days} filled={kept} trimFuture />
+                <PromiseDays label={p.label} days={days} filled={kept} trimFuture weeks={2} />
               </motion.li>
             );
           })}
@@ -246,26 +236,7 @@ export function InteractiveToday() {
 
       {/* Live theme + sound + reset control bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-1" role="group" aria-label="Try a theme">
-          {THEME_SWATCHES.map((s) => {
-            const active = preset === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={s.label}
-                aria-pressed={active}
-                onClick={() => selectPreset(s.id)}
-                className={cn(
-                  'diri-focus diri-caption inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-2.5 transition-colors duration-140 max-md:h-11 max-md:min-w-11',
-                  active ? 'bg-fill-active text-ink font-medium' : 'text-ink-muted hover:bg-fill-hover hover:text-ink'
-                )}
-              >
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: s.dot }} aria-hidden />
-                <span className="max-sm:hidden">{s.label}</span>
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

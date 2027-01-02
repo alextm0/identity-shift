@@ -69,18 +69,18 @@ function dated(state: PromiseDay["state"], filled?: boolean) {
 }
 
 /** The last five weeks up to this one, so that a long experiment stays short on Today. */
-function lastWeeks(days: PromiseDay[], lead: number) {
+function lastWeeks(days: PromiseDay[], lead: number, weeks: number) {
   const now = days.findLastIndex((d) => d.state !== "future");
   const end = Math.ceil((lead + Math.max(0, now) + 1) / 7) * 7 - lead;
-  return days.slice(Math.max(0, end - 35), Math.min(days.length, end));
+  return days.slice(Math.max(0, end - weeks * 7), Math.min(days.length, end));
 }
 
 /** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. A finger reads them. */
-export function PromiseDays({ label, days, filled, marked, trimFuture }: PromiseDaysProps & { trimFuture?: boolean }) {
+export function PromiseDays({ label, days, filled, marked, trimFuture, weeks = 5 }: PromiseDaysProps & { trimFuture?: boolean; weeks?: number }) {
   const widgets = useWidgets();
   // Monday first, so that a column of the calendar is one weekday
   const lead = widgets && days.length ? (new Date(`${days[0].key}T00:00:00`).getDay() + 6) % 7 : 0;
-  const trimmed = !trimFuture ? days : widgets ? lastWeeks(days, lead) : trimFutureRows(days);
+  const trimmed = !trimFuture ? days : widgets ? lastWeeks(days, lead, weeks) : trimFutureRows(days);
   const visibleDays = trimmed;
   const firstColumn = widgets && visibleDays.length ? (new Date(`${visibleDays[0].key}T00:00:00`).getDay() + 6) % 7 + 1 : 1;
   const looks = filled ? ON_FILL : ON_SURFACE;

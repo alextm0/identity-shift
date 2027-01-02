@@ -32,14 +32,15 @@ export function ManifestoSection() {
         </Link>
       </Reveal>
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {PRINCIPLES.map((idea, index) => (
           <li key={idea.id}>
-            <Reveal delay={index * 0.04} className="diri-surface-2 flex h-full flex-col gap-5 rounded-2xl border border-border p-5">
-              <PrincipleArt id={idea.id} />
+            <Reveal delay={index * 0.04} className="diri-surface-2 flex h-full flex-col gap-3 rounded-2xl border border-border p-4 sm:gap-5 sm:p-5">
+              {/* Drawn for a wider card than half a phone */}
+              <div className="max-sm:[zoom:0.68]"><PrincipleArt id={idea.id} /></div>
               <div>
-                <h3 className="diri-title text-ink">{idea.title}</h3>
-                <p className="diri-body mt-1.5 text-pretty text-ink-secondary">{idea.text}</p>
+                <h3 className="diri-body font-semibold text-ink sm:diri-title">{idea.title}</h3>
+                <p className="diri-body mt-1.5 text-pretty text-ink-secondary max-sm:sr-only">{idea.text}</p>
               </div>
             </Reveal>
           </li>

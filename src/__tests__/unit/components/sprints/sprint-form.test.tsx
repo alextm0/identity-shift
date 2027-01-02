@@ -37,7 +37,6 @@ async function open(edited = sprint) {
     await user.click(screen.getByRole('button', { name: 'Edit' }));
     return user;
 }
-const next = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Next' }));
 
 describe('an experiment asked for by its address', () => {
     it('opens its form at once', async () => {
@@ -54,9 +53,7 @@ describe('editing an experiment', () => {
     it('leaves archived promises out, without asking about their record', async () => {
         const [goal] = sprint.goals;
         const user = await open({ ...sprint, goals: [{ ...goal, promises: [goal.promises[0], { ...goal.promises[1], archivedOn: '2026-12-20' }] }] });
-        await next(user);
         expect(await screen.findByText('1 of 3 promises')).toBeInTheDocument();
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalled());
         expect(savedPromises().map((p) => p.id)).toEqual([READ]);
@@ -64,9 +61,7 @@ describe('editing an experiment', () => {
 
     it('asks before a removed promise takes its record with it', async () => {
         const user = await open();
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Remove promise 2' }));
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
 
         expect(await screen.findByRole('dialog', { name: 'Delete this promise and its record?' })).toHaveTextContent('“Gym”');
@@ -82,9 +77,7 @@ describe('editing an experiment', () => {
         const goal = screen.getByRole('checkbox', { name: /Finish the thesis/ });
         await user.click(goal);
         await user.click(goal);
-        await next(user);
         await screen.findByRole('button', { name: 'Remove promise 2' });
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         expect(savedPromises().map((p) => p.id)).toEqual([READ, GYM]);
@@ -92,13 +85,11 @@ describe('editing an experiment', () => {
 
     it('saves a promise that went from daily to weekly and back', async () => {
         const user = await open();
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Change promise 1' }));
         await user.click(screen.getByRole('button', { name: /Which days/ }));
         await user.click(await screen.findByRole('radio', { name: 'Per week' }));
         await screen.findByRole('radio', { name: '3×' });
         await user.click(screen.getByRole('radio', { name: 'Every day' }));
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         expect(savedPromises()[0]).toMatchObject({ type: 'daily', weeklyTarget: undefined });
@@ -106,12 +97,10 @@ describe('editing an experiment', () => {
 
     it('turns something to do into something to avoid, with a moment and a place', async () => {
         const user = await open();
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Change promise 2' }));
         await user.click(screen.getByRole('radio', { name: 'Avoid it' }));
         await user.click(screen.getByRole('button', { name: /When and where/ }));
         await user.type(await screen.findByRole('textbox', { name: 'When and where' }), 'After lunch');
-        await next(user);
         await user.click(await screen.findByRole('button', { name: 'Save' }));
         await waitFor(() => expect(updateSprintAction).toHaveBeenCalledOnce());
         // Three times a week makes no sense for something to avoid
@@ -121,7 +110,6 @@ describe('editing an experiment', () => {
 
     it('stops at three promises over all goals together', async () => {
         const user = await open();
-        await next(user);
         expect(await screen.findByText('2 of 3 promises')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Add a promise' }));
         expect(await screen.findByText('3 of 3 promises')).toBeInTheDocument();

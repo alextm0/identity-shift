@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Page } from '@/components/layout/page';
+import { LookProvider } from '@/components/look/look-provider';
 import { Button } from '@/components/ui/button';
 import { RHYTHM } from '@/lib/content/manifesto';
 import { FilmShowcase } from './film-showcase';
@@ -48,6 +49,7 @@ export async function LandingPage() {
   );
 
   return (
+    <LookProvider initial="widgets">
     <div className="diri-glow px-4 pt-3 pb-20 sm:px-6 md:px-10 md:pt-5 md:pb-28">
       <Page width="wide">
         <PublicHeader>
@@ -73,7 +75,7 @@ export async function LandingPage() {
           )}
         </PublicHeader>
 
-        <main className="space-y-20 md:space-y-28">
+        <main className="space-y-14 md:space-y-28">
           {/* 1. Hero: restrained headline + live, interactive Today board */}
           <section className={`${columns} gap-y-10 md:pt-6`}>
             <div className="lg:pt-10">
@@ -91,7 +93,7 @@ export async function LandingPage() {
                 </Button>
               </div>
               <p className="diri-caption mt-6 max-w-sm text-ink-muted">
-                Try the board: tap a promise, scrub a row of days, or switch themes.
+                Try it: tap a promise.
               </p>
             </div>
             <InteractiveToday />
@@ -102,11 +104,11 @@ export async function LandingPage() {
             <section className="space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="diri-title text-ink">In motion</h2>
-                <p className="diri-caption text-ink-secondary">
+                <p className="diri-caption text-ink-secondary max-md:hidden">
                   Built for one hand on a phone, with keyboard shortcuts on desktop.
                 </p>
               </div>
-              <FilmShowcase src="/videos/demo-wide.mp4" poster="/videos/demo-poster.png" />
+              <FilmShowcase src="/videos/demo-wide.mp4" tall="/videos/demo-tall.mp4" poster="/videos/demo-poster.png" />
             </section>
           </Reveal>
 
@@ -138,7 +140,7 @@ export async function LandingPage() {
           <ManifestoSection />
 
           {/* 6. Experiment cadence — configurable from 2 weeks to 100-day challenges */}
-          <Reveal>
+          <Reveal className="max-md:hidden">
             <Part
               title="Short experiments, or a 100-day quest"
               text="Run a 2–8 week experiment, a 12-week quarterly quest, or a 100-day challenge. When it ends, decide: persist, pause, or pivot."
@@ -167,5 +169,6 @@ export async function LandingPage() {
         </main>
       </Page>
     </div>
+    </LookProvider>
   );
 }

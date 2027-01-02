@@ -21,11 +21,13 @@ const CHAPTERS: Chapter[] = [
 
 interface FilmShowcaseProps {
   src: string;
+  /** For a phone: the same film, cut upright. */
+  tall: string;
   poster?: string;
 }
 
 /** Studio product film in a quiet frame: muted loop by default, with chapter jumps and tactile foley audio toggle. */
-export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
+export function FilmShowcase({ src, tall, poster }: FilmShowcaseProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
@@ -77,7 +79,6 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
       <div className="diri-shadow-2 group relative overflow-hidden rounded-[22px] border border-border-strong bg-surface-0">
         <video
           ref={videoRef}
-          src={src}
           poster={poster}
           autoPlay
           loop
@@ -87,8 +88,12 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
-          className="block aspect-video w-full object-cover"
-        />
+          className="block aspect-[3/4] w-full object-cover object-[60%_50%] md:aspect-video md:object-center"
+        >
+          {/* The wide film's words are too small to read on a phone, which gets the phone in it alone */}
+          <source src={tall} media="(max-width: 767px)" type="video/mp4" />
+          <source src={src} type="video/mp4" />
+        </video>
         {/* No words here: the film draws its own captions in this corner. */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-end p-4 max-sm:p-2">
           <div className="pointer-events-auto flex items-center gap-1.5">
@@ -116,7 +121,7 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
       <div
         role="group"
         aria-label="Film chapters"
-        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="grid grid-cols-4 gap-1.5 sm:gap-2"
       >
         {CHAPTERS.map((chapter) => {
           const active = activeId === chapter.id;
@@ -127,17 +132,17 @@ export function FilmShowcase({ src, poster }: FilmShowcaseProps) {
               aria-pressed={active}
               onClick={() => jumpTo(chapter)}
               className={cn(
-                'diri-focus flex min-h-11 flex-col items-start justify-center rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-140 ease-diri',
+                'diri-focus flex min-h-11 min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center sm:items-start sm:px-3.5 sm:py-2.5 sm:text-left transition-colors duration-140 ease-diri',
                 active
                   ? 'border-border-strong bg-fill-active text-ink'
                   : 'border-border bg-surface-1 text-ink-secondary hover:bg-fill-hover hover:text-ink'
               )}
             >
-              <span className="flex w-full items-baseline justify-between gap-2">
-                <span className="diri-body font-medium text-ink">{chapter.label}</span>
-                <span className="font-mono text-[11px] tabular-nums text-ink-muted">{chapter.display}</span>
+              <span className="flex items-baseline justify-between gap-2 sm:w-full">
+                <span className="diri-caption font-medium text-ink sm:diri-body">{chapter.label}</span>
+                <span className="font-mono text-[11px] tabular-nums text-ink-muted max-sm:hidden">{chapter.display}</span>
               </span>
-              <span className="diri-caption mt-0.5 text-ink-muted">{chapter.sub}</span>
+              <span className="diri-caption mt-0.5 text-ink-muted max-sm:hidden">{chapter.sub}</span>
             </button>
           );
         })}
