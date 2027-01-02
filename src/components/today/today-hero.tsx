@@ -1,4 +1,8 @@
+'use client';
+
 import { Flame, TreePalm } from 'lucide-react';
+import { useWidgets } from '@/components/look/look-provider';
+import { Segments } from '@/components/look/segments';
 import type { PromiseColor } from '@/lib/promise-look';
 import { formatDay } from '@/lib/date-utils';
 import { cn } from '@/lib/utils';
@@ -88,6 +92,43 @@ export function TodayHero({ parts, streak, showStreak, open = 0, backOn, day }: 
   const { title, text } = backOn
     ? { title: 'Day off', text: `Until ${formatDay(backOn, 'EEEE, MMMM d')}` }
     : message(parts, streak, showStreak, open);
+  const widgets = useWidgets();
+  if (widgets) {
+    const kept = parts.filter((p) => p.kept).length;
+    const words = title && <p className="diri-subtitle text-ink">{title}</p>;
+    return (
+      <section aria-label="Today so far" className="space-y-3">
+        <div className="flex items-end justify-between gap-4 px-1">
+          {day ? (
+            <h1 className="min-w-0 text-ink">
+              <span className="diri-display block">{formatDay(day, 'EEEE')}</span>
+              <span className="diri-body block text-ink-secondary">{formatDay(day, 'MMMM d')}</span>
+            </h1>
+          ) : <span />}
+          {showStreak && streak.best > 0 && (
+            <p className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-[44px] leading-none font-bold tracking-tight text-ink">{streak.current}</span>
+              <span className="diri-caption text-ink-secondary">{streak.current === 1 ? 'day' : 'days'}<br />best {streak.best}</span>
+            </p>
+          )}
+        </div>
+        <div className="diri-surface-2 rounded-2xl p-5">
+          <div className="flex items-center gap-4" role="img" aria-label={backOn && parts.length === 0 ? 'Day off' : `${kept} of ${parts.length} kept today`}>
+            {backOn && parts.length === 0 ? <TreePalm className="size-10 text-ink-secondary" strokeWidth={1.5} aria-hidden /> : (
+              <span aria-hidden className="text-[44px] leading-none font-bold tracking-tight tabular-nums text-ink">
+                {kept}<span className="text-ink-muted">/{parts.length}</span>
+              </span>
+            )}
+            <Segments parts={parts} className="flex-1" />
+          </div>
+          <div aria-live="polite" className={cn((title || text) && 'mt-3')}>
+            {words}
+            {text && <p className="diri-caption text-ink-secondary">{text}</p>}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section aria-label="Today so far" className="flex items-center justify-between gap-4">
       <div className="min-w-0 space-y-1">

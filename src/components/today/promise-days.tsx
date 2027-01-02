@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
+import { useWidgets } from "@/components/look/look-provider";
 import { useScrub } from "@/components/motion/use-scrub";
 import type { PromiseDay } from "@/use-cases/promise-days";
 import type { PromiseWeekBar } from "@/use-cases/today";
@@ -56,9 +57,32 @@ function trimFutureRows(days: PromiseDay[], cols = 14): PromiseDay[] {
   return days.slice(0, Math.min(days.length, keepRows * cols));
 }
 
+const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/** A day of the calendar with its date in it. */
+function dated(state: PromiseDay["state"], filled?: boolean) {
+  if (state === "kept") return filled ? "bg-white text-hue-fill" : "bg-hue-fill text-white";
+  if (state === "today") return filled ? "border-2 border-white text-white" : "border-2 border-ink text-ink";
+  if (state === "missed") return filled ? "bg-white/20 text-white" : "bg-fill-active text-ink-secondary";
+  if (state === "unknown") return filled ? "border border-dashed border-white/50 text-white" : "border border-dashed border-ink-muted/60 text-ink-secondary";
+  return filled ? "text-white/60" : "text-ink-muted";
+}
+
+/** The last five weeks up to this one, so that a long experiment stays short on Today. */
+function lastWeeks(days: PromiseDay[], lead: number) {
+  const now = days.findLastIndex((d) => d.state !== "future");
+  const end = Math.ceil((lead + Math.max(0, now) + 1) / 7) * 7 - lead;
+  return days.slice(Math.max(0, end - 35), Math.min(days.length, end));
+}
+
 /** One square per day, oldest first: filled when the promise was kept, an outline when it was missed. A finger reads them. */
 export function PromiseDays({ label, days, filled, marked, trimFuture }: PromiseDaysProps & { trimFuture?: boolean }) {
-  const visibleDays = trimFuture ? trimFutureRows(days) : days;
+  const widgets = useWidgets();
+  // Monday first, so that a column of the calendar is one weekday
+  const lead = widgets && days.length ? (new Date(`${days[0].key}T00:00:00`).getDay() + 6) % 7 : 0;
+  const trimmed = !trimFuture ? days : widgets ? lastWeeks(days, lead) : trimFutureRows(days);
+  const visibleDays = trimmed;
+  const firstColumn = widgets && visibleDays.length ? (new Date(`${visibleDays[0].key}T00:00:00`).getDay() + 6) % 7 + 1 : 1;
   const looks = filled ? ON_FILL : ON_SURFACE;
   const [read, setRead] = useState<number | null>(null);
   const under = useRef<number | null>(null);
@@ -66,7 +90,7 @@ export function PromiseDays({ label, days, filled, marked, trimFuture }: Promise
   useEffect(() => () => clearTimeout(fade.current), []);
 
   const nameAt = (x: number, y: number, grid: Element) => {
-    const next = indexAt(x, y, [...grid.children].map((square) => square.getBoundingClientRect()));
+    const next = indexAt(x, y, [...grid.querySelectorAll("[data-day]")].map((square) => square.getBoundingClientRect()));
     if (next !== under.current && under.current !== null) tick();
     under.current = next;
     setRead(next);
@@ -91,16 +115,34 @@ export function PromiseDays({ label, days, filled, marked, trimFuture }: Promise
           nameAt(event.clientX, event.clientY, event.currentTarget);
           letGo();
         }}
-        className="grid touch-pan-y touch-pinch-zoom select-none grid-cols-14 gap-1 sm:grid-cols-28"
+        className={cn("grid touch-pan-y touch-pinch-zoom select-none", widgets ? "mx-auto max-w-sm grid-cols-7 justify-items-center gap-y-1.5" : "grid-cols-14 gap-1 sm:grid-cols-28")}
       >
+        {widgets && WEEKDAYS.map((name, i) => <span key={i} className={cn("diri-micro font-semibold", filled ? "text-white/75" : "text-ink-muted")}>{name}</span>)}
         {visibleDays.map((day, i) => (
           <span
             key={day.key}
+            data-day
             title={day.key}
-            className={cn("aspect-square rounded-[4px] transition-[background-color,scale] duration-140", looks[day.state], (day.state === "missed" || day.state === "unknown") && marked?.has(day.key) && MARKED, i === read && "scale-135")}
-          />
+            style={widgets && i === 0 ? { gridColumnStart: firstColumn } : undefined}
+            className={cn(
+              "transition-[background-color,scale] duration-140",
+              widgets ? "diri-caption flex size-8.5 items-center justify-center rounded-full font-semibold tabular-nums" : "aspect-square rounded-[4px]",
+              widgets ? dated(day.state, filled) : looks[day.state],
+              (day.state === "missed" || day.state === "unknown") && marked?.has(day.key) && MARKED,
+              i === read && "scale-135"
+            )}
+          >
+            {widgets && Number(day.key.slice(8))}
+          </span>
         ))}
       </div>
+      {widgets && (
+        <p aria-hidden className={cn("diri-caption mt-3 tabular-nums", filled ? "text-white" : "text-ink-secondary")}>
+          <span className={cn("diri-body font-bold", !filled && "text-ink")}>{days.filter((d) => d.state === "kept").length}</span>
+          {" of "}
+          {days.filter((d) => d.state === "kept" || d.state === "missed" || d.state === "unknown").length} days kept
+        </p>
+      )}
       {day && (
         <p aria-hidden className="diri-caption diri-surface-3 diri-shadow-2 pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 rounded-full px-3 py-1 whitespace-nowrap text-ink tabular-nums">
           {format(new Date(`${day.key}T00:00:00`), "EEE d MMM")}, {WORDS[day.state]}
@@ -113,6 +155,7 @@ export function PromiseDays({ label, days, filled, marked, trimFuture }: Promise
 /** Monday to Sunday, one circle per day. */
 export function PromiseWeek({ label, days, filled }: PromiseDaysProps) {
   const looks = filled ? ON_FILL : ON_SURFACE;
+  const widgets = useWidgets();
   return (
     <div role="img" aria-label={`This week, ${summary(label, days)}`} className="grid grid-cols-7">
       {days.map((day) => (
@@ -120,7 +163,9 @@ export function PromiseWeek({ label, days, filled }: PromiseDaysProps) {
           <span className={cn("diri-micro", filled ? "text-white" : "text-ink-secondary")}>
             {format(new Date(`${day.key}T00:00:00`), "EEEEE")}
           </span>
-          <span className={cn("size-6 rounded-full transition-colors duration-180", looks[day.state])} />
+          {widgets ? (
+            <span className={cn("diri-caption flex size-9 items-center justify-center rounded-full font-semibold tabular-nums", dated(day.state, filled))}>{Number(day.key.slice(8))}</span>
+          ) : <span className={cn("size-6 rounded-full transition-colors duration-180", looks[day.state])} />}
         </span>
       ))}
     </div>

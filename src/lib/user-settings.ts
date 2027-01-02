@@ -26,6 +26,8 @@ export const UserSettingsSchema = z.object({
   finishFrom: z.number().int().min(FINISH_HOURS[0]).max(23),
   /** Chosen once for all cards. Each promise has its own choice now, and this only stands in for one that was never made. */
   view: z.enum(PROMISE_VIEWS),
+  /** "widgets" is the look of January 2027, "dusk" the same on a dusk sky. The one before them stays as "classic". */
+  look: z.enum(["widgets", "dusk", "classic"]),
   showStreaks: z.boolean(),
   showLapses: z.boolean(),
   /** Was `showGoals`, on for everyone. A new name, because saving any setting stores them all, and the old choice was nobody's. */
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   dayStartsAt: 0,
   finishFrom: 19,
   view: "days",
+  look: "widgets",
   showStreaks: true,
   showLapses: true,
   goalOnCard: false,

@@ -3,6 +3,7 @@
 import { useRef, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Ellipsis, Flame, Plus, Undo2 } from 'lucide-react';
+import { useWidgets } from '@/components/look/look-provider';
 import { SPRING_MODAL_OPEN, SPRING_SHEET } from '@/lib/motion/springs';
 import type { PromiseColor, PromiseLook } from '@/lib/promise-look';
 import type { UserSettings } from '@/lib/user-settings';
@@ -134,6 +135,7 @@ interface PromiseCardProps {
 /** One promise in its own colour. The whole card fills with it once it is kept. */
 export function PromiseCard({ card, settings, showExperiment, burst, onToggle, onAmount, onAdd, onTimer, timeLeft, shortcut, onOpen }: PromiseCardProps) {
   const button = useRef<HTMLButtonElement>(null);
+  const widgets = useWidgets();
   const kept = card.keptToday;
   const quiet = kept ? 'text-white' : 'text-ink-secondary';
   const note = settings.showLapses ? lapse(card) : null;
@@ -167,7 +169,13 @@ export function PromiseCard({ card, settings, showExperiment, burst, onToggle, o
           run: toggle,
           className: kept ? 'bg-fill-active text-ink' : 'bg-hue-fill text-white',
         }}
-        left={{ label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
+        // Widgets: a swipe to either side keeps it, and a tap opens the details
+        left={widgets && !avoid ? {
+          label: kept ? 'Take back' : 'Keep',
+          icon: kept ? Undo2 : Check,
+          run: toggle,
+          className: kept ? 'bg-fill-active text-ink' : 'bg-hue-fill text-white',
+        } : { label: 'Details', icon: Ellipsis, run: onOpen, className: 'bg-fill-active text-ink' }}
         className={cn(
           'cursor-pointer space-y-3.5 rounded-2xl border p-4 transition-colors duration-280 ease-diri',
           kept ? 'border-transparent bg-hue-fill text-white' : 'diri-hue-card'

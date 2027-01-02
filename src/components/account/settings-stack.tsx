@@ -40,7 +40,7 @@ const PAGES: Record<string, { title: string; body: (data: SettingsData) => React
 const EDGE = 24;
 
 /** Covers the padding of the shell, so that a page sliding in hides the one below. */
-const PANEL = '-mx-4 -mt-6 min-h-[calc(100svh-var(--tabs-h)-2.25rem)] bg-surface-1 diri-glow px-4 pt-6 outline-none sm:-mx-6 sm:px-6 md:-mx-10 md:-mt-10 md:rounded-2xl md:min-h-[calc(100svh-3.5rem-2px)] md:px-10 md:pt-10';
+const PANEL = 'diri-panel -mx-4 -mt-6 min-h-[calc(100svh-var(--tabs-h)-2.25rem)] bg-surface-1 diri-glow px-4 pt-6 outline-none sm:-mx-6 sm:px-6 md:-mx-10 md:-mt-10 md:rounded-2xl md:min-h-[calc(100svh-3.5rem-2px)] md:px-10 md:pt-10';
 const COLUMN = 'mx-auto w-full max-w-2xl space-y-8';
 
 const FRONT = { x: 0, opacity: 1, display: 'block' };

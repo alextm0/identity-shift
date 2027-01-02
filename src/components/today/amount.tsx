@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Timer } from 'lucide-react';
+import { useWidgets } from '@/components/look/look-provider';
 import { useScrub } from '@/components/motion/use-scrub';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,9 +28,13 @@ interface AmountProps {
   timeLeft?: string;
 }
 
+/** The ticks of the ruler, less one. */
+const RULER = 30;
+
 /** How far a counted promise is today, with a button or two to add to it. */
 export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft }: AmountProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const widgets = useWidgets();
   // Kept is all of it, also when another screen kept it without a number, so adding more never takes it back
   const done = kept ? Math.max(card.amountToday ?? 0, target) : card.amountToday ?? 0;
   const unit = card.unit ?? '';
@@ -90,7 +95,13 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
   return (
     <div className="space-y-2.5">
       {/* Takes the room of the bar, and is taller than it, so that a finger can find it */}
-      <div className="relative h-2">
+      {widgets && (
+        <p aria-hidden className="flex items-baseline gap-2 tabular-nums">
+          <span className="text-[44px] leading-none font-bold tracking-tight">{shown}</span>
+          <span className={cn('diri-caption', kept ? 'text-white' : 'text-ink-secondary')}>of {target} {unit}</span>
+        </p>
+      )}
+      <div className={cn('relative', widgets ? 'h-11' : 'h-2')}>
         <div
           role="slider"
           tabIndex={0}
@@ -102,8 +113,25 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
           aria-valuetext={`${shown} of ${target} ${unit}`}
           {...slide}
           onKeyDown={onKeyDown}
-          className="diri-focus absolute inset-x-0 -top-4.5 flex h-11 cursor-ew-resize touch-pan-y touch-pinch-zoom items-center rounded-lg select-none"
+          className={cn('diri-focus absolute inset-x-0 flex h-11 cursor-ew-resize touch-pan-y touch-pinch-zoom items-center rounded-lg select-none', widgets ? 'top-0' : '-top-4.5')}
         >
+          {widgets ? (
+            <span aria-hidden className="flex h-full w-full items-end justify-between">
+              {Array.from({ length: RULER + 1 }, (_, i) => {
+                const at = Math.round((Math.min(shown, target) / target) * RULER);
+                return (
+                  <span
+                    key={i}
+                    className={cn(
+                      'w-[3px] rounded-full transition-[height,background-color] duration-140 ease-diri',
+                      i === at && shown > 0 ? 'h-11' : i % 5 ? 'h-5' : 'h-8',
+                      i <= at && shown > 0 ? (kept ? 'bg-white' : i === at ? 'bg-ink' : 'bg-hue') : kept ? 'bg-white/35' : 'bg-fill-pressed'
+                    )}
+                  />
+                );
+              })}
+            </span>
+          ) : (
           <div className={cn('relative w-full rounded-full transition-[height] duration-140 ease-diri', dragged === null ? 'h-2' : 'h-3.5', kept ? 'bg-white/25' : 'bg-hue/18')}>
             <motion.div
               initial={false}
@@ -121,6 +149,7 @@ export function Amount({ card, target, kept, onAmount, onAdd, onTimer, timeLeft 
               />
             </motion.div>
           </div>
+          )}
         </div>
       </div>
       {onTimer && (timeLeft || !kept) && (
